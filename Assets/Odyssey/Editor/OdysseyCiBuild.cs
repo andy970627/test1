@@ -21,6 +21,8 @@ public static class OdysseyCiBuild
         bool savedFallback = PlayerSettings.WebGL.decompressionFallback;
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
+        // 自適應模板：畫布填滿 itch.io 嵌入框，並把高解析度螢幕的算圖倍率固定在 1（見 Assets/WebGLTemplates/Odyssey）。
+        PlayerSettings.WebGL.template = "PROJECT:Odyssey";
 
         var options = new BuildPlayerOptions
         {
