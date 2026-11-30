@@ -226,6 +226,13 @@ const ITEMS = [
       ['離線時 3D 和字正常嗎？', '這題在看 12/24 現場沒有網路時能不能照常展示。',['都正常','3D 出不來','字變了或缺字']],
       ['Esc 暫停 → 繼續 → 點畫面，滑鼠恢復轉頭了嗎？', '這題在看剛修好的暫停問題：回到遊戲後點一下畫面，滑鼠能不能再轉頭。',['正常','點了也沒反應','要點好幾次'],null,'offline-esc'],
     ]},
+  { id:'rec', layer:5, title:'錄這一局（約 3 分鐘）',
+    how:'打開下面的連結（已帶 rec=1），按「開始」時瀏覽器會問要不要分享這個分頁，按「分享」。走一小段，按 Esc 暫停，再按「停止錄影並下載」。打開下載的影片看一下。',
+    links:[['七段版（錄影開啟）','http://localhost:8770/troy-prologue/index.html?map=final&art=2&rec=1']],
+    qs:[
+      ['影片裡看得到提示字和面板，也有遊戲聲音嗎？', '這題在看錄下來的影片能不能直接當報告素材：提示字、面板、聲音都要在。',['都有','沒有提示字（只有 3D 畫面）','沒有聲音','沒下載到檔案']],
+      ['分享的詢問和上方的分享列會不會干擾試玩？', '這題在看找別人試玩時能不能開著錄：如果很礙事，就改成只在你自己試的時候開。',['不會','有點礙事','很干擾']],
+    ]},
 ];
 for (const it of ITEMS) { let off = 0; it.qs.forEach((q, k) => { if (q[4]) off++; else if (off) q[5] = it.id + '-' + (k - off); }); }
 const qkey = (it, q, k) => q[4] || q[5] || (it.id + '-' + k);
@@ -274,7 +281,7 @@ const DECS = [
 ];
 // 分類：game＝要開遊戲實際玩、listen＝試聽或看頁面、env＝環境（網路、電腦設定）。項目給預設，個別題目可另外指定
 const CAT = { game:'🎮 遊戲內', listen:'🎧 試聽／看頁面', env:'⚙️ 環境' };
-const ITEM_CAT = { core:'game', fail:'game', length:'game', opening:'game', storysound:'listen', cam:'game', ui2:'listen', offline:'env' };
+const ITEM_CAT = { core:'game', fail:'game', length:'game', opening:'game', storysound:'listen', cam:'game', ui2:'listen', offline:'env', rec:'game' };
 const Q_CAT = { 'offline-esc':'game' };
 const catOf = (it, name) => Q_CAT[name] || ITEM_CAT[it.id];
 const pill = c => `<span class="cat ${c}">${CAT[c]}</span>`;
