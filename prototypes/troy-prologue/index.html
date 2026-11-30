@@ -171,6 +171,9 @@ body.demoMode #win .card { transition: opacity .8s; }
 #calib.inBelly #calibGo { display: none; }
 #calib.inBelly #calibText p { font-size: 17px; }
 body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odnav-tab { display: none !important; }   /* 11/28 鏡頭動畫（?intro=cam）：只留畫面 */
+#recDot { position: fixed; top: calc(10px + var(--st)); right: calc(10px + var(--sr)); z-index: 20; width: 12px; height: 12px; border-radius: 50%; background: #E0362A; box-shadow: 0 0 0 2px rgba(0, 0, 0, .45); pointer-events: none; animation: recBlink 1.6s ease-in-out infinite; }   /* 11/30 錄這一局：錄影中 */
+@keyframes recBlink { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+@media (prefers-reduced-motion: reduce) { #recDot { animation: none; } }
 #lockHint { position: fixed; left: 50%; top: 58%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; padding: 10px 18px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: var(--ash); font-size: 18px; letter-spacing: .06em; }   /* 11/28 滑鼠沒鎖住：點一下畫面就鎖回來 */
 #camSkip { position: fixed; right: calc(20px + var(--sr)); bottom: calc(20px + var(--sb)); z-index: 7; background: rgba(0, 0, 0, .35); border-color: var(--rule); color: var(--ash); }
 #intro .row.start .preflight { max-width: none; width: 100%; background: rgb(14, 19, 34); box-shadow: 0 -14px 14px rgb(14, 19, 34); }   /* 開場說明段落有寬度上限，這行要獨佔一列、按鈕排在下面 */
@@ -411,6 +414,7 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
   </div>
 </div>
 
+<div id="recDot" hidden role="img" aria-label="錄影中"></div>   <!-- 11/30 錄這一局 -->
 <div id="lockHint" hidden>點一下畫面，滑鼠轉頭看</div>   <!-- 11/28 滑鼠鎖定解除時的提示 -->
 <button type="button" id="camSkip" hidden>略過（Esc／空白鍵）</button>   <!-- 11/28 鏡頭動畫（?intro=cam） -->
 <!-- 序與終的翻頁字卡（?story=1；?map=final 預設開） -->
@@ -443,6 +447,7 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
     <p class="dim">難度、鼓聲模式要「從頭開始」才會套用；音樂層設定立即生效。</p>
     <div class="row">
       <button class="primary" id="btnResume">繼續</button>
+      <button type="button" id="btnRecStop" hidden>停止錄影並下載</button>
       <button id="btnRetryP">從這一區重來</button>
       <button id="btnFromTop">從頭開始</button>
       <button type="button" class="btnIntro">回到開場</button>
@@ -457,6 +462,7 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
   <legend>實驗開關</legend>
   <label><input type="checkbox" id="oPhase"> 顯示相位條（除錯用）</label>
   <label><input type="checkbox" id="oTel"> 顯示試玩數據摘要（試驗場、錄影用）</label>
+  <label><input type="checkbox" id="oRec"> 錄這一局（畫面和聲音存成影片，結束時自動下載）</label>   <!-- 11/30；?rec=1 也能開 -->
   <label>視覺輔助 <select id="oAid"><option value="auto">自動（第 2 區減半、之後關閉）</option><option value="on">全開</option><option value="off">全關</option></select></label>
   <label>難度（一個加速循環） <select id="oT"><option value="10">10 秒</option><option value="12">12 秒（較寬鬆）</option></select></label>
   <!-- 核心方向甲（docs/design/2026-11-10-core-direction-illusion.md 第 1 節）：設定規則的 T.COVER_MODE；規則檔還沒有這個常數時停用 -->
@@ -1746,6 +1752,101 @@ function telStart() {
     telCount();
   } catch (e) { console.warn('試玩數據：開局失敗', e); }
 }
+// ============================================================
+// 11/30 錄這一局（使用者選定：試玩時把畫面和聲音存成影片，當報告素材、看別人卡在哪）
+//   預設關；設定裡勾「錄這一局」或網址 ?rec=1。一局＝按開始到過關、回開場、從頭再來或按「停止錄影並下載」，每局一個 webm 檔。
+//   做法一（首選）：getDisplayMedia + preferCurrentTab 錄目前分頁的畫面。畫面上的提示字、面板、紅點都錄得到；瀏覽器會問一次，按「分享」之後這一頁每局都沿用。
+//     聲音不跟分頁要：分頁靜音或對話框沒勾「分享音訊」時會錄成無聲，所以兩種做法的聲音都從遊戲內部接出來（下面的攔截）。
+//     勾選（點擊）時就問；?rec=1 沒有點擊可用，等按「開始」那一下再問。對話框開著時遊戲照跑，所以第一局的開頭一兩秒可能沒錄到。
+//   做法二（退回）：瀏覽器沒有這個功能、玩家按了取消、或不是點擊當下叫的時候，改錄 3D 畫布 canvas.captureStream＋遊戲聲音。
+//     這個沒有 HTML 疊層（提示字、面板、失敗畫面都不在影片裡），只有 3D 畫面和聲音。
+//     聲音：攔下 AudioNode.connect，記住接到喇叭（AudioDestinationNode）的節點，錄影時多接一條到 MediaStreamDestination；不改 audio.js。
+//   檔名 troyrec_troy-prologue_<開始時間>_<局號>.webm，局號和「匯出數據」的 telemetry_troy-prologue_…_<局號>.json 相同；遙測另記一筆 rec 事件（模式、檔名）。
+const REC_Q = URLQ.get('rec') === '1';
+const REC = { stream: null, mode: null, mr: null, chunks: [], runId: null, file: null, dest: null, taps: [], asking: null, own: [], saved: [], endTimer: 0 };
+(function recTapAudio() {
+  const orig = AudioNode.prototype.connect;
+  REC.rawConnect = orig;
+  AudioNode.prototype.connect = function (dst, ...rest) {
+    const r = orig.call(this, dst, ...rest);
+    try {
+      if (dst instanceof AudioDestinationNode) {
+        REC.taps.push(this); if (REC.taps.length > 12) REC.taps.shift();      // 只留最近的幾個（每局重建聲音時會換一批）
+        if (REC.dest && REC.dest.context === this.context) orig.call(this, REC.dest);
+      }
+    } catch (e) {}
+    return r;
+  };
+})();
+function recWanted() { return !!$('oRec').checked; }
+function recTabLive() { return !!(REC.stream && REC.stream.getVideoTracks().some(t => t.readyState === 'live')); }
+function recAsk() {   // 要在點擊當下叫；成功＝做法一，失敗＝之後用做法二
+  if (recTabLive()) return Promise.resolve('tab');
+  if (REC.asking) return REC.asking;
+  const md = navigator.mediaDevices;
+  if (!md || typeof md.getDisplayMedia !== 'function') { REC.mode = 'canvas'; return Promise.resolve('canvas'); }
+  REC.asking = md.getDisplayMedia({ video: { frameRate: 30 }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude' })
+    .then(st => {
+      REC.stream = st; REC.mode = 'tab';
+      st.getVideoTracks().forEach(t => t.addEventListener('ended', () => { REC.stream = null; REC.mode = null; recStop('分享已停止'); }));   // 玩家在瀏覽器的分享列按「停止分享」
+      return 'tab';
+    })
+    .catch(e => { console.warn('錄這一局：沒拿到分頁畫面，改錄 3D 畫面（沒有提示字與面板）', e && e.name); REC.mode = 'canvas'; return 'canvas'; })
+    .finally(() => { REC.asking = null; });
+  return REC.asking;
+}
+function recStream(tab) {   // 畫面：分頁（做法一）或 3D 畫布（做法二）；聲音：遊戲內部接出來
+  const tracks = tab ? REC.stream.getVideoTracks().slice() : canvas.captureStream(30).getVideoTracks();
+  REC.own = tab ? [] : tracks.slice();
+  if (actx && typeof actx.createMediaStreamDestination === 'function') {
+    REC.dest = actx.createMediaStreamDestination();
+    for (const n of REC.taps) { try { if (n.context === actx) REC.rawConnect.call(n, REC.dest); } catch (e) {} }
+    tracks.push(...REC.dest.stream.getAudioTracks());
+  }
+  return new MediaStream(tracks);
+}
+function recStamp(d) { const p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); }
+function recStart() {
+  if (!recWanted() || typeof MediaRecorder !== 'function') return;
+  recStop('新的一局');
+  let st;
+  try { const tab = REC.mode === 'tab' && recTabLive(); if (!tab) REC.mode = 'canvas'; st = recStream(tab); } catch (e) { console.warn('錄這一局：開不了錄影', e); return; }
+  const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+  let mr;
+  try { mr = new MediaRecorder(st, { mimeType: mime || undefined, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 }); } catch (e) { console.warn('錄這一局：MediaRecorder 失敗', e); return; }
+  const run = TEL && TEL.active() && TEL.current ? TEL.current() : null;
+  REC.runId = (run && run.runId) || ('local' + Date.now().toString(36));
+  REC.file = 'troyrec_troy-prologue_' + recStamp(new Date()) + '_' + REC.runId + '.webm';
+  REC.chunks = []; REC.mr = mr;
+  mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); };
+  mr.onstop = () => recSave(mr);
+  mr.start(1000);
+  $('recDot').hidden = false; $('btnRecStop').hidden = false;
+  if (TEL && TEL.active()) { try { TEL.event('rec', { mode: REC.mode, file: REC.file }); } catch (e) {} }
+}
+function recSave(mr) {
+  const chunks = REC.chunks; REC.chunks = [];
+  const file = mr.__file || REC.file;
+  if (!chunks.length) return;
+  const blob = new Blob(chunks, { type: (mr.mimeType || 'video/webm').split(';')[0] });
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = file; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  REC.saved.push({ file, bytes: blob.size, mode: REC.lastMode });
+}
+function recStop(why) {   // 結束這一局的錄影並下載；分頁畫面留著給下一局用
+  clearTimeout(REC.endTimer);
+  const mr = REC.mr; if (!mr) return;
+  REC.mr = null; mr.__file = REC.file; REC.lastMode = REC.mode;
+  try { if (mr.state !== 'inactive') mr.stop(); } catch (e) {}
+  REC.own.forEach(t => { try { t.stop(); } catch (e) {} }); REC.own = [];
+  if (REC.dest) { for (const n of REC.taps) { try { n.disconnect(REC.dest); } catch (e) {} } REC.dest = null; }
+  $('recDot').hidden = true; $('btnRecStop').hidden = true;
+}
+$('oRec').checked = REC_Q;
+$('oRec').addEventListener('change', () => { if (recWanted()) recAsk(); else { recStop('取消勾選'); if (REC.stream) { REC.stream.getTracks().forEach(t => t.stop()); REC.stream = null; REC.mode = null; } } });
+$('btnRecStop').addEventListener('click', () => recStop('按停止'));
+window.addEventListener('pagehide', () => recStop('離開頁面'));
 /** 規則事件：game.out 每一筆原樣記。 */
 function telOut(evs) { if (!TEL || !TEL.active()) return; try { for (const e of evs) if (e) TEL.event('out', e); } catch (e) {} }
 /** 每幀（遊玩中、事件取走之後）：區域切換、失敗、過關；累計主動時間與幀率。 */
@@ -2135,6 +2236,7 @@ function startFromTop() {
   makeAudio(curT);
   newGame();
   telStart();                                    // 試玩數據：一局從這裡開始（上一局沒結束就記成 restart）
+  if (recWanted()) { recStop('新的一局'); if (!recTabLive() && REC.mode !== 'canvas') recAsk().then(recStart); else recStart(); }   // 11/30 錄這一局
   startedOnce = true;
   resume();
   STORY.outroDone = false;
@@ -4748,6 +4850,7 @@ function showOver() {
     $('winTitle').textContent = lab ? '爬下暗門了' : '城門開了';
     $('winText').textContent = lab ? '起步踩準了，同伴趁最響的那一擊替你拉開木栓。（' + LABS.summary() + '）' : WIN_TEXT0;
     $('win').hidden = false;
+    if (REC.mr) { clearTimeout(REC.endTimer); REC.endTimer = setTimeout(() => recStop('過關'), 4000); }   // 11/30 錄這一局：過關畫面錄 4 秒再收
     telSurveyShow('win');
     // 先看城門打開、火把湧入，再轉黑畫面
     // 木馬開關開著：先演回頭看木馬，演完（或任意鍵跳過）才轉黑；保險 20 秒一定轉黑。開關關著照舊 5.5 秒
@@ -4890,6 +4993,7 @@ $('btnAgain').onclick = startFromTop;
 // 實驗開關（相位條、視覺輔助、難度、音樂層與已載入的音檔）都留在頁面上，所以自然保留；
 // 音訊環境 actx 沿用，下次「開始」由 makeAudio 重建聲音，不會兩套疊在一起。
 function backToIntro() {
+  recStop('回開場');
   if (TEL && TEL.active()) { try { TEL.endRun({ outcome: 'quit', zone: game ? game.zone : null }); } catch (e) {} }
   paused = true; startedOnce = false; overShown = false;
   unlockPointer();
@@ -4949,7 +5053,7 @@ if (DEMO_ON) {
   }, true);
   $('intro').hidden = true; demoCard();
 }
-window.TroyDebug = { backToIntro, get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
+window.TroyDebug = { backToIntro, get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
 })();
 </script>
