@@ -38,3 +38,17 @@ test('試玩報告：代號、標記、走出木馬、輸出與總表', async ()
   assert.match(idx, /2026-12-03-P2/);
   fs.rmSync(root, { recursive: true, force: true });
 });
+
+test('被抓位置：有玩家座標就用玩家的，沒有才退回衛兵近似', async () => {
+  const { summarize, posNote } = await import('./playtest-summary.mjs');
+  const ev = (name, gt, data) => ({ name, gt, data });
+  const run = { result: { outcome: 'win' }, events: [ev('zone', 0, { to: 3 }),
+    ev('out', 5, { type: 'sfx', a: 'check_start', x: 20, z: 9 }), ev('fail', 6, { reason: '被看見', x: 12.3, z: -4.5 }),
+    ev('out', 15, { type: 'sfx', a: 'hunt_call', x: 30, z: 1 }), ev('fail', 16, { reason: '被追上' }), ev('win', 20, {})] };
+  const S = summarize(run, [], null), f = S.rows[0].fails;
+  assert.deepStrictEqual([f[0].src, f[0].x, f[0].z], ['player', 12.3, -4.5]);
+  assert.match(f[0].near, /你在 \(12, -4\)|你在 \(12, -5\)/);
+  assert.deepStrictEqual([f[1].src, f[1].x], ['guard', 30]);
+  assert.match(posNote(S), /你在.*衛兵在/);
+  assert.match(posNote({ rows: [{ fails: [{ src: 'player' }] }] }), /^位置是玩家被抓時的座標/);
+});

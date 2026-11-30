@@ -8,7 +8,7 @@
  * 每段寫：花多少時間、被抓幾次（失敗原因）、在哪裡被抓、有沒有可能迷路。
  * 資料來源全是現有遙測（prototypes/telemetry.js 的 run：zone／fail／retry 事件與規則的 out 事件），不改遊戲。
  * 限制（遙測沒記玩家座標）：
- *   - 「在哪裡被抓」寫的是被抓前 6 秒內最近一筆衛兵查看／喊人事件的衛兵位置（x, z 公尺），是玩家附近的近似，不是玩家本人的位置。
+ *   - 「在哪裡被抓」優先用 fail 事件裡玩家本人的 x、z（遊戲 11/28 起有記）；舊匯出與 Node 程式玩家沒有，才退回被抓前 6 秒內最近一筆衛兵查看／喊人事件的衛兵位置（近似）。
  *   - 「可能迷路」只能用時間判斷：同一段停留超過程式玩家（完美踩拍）同一段時間的 3 倍且多 30 秒，或走回上一段；
  *     看不出是在原地來回還是躲著等。要更準，需要遊戲在 fail 事件或每 2 秒記一次玩家座標（屬畫面角色的 index.html）。
  */
@@ -87,9 +87,11 @@ export function summarize(run, names, base) {
     }
     if (e.name === 'out' && d.type === 'sfx' && Number.isFinite(d.x) && /^(check_start|check_retarget|hunt_call)$/.test(d.a)) lastGuard = { gt: e.gt, x: d.x, z: d.z, a: d.a };
     if (e.name === 'fail') {
-      const near = lastGuard && e.gt - lastGuard.gt <= 6 ? `衛兵在 (${lastGuard.x.toFixed(0)}, ${lastGuard.z.toFixed(0)})` : '附近沒有衛兵事件';
+      // 11/28 起遊戲的 fail 事件帶玩家本人的 x、z：有就用；沒有（舊匯出、Node 程式玩家）才退回被抓前 6 秒內最近的衛兵座標
       const g = lastGuard && e.gt - lastGuard.gt <= 6 ? lastGuard : null;
-      Z(cur != null ? cur : d.zone).fails.push({ gt: e.gt, code: d.reason || d.code || '未知', near, x: g ? g.x : null, z: g ? g.z : null });
+      const me = Number.isFinite(d.x) && Number.isFinite(d.z);
+      const near = me ? `你在 (${d.x.toFixed(0)}, ${d.z.toFixed(0)})` : g ? `衛兵在 (${g.x.toFixed(0)}, ${g.z.toFixed(0)})，近似` : '沒有位置資料';
+      Z(cur != null ? cur : d.zone).fails.push({ gt: e.gt, code: d.reason || d.code || '未知', near, src: me ? 'player' : g ? 'guard' : null, x: me ? d.x : g ? g.x : null, z: me ? d.z : g ? g.z : null });
     }
   }
   if (cur != null) Z(cur).time += end - enter;
@@ -102,6 +104,14 @@ export function summarize(run, names, base) {
   return { outcome: run.result && run.result.outcome, total: end, rows };
 }
 
+/** 依被抓紀錄實際用到的來源寫位置說明。 */
+export function posNote(S) {
+  const src = new Set(S.rows.flatMap((r) => r.fails.map((f) => f.src)));
+  if (!src.size) return '';
+  const p = src.has('player'), g = src.has('guard');
+  return (p && !g ? '位置是玩家被抓時的座標（公尺）。' : p ? '位置標「你在」的是玩家被抓時的座標；標「衛兵在」的是舊資料沒記玩家座標，改用被抓前最近一名查看或喊人的衛兵座標近似。'
+    : g ? '位置是被抓前最近一名查看或喊人的衛兵座標（公尺），這份資料沒記玩家座標，只是近似。' : '') + (src.has(null) ? '有幾次沒有任何位置資料。' : '');
+}
 const fmt = (s) => s >= 60 ? `${Math.floor(s / 60)} 分 ${Math.round(s % 60)} 秒` : `${Math.round(s)} 秒`;
 export function toMarkdown(S, title) {
   const out = [`### ${title}`, '', `- 結果：${S.outcome === 'win' ? '通關' : S.outcome || '未結束'}，總共 ${fmt(S.total)}`,
@@ -112,7 +122,7 @@ export function toMarkdown(S, title) {
     for (const l of r.lost) out.push(`- 迷路線索：${l}`);
     out.push('');
   }
-  out.push('<sub>位置是被抓前最近一名查看或喊人的衛兵座標（公尺），遙測沒記玩家座標；迷路只按時間判斷。</sub>');
+  out.push(`<sub>${posNote(S)}迷路只按時間判斷。</sub>`);
   return out.join('\n');
 }
 

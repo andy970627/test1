@@ -7,7 +7,7 @@
  * 輸出到 <out-root>/<日期>-<代號>/：
  *   summary.md   各段時間、被抓幾次與原因、在哪被抓、可能迷路、走出木馬花幾秒、和程式玩家基準比較、值得錄機器玩家對照的段落
  *   zones.svg    各段時間長條（灰＝程式玩家基準）
- *   catches.svg  被抓位置散點（衛兵座標近似，見 playtest-summary.mjs 的限制）
+ *   catches.svg  被抓位置散點（玩家座標；舊資料或程式玩家退回衛兵座標近似，實心＝玩家、空心＝衛兵）
  *   備註原文附在 summary.md 末段；影片只寫路徑與時間點，不複製進 git。
  * 並在 <out-root>/README.md 總表追加一行（同一資料夾重跑會換掉那一行，不重複）。
  * 試玩者一律用代號（--who P1）；代號看起來像真名（含中文或空白）就拒絕。
@@ -17,7 +17,7 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { summarize, simRun, baseline } from './playtest-summary.mjs';
+import { summarize, simRun, baseline, posNote } from './playtest-summary.mjs';
 const require = createRequire(import.meta.url);
 const R = require('./troy-bots.js').R;
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -56,14 +56,14 @@ export function zonesSvg(S) {
 export function catchesSvg(S) {
   const pts = S.rows.flatMap((r) => r.fails.filter((f) => f.x != null).map((f) => ({ ...f, zone: r.z })));
   const W = 360, H = 260, pad = 30;
-  const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="sans-serif" font-size="11"><rect width="100%" height="100%" fill="#fff"/><text x="4" y="14" font-size="12" font-weight="bold">被抓位置（衛兵座標 x, z 公尺；數字＝第幾段）</text>`;
+  const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="sans-serif" font-size="11"><rect width="100%" height="100%" fill="#fff"/><text x="4" y="14" font-size="12" font-weight="bold">被抓位置（x, z 公尺；數字＝第幾段；實心＝玩家、空心＝衛兵近似）</text>`;
   if (!pts.length) return head + `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#888">這次沒有可定位的被抓紀錄</text></svg>`;
   const xs = pts.map((p) => p.x), zs = pts.map((p) => p.z);
   const x0 = Math.min(...xs) - 5, x1 = Math.max(...xs) + 5, z0 = Math.min(...zs) - 5, z1 = Math.max(...zs) + 5;
   const px = (x) => pad + ((x - x0) / (x1 - x0)) * (W - 2 * pad), pz = (z) => pad + ((z - z0) / (z1 - z0)) * (H - 2 * pad);
   const out = [head, `<rect x="${pad}" y="${pad}" width="${W - 2 * pad}" height="${H - 2 * pad}" fill="none" stroke="#ccc"/>`,
     `<text x="${pad}" y="${H - 8}" fill="#888">x ${x0.toFixed(0)}～${x1.toFixed(0)}　z ${z0.toFixed(0)}～${z1.toFixed(0)}</text>`];
-  for (const p of pts) out.push(`<circle cx="${px(p.x).toFixed(1)}" cy="${pz(p.z).toFixed(1)}" r="6" fill="#c0392b" fill-opacity="0.7"/><text x="${(px(p.x) + 8).toFixed(1)}" y="${(pz(p.z) + 4).toFixed(1)}">${p.zone}</text>`);
+  for (const p of pts) out.push(`<circle cx="${px(p.x).toFixed(1)}" cy="${pz(p.z).toFixed(1)}" r="6" ${p.src === 'player' ? 'fill="#c0392b" fill-opacity="0.7"' : 'fill="none" stroke="#c0392b" stroke-width="2"'}/><text x="${(px(p.x) + 8).toFixed(1)}" y="${(pz(p.z) + 4).toFixed(1)}">${p.zone}</text>`);
   return out.concat('</svg>').join('\n');
 }
 
@@ -95,7 +95,7 @@ export function reportMd(S, o) {
   }
   if (o.video) L.push('## 影片', '', `- 檔案：\`${o.video}\`（不進 git）`, '- 上面「影片約」的時間點假設錄影和這局同時開始；錄影晚開要自己往前扣。', '');
   if (o.note) L.push('## 備註（原文）', '', ...o.note.trim().split('\n').map((s) => '> ' + s), '');
-  L.push('<sub>位置是被抓前最近一名查看或喊人的衛兵座標，遙測沒記玩家座標；迷路只按時間判斷；基準＝程式玩家完美踩拍 9 局的中位。</sub>');
+  L.push(`<sub>${posNote(S)}迷路只按時間判斷；基準＝程式玩家完美踩拍 9 局的中位。</sub>`);
   return L.join('\n') + '\n';
 }
 
