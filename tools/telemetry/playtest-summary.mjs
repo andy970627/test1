@@ -31,7 +31,7 @@ function loadLevel(map) {
 }
 
 /** 跑一局：retry＝失敗後重來這一區（頁面上按 R 的同一個 g.retry），用 Telemetry 照頁面的時機記事件。 */
-function simRun(level, { sigma = 0, seed = 1, retry = false, maxT = 900, record = false, bumpZone = null } = {}) {
+export function simRun(level, { sigma = 0, seed = 1, retry = false, maxT = 900, record = false, bumpZone = null } = {}) {
   const g = R.createLevel({ t0: (seed * 1.37) % 10, seed, level, T: { COVER_MODE: true } });
   const bot = Bots.makeBot(Object.assign({ cover: true }, level ? Bots.forBotLevel(level) : {}, sigma ? { sigma, seed } : {}));
   let t = 2, zone = null, phase = null, done = null, bumped = false;
@@ -66,7 +66,7 @@ function simRun(level, { sigma = 0, seed = 1, retry = false, maxT = 900, record 
 }
 
 /** 程式玩家（完美）各區停留秒數的中位，當「正常要多久」的基準。 */
-function baseline(level, n = 9) {
+export function baseline(level, n = 9) {
   const per = {};
   for (let s = 1; s <= n; s++) { const r = simRun(level, { seed: s }); if (r.phase !== 'win') continue; for (const [z, v] of Object.entries(r.zt)) (per[z] || (per[z] = [])).push(v); }
   const med = (a) => { a = a.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
@@ -88,7 +88,8 @@ export function summarize(run, names, base) {
     if (e.name === 'out' && d.type === 'sfx' && Number.isFinite(d.x) && /^(check_start|check_retarget|hunt_call)$/.test(d.a)) lastGuard = { gt: e.gt, x: d.x, z: d.z, a: d.a };
     if (e.name === 'fail') {
       const near = lastGuard && e.gt - lastGuard.gt <= 6 ? `衛兵在 (${lastGuard.x.toFixed(0)}, ${lastGuard.z.toFixed(0)})` : '附近沒有衛兵事件';
-      Z(cur != null ? cur : d.zone).fails.push({ gt: e.gt, code: d.reason || d.code || '未知', near });
+      const g = lastGuard && e.gt - lastGuard.gt <= 6 ? lastGuard : null;
+      Z(cur != null ? cur : d.zone).fails.push({ gt: e.gt, code: d.reason || d.code || '未知', near, x: g ? g.x : null, z: g ? g.z : null });
     }
   }
   if (cur != null) Z(cur).time += end - enter;
@@ -96,7 +97,7 @@ export function summarize(run, names, base) {
     const o = zones[z], b = base && base[z], lost = [];
     if (b != null && o.time > 3 * b && o.time - b > 30) lost.push(`停留 ${o.time.toFixed(0)} 秒，程式玩家約 ${b.toFixed(0)} 秒`);
     if (o.back) lost.push(`從後面走回來 ${o.back} 次`);
-    return { z, name: names[z] || ('第 ' + z + ' 區'), time: o.time, fails: o.fails, lost };
+    return { z, name: names[z] || ('第 ' + z + ' 區'), time: o.time, base: b != null ? b : null, fails: o.fails, lost };
   });
   return { outcome: run.result && run.result.outcome, total: end, rows };
 }

@@ -398,3 +398,10 @@
     **7. 城門**　22 秒
     
     <sub>位置是被抓前最近一名查看或喊人的衛兵座標（公尺），遙測沒記玩家座標；迷路只按時間判斷。</sub>
+
+## 11/30 試玩報告頁（playtest-report.mjs）
+- 一行指令：`node tools/telemetry/playtest-report.mjs <匯出.json> --who P1 [--video 檔] [--note 備註.txt | --note-text "…"]`；`--demo` 出示範。
+- 輸出 `docs/process/playtests/<日期>-<代號>/`：summary.md（各段時間＋基準倍數、被抓原因與位置、可能迷路、走出木馬秒數、🎥值得錄對照）、zones.svg、catches.svg；README.md 總表自動追加，同資料夾重跑換掉該行不重複。
+- 代號只收英數（擋中文與空白，免得放真名）；影片只寫路徑與時間點（假設錄影與這局同時開始）。
+- 「值得錄對照」：被抓 ≥ 3 次，或停留 > 基準 3 倍且多 30 秒。
+- playtest-summary.mjs 匯出 simRun／baseline，fail 多記 x、z 座標，row 多 base。嚴格檢查 413 項全過。
