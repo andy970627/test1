@@ -278,6 +278,15 @@ const DECS = [
     what:'腹中第 2 步「跟著他敲」其實是在校準：跟著鼓點按空白鍵，量出這台電腦和耳機的延遲，之後的判定照這個數字修正。現在要按 8 下，這題看剛才玩開場時會不會覺得太久。',
     opts:[['維持 8 下（建議，前提是剛才不覺得拖）','量延遲的次數多，數字比較穩。'],
           ['改成 6 下','開場短一點；但量的次數少了兩次，延遲可能量得比較不準。']] },
+  { id:'dec-art', layer:4, title:'美術風格要走哪個方向',
+    what:'你 11/30 要整個重新發想。設計席提了三個方向，下面每列三張：慶宴的街（有火）、沒有火的後街（看衛兵）、標題。示意圖是拿現有截圖加濾鏡粗做的，不是遊戲實際畫面，畫面下方「點一下往前滑一步」那行字只是示意，跟拍操作還沒改。<b>乙 陶瓶畫</b>：3D 場景像古希臘紅繪陶瓶，黑底，火照到的地方顯出分階陶土色，衛兵米白，暗處用細線；選單是配色 A 再往前一步。<b>丙 夜藍剪影</b>：暗處提成深藍，選單改回深色。<b>甲 現況</b>：暗色寫實，把兩套顏色合成一套。完整比較見 docs/design/2026-11-30-art-directions.md。',
+    imgs:[['playtest-assets/art-2026-11-30/B-fire.jpg','乙 陶瓶・慶宴的街'],['playtest-assets/art-2026-11-30/B-guard.jpg','乙 陶瓶・後街衛兵'],['playtest-assets/art-2026-11-30/B-title.jpg','乙 陶瓶・標題'],
+          ['playtest-assets/art-2026-11-30/C-fire.jpg','丙 夜藍・慶宴的街'],['playtest-assets/art-2026-11-30/C-guard.jpg','丙 夜藍・後街衛兵'],['playtest-assets/art-2026-11-30/C-title.jpg','丙 夜藍・標題'],
+          ['playtest-assets/art-2026-11-30/A-fire.jpg','甲 現況・慶宴的街'],['playtest-assets/art-2026-11-30/A-guard.jpg','甲 現況・後街衛兵'],['playtest-assets/art-2026-11-30/A-title.jpg','甲 現況・標題']],
+    opts:[['陶瓶畫，先做 1 天試做版（建議）','畫面角色加 art=3 開關，12/3 試整關時順便開來看三件事：後街認不認得出路、衛兵 1 秒內認不認得出和他面向哪邊、幀數與火的閃動。三件都過才全面改（再 4～5 天，占掉第 2、3 週畫面工作）；沒過退回下一個選項，只損失 1 天。'],
+          ['維持現在，色票合成一套','花 1～1.5 天把遊戲中的提示和簡報顏色對齊陶土選單。場景還是暗色寫實，暗處看不清的問題留著。'],
+          ['夜藍剪影','花 3～4 天把暗處提成深藍、選單改回深色；11/28 的陶土選單不用了。暗處看得清，但較沒有希臘的辨識度。'],
+          ['陶瓶畫，不試做直接全面改','5～6 天，第 2、3 週的畫面工作幾乎都給它；暗處看不清或會閃，到時候才會發現。']] },
 ];
 // 分類：game＝要開遊戲實際玩、listen＝試聽或看頁面、env＝環境（網路、電腦設定）。項目給預設，個別題目可另外指定
 const CAT = { game:'🎮 遊戲內', listen:'🎧 試聽／看頁面', env:'⚙️ 環境' };
@@ -338,6 +347,7 @@ ITEMS.forEach((it, i) => {
 DECS.forEach((d, i) => {
   const c = document.createElement('article'); c.className = 'card dec'; c.id = 'c-' + d.id; c.dataset.cats = 'dec';
   let h = `<h3><span class="tag">決定</span>${d.title}<span class="st"></span></h3><div class="what"><b>這題在決定什麼：</b>${d.what}</div>`;
+  if (d.imgs) { h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">'; d.imgs.forEach(([u, t]) => { h += `<a href="${u}" style="display:block;text-decoration:none"><img src="${u}" alt="${t}" loading="lazy" style="width:100%;display:block;border-radius:4px"><span class="qh" style="font-size:12px">${t}</span></a>`; }); h += '</div>'; }
   if (d.links) { h += '<div class="links">'; d.links.forEach(([t, u]) => { h += `<a href="${u}">${t} ↗</a>`; }); h += '</div>'; }
   h += '<div class="opts">';
   d.opts.forEach(([o, res]) => { h += `<label><input type="radio" name="${d.id}" value="${o}"${saved[d.id] === o ? ' checked' : ''}><span><b>${o}</b><br><span class="res">選了會：${res}</span></span></label>`; });
