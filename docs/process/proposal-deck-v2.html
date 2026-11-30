@@ -176,6 +176,27 @@ body.editing .slide :is(h1,h2,h3,p,td,th,span,b,div):hover{box-shadow:0 0 0 2px 
 /* 11/26 字體：內文 500；封面故事句與收尾句用霞鶩文楷 */
 #s1 .lead,#end .lead{font-family:'LXGW WenKai TC','Noto Serif TC',serif;font-weight:400}
 @media print{#editbar{display:none}}
+/* 第 13 週試玩報告頁（接 playtest-report.mjs 輸出）：赤陶＝這一局、紅＝慢 1.5 倍以上、灰＝基準 */
+.pzdemo{align-self:flex-start;font-size:26px;color:var(--bronze);font-weight:600;border:2px dashed var(--bronze);border-radius:4px;padding:4px 16px;margin-top:-16px}
+.pzwrap{display:flex;gap:56px;align-items:stretch}
+.pzchart{flex:1;display:flex;flex-direction:column;gap:22px}
+.pzlegend{display:flex;gap:28px;font-size:22px;color:var(--mute);margin-bottom:4px}
+.pzlegend .pk{display:inline-block;width:26px;height:14px;margin-right:8px;vertical-align:middle;border-radius:2px}
+.pzlegend .pkb{background:var(--bronze)} .pzlegend .pks{background:var(--blood)} .pzlegend .pkl{width:4px;height:22px;background:var(--mute)}
+.pzrow{display:grid;grid-template-columns:270px 1fr 280px;align-items:center;gap:20px}
+.pzname{font-size:30px}
+.pztrack{position:relative;height:34px;background:#EADFC4;border-radius:3px}
+.pzbar{position:absolute;left:0;top:0;bottom:0;background:var(--bronze);border-radius:3px}
+.pzrow.slow .pzbar{background:var(--blood)} .pzrow.slow .pzname,.pzrow.slow .pzval{color:var(--blood);font-weight:700}
+.pzbase{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--mute)}
+.pzval{font-size:30px;white-space:nowrap} .pzval small{margin-left:10px;font-size:22px;color:var(--mute);font-weight:500}
+.pzside{width:520px;display:flex;flex-direction:column;gap:24px}
+.pzstats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pzstats div{background:var(--stone);border:1px solid #E3D3B0;border-radius:6px;padding:16px 10px;text-align:center}
+.pzstats b{display:block;font-family:'Noto Serif TC','PMingLiU',serif;font-weight:900;font-size:64px;line-height:1.1;color:var(--bronze)}
+.pzstats b small{font-size:26px} .pzstats span{font-size:24px;color:var(--mute)}
+.pzvideo{flex:1;min-height:220px;border:3px dashed #B8A684;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.pzvideo b{font-size:30px;color:var(--parchment)} .pzvideo span{font-size:24px;color:var(--mute);line-height:1.5}
 @media print{body{background:none}.slide{margin:0}}
 /* 第 13 週進度頁（11/26 晚加） */
 .w13shots{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
@@ -349,12 +370,24 @@ body.editing .slide :is(h1,h2,h3,p,td,th,span,b,div):hover{box-shadow:0 0 0 2px 
 </section>
 
 <section class="slide" id="w13e">
-  <span class="eyebrow">第 13 週進度｜試玩紀錄（12/3 前填）</span>
+  <span class="eyebrow">第 13 週進度｜試玩報告</span>
   <h2>七段各花多久、卡在哪</h2>
-  <table class="w13tbl">
-    <tr><th style="width:110px">段</th><th style="width:420px">名稱</th><th style="width:260px">花了幾秒</th><th>卡關處</th></tr>
-    <tr><td>序</td><td>木馬進城（字卡）</td><td class="wfill">&nbsp;</td><td class="wfill">&nbsp;</td></tr><tr><td>1</td><td>木馬腹中</td><td class="wfill">&nbsp;</td><td class="wfill">&nbsp;</td></tr><tr><td>2</td><td>木馬下</td><td class="wfill">&nbsp;</td><td class="wfill">&nbsp;</td></tr><tr><td>3</td><td>神殿廣場</td><td class="wfill">&nbsp;</td><td class="wfill">&nbsp;</td></tr><tr><td>4</td><td>慶宴的街</td><td class="wfill">&nbsp;</td><td class="wfill">&nbsp;</td></tr><tr><td>5</td><td>城牆下的窄巷</td><td class="wfill">&nbsp;</td><td class="wfill">&nbsp;</td></tr><tr><td>6</td><td>沒有火的後街</td><td class="wfill">&nbsp;</td><td class="wfill">&nbsp;</td></tr><tr><td>7</td><td>城門</td><td class="wfill">&nbsp;</td><td class="wfill">&nbsp;</td></tr><tr><td>終</td><td>城門開了（字卡）</td><td class="wfill">&nbsp;</td><td class="wfill">&nbsp;</td></tr>
-  </table>
+  <p class="pzdemo">程式玩家示範資料，版面先排好；12/3 真人試玩後換成真人結果</p>
+  <div class="pzwrap">
+    <div class="pzchart">
+      <div class="pzlegend"><span><i class="pk pkb"></i>這一局</span><span><i class="pk pks"></i>比基準慢 1.5 倍以上</span><span><i class="pk pkl"></i>基準（程式玩家完美踩拍 9 局的中位數）</span></div>
+      <div class="pzrow"><span class="pzname">1　木馬腹中</span><span class="pztrack"><i class="pzbar" style="width:3.6%"></i><i class="pzbase" style="left:3.6%"></i></span><span class="pzval">2 秒<small>基準 2</small></span></div><div class="pzrow slow"><span class="pzname">2　木馬下</span><span class="pztrack"><i class="pzbar" style="width:58.9%"></i><i class="pzbase" style="left:32.1%"></i></span><span class="pzval">33 秒<small>基準 18</small></span></div><div class="pzrow slow"><span class="pzname">3　神殿廣場</span><span class="pztrack"><i class="pzbar" style="width:91.1%"></i><i class="pzbase" style="left:25.0%"></i></span><span class="pzval">51 秒・被抓 1<small>基準 14</small></span></div><div class="pzrow"><span class="pzname">4　慶宴的街</span><span class="pztrack"><i class="pzbar" style="width:10.7%"></i><i class="pzbase" style="left:10.7%"></i></span><span class="pzval">6 秒<small>基準 6</small></span></div><div class="pzrow"><span class="pzname">5　城牆下的窄巷</span><span class="pztrack"><i class="pzbar" style="width:16.1%"></i><i class="pzbase" style="left:17.9%"></i></span><span class="pzval">9 秒<small>基準 10</small></span></div><div class="pzrow"><span class="pzname">6　沒有火的後街</span><span class="pztrack"><i class="pzbar" style="width:19.6%"></i><i class="pzbase" style="left:42.9%"></i></span><span class="pzval">11 秒<small>基準 24</small></span></div><div class="pzrow"><span class="pzname">7　城門</span><span class="pztrack"><i class="pzbar" style="width:39.3%"></i><i class="pzbase" style="left:41.1%"></i></span><span class="pzval">22 秒<small>基準 23</small></span></div>
+    </div>
+    <div class="pzside">
+      <div class="pzstats">
+        <div><b>2:13</b><span>總時間</span></div>
+        <div><b>1<small> 次</small></b><span>被抓</span></div>
+        <div><b>2<small> 秒</small></b><span>走出木馬</span></div>
+      </div>
+      <div class="pzvideo"><b>錄這一局</b><span>錄影截圖或短片連結<br>（素材待補）</span></div>
+    </div>
+  </div>
+  <p class="src">來源：tools/telemetry/playtest-report.mjs 產出的 docs/process/playtests/2026-11-30-bot/summary.md</p>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>5 / 5</span></div>
 </section>
 
