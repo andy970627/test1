@@ -73,6 +73,11 @@ canvas#cv { display: block; width: 100%; height: 100%; cursor: crosshair; }
 .labBrief b { display: block; color: var(--parchment); font: 900 20px/1.3 var(--display); letter-spacing: .04em; margin-bottom: 4px; }
 #flashCtl { left: calc(18px + var(--sl)); top: 300px; pointer-events: auto; font: 12px/1.4 var(--text); color: var(--ash); background: var(--panel); border-radius: var(--r-panel); padding: 4px 8px; display: flex; gap: 8px; align-items: center; }
 #flashCtl input { width: 120px; }
+#bsCtl { right: 56px; top: 70px; width: 300px; pointer-events: auto; font: 12px/1.4 var(--text); color: var(--ash); background: var(--panel); border-radius: var(--r-panel); padding: 6px 10px; display: grid; gap: 3px; }   /* ?lab=backstab：常數即時調 */
+#bsCtl label { display: flex; gap: 6px; align-items: center; }
+#bsCtl label span:first-child { width: 5.5em; flex: none; white-space: nowrap; }
+#bsCtl input { flex: 1; min-width: 0; }
+#bsCtl button { justify-self: start; font: inherit; }
 #red { inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(150, 20, 10, .75) 100%); opacity: 0; transition: opacity .3s; }
 #cross { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: var(--ash); opacity: .45; border-radius: 50%; }
 #zone { left: calc(18px + var(--sl)); top: calc(16px + var(--st)); font-size: 13px; letter-spacing: .04em; color: var(--dim); text-shadow: 0 1px 3px #000; }
@@ -352,6 +357,15 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
 <div class="hud" id="hint" aria-live="polite"></div>
 <div class="hud" id="telHud" hidden></div>
 <div class="hud" id="labPanel" hidden></div>
+<div class="hud" id="bsCtl" hidden>
+  <label><span>半徑</span><input type="range" id="bsR" min="0.8" max="3" step="0.1"><b id="bsRV"></b></label>
+  <label><span>扇形左右</span><input type="range" id="bsA" min="20" max="90" step="5"><b id="bsAV"></b></label>
+  <label><span>定格 1、2 次</span><input type="range" id="bsF1" min="0" max="1.2" step="0.05"><b id="bsF1V"></b></label>
+  <label><span>定格 3 次起</span><input type="range" id="bsF3" min="0" max="1.2" step="0.05"><b id="bsF3V"></b></label>
+  <label><span>定格拉近</span><input type="range" id="bsPush" min="0" max="0.9" step="0.05"><b id="bsPushV"></b></label>
+  <label><span>定格側移</span><input type="range" id="bsSide" min="0" max="1.6" step="0.1"><b id="bsSideV"></b></label>
+  <button type="button" id="bsReset">衛兵站回去（B）</button>
+</div>
 <div class="hud" id="flashCtl" hidden><label>暗度 <input type="range" id="flashDarkR" min="0" max="0.95" step="0.05" value="0.7"> <span id="flashDarkV">0.70</span></label> <span class="dim">（[ ] 調整）</span></div>
 <div class="hud" id="stepRing" hidden><canvas width="64" height="64"></canvas><span></span></div>
 <div class="hud" id="labBtns" hidden><button type="button" id="btnLabNotice">製造聲響（N）</button> <button type="button" id="btnLabNoticeSide">在旁邊 3 公尺（M）</button> <button type="button" id="btnLabBow">彈弓弦（V）</button></div>
@@ -468,7 +482,7 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
   <!-- 核心方向甲（docs/design/2026-11-10-core-direction-illusion.md 第 1 節）：設定規則的 T.COVER_MODE；規則檔還沒有這個常數時停用 -->
   <label>鼓聲 <select id="oCover"><option value="cover">不停（趁最響的一擊行動）</option><option value="gap">留空檔（舊版：趁安靜行動）</option></select> <span class="dim" id="oCoverNote" hidden>（規則檔還沒支援，先用舊版）</span></label>
   <!-- 試驗場入口（專案規則：每個機制都要有試驗場）：木馬第 1 批，docs/design/2026-11-11-trojan-horse-directions.md 方向 A -->
-  <div class="dim" id="labLinks">試驗場：<a href="?lab=belly" id="labBellyLink">木馬腹中練習</a>（只有腹中、沒有衛兵、循環固定）・<a href="?lab=horse" id="labHorseLink">木馬共鳴</a>（第 2 區自由走、沒有衛兵）<span id="labMoves" hidden>・<a href="?lab=run" id="labRunLink">跑</a>（第 2 區）・<a href="?lab=crouch" id="labCrouchLink">蹲走與矮掩體</a>（第 3 區）・<a href="?lab=listen" id="labListenLink">屏息聽衛兵</a>（第 3 區）・<a href="?lab=hunt" id="labHuntLink">追殺</a>（第 2 區，追兵從背後追）・<a href="?lab=flash" id="labFlashLink">最響一擊照亮場景</a>（第 2 區，調暗）・<a href="?lab=check" id="labCheckLink">查看</a>（第 2 區，按 N 製造聲響）・<a href="?lab=drive" id="labDriveLink">越來越急（DRIVE）</a>（第 2 區，沒有衛兵）・走法 <a href="?lab=walk&amp;step=glide" id="labWalk0Link">P0</a>／<a href="?lab=walk&amp;step=stride" id="labWalk1Link">P1</a>／<a href="?lab=walk&amp;step=manual" id="labWalk2Link">P2</a>（第 2 區）</span></div>
+  <div class="dim" id="labLinks">試驗場：<a href="?lab=belly" id="labBellyLink">木馬腹中練習</a>（只有腹中、沒有衛兵、循環固定）・<a href="?lab=horse" id="labHorseLink">木馬共鳴</a>（第 2 區自由走、沒有衛兵）・<a href="?lab=backstab" id="labBackstabLink">背刺</a>（第 2 區，一名衛兵背對你）<span id="labMoves" hidden>・<a href="?lab=run" id="labRunLink">跑</a>（第 2 區）・<a href="?lab=crouch" id="labCrouchLink">蹲走與矮掩體</a>（第 3 區）・<a href="?lab=listen" id="labListenLink">屏息聽衛兵</a>（第 3 區）・<a href="?lab=hunt" id="labHuntLink">追殺</a>（第 2 區，追兵從背後追）・<a href="?lab=flash" id="labFlashLink">最響一擊照亮場景</a>（第 2 區，調暗）・<a href="?lab=check" id="labCheckLink">查看</a>（第 2 區，按 N 製造聲響）・<a href="?lab=drive" id="labDriveLink">越來越急（DRIVE）</a>（第 2 區，沒有衛兵）・走法 <a href="?lab=walk&amp;step=glide" id="labWalk0Link">P0</a>／<a href="?lab=walk&amp;step=stride" id="labWalk1Link">P1</a>／<a href="?lab=walk&amp;step=manual" id="labWalk2Link">P2</a>（第 2 區）</span></div>
   <div id="music" role="group" aria-label="音樂層">
     <div class="mrow">
       <span class="mlabel">音樂層</span>
@@ -894,7 +908,7 @@ const LAB_HELP = {
       ]
     }
   };
-const HORSE_Q = URLQ.get('horse') === '1', LAB = ['belly', 'horse', 'flash', 'drive', ...MOVES_LABS].includes(URLQ.get('lab')) ? URLQ.get('lab') : null;
+const HORSE_Q = URLQ.get('horse') === '1', LAB = ['belly', 'horse', 'flash', 'drive', 'backstab', ...MOVES_LABS].includes(URLQ.get('lab')) ? URLQ.get('lab') : null;
 const MOVES_OFF_Q = URLQ.get('moves') === '0';
 // ?level=local：玩關卡編輯器（../level-editor.html）存在這台電腦的關卡（localStorage 'troy-level-local'）。
 //   資料腹中高度寫字串 "BELLY_Y"，經規則的 resolveLevel 換成數字；規則還沒有 resolveLevel 時這裡自己換。沒帶參數時完全不碰。
@@ -1574,6 +1588,139 @@ function discTex() {                          // 感知光圈：中央淡、邊�
   x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
   return (discTexC = new THREE.CanvasTexture(c));
 }
+// ============================================================
+// 12/1 背刺做法甲乙（docs/design/2026-12-01-backstab.md 第 3、5 節）：只動畫面，判定照規則
+//   甲 背後區：每名衛兵背後地上一塊扇形，半徑 T.TAKEDOWN_R、左右各 T.TAKEDOWN_ANG（弧度）；只畫玩家 SHOW_R 公尺內的衛兵
+//     淡（OP[0]）→ 玩家在扇形裡（hintSignals 的 inZone）亮（OP[1]）→ 扇形裡又在最響一擊的掩護中更亮（OP[2]）
+//     光影安全上限：一階至少停 DWELL 秒（每秒最多換 3 次）、相鄰兩階差不到 0.1（約 10%）、亮度用 SLEW 慢慢滑，不閃
+//   乙 定格：規則的 freeze 事件 {guardId, dur}，衛兵倒到一半停住（HOLD），鏡頭在 dur 秒內往側面移、拉近一點、低頭對著他，dur 後 RET 秒滑回；操作照常（滑鼠轉頭在結束後接上）
+// ============================================================
+const BS = {
+  SHOW_R: 8, FADE_R: 1.5, OP: [.10, .18, .26], DWELL: .34, SLEW: .6, COL: 0x9fc4ff,
+  PUSH: .1, SIDE: .7, WALL_PAD: .3, DROP: 0, FOV_DROP: 6, EASE_IN: .4, RET: .3, LOOK_K: 1, LOOK_Y: .7, HOLD: .3,
+  td: null, last: null, n: 0, fov0: null, tune: {}, ctlG: null, snap: null
+};
+const BS_Q = new THREE.Quaternion(), BS_M = new THREE.Matrix4(), BS_E = new THREE.Vector3(), BS_L = new THREE.Vector3(), BS_UP = new THREE.Vector3(0, 1, 0);
+const BS_GEO = {};
+let fanTexC = null;
+function fanTex() {                               // 扇形的貼圖：整片均勻、外緣稍亮再淡出（火光圈的貼圖中間太淡，貼在腳邊看不到）
+  if (fanTexC) return fanTexC;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.82, 'rgba(255,255,255,.7)'); gr.addColorStop(.92, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  return (fanTexC = new THREE.CanvasTexture(c));
+}
+function fanGeo(ang) {                            // 扇形：圓心在衛兵腳下，朝他的正後方（模型本地 −z）展開 ±ang
+  ang = Math.min(Math.PI, Math.max(.05, num(ang, Math.PI / 2)));
+  const k = Math.round(ang * 1000);
+  return BS_GEO[k] || (BS_GEO[k] = new THREE.CircleGeometry(1, 40, Math.PI / 2 - ang, 2 * ang));
+}
+function bsFan(F, G, sg, down, hunted, blind, dt) {
+  if (!F.fan) return;
+  const K0 = K(), P = game.player, now = performance.now() / 1000;
+  const d = sg ? num(sg.d2, Math.hypot(G.x - P.x, G.z - P.z)) : 1e9;
+  const show = !!sg && !down && !hunted && G.active !== false && !P.inBelly && game.phase === 'play' && d <= BS.SHOW_R;
+  const inZ = !!sg && (sg.inZone != null ? !!sg.inZone : !!sg.ready);   // 規則還沒給 inZone 時退回 ready（背後 TAKEDOWN_R 內）
+  const lv = show && inZ ? (blind ? 2 : 1) : 0;
+  if (lv !== F.fanLv && now - F.fanAt >= BS.DWELL) { F.fanLv = lv; F.fanAt = now; }
+  const far = Math.min(1, Math.max(0, (BS.SHOW_R - d) / BS.FADE_R));
+  const tgt = show ? BS.OP[F.fanLv] * far * VIS.aid : 0, step = BS.SLEW * dt;
+  F.fanOp += Math.max(-step, Math.min(step, tgt - F.fanOp));
+  F.fan.visible = F.fanOp > .003;
+  if (!F.fan.visible) return;
+  const ang = num(K0.TAKEDOWN_ANG, Math.PI / 2), R = num(K0.TAKEDOWN_R, 1.5);
+  if (F.fanAng !== ang) { F.fan.geometry = fanGeo(ang); F.fanAng = ang; }
+  F.fan.scale.set(R, R, 1);
+  F.fan.material.opacity = F.fanOp;
+}
+function bsFreeze(e) {                            // 規則 emit('freeze', id, {guardId, dur})
+  const id = e.guardId != null ? e.guardId : e.a, dur = num(e.dur, .6);
+  BS.n++; BS.last = { id, dur, n: num(game.takedowns, BS.n) };
+  if (audio && typeof audio.killFreeze === 'function') audio.killFreeze(dur);   // 聲音層的定格（倒地聲照舊由 sfx 'takedown' 的 cue 出）；聲音關著時 audio 是 null
+  const q = arr(game.guards).find(x => x.id === id);
+  if (!q || dur <= 0) return;
+  const g = game; lag(() => { if (game === g) BS.td = { g, id, t0: performance.now() / 1000, dur, gx: q.x, gz: q.z }; });
+}
+function bsFovBack() { if (BS.fov0 != null) { camera.fov = BS.fov0; camera.updateProjectionMatrix(); BS.fov0 = null; } }
+function bsCamera(g) {                            // sync() 擺好鏡頭之後呼叫；沒有定格時什麼都不做
+  const T0 = BS.td;
+  if (!T0) return;
+  const u = performance.now() / 1000 - T0.t0;
+  if (T0.g !== g || g.phase !== 'play' || u >= T0.dur + BS.RET) { BS.td = null; bsFovBack(); return; }
+  const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const w = u < T0.dur ? sm(u / Math.max(.08, T0.dur * BS.EASE_IN)) : 1 - sm((u - T0.dur) / BS.RET);
+  const px = camera.position.x, pz = camera.position.z;
+  let dx = T0.gx - px, dz = T0.gz - pz; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+  const mv = REDUCED_MOTION ? .3 : 1, push = Math.min(BS.PUSH, dl * .5);
+  if (T0.side == null) {                          // 第一幀定下往哪邊側移：先挑轉得少的那邊；會撞牆就換邊、再縮短，都不行就只拉近
+    const pref = (-dz * Math.cos(V.yaw) - dx * Math.sin(V.yaw)) >= 0 ? 1 : -1;
+    const clear = (x, z) => !arr(g.level && g.level.walls).some(w => x > w.x0 - BS.WALL_PAD && x < w.x1 + BS.WALL_PAD && z > w.z0 - BS.WALL_PAD && z < w.z1 + BS.WALL_PAD);
+    T0.side = 0;
+    for (const k of [1, .6, .3]) { for (const sg of [pref, -pref]) {
+      const ex = px + (dx * push - dz * sg * BS.SIDE * k) * mv, ez = pz + (dz * push + dx * sg * BS.SIDE * k) * mv;
+      if (clear(ex, ez) && clear((px + ex) / 2, (pz + ez) / 2)) { T0.side = sg * k; break; }
+    } if (T0.side) break; }
+  }
+  BS_E.set(px + (dx * push - dz * T0.side * BS.SIDE) * mv, camera.position.y - BS.DROP * mv, pz + (dz * push + dx * T0.side * BS.SIDE) * mv);
+  BS_L.set(px + (T0.gx - px) * BS.LOOK_K, BS.LOOK_Y, pz + (T0.gz - pz) * BS.LOOK_K);
+  camera.position.lerp(BS_E, w);
+  BS_M.lookAt(camera.position, BS_L, BS_UP); BS_Q.setFromRotationMatrix(BS_M);
+  camera.quaternion.slerp(BS_Q, w);
+  if (BS.fov0 == null) BS.fov0 = camera.fov;
+  camera.fov = BS.fov0 - BS.FOV_DROP * w * mv; camera.updateProjectionMatrix();
+}
+// ?lab=backstab 試驗場：面板數字、滑桿（改規則常數 TAKEDOWN_R／TAKEDOWN_ANG／TAKEDOWN_FREEZE 與畫面常數 PUSH／SIDE）、B 讓衛兵站回去
+const BS_CTL = [['bsR', 'R', v => v.toFixed(1) + ' 公尺'], ['bsA', 'A', v => v.toFixed(0) + '°'], ['bsF1', 'F1', v => v.toFixed(2) + ' 秒'], ['bsF3', 'F3', v => v.toFixed(2) + ' 秒'], ['bsPush', 'PUSH', v => v.toFixed(2) + ' 公尺'], ['bsSide', 'SIDE', v => v.toFixed(1) + ' 公尺']];
+function bsLabFrame() {
+  const g = game, el = $('bsCtl'); if (!el) return;
+  el.hidden = !(LAB === 'backstab' && g && g.phase === 'play');
+  if (LAB !== 'backstab' || !g || !g.T) return;
+  const T1 = g.T, tu = BS.tune;
+  if (BS.ctlG !== g) {                            // 新的一局：滑桿從這局的常數起算（調過的保留）
+    BS.ctlG = g;
+    const F0 = arr(T1.TAKEDOWN_FREEZE);
+    const cur = { R: num(T1.TAKEDOWN_R, 1.5), A: num(T1.TAKEDOWN_ANG, Math.PI / 2) * 180 / Math.PI, F1: num(F0[0], .6), F3: num(F0[F0.length - 1], .3), PUSH: BS.PUSH, SIDE: BS.SIDE };
+    for (const [id, k] of BS_CTL) { if (tu[k] == null) tu[k] = cur[k]; $(id).value = tu[k]; }
+    const q = arr(g.guards).find(x => x.active);
+    BS.snap = q ? { g, id: q.id, q: { x: q.x, z: q.z, yaw: q.yaw, baseYaw: q.baseYaw, route: q.route, wp: q.wp }, p: { x: g.player.x, z: g.player.z, yaw: g.player.yaw } } : null;
+  }
+  T1.TAKEDOWN_R = tu.R; T1.TAKEDOWN_ANG = tu.A * Math.PI / 180; T1.TAKEDOWN_FREEZE = [tu.F1, tu.F1, tu.F3];
+  BS.PUSH = tu.PUSH; BS.SIDE = tu.SIDE;
+  for (const [id, k, f] of BS_CTL) { const o = $(id + 'V'); if (o) o.textContent = f(tu[k]); }
+}
+function bsReset() {                              // 試驗場：放倒的衛兵站回原位、玩家回起點（只在 ?lab=backstab）
+  const g = game, sn = BS.snap; if (LAB !== 'backstab' || !g || !sn || sn.g !== g) return;
+  const q = arr(g.guards).find(x => x.id === sn.id); if (!q) return;
+  Object.assign(q, sn.q, { state: 'patrol', active: true, susp: 0, check: null, suspHist: [] });
+  Object.assign(g.player, sn.p); V.yaw = sn.p.yaw; V.snap = true;
+}
+BS_CTL.forEach(([id, k]) => { const i = $(id); if (i) i.addEventListener('input', () => { BS.tune[k] = parseFloat(i.value); }); });
+if ($('bsReset')) $('bsReset').addEventListener('click', e => { e.stopPropagation(); bsReset(); });
+window.addEventListener('keydown', e => { if (LAB === 'backstab' && !e.repeat && e.code === 'KeyB' && game && game.phase === 'play') bsReset(); });
+function bsLabLines() {
+  const g = game, K0 = K(), s = HW.sig;
+  const gs = s && s.guards ? s.guards : [];
+  const sg = gs.find(q => BS.snap && q.id === BS.snap.id) || gs[0] || null;
+  const R = num(K0.TAKEDOWN_R, 1.5), A = num(K0.TAKEDOWN_ANG, Math.PI / 2), deg = x => Math.round(x * 180 / Math.PI);
+  const blind = !!(g && g.cycle && g.cycle.blind);
+  const lines = ['背刺試驗場（?lab=backstab，第 2 區）'];
+  if (!sg) lines.push('衛兵：已放倒（按 B 讓他站回去）');
+  else {
+    const inZ = sg.inZone != null ? !!sg.inZone : !!sg.ready, F = S && S.guards.get(sg.id);
+    lines.push('距離 ' + num(sg.d2, sg.d).toFixed(2) + ' 公尺（扇形半徑 ' + R.toFixed(1) + '）');
+    lines.push('夾角 ' + deg(num(sg.backAng, 0)) + '°（0＝正後方；扇形左右各 ' + deg(A) + '°）');
+    lines.push('inZone：' + (inZ ? '在扇形裡' : '不在'));
+    lines.push('時機：' + (blind ? '最響一擊的掩護中' : '等最響一擊' + (s.blindIn != null ? '（還有 ' + num(s.blindIn, 0).toFixed(1) + ' 秒）' : '')));
+    lines.push('ready：' + (inZ && blind ? '可以出手，按 E' : '還不行'));
+    lines.push('扇形：' + (F ? ['淡', '亮', '更亮'][F.fanLv] + '（不透明度 ' + F.fanOp.toFixed(2) + '）' : '—'));
+  }
+  const fz = BS.last;
+  lines.push('', '這次定格：' + (fz ? fz.dur.toFixed(2) + ' 秒（第 ' + fz.n + ' 次放倒）' : '還沒放倒'));
+  lines.push('定格秒數：' + arr(K0.TAKEDOWN_FREEZE).map(x => num(x, 0).toFixed(2)).join('／') + '（第 3 次起用最後一個）');
+  return lines;
+}
+
 function makeGuard() {
   const g = new THREE.Group(), up = new THREE.Group(); g.add(up);
   const cloak = 0x6a2420, skin = 0x9a7458, bronze = 0x9a7a3a;
@@ -1614,8 +1761,11 @@ function makeGuard() {
   // 機制暗示：盲區時，背對你、距離夠近（可暗殺）的衛兵輪廓泛起一圈冷光
   const rim = new THREE.Mesh(new THREE.CylinderGeometry(.42, .36, 2.05, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fb8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide }));
   rim.position.y = 1.05; up.add(rim);
+  // 12/1 背刺做法甲：背後地上的扇形（規則判定「從背後」的範圍），掛在衛兵身上跟著轉；平常看不見，由 bsFan 決定亮度
+  const fan = new THREE.Mesh(fanGeo(Math.PI / 2), new THREE.MeshBasicMaterial({ map: fanTex(), color: BS.COL, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  fan.rotation.x = -Math.PI / 2; fan.position.y = .03; fan.renderOrder = 1; fan.visible = false; g.add(fan);
   world.add(g);
-  return { g, up, legs, armR, armL, head, tf, light, torchMats, glow, halo, ring, disc, rim, discR: 0, tilt: 0, fall: 0, run: 0, px: null, pz: null, walk: 0 };
+  return { g, up, legs, armR, armL, head, tf, light, torchMats, glow, halo, ring, disc, rim, fan, fanLv: 0, fanAt: -1e9, fanOp: 0, fanAng: Math.PI / 2, discR: 0, tilt: 0, fall: 0, run: 0, px: null, pz: null, walk: 0 };
 }
 
 // ============================================================
@@ -1647,6 +1797,7 @@ function makeAudio(T) {
     cue: (n, d) => (a && a.cue ? a.cue(n, d) : AudioMod.cue && AudioMod.cue(n, d)),   // d：事件本身（index、x、z）
     stop: () => (a && a.stop ? a.stop() : a && a.dispose ? a.dispose() : null),
     setListener: o => { try { if (a && typeof a.setListener === 'function') a.setListener(o); } catch (e) {} },
+    killFreeze: (d, t) => (a && typeof a.killFreeze === 'function' ? a.killFreeze(d, t) : null),   // 12/1 背刺做法乙：聲音層的定格（鼓聲悶一下），沒有這個方法的舊聲音模組回 null
     raw: a,
   };
   applyMusic(true);
@@ -2107,6 +2258,15 @@ const LAB_BRIEF = {
   check: [['測', '衛兵聽到聲音先走過來查看；讓他找不到你、走回去'], ['操作', 'N 在腳下出聲・M 在右邊 3 公尺出聲・V 彈弓弦（拍上或掩護窗內就蓋住）・空白鍵 屏息・WASD 退開'], ['看', '「衛兵：查看・」後面是哪一段，和「疑心 n%」；疑心滿了就轉成追殺']],
   walk: [['測', '三種走法哪個好：P0 滑著走、P1 步子跟著鼓、P2 圈內自己踩'], ['操作', 'W 按住走；P2 進圈後一步按一下方向鍵'], ['看', '「按住走的步」「圈內自己踩的步」各踩準幾步、出聲幾步']],
   flash: [['測', '最響的一擊照出衛兵輪廓，你會不會等那一擊來看路'], ['操作', '[ ] 調暗度・WASD 走（等那一擊亮起再看路）'], ['看', '「這一次照出 n 名衛兵」和暗度；整關玩用 ?reveal=1']],
+};
+LAB_BRIEF.backstab = [['測', '背後扇形看不看得出「站對了」；放倒時的定格演出播幾次會覺得煩'], ['操作', 'WASD 繞到衛兵背後・扇形變亮後等最響的一擊按 E・B 讓衛兵站回去・右上滑桿即時調常數'], ['看', '面板「距離」「夾角」「inZone」「ready」和「這次定格幾秒」']];
+LAB_HELP.backstab = {   // 12/1 背刺做法甲乙（docs/design/2026-12-01-backstab.md 第 3、5 節）
+  title: '背刺：背後區與定格',
+  what: ['第 2 區只留一名衛兵，背對你站著不巡邏；你在他正後方 3 公尺。', '地上的扇形就是規則判定「從背後」的範圍：半徑 TAKEDOWN_R、左右各 TAKEDOWN_ANG。'],
+  watch: ['平常扇形淡淡的；走進去會亮一階；扇形裡又剛好是最響一擊的掩護，再亮一階，這時按 E 一定成功。', '放倒時鏡頭往側面拉近一點再回來；第 3 次起縮短成 0.3 秒。'],
+  panel: [['距離', '你和衛兵的水平距離，和扇形半徑比'], ['夾角', '你在衛兵正後方偏幾度；0 是正後方'], ['inZone', '在扇形裡（不看時機）'], ['ready', '在扇形裡，而且現在是最響一擊的掩護'], ['這次定格', '最近一次放倒的定格秒數，和第幾次放倒']],
+  questions: ['扇形亮起來之後，你還需不需要看提示字才知道可以出手？', '定格演出播到第幾次開始覺得煩？'],
+  src: ['2026-12-01-backstab.md 第 3、5 節']
 };
 for (const k in LAB_BRIEF) if (LAB_HELP[k]) LAB_HELP[k].brief = LAB_BRIEF[k];
 function withBrief(lines) {                       // 面板：標題下面插開頭三行
@@ -2795,6 +2955,7 @@ function drain() {
   telOut(evs);                                   // 試玩數據：規則事件原樣記
   for (const e of evs) {
     if (!e) continue;
+    if (e.type === 'freeze') bsFreeze(e);                                  // 12/1 背刺做法乙：放倒成功的定格
     if (e.type === 'sfx' && e.a === 'horse_signal') cinSignal();           // 木馬第 3 批：同伴落地的時機
     if (e.type === 'sfx' && horseOn()) bellyEvent(e);                     // 木馬第 1 批：腹中練習的畫面
     if (e.type === 'sfx' && INTRO.step >= 3 && !INTRO.walkGo && (e.a === 'trapdoor_open' || (game.player && game.player.inBelly && ['step_masked', 'step_loud', 'belly_hush'].includes(e.a)))) introWalkGo();   // 11/28 開始踩或暗門開了
@@ -2906,6 +3067,7 @@ function sync(dt, now) {
   camera.position.set(V.dx + rand(-shake, shake), V.eye + bob + thump - .035 * Math.sin(Math.PI * clamp(num(V.dip, 0), 0, 1)), V.dz);   // V.dip：走法 P1／P2 每一步落下
   const roll = g.phase === 'play' && !REDUCED_MOTION ? Math.sin(now * 2.6) * DESYNC_ROLL * desyncAmt() : 0;   // p>0.8 耳鳴般搖晃
   camera.rotation.set(V.pitch - RUN_LEAN * V.lean, V.yaw, roll);
+  bsCamera(g);                                    // 12/1 背刺做法乙：放倒時的定格鏡頭（沒有定格時不動）
 
   // 視覺輔助：凝結（火焰停住）、拍點（火焰縮放）、月亮
   const playingNow = g.phase === 'play' && !paused;
@@ -2945,7 +3107,8 @@ function sync(dt, now) {
     F.up.rotation.x = F.run * .25;
     F.up.position.y = Math.abs(sw) * (.03 + F.run * .06);
     // 倒下
-    F.fall += ((down ? 1 : 0) - F.fall) * Math.min(1, dt * 5);
+    const held = down && BS.td && BS.td.id === key && performance.now() / 1000 - BS.td.t0 < BS.td.dur;   // 12/1 背刺做法乙：定格期間倒到一半停住（HOLD），定格完再倒下
+  F.fall += ((down ? (held ? BS.HOLD : 1) : 0) - F.fall) * Math.min(1, dt * 5);
     F.up.rotation.z = F.fall * 1.5; F.up.position.y -= F.fall * .2;
     F.light.intensity = (down ? .5 : 1.6) * (1 + (Math.random() * .25 - .15) * jitter) * (1 + VIS.pulse * .25) * fireMul;
     F.tf.scale.set(bw, fl() * (down ? .6 : 1) * (1 + bp), bw);
@@ -2997,6 +3160,7 @@ function sync(dt, now) {
     const rimT = sg && sg.killable && !down ? (blind ? .6 : .14) * aid : 0;
     F.rim.material.opacity += (rimT - F.rim.material.opacity) * Math.min(1, dt * 12);
     F.rim.visible = F.rim.material.opacity > .005;
+    bsFan(F, G, sg, down, hunted, blind, dt);                // 12/1 背刺做法甲：背後扇形
     // 不合拍的腳步被聽到：衛兵側頭
     F.tilt = Math.max(0, F.tilt - dt * 1.1);
     F.head.rotation.z = Math.sin(Math.min(1, F.tilt) * Math.PI) * .5 * aid;
@@ -4417,12 +4581,14 @@ function labUnder() {                              // 試驗場面板下面的�
   for (const id of ['labBtns', 'flashCtl', 'driveBtns']) { const b = $(id); if (b && !b.hidden) { b.style.top = y + 'px'; y += b.offsetHeight + 6; } }
 }
 function labHud() {
+  bsLabFrame();
   const el = $('labPanel'), g = game;
   const lab = (g && g.lab) || (g ? LAB : null);
   el.hidden = !lab; if (!lab) return;
   if (LAB === 'flash') { setPanel(el, withBrief(flashLabLines())); return; }   // 規則那邊是 run 場景，面板照畫面的試驗場
   if (lab === 'horse') { setPanel(el, withBrief(horseLabLines())); return; }
   if (lab === 'drive') { setPanel(el, withBrief(driveLabLines())); return; }
+  if (lab === 'backstab') { setPanel(el, withBrief(bsLabLines())); return; }
   if (MOVES_LABS.includes(lab)) { setPanel(el, withBrief(movesLabLines(lab))); return; }
   const Bs = g.belly || {}, need = num(Bs.need, 4), n = num(Bs.n, 0);
   const bar = Array.from({ length: need }, (_, i) => (Bs.ready || i < n ? '■' : '□')).join('');
@@ -5053,7 +5219,7 @@ if (DEMO_ON) {
   }, true);
   $('intro').hidden = true; demoCard();
 }
-window.TroyDebug = { backToIntro, get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
+window.TroyDebug = { backToIntro, get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
 })();
 </script>

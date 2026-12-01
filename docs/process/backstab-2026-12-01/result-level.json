@@ -1,0 +1,41 @@
+{
+  "mode": "level",
+  "killFreezeHooked": true,
+  "guard": "g2a",
+  "inZone": {
+    "fan": {
+      "lv": 0,
+      "op": 0.15,
+      "vis": true
+    },
+    "zone": 2,
+    "lab": null,
+    "panelHidden": true,
+    "ctlHidden": true
+  },
+  "side": 1,
+  "freeze": {
+    "last": {
+      "id": "g2a",
+      "dur": 0.6,
+      "n": 1
+    },
+    "td": true,
+    "takedowns": 1
+  },
+  "after": {
+    "td": false,
+    "phase": "play"
+  },
+  "kfProbe": {
+    "own": true,
+    "src": "function(d,t){window.__kf.push(d);return o.apply(this,arguments)}",
+    "seen": true,
+    "log": "nolog"
+  },
+  "killFreezeCalls": [
+    0.6
+  ],
+  "audioAtEnd": true,
+  "errors": []
+}

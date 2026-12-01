@@ -288,6 +288,11 @@
   - 共用頁：ui-tokens.css 的 `.palA` 區塊只有 `<html class="palA">` 才套用。showcase、switch、level-editor 開頭的 script 會加上（`?ui=0` 不加）。其他頁沒加 palA，照舊深色；遊戲頁看過沒壞。關卡編輯器的地圖和圖例維持深色，因為畫布用夜城的顏色畫。beatstrip.js 的淡小點改讀 `--beat-muted`，沒定義時和以前同值。
 - 11/28 晚（畫面，未提交）失敗畫面第二行（#failHint）改讀規則的 `g.failHowLine`（3b3d564）：null 就整行藏起來，第 3 階前面的按鍵用 keyText 框起來；KEY_RE 多加 V（彈弓弦）。拿掉了 HW.lastLadder「8 秒內最近一次暗示」那段。驗證用 `pal-check.mjs how`，截圖在 `docs/process/opening-2026-11-28/failhow-1～3.png`。無頭模式每次被抓的原因不一樣，所以第 2、3 次先把這一區每種原因的次數設成 n−1，只驗畫面；次數本身怎麼算由規則的測試負責。
 - 11/30（畫面，未提交）新增「錄這一局」，用 `#oRec` 或 `?rec=1` 打開。程式在 index.html 的 `REC` 區塊，說明與量測見 `docs/process/rec-2026-11-30/`。首選分頁擷取，退回時只錄畫布；聲音一律攔 AudioNode.connect 從遊戲內部接出來。開局時先 recStop 結束上一局，過關畫面出來後 4 秒、回到開場、按停止或關閉頁面時下載。新增的字（享、攔）已重切字體。
+- 12/1（畫面，未提交）背刺做法甲乙，說明與量測見 `docs/process/backstab-2026-12-01/`。程式在 index.html 的 `BS` 區塊（放在 makeGuard 前面）。
+  - 甲：扇形掛在衛兵模型上，`bsFan` 每幀依 hintSignals 的 `inZone` 和盲區定三階亮度；一階至少停 0.34 秒，亮度慢慢滑。
+  - 乙：`freeze` 事件交給 `bsFreeze`，再呼叫 `audio.killFreeze`。聲音外殼 makeAudio 多開了 `killFreeze`，原本只在 `audio.raw` 上。`bsCamera` 在 sync 擺好鏡頭後疊上去，側移前用 `level.walls`（含矮掩體）避牆；定格期間衛兵倒到 `HOLD` 停住。
+  - 試驗場 `?lab=backstab`：面板用 `bsLabLines`，右上 `#bsCtl` 滑桿直接改 `game.T`，B 鍵用開局快照讓衛兵站回去。
+  - 踩過的坑：火光圈的貼圖中間太淡，扇形改用 `fanTex`；鏡頭側移原本沒避開矮掩體，鑽進木箱裡。
 - （已由規則角色依模式切換）規則層提示文字仍寫「節奏斷掉的瞬間」（例如暗殺教學），不中斷模式下要改，屬規則角色。
 - 要人眼確認：邊緣白閃亮度、高度警覺暈和既有起疑暈（`#edge`）疊在一起會不會太橘、追殺衝刺速度線的量、火光基準亮度（FIRE_BASE 0.35 讓平常比以前暗）。
 
