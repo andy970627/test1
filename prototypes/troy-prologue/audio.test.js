@@ -279,3 +279,16 @@ test('被抓：遊戲各層先在 0.1 秒內退至少 12 dB、再沉更低，被
   assert.ok(C.FAIL_CUE_GAIN > 0 && 20 * Math.log10(C.FAIL_CUE_GAIN) <= -6, '被抓那一聲至少低 6 dB');
   assert.ok(C.FAIL_LIMIT_DB <= -6, '限制器門檻');
 });
+
+// 12/01 背刺定格（docs/design/2026-12-01-backstab.md 做法乙）：放倒時鼓聲悶一下（只動濾波與增益，不停鼓）
+test('背刺定格：悶下去要快、回來佔 dur 的一部分；0.3 秒也來得及悶下去再回來；放倒那一聲至少壓低 12 dB', () => {
+  assert.ok(C.KILL_LP > 0 && C.KILL_LP < 1200, '悶＝低通');
+  assert.ok(C.KILL_DB < 0, '悶的時候要壓低');
+  for (const dur of [0.6, 0.3]) {
+    const tin = Math.min(C.KILL_IN, dur * 0.25), tout = dur * C.KILL_OUT_FRAC;
+    assert.ok(tin + tout < dur, dur + ' 秒時悶下去加回來要比 dur 短（中間有停住的一段）');
+  }
+  assert.ok(C.KILL_DUR_MIN <= 0.3 && C.KILL_DUR_MAX >= 0.6, '規則的 0.6、0.3 秒都在範圍內');
+  assert.ok(20 * Math.log10(C.TAKEDOWN_GAIN) <= -12, '放倒那一聲壓低');
+  assert.ok(C.TAKEDOWN_LIMIT_DB <= -12, '放倒那一聲的限制器門檻');
+});

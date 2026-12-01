@@ -288,6 +288,14 @@
     FAIL_BACK: 0.3,            // 離開失敗（按 R 重來）後回到原音量的時間（秒）
     FAIL_CUE_GAIN: 0.32,       // 被抓那一聲的音量（原本約 1；0.32 ≈ −10 dB）
     FAIL_LIMIT_DB: -12,        // 被抓那一聲的限制器門檻（dBFS）
+    // 背刺定格（docs/design/2026-12-01-backstab.md 做法乙）：放倒成功時鼓聲悶一下再回來；只動濾波與增益，不停鼓、不動時鐘。都是【假設】
+    KILL_LP: 450,              // 悶的時候只留這以下（Hz）
+    KILL_DB: -8,               // 悶的時候再壓低多少（dB）
+    KILL_IN: 0.03,             // 多快悶下去（秒）
+    KILL_OUT_FRAC: 0.45,       // dur 的最後這個比例用來回來（0.6 秒時約 0.27 秒、0.3 秒時約 0.14 秒）
+    KILL_DUR_MIN: 0.15, KILL_DUR_MAX: 2,
+    TAKEDOWN_GAIN: 0.2,        // 放倒的倒地聲＋低頻悶擊整體音量（原本峰值 −1.8 dB；總控要求不超過被抓的 −9.6 dB）
+    TAKEDOWN_LIMIT_DB: -16,    // 放倒那一聲的限制器門檻（dBFS）
     F_SEED: 20261112,          // 時間表的固定亂數種子（同一個網址每次聽到的順序一樣）
     // 弓弦（docs/design/2026-11-14-style-and-input-ideas.md 第 1.1、1.3 節；最小原型，只有呼叫 bowDraw／bowRelease／bowPluck 才響，預設版不呼叫）
     BOW_FULL: 1.2,             // 拉滿要幾秒；張力 = 1 − (1 − 經過 ÷ BOW_FULL)²（一開始升得快、快滿時變慢，像弦越來越緊）【假設】
@@ -588,6 +596,14 @@
       failCue = ctx.createGain(); failCue.gain.value = C.FAIL_CUE_GAIN; failCue.connect(lim); lim.connect(comp);
       return failCue;
     }
+    var tdBus = null;
+    function takedownBus() {   // 放倒那一聲：音量 → 限制器 → 音效匯流排（第一次放倒才建）
+      if (tdBus) return tdBus;
+      var lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = C.TAKEDOWN_LIMIT_DB; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.2;
+      tdBus = ctx.createGain(); tdBus.gain.value = C.TAKEDOWN_GAIN; tdBus.connect(lim); lim.connect(cueBus);
+      return tdBus;
+    }
     var failOn = false;
     function failUpdate(s, now) {
       var on = !!(s && s.phase === 'fail');
@@ -655,6 +671,32 @@
     var bellyWet = ctx.createGain(); bellyWet.gain.value = 0; rhythmOut.connect(bellyLP); bellyLP.connect(bellyLP2); bellyLP2.connect(bellyWet); bellyWet.connect(master);
     // 警戒開始時節奏＋失控層一起壓低（ALERT_DUCK_GAIN），讓低音先單獨出來一兩拍；平時 1
     var rhythmDuck = ctx.createGain(); rhythmDuck.gain.value = 1; rhythmDuck.connect(rhythmOut);
+    // 背刺定格（killFreeze）：第一次呼叫才把 rhythmDuck → rhythmOut 改成並聯兩條（乾 1、悶 0），沒呼叫過的遊戲路徑和以前一模一樣；
+    // 回來時乾路徑剛好回到 1、悶路徑回到 0
+    var kf = null;
+    function kfNodes() {
+      if (kf) return kf;
+      kf = { dry: ctx.createGain(), lp: ctx.createBiquadFilter(), wet: ctx.createGain() };
+      kf.dry.gain.value = 1; kf.wet.gain.value = 0; kf.lp.type = 'lowpass'; kf.lp.frequency.value = C.KILL_LP; kf.lp.Q.value = 0.7;
+      rhythmDuck.disconnect(rhythmOut);
+      rhythmDuck.connect(kf.dry); kf.dry.connect(rhythmOut);
+      rhythmDuck.connect(kf.lp); kf.lp.connect(kf.wet); kf.wet.connect(rhythmOut);
+      return kf;
+    }
+    function killFreeze(dur, t) {
+      var d = clamp(isFinite(+dur) && +dur > 0 ? +dur : 0.6, C.KILL_DUR_MIN, C.KILL_DUR_MAX);
+      var n = kfNodes(), now = ctx.currentTime, t0 = Math.max(now, isFinite(+t) ? +t : now);
+      var tin = Math.min(C.KILL_IN, d * 0.25), tout = d * C.KILL_OUT_FRAC, wet = Math.pow(10, C.KILL_DB / 20);
+      [[n.dry.gain, 0], [n.wet.gain, wet]].forEach(function (pv) {
+        var g = pv[0], cur = g.value;
+        g.cancelScheduledValues(now); g.setValueAtTime(cur, now); g.setValueAtTime(cur, t0);
+        g.linearRampToValueAtTime(pv[1], t0 + tin);
+        g.setValueAtTime(pv[1], t0 + d - tout);
+        g.linearRampToValueAtTime(pv[1] === 0 ? 1 : 0, t0 + d);
+      });
+      if (log) log.push({ type: 'killFreeze', t: t0, dur: d });
+      return { t: t0, dur: d };
+    }
     var gate = ctx.createGain(); gate.gain.value = 1; gate.connect(rhythmDuck);
     var rhythmBus = ctx.createGain(); rhythmBus.gain.value = mute.rhythm ? 0 : 1;
     var rhythmHP = ctx.createBiquadFilter(); rhythmHP.type = 'highpass'; rhythmHP.frequency.value = 30; rhythmHP.Q.value = 0.5;
@@ -2684,11 +2726,12 @@
         tone(cueBus, t + 0.42, 'sine', 180, 120, 0.08, 0.5, 0.002, 0.18);
         noise(cueBus, t + 0.42, 'bandpass', 1100, 1.5, 0.4, 0.001, 0.05);
       },
-      down: function (t) {                // 倒地：悶響 + 遠遠一點青銅碰撞
-        tone(cueBus, t, 'sine', 75, 38, 0.4, 0.9, 0.004, 0.6);
-        noise(cueBus, t, 'lowpass', 220, 0.8, 0.6, 0.003, 0.25);
-        tone(cueBus, t + 0.09, 'sine', 820, 0, 0, 0.04, 0.001, 0.25);
-        tone(cueBus, t + 0.09, 'sine', 1310, 0, 0, 0.025, 0.001, 0.18);
+      down: function (t, d, dest) {       // 倒地：悶響 + 遠遠一點青銅碰撞；dest 給放倒用（走放倒的匯流排）
+        var out = dest || cueBus;
+        tone(out, t, 'sine', 75, 38, 0.4, 0.9, 0.004, 0.6);
+        noise(out, t, 'lowpass', 220, 0.8, 0.6, 0.003, 0.25);
+        tone(out, t + 0.09, 'sine', 820, 0, 0, 0.04, 0.001, 0.25);
+        tone(out, t + 0.09, 'sine', 1310, 0, 0, 0.025, 0.001, 0.18);
       },
       bell: function (t, d, dest) {       // 警鐘：青銅鐘，敲三下（追殺開始時停掉高度警覺嗡鳴）；dest 給被抓用（走被抓的匯流排）
         stopAlertedDrone(t);
@@ -2749,10 +2792,11 @@
         CUES.bell(t + 0.15, null, out);
       },
       takedown: function (t) {            // 暗殺成功：保留原本倒地聲，疊加短的低頻悶擊
-        CUES.down(t);
+        var out = takedownBus();   // 12/01：整體壓到 TAKEDOWN_GAIN＋限制器（背刺定格時峰值不超過被抓的 −9.6 dB）
+        CUES.down(t, null, out);
         // 11/10：草稿 0.75／低通 140 Hz 讓峰值到 −0.9 dB，卻全在 200 Hz 以下（筆電喇叭聽不到）；低頻降到 0.22、雜訊層改 320 Hz 帶通（喇叭聽得到的一聲悶「噗」）
-        tone(cueBus, t, 'sine', 58, 32, 0.1, 0.22, 0.002, 0.15);
-        noise(cueBus, t + 0.003, 'bandpass', 320, 1.1, 0.3, 0.002, 0.07);
+        tone(out, t, 'sine', 58, 32, 0.1, 0.22, 0.002, 0.15);
+        noise(out, t + 0.003, 'bandpass', 320, 1.1, 0.3, 0.002, 0.07);
       },
       takedownFail: function (t) {        // 暗殺失手：扭打、青銅碰撞
         noise(cueBus, t, 'bandpass', 700, 1, 0.4, 0.01, 0.2);
@@ -3255,6 +3299,8 @@
         scheduleTo(now + C.LOOKAHEAD, now);
       },
       setListener: setListener,
+      // 背刺定格：killFreeze(dur, t?) → { t, dur }；dur 秒內鼓聲悶一下（低通 KILL_LP、壓低 KILL_DB）再平滑回來。倒地聲照舊由 cue('takedown') 響
+      killFreeze: function (dur, t) { return dead ? null : killFreeze(dur, t); },
       // 新鼓聲（第 13.3 節）：drumsInfo(p, hunted) 回傳聲音各條的音量（第 j 條＝規則第 j − 1 層），沒套那一擊前後的處理與漸強；on＝現在是不是新鼓聲
       drumsInfo: function (p, hunted) { return { on: dnOn(), gains: dnGains(frac(+p || 0), !!hunted) }; },
       tap: function (node) { comp.connect(node); },   // 試聽頁接分析器量輸出（只多接一條，不改原本的輸出）

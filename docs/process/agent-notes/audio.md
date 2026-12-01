@@ -569,3 +569,25 @@ node tools/playtest-recorder/record.mjs --profile troy-prologue --duration 90 --
   - 不被抓時和 HEAD 相同：`audio-zone-check.mjs`（拿掉衛兵、DRIVE 關、固定亂數），第 1～4 區各 20 秒，容許浮點誤差比對全部相同，只差錄音結束那一刻預排的拍；同一份 HEAD 自己跑兩次（`SELF=1`）也是一樣的差法。
   - `bash tools/cleancheck.sh audio.js audio.test.js`：410 過，嚴格檢查通過；Node 測試加 1 條（共 28 條）。試聽頁 `?mute=1` 載入、序的按鈕都正常，沒有錯誤。
   - **給畫面（不必改也可以）**：index.html 的 `failDuckFrame`（0.25 秒後總音量降 −24 dB）留著也不衝突，遊戲各層會再低 24 dB；被抓那一聲不經過 master，所以不受它影響。之後想讓聲音層全權處理，可以拿掉。
+- **12/01：背刺定格的聲音（`docs/design/2026-12-01-backstab.md` 做法乙）**（未提交；`audio.js`、`audio.test.js`）：
+  - **介面（給畫面接）**：`audio.killFreeze(dur, t?)` → `{ t, dur }`（聲音模組關掉後回傳 null）。規則放倒成功發 `{ guardId, dur }` 時，畫面呼叫 `audio.killFreeze(dur)`，倒地聲照舊由 `cue('takedown')` 響。dur 限制在 0.15～2 秒，沒給就用 0.6 秒。
+  - **做法**：
+    - 第一次呼叫才把 `rhythmDuck → rhythmOut` 改成並聯兩條：乾路徑平常 1、悶路徑平常 0。沒呼叫過的遊戲路徑和以前一模一樣。
+    - 呼叫後在 `KILL_IN` 0.03 秒內換成悶路徑（低通 `KILL_LP` 450 Hz，再壓低 `KILL_DB` −8 dB），停住，最後 `KILL_OUT_FRAC` 0.45 倍 dur 平滑回到乾路徑。0.6 秒時約 0.27 秒回來，0.3 秒時約 0.14 秒回來。
+    - 只動濾波和增益，鼓照常排、時鐘不變。連續呼叫時從目前的值接著排。
+    - log 會記 `{type:'killFreeze', t, dur}`。
+  - **放倒那一聲壓低**：原本倒地聲加低頻悶擊單獨就有 −1.8 dB，超過被抓的 −9.6 dB 標準。改走 `takedownBus`：`TAKEDOWN_GAIN` 0.2 加限制器（門檻 `TAKEDOWN_LIMIT_DB` −16 dBFS）再進音效匯流排，聲音內容不變，單獨量是 −11.0 dB。**沒有定格時的放倒也一樣變小聲**；`down` 多了可選參數 `dest`，其他地方照舊呼叫。
+  - 常數都是【假設】，要真耳朵聽過再定。
+  - **離線量測**（`audio-kill-check.mjs`，`--mute-audio`；真規則第 2 區、拿掉衛兵、固定亂數；4 秒時 `killFreeze(0.6)`＋takedown，8 秒時 `killFreeze(0.3)`＋takedown）：
+    | 時段 | HEAD 峰值 | 現在峰值 | HEAD 高頻比例 | 現在高頻比例 |
+    |---|---|---|---|---|
+    | 定格 0.6 秒整段 | −4.5 dB | −8.6 dB | −22.3 | −24.1 |
+    | 悶下去之後（4.03～4.6 秒） | −9.7 | **−13.8** | −22.5 | −24.2 |
+    | 定格 0.3 秒整段 | −13.0 | −8.3 | −21.3 | −30.5 |
+    | 悶下去之後（8.03～8.3 秒） | −13.0 | **−11.4** | −21.4 | −30.0 |
+    | 回來後 | −5.1／−0.9 | −5.2／−0.9 | 相同 | 相同 |
+    - 高頻比例越低代表越悶，定格時明顯下降，回來後和 HEAD 一樣。
+    - 整段峰值 −8.6、−8.3 dB 來自呼叫前已經在響的鼓，在最開頭 0.03 秒還沒悶下去；HEAD 同一段沒定格時也有 −4.5 dB。悶下去之後都低於 −9.6 dB。
+  - 鼓的拍點不受影響：HEAD 對照有定格的這一版，排程容許浮點誤差比對全部相同，只差錄音結束那一刻預排的拍，和沒定格時的差法一樣。
+  - `cleancheck`（audio.js、audio.test.js）415 條全過，嚴格檢查通過；Node 測試加 1 條。
+  - **陷阱**：`tools/telemetry/troy-offline.test.js` 的字型涵蓋測試會掃描 audio.js 的註解。用了字型子集裡沒有的字（這次是「派」）就會失敗，註解要改用子集裡有的字，或重跑 `make-fonts.py`（需要網路）。
