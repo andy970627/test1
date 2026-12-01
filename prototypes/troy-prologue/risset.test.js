@@ -4917,14 +4917,15 @@ test('12/1 背刺乙：放倒成功發 freeze 事件 {guardId, dur}，第 1、2 
   assert.equal(g.takedowns, 3);
   assert.equal(g.phase, 'play', '定格期間規則照常走');
 });
-test('12/1 ?lab=backstab：第 2 區、只留背對玩家的 g2b、玩家在他正後方 3 公尺；靠近到扇形內 inZone 亮、盲區按 E 放倒並定格 0.6 秒；重來回到同一個場景', () => {
+test('12/1 ?lab=backstab：第 2 區、只留背對玩家的 g2b、玩家在他正後方（最大感知半徑外 1 公尺）；靠近到扇形內 inZone 亮、盲區按 E 放倒並定格 0.6 秒；重來回到同一個場景', () => {
+  const D0 = R.radiusAt(1, false, K) + 1;
   const g = R.createLevel({ lab: 'backstab' });
   assert.equal(g.lab, 'backstab'); assert.equal(g.zone, 2);
   const act = g.guards.filter((q) => q.active);
   assert.deepEqual(act.map((q) => q.id), ['g2b']);
   const tr = { t: 1 }; g.step(tr.t, {}); g.drain();
   let s = R.hintSignals(g).guards[0];
-  assert.ok(near(s.d2, 3, 1e-6)); assert.ok(near(s.backAng, 0, 1e-9)); assert.equal(s.inZone, false); assert.equal(s.behind, true);
+  assert.ok(near(s.d2, D0, 1e-6)); assert.ok(near(s.backAng, 0, 1e-9)); assert.equal(s.inZone, false); assert.equal(s.behind, true);
   const q = act[0], f = R.forward(q.yaw);
   g.player.x = q.x - f.x * 1.2; g.player.z = q.z - f.z * 1.2;
   s = R.hintSignals(g).guards[0]; assert.equal(s.inZone, true);
@@ -4933,5 +4934,19 @@ test('12/1 ?lab=backstab：第 2 區、只留背對玩家的 g2b、玩家在他�
   assert.equal(g.freeze.guardId, 'g2b');
   g.retry(); tr.t += DT; g.step(tr.t, {}); g.drain();
   assert.equal(g.guards.find((o) => o.id === 'g2b').active, true);
-  assert.ok(near(R.hintSignals(g).guards[0].d2, 3, 1e-6));
+  assert.ok(near(R.hintSignals(g).guards[0].d2, D0, 1e-6));
+});
+test('12/1 ?lab=backstab 起點在感知範圍外：站著不動、不屏息 60 秒不會被察覺（衛兵一直巡邏、沒有查看或追殺）；起點到衛兵之間沒有牆', () => {
+  const g = R.createLevel({ lab: 'backstab' });
+  const q = g.guards.find((o) => o.id === 'g2b');
+  assert.ok(Math.hypot(g.player.x - q.x, g.player.z - q.z) > R.radiusAt(1, false, K), '比節奏最快時的感知半徑還遠');
+  assert.ok(g.player.x > 12 && g.player.x < 30, '起點在第 2 區裡');
+  let t = 1, bad = 0; g.step(t, {}); g.drain();
+  for (let n = 0; n < 60 * 60; n++) {
+    t += DT; g.step(t, {});
+    for (const e of g.drain()) if (e.type === 'sfx' && /check_start|hunt|alerted|suspicious/.test(e.a)) bad++;
+  }
+  assert.equal(g.phase, 'play'); assert.equal(bad, 0); assert.equal(q.state, 'patrol');
+  // 一路往東走到他背後，不會撞牆卡住（只看幾何：起點到衛兵背後 1 公尺）
+  for (let x = g.player.x; x < q.x - 1; x += 0.25) for (const w of R.buildLevel().walls) assert.ok(!(x >= w.x0 - 0.3 && x <= w.x1 + 0.3 && q.z >= w.z0 - 0.3 && q.z <= w.z1 + 0.3), '路上有牆 ' + x);
 });

@@ -1153,14 +1153,17 @@
     function setupDriveLab() { for (const q of g.guards) { q.state = 'down'; q.active = false; } }
     if (lab === 'drive') setupDriveLab();
     /**
-     * 12/1 ?lab=backstab 的固定場景：只留 g2b，站在東南角面朝南（背對玩家）、不巡邏；玩家在他正後方 BACKSTAB_LAB_D 公尺、面朝他。
+     * 12/1 ?lab=backstab 的固定場景：只留 g2b，站在第 2 區東西向大街（z 20）的東端 (28, 20)、面朝東（出口）、不巡邏；
+     * 玩家在他正後方、面朝他，距離＝節奏最快時的感知半徑 radiusAt(1) 再加 1 公尺（預設 14 公尺）。
+     * 感知半徑不分方向，又跟著節奏變大（3～13 公尺），站在範圍裡不屏息就會被察覺；起點放在最大半徑外，玩家才能自己決定什麼時候走近。
      * 畫面要顯示的數字（距離 d2、夾角 backAng、inZone、ready）從 hintSignals(g).guards 取；這次定格幾秒看 g.freeze。
      */
     function setupBackstabLab() {
-      const tx = 28.25, gz = 16.5, back = yawTo(0, -1);
-      g.player.x = tx; g.player.z = gz + 3; g.player.yaw = yawTo(0, -1);
+      const gx = 28, gz = 20, face = yawTo(1, 0);
+      const dist = radiusAt(1, false, K) + 1;
+      g.player.x = gx - dist; g.player.z = gz; g.player.yaw = face;
       for (const q of g.guards) {
-        if (q.id === 'g2b') Object.assign(q, { x: tx, z: gz, route: [{ x: tx, z: gz }], wp: 0, baseYaw: back, yaw: back, state: 'patrol', susp: 0, check: null, suspHist: [] });
+        if (q.id === 'g2b') Object.assign(q, { x: gx, z: gz, route: [{ x: gx, z: gz }], wp: 0, baseYaw: face, yaw: face, state: 'patrol', susp: 0, check: null, suspHist: [] });
         else { q.state = 'down'; q.active = false; }
       }
     }
