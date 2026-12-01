@@ -186,6 +186,8 @@
     SUSP_SEEN_LOW: 0.4,   //                       p ≤ 0.6 時每秒疑心
     SUSP_DECAY: 0.2,      // 沒察覺時每秒退的疑心
     TAKEDOWN_R: 1.5,      // 致命一擊：背後 1.5 m 內
+    TAKEDOWN_ANG: Math.PI / 2, // 12/1 背刺做法甲：背後扇形的半角（從衛兵正後方量起，左右各這麼多弧度）。π/2＝整個背後半邊，就是原本的「behind」，數字沒改（設計席提的 ±50° 先不採用）
+    TAKEDOWN_FREEZE: [0.6, 0.6, 0.3], // 12/1 背刺做法乙：第 1、2、3 次放倒成功的定格秒數，第 3 次起都用最後一個（0.6 秒本來就是最響一擊的掩護窗，不另給保護時間）
     BASS_PERIOD: 2.4,     // 底層低音週期
     BASS_WIN: 0.15,       // 拍點容許 ±0.15 秒
     LATENCY_GRACE: 0.05,  // 偏晚那側多給的秒數（按鍵到判定的延遲），晚按容許 +0.20
@@ -549,6 +551,28 @@
   }
 
   function forward(yaw) { return { x: -Math.sin(yaw), z: -Math.cos(yaw) }; }
+  /**
+   * 12/1 背刺做法甲：點 (px, pz) 在不在衛兵 q 背後的扇形角度內（不看距離、不看時機）。
+   * TAKEDOWN_ANG 是 π/2 時照舊用「面向向量點積 < 0」判，和原本的 behind 逐位元相同。
+   */
+  function inBackArc(q, px, pz, K) {
+    K = K || T;
+    const f = forward(q.yaw || 0), rx = px - q.x, rz = pz - q.z, dot = f.x * rx + f.z * rz;
+    const a = K.TAKEDOWN_ANG;
+    if (Math.abs(a - Math.PI / 2) < 1e-12) return dot < 0;
+    return -dot > Math.hypot(rx, rz) * Math.cos(a);
+  }
+  /** 12/1 背刺：玩家方向和衛兵正後方的夾角（弧度，0＝正後方，π＝正前方）。 */
+  function backAngle(q, px, pz) {
+    const f = forward(q.yaw || 0), rx = px - q.x, rz = pz - q.z, d = Math.hypot(rx, rz);
+    if (d < 1e-9) return 0;
+    return Math.acos(Math.max(-1, Math.min(1, -(f.x * rx + f.z * rz) / d)));
+  }
+  /** 12/1 背刺做法乙：第 n 次（從 1 起算）放倒成功的定格秒數。 */
+  function freezeFor(n, K) {
+    const A = (K || T).TAKEDOWN_FREEZE;
+    return A[Math.max(0, Math.min(A.length - 1, (n | 0) - 1))];
+  }
   function yawTo(dx, dz) { return Math.atan2(-dx, -dz); }
   function angDiff(a, b) { return Math.abs(pmod(a - b + Math.PI, 2 * Math.PI) - Math.PI); }
   function inRect(x, z, r) { return x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1; }
@@ -810,7 +834,9 @@
    * 回傳 {breathWarn, warnGuard, guards, back, latch, blindIn}：
    *   breathWarn 0～1：沒屏息、不在盲區，有衛兵在「再過一會兒」的感知範圍內，而且節奏正往最快走（同伴倒吸氣、抓手臂）。
    *   guards：每名作用中衛兵 {id, r（此刻感知半徑，盲區 = 0）, d, behind（玩家在他背後）, killable（背後 HINT_KILL_R 內）,
-   *           ready（背後 TAKEDOWN_R 內，盲區按 E 就成功）}。
+   *           ready（背後 TAKEDOWN_R 內，盲區按 E 就成功）,
+   *           12/1 背刺：facing（衛兵面向，弧度＝q.yaw）、inZone（在背後扇形裡：TAKEDOWN_R 內、TAKEDOWN_ANG 內，不管時機）、
+   *           d2（水平距離）、backAng（玩家和衛兵正後方的夾角，弧度）}。
    *   back：玩家背後 HINT_BACK_R 內最近的衛兵 {id, d, side（−1 左…1 右）, k（0～1，越近越大）}，沒有 = null。
    *   latch：城門區在門閂旁 {near, low（p ≤ GATE_LOW_P，推了安靜）}，否則 null。
    *   blindIn：離下一段（真的）盲區還有幾秒（警戒、追殺中 = null）。
@@ -830,7 +856,9 @@
       const f = forward(q.yaw || 0);
       const behind = f.x * (pl.x - q.x) + f.z * (pl.z - q.z) < 0;
       const killable = behind && !pl.inBelly && q.state !== 'hunted' && d2 <= K.HINT_KILL_R;
-      out.guards.push({ id: q.id, r, d, behind, killable, ready: killable && d2 <= K.TAKEDOWN_R });
+      const inZone = d2 <= K.TAKEDOWN_R && inBackArc(q, pl.x, pl.z, K);
+      out.guards.push({ id: q.id, r, d, behind, killable, ready: killable && d2 <= K.TAKEDOWN_R,
+        facing: q.yaw || 0, inZone, d2, backAng: backAngle(q, pl.x, pl.z) });
       // 屏息警告：p 從 0.4 起漸強，快到 HIGH_P 時最強；衛兵落在 r(p + lead) 內
       if (!blind && !pl.breathing && game.phase === 'play' && p > 0.4) {
         const rA = radiusAt(pAhead, alert, K);
@@ -878,7 +906,7 @@
     //   ?lab=drive（期末版企劃第 3 節驗收第 5 條）：第 2 區、沒有衛兵、出口擋住；DRIVE 開。
     //     g.labDriveSeg(n) 切到段 n（0～8，照換段規則滑）、null 回到照區算；g.labDriveSet(v) 直接定值、null 放開；
     //     g.labDriveHunt(true/false) 假裝追殺開始／甩掉（只影響 DRIVE）、null 回到照遊戲。g.driveInfo 給面板顯示。
-    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2 };
+    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2 };
     const lab = LABS[opts.lab] ? opts.lab : null;
     const horseLab = lab === 'belly' || lab === 'horse';
     if (horseLab && oT.HORSE_MODE == null) K.HORSE_MODE = true;
@@ -940,6 +968,9 @@
       level,
       out: [],
       hintsShown: {},
+      // 12/1 背刺做法乙：這一局放倒成功幾次（重來不歸零）；freeze＝最近一次定格 {guardId, dur, at（音訊時間）}，沒有＝null
+      takedowns: 0,
+      freeze: null,
       // 暗示階梯：每種機制 {fails（連續失敗次數，成功歸零）, level（1～3）, lastFail（上次算進去的音訊時間）}
       hints: {},
       visualAidMode: opts.visualAid == null ? 'auto' : opts.visualAid, // 畫面層可隨時改：'auto'|'on'|'off'|數字
@@ -1121,6 +1152,19 @@
     /** ?lab=drive 的場景：第 2 區起點，衛兵全部放倒（只聽 DRIVE，不會被追殺）。 */
     function setupDriveLab() { for (const q of g.guards) { q.state = 'down'; q.active = false; } }
     if (lab === 'drive') setupDriveLab();
+    /**
+     * 12/1 ?lab=backstab 的固定場景：只留 g2b，站在東南角面朝南（背對玩家）、不巡邏；玩家在他正後方 BACKSTAB_LAB_D 公尺、面朝他。
+     * 畫面要顯示的數字（距離 d2、夾角 backAng、inZone、ready）從 hintSignals(g).guards 取；這次定格幾秒看 g.freeze。
+     */
+    function setupBackstabLab() {
+      const tx = 28.25, gz = 16.5, back = yawTo(0, -1);
+      g.player.x = tx; g.player.z = gz + 3; g.player.yaw = yawTo(0, -1);
+      for (const q of g.guards) {
+        if (q.id === 'g2b') Object.assign(q, { x: tx, z: gz, route: [{ x: tx, z: gz }], wp: 0, baseYaw: back, yaw: back, state: 'patrol', susp: 0, check: null, suspHist: [] });
+        else { q.state = 'down'; q.active = false; }
+      }
+    }
+    if (lab === 'backstab') setupBackstabLab();
     if (lab === 'check') {
       setupCheckLab();
       /** 試驗場按鈕：在 (x, z) 製造一次被聽到（巡邏中的衛兵過來查看）。 */
@@ -1734,11 +1778,14 @@
           if (d <= K.TAKEDOWN_R && d < bd) { best = q; bd = d; }
         }
         if (best) {
-          const f = forward(best.yaw);
-          const behind = f.x * (pl.x - best.x) + f.z * (pl.z - best.z) < 0;
+          const behind = inBackArc(best, pl.x, pl.z, K);   // 12/1：扇形判定抽成 inBackArc（TAKEDOWN_ANG＝π/2 時和原本逐位元相同）
           if (blindLike(actT) && behind) {   // 按鍵當下在盲區（含前沿寬限）
             best.state = 'down'; best.active = false; best.susp = 0;
             emit('sfx', 'takedown'); hintOk('takedown');
+            // 12/1 背刺做法乙：定格演出（畫面、聲音照 dur 演；規則照常走，不另給保護時間）
+            g.takedowns++;
+            g.freeze = { guardId: best.id, dur: freezeFor(g.takedowns, K), at: t };
+            emit('freeze', best.id, { guardId: best.id, dur: g.freeze.dur });
           } else {
             emit('sfx', 'takedown_fail'); hintFail('takedown');
             suspWhy = 'takedown';
@@ -2165,6 +2212,7 @@
       if (lab === 'check') setupCheckLab();
       if (lab === 'walk') setupWalkLab();
       if (lab === 'drive') setupDriveLab();
+      if (lab === 'backstab') setupBackstabLab();
       // 循環時鐘不重設：相位保持連續（聲音已排好的拍不會錯位），長度自己平滑逼近新目標
       emit('msg', '從「' + level.zones[z].name + '」重新開始。');
       g.alarm = 0;
@@ -2258,6 +2306,6 @@
     phaseAt, cycleIndex, inBlind, blindLen, radiusAt, bassBeatNear,
     zoneMul, zoneTier, isGateZone, driveFor, cycleTargetFor, layerBeats, layerCount, beatPhases, layerGain, beatsBetween, alertBlindAt, fireBrightness, dangerOf, blindWindows, coverWindows: blindWindows,
     stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
-    forward, yawTo, angDiff, inRect, mulberry32
+    forward, yawTo, angDiff, inRect, mulberry32, inBackArc, backAngle, freezeFor
   };
 });

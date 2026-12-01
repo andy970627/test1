@@ -4836,3 +4836,102 @@ test('11/28 做法乙：做法對照表（每個原因都有、寫法照 game-te
   assert.deepEqual(g2.causeFails.n, { step: 2 }, '屏息成功一次：breath、gasp 歸零，其他不動');
   assert.ok(R.FAIL_HOW_LADDER[c0] || ['loud', 'run', 'noise'].includes(c0));
 });
+
+// ---------- 12/1 背刺做法甲（看得見的背後區）、乙（定格演出）；設計 docs/design/2026-12-01-backstab.md 第 3、5 節 ----------
+/** 玩家先站遠處等到盲區（最響的一擊），再瞬移到衛兵 q 正後方 dist 公尺按 E。回傳這一幀的事件。 */
+function stabAt(g, tRef, id, dist, opts = {}) {
+  const q = g.guards.find((o) => o.id === id);
+  const far = { x: q.x - R.forward(q.yaw).x * 9, z: q.z - R.forward(q.yaw).z * 9 };
+  let n = 0;
+  const want = opts.blind !== false;
+  // 先離開目前的盲區，再等下一段（或等到不在盲區）
+  while (g.cycle.blind && n < 2000) { g.player.x = far.x; g.player.z = far.z; tRef.t += DT; g.step(tRef.t, {}); g.drain(); n++; }
+  while (g.cycle.blind !== want && n < 4000) { g.player.x = far.x; g.player.z = far.z; tRef.t += DT; g.step(tRef.t, {}); g.drain(); n++; }
+  const f = R.forward(q.yaw);
+  g.player.x = q.x - f.x * dist; g.player.z = q.z - f.z * dist;
+  tRef.t += DT; g.step(tRef.t, { takedown: true });
+  const ev = g.drain();
+  tRef.t += DT; g.step(tRef.t, {}); g.drain();
+  return ev;
+}
+test('12/1 背刺甲：背後扇形判定 inBackArc（TAKEDOWN_ANG＝π/2 時和原本「點積 < 0」逐點相同；改小角度時兩側被收掉）、backAngle', () => {
+  assert.equal(K.TAKEDOWN_ANG, Math.PI / 2, '先沿用現有規則，不改數字');
+  assert.equal(K.TAKEDOWN_R, 1.5);
+  const rnd = R.mulberry32(7);
+  for (let i = 0; i < 2000; i++) {
+    const q = { x: rnd() * 10, z: rnd() * 10, yaw: (rnd() - 0.5) * 7 };
+    const px = q.x + (rnd() - 0.5) * 4, pz = q.z + (rnd() - 0.5) * 4;
+    const f = R.forward(q.yaw);
+    assert.equal(R.inBackArc(q, px, pz), f.x * (px - q.x) + f.z * (pz - q.z) < 0);
+  }
+  const q = { x: 0, z: 0, yaw: 0 };            // 面朝 −z，背後是 +z
+  const at = (deg) => ({ x: Math.sin(deg * Math.PI / 180), z: Math.cos(deg * Math.PI / 180) });   // 從正後方偏 deg 度
+  for (const [deg, inside] of [[0, true], [45, true], [89, true], [91, false], [180, false]]) {
+    const p = at(deg); assert.equal(R.inBackArc(q, p.x, p.z), inside, deg + ' 度');
+    assert.ok(near(R.backAngle(q, p.x, p.z), deg * Math.PI / 180, 1e-9));
+  }
+  const K50 = Object.assign({}, K, { TAKEDOWN_ANG: 50 * Math.PI / 180 });
+  assert.equal(R.inBackArc(q, at(45).x, at(45).z, K50), true);
+  assert.equal(R.inBackArc(q, at(60).x, at(60).z, K50), false);
+});
+test('12/1 背刺甲：hintSignals 每名衛兵多 facing、inZone（扇形內，不論時機）、d2、backAng；原本的 behind／killable／ready 不變', () => {
+  const g = R.createLevel({ startZone: 2, T: { DYNAMIC: false } });
+  g.step(1, {});
+  const q = g.guards.find((o) => o.id === 'g2b'), f = R.forward(q.yaw);
+  const sig = () => R.hintSignals(g).guards.find((o) => o.id === 'g2b');
+  const put = (dx, dz) => { g.player.x = q.x + dx; g.player.z = q.z + dz; };
+  put(-f.x * 1.0, -f.z * 1.0);
+  let s = sig();
+  assert.equal(s.facing, q.yaw); assert.equal(s.inZone, true); assert.ok(near(s.d2, 1)); assert.ok(near(s.backAng, 0, 1e-9));
+  assert.equal(s.ready, s.killable && s.d2 <= K.TAKEDOWN_R);
+  put(-f.x * 2.0, -f.z * 2.0); s = sig();
+  assert.equal(s.inZone, false, '超過 TAKEDOWN_R'); assert.equal(s.ready, false); assert.equal(s.behind, true);
+  put(f.x * 1.0, f.z * 1.0); s = sig();
+  assert.equal(s.inZone, false, '在他面前'); assert.equal(s.behind, false); assert.ok(near(s.backAng, Math.PI, 1e-9));
+  // 不論時機：盲區外也照樣 inZone
+  put(-f.x * 1.2, -f.z * 1.2); assert.equal(sig().inZone, true);
+});
+test('12/1 背刺乙：放倒成功發 freeze 事件 {guardId, dur}，第 1、2 次 0.6 秒、第 3 次起 0.3 秒（每局計數，重來不歸零）；失手不發、不計數', () => {
+  assert.deepEqual([1, 2, 3, 4, 9].map((n) => R.freezeFor(n)), [0.6, 0.6, 0.3, 0.3, 0.3]);
+  const g = R.createLevel({ startZone: 2, T: { DYNAMIC: false } });
+  const tr = { t: 1 }; g.step(tr.t, {}); g.drain();
+  assert.equal(g.takedowns, 0); assert.equal(g.freeze, null);
+  // 失手：不在盲區
+  let ev = stabAt(g, tr, 'g2a', 1.0, { blind: false });
+  assert.ok(ev.some((e) => e.type === 'sfx' && e.a === 'takedown_fail'));
+  assert.ok(!ev.some((e) => e.type === 'freeze')); assert.equal(g.takedowns, 0);
+  g.retry(); tr.t += DT; g.step(tr.t, {}); g.drain();
+  const durs = [];
+  for (const id of ['g2a', 'g2b']) {
+    ev = stabAt(g, tr, id, 1.0);
+    assert.ok(ev.some((e) => e.type === 'sfx' && e.a === 'takedown'), id + ' 放倒成功');
+    const fz = ev.find((e) => e.type === 'freeze');
+    assert.equal(fz.guardId, id); assert.equal(fz.a, id);
+    assert.deepEqual({ guardId: g.freeze.guardId, dur: g.freeze.dur }, { guardId: id, dur: fz.dur });
+    durs.push(fz.dur);
+  }
+  g.retry(); tr.t += DT; g.step(tr.t, {}); g.drain();   // 衛兵回來，計數留著
+  ev = stabAt(g, tr, 'g2a', 1.0);
+  durs.push(ev.find((e) => e.type === 'freeze').dur);
+  assert.deepEqual(durs, [0.6, 0.6, 0.3]);
+  assert.equal(g.takedowns, 3);
+  assert.equal(g.phase, 'play', '定格期間規則照常走');
+});
+test('12/1 ?lab=backstab：第 2 區、只留背對玩家的 g2b、玩家在他正後方 3 公尺；靠近到扇形內 inZone 亮、盲區按 E 放倒並定格 0.6 秒；重來回到同一個場景', () => {
+  const g = R.createLevel({ lab: 'backstab' });
+  assert.equal(g.lab, 'backstab'); assert.equal(g.zone, 2);
+  const act = g.guards.filter((q) => q.active);
+  assert.deepEqual(act.map((q) => q.id), ['g2b']);
+  const tr = { t: 1 }; g.step(tr.t, {}); g.drain();
+  let s = R.hintSignals(g).guards[0];
+  assert.ok(near(s.d2, 3, 1e-6)); assert.ok(near(s.backAng, 0, 1e-9)); assert.equal(s.inZone, false); assert.equal(s.behind, true);
+  const q = act[0], f = R.forward(q.yaw);
+  g.player.x = q.x - f.x * 1.2; g.player.z = q.z - f.z * 1.2;
+  s = R.hintSignals(g).guards[0]; assert.equal(s.inZone, true);
+  const ev = stabAt(g, tr, 'g2b', 1.2);
+  assert.equal(ev.find((e) => e.type === 'freeze').dur, 0.6);
+  assert.equal(g.freeze.guardId, 'g2b');
+  g.retry(); tr.t += DT; g.step(tr.t, {}); g.drain();
+  assert.equal(g.guards.find((o) => o.id === 'g2b').active, true);
+  assert.ok(near(R.hintSignals(g).guards[0].d2, 3, 1e-6));
+});
