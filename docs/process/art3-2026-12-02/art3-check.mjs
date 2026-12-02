@@ -32,13 +32,13 @@ const click = async sel => { const b = await ev(`(()=>{const r=document.querySel
   for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: b[0], y: b[1], button: 'left', clickCount: 1, buttons: type === 'mousePressed' ? 1 : 0 }); };
 // 玩家站到 (x,z)，看向 (lx,lz)
 const place = (x, z, lx, lz, pitch = -0.12) => ev(`(()=>{const g=TroyDebug.game;g.player.x=${x};g.player.z=${z};const y=Math.atan2(-(${lx}-${x}),-(${lz}-${z}));g.player.yaw=y;TroyDebug.V.yaw=y;TroyDebug.V.pitch=${pitch};TroyDebug.V.snap=true;return true})()`);
-const state = () => ev(`(()=>{const A=TroyDebug.a3;return A?{hidden:A.hidden,region:A.region,inRegion:A.inRegion,lit:A.lit,dLit:A.dLit==null?null:+A.dLit.toFixed(2),vm:!!(A.vm&&A.vm.g.visible),vmLit:!!(A.vm&&A.vm.parts[0].m.material===A.vm.lit),lightsOff:A.lightsOff,bars:A.bars&&A.bars.info,stats:A.stats}:null})()`);
+const state = () => ev(`(()=>{const A=TroyDebug.a3;return A?{hidden:A.hidden,region:A.region,inRegion:A.inRegion,lit:A.lit,dLit:A.dLit==null?null:+A.dLit.toFixed(2),vm:!!(A.vm&&A.vm.g.visible),vmLit:!!(A.vm&&A.vm.parts[0].m.material===A.vm.lit),lightsOff:A.lightsOff,res:A.resApplied,scale:A.RES_SCALE,gpu:A.gpuName,bars:A.bars&&A.bars.info,stats:A.stats}:null})()`);
 await send('Page.enable'); await send('Runtime.enable');
 if (process.env.RM) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });   // 減少動態：拿掉鏡頭搖晃，只量光
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
 const zone = /startZone=(\d)/.exec(QS) ? +/startZone=(\d)/.exec(QS)[1] : 6;
-const q0 = MODE === 'shots' || MODE === 'rec' ? '?map=final&art=3&startZone=' + zone + (MODE === 'rec' ? '&fireDrive=1' : '') : '?' + QS.replace(/^\?/, '');
-await send('Page.navigate', { url: GAME + q0 + '&mute=1&nolock=1&story=0' });
+const q0 = MODE === 'bk' || MODE === 'bkrec' ? '?lab=beatkey' : MODE === 'shots' || MODE === 'rec' ? '?map=final&art=3&startZone=' + zone + (MODE === 'rec' ? '&fireDrive=1' : '') : '?' + QS.replace(/^\?/, '');
+await send('Page.navigate', { url: GAME + q0 + (MODE.startsWith('bk') ? '' : '&mute=1') + '&nolock=1&story=0' });   // 節拍鍵要聲音時鐘（Chrome 仍 --mute-audio）
 for (let i = 0; i < 60; i++) { try { if (await ev('!!(window.TroyDebug && document.getElementById("btnStart"))')) break; } catch (e) {} await sleep(250); }
 await sleep(500);
 await click('#btnStart'); await sleep(3000);
@@ -100,6 +100,42 @@ if (MODE === 'shots') {
   await send('Page.stopScreencast'); await sleep(300);
   res.frames = frames.length; res.seconds = frames.length ? +frames[frames.length - 1].toFixed(2) : 0;
   fs.writeFileSync(path.join(FR, 'list.txt'), frames.map((t, i) => `file '${String(i).padStart(5, '0')}.jpg'\nduration ${((frames[i + 1] ?? t + 1 / 30) - t).toFixed(4)}`).join('\n') + '\n');
+} else if (MODE === 'bk' || MODE === 'bkrec') {
+  // 節拍鍵試驗場：在頁面裡算好下一個拍點，到點時直接送 keydown／keyup（比 CDP 來回準）
+  const kd = (code, down) => `window.dispatchEvent(new KeyboardEvent('${down ? 'keydown' : 'keyup'}',{code:'${code}',key:'${code === 'Space' ? ' ' : code.slice(-1).toLowerCase()}',bubbles:true}))`;
+  const tapAt = (off, hold) => ev(`new Promise(r=>{const g=TroyDebug.game,R=window.RissetRules,a=TroyDebug.actx;const lat=a.outputLatency||a.baseLatency||0;
+    const nb=R.beatGrid(a.currentTime-lat+0.05,g,g.T.HOP_DIV||1).next;const tgt=nb+${off};
+    const f=()=>{if(a.currentTime-lat>=tgt){${kd('Space', true)};setTimeout(()=>{${kd('Space', false)};setTimeout(()=>r({nb,tgt,log:TroyDebug.bk.log.slice(-1)[0]||null,hop:g.hop,sp:TroyDebug.bk.sp.last}),250)},${'${hold}'}*1000)}else requestAnimationFrame(f)};f()})`.replace('${hold}', String(hold)));
+  await ev('TroyDebug.V.pitch=-0.15'); await sleep(800);
+  res.start = { panel: await ev("document.getElementById('labPanel').innerText"), ctl: await ev("!document.getElementById('bkCtl').hidden"), T: await ev('(()=>{const T=TroyDebug.game.T;return {HOP_MODE:T.HOP_MODE,HOP_DIV:T.HOP_DIV,RUN_BIND_MODE:T.RUN_BIND_MODE,MOVES:T.MOVES_MODE,TAP_MAX:T.TAP_MAX}})()') };
+  if (MODE === 'bk') await shot(TAG + '-1-起點');
+  let FR = null, frames = [], t0 = null;
+  if (MODE === 'bkrec') {
+    FR = path.join(OUT, 'frames-' + TAG); fs.rmSync(FR, { recursive: true, force: true }); fs.mkdirSync(FR, { recursive: true });
+    ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.method !== 'Page.screencastFrame') return; const ts = m.params.metadata.timestamp; if (t0 == null) t0 = ts;
+      fs.writeFileSync(path.join(FR, String(frames.length).padStart(5, '0') + '.jpg'), Buffer.from(m.params.data, 'base64')); frames.push(ts - t0); send('Page.screencastFrameAck', { sessionId: m.params.sessionId }); });
+    await send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: 1280, maxHeight: 720, everyNthFrame: 1 });
+  }
+  await ev(kd('KeyW', true));                       // 按住 W（往東）
+  res.hops = [];
+  for (let i = 0; i < 3; i++) { res.hops.push(await tapAt(0, .06)); if (MODE === 'bk' && i === 0) { await sleep(40); } }
+  if (MODE === 'bk') { await tapAt(0, .06); await sleep(30); await shot(TAG + '-2-踩準小衝'); }
+  res.miss = await tapAt(1.1, .06);                 // 拍點後 1.1 秒（兩拍中間）點一下：踩歪
+  if (MODE === 'bk') await shot(TAG + '-3-踩歪');
+  res.hold = await tapAt(1.1, .45);                 // 窗外按住 0.45 秒：屏息，不算踩歪
+  await ev(kd('KeyW', false));
+  res.breathAfterHold = await ev('TroyDebug.bk.sp.last');
+  // 1／2／3 鍵
+  await ev(kd('Digit3', true) + ';' + kd('Digit3', false)); await ev(kd('Digit2', true) + ';' + kd('Digit2', false)); await sleep(300);
+  res.after123 = await ev('(()=>{const T=TroyDebug.game.T;return {HOP_DIV:T.HOP_DIV,RUN_BIND_MODE:T.RUN_BIND_MODE}})()');
+  res.panel = await ev("document.getElementById('labPanel').innerText");
+  if (MODE === 'bk') await shot(TAG + '-4-面板');
+  if (MODE === 'bkrec') {
+    await ev(kd('KeyW', true)); for (let i = 0; i < 3; i++) await tapAt(0, .06); await ev(kd('KeyW', false)); await sleep(500);
+    await send('Page.stopScreencast'); await sleep(300);
+    res.frames = frames.length;
+    fs.writeFileSync(path.join(FR, 'list.txt'), frames.map((t, i) => `file '${String(i).padStart(5, '0')}.jpg'\nduration ${((frames[i + 1] ?? t + 1 / 30) - t).toFixed(4)}`).join('\n') + '\n');
+  }
 } else if (MODE === 'fps') {
   await ev('TroyDebug.V.pitch=-0.1'); await sleep(1500);
   res.fps = await ev('new Promise(r=>{let n=0;const t0=performance.now();const f=()=>{n++;if(performance.now()-t0<6000)requestAnimationFrame(f);else r(+(n*1000/(performance.now()-t0)).toFixed(1))};requestAnimationFrame(f)})');
