@@ -1225,6 +1225,7 @@ function build(L) {
   buildRouteHints(L, gate, walls);
   if (ART.on) artApply(L, gate);                  // ?art=2：3D 場景加強（開關關著不執行）
   if (A3.on) a3Apply(L);                         // ?art=3：陶瓶畫試做（只有期末地圖的後街與窄巷）
+  if (LAB === 'beatkey') bkLight();               // 12/2 ?lab=beatkey 調亮（使用者選「只調亮」；其他網址不執行）
 }
 
 // ============================================================
@@ -2098,6 +2099,20 @@ function bkDrainHook() {                          // 規則事件先看一眼（
       if (e.ok) { triggerDash(false); try { audio && audio.cue('stepMasked', e); } catch (x) {} }
       bkRing(!!e.ok);
     } else if (e.a === 'run_tap') bkRing(!!e.ok);
+  }
+}
+// 12/2 節拍鍵試驗場調亮：使用者看示範影片覺得太暗，選「只調亮」（不套陶瓶畫）。只在 ?lab=beatkey 的 build 裡呼叫
+//   加一盞偏暖的半球光和一點環境光、霧變淡，大街兩側各補一盆火（裝飾，規則不讀）；看得清地面、矮牆和腳下的圈
+const BK_LIGHT = { HEMI: .9, AMB: .35, FOG: .022, FIRES: [{ x: 19.5, z: 18.4 }, { x: 26.5, z: 21.6 }, { x: 33.5, z: 18.4 }] };
+function bkLight() {
+  world.add(new THREE.HemisphereLight(0x8a7a66, 0x2a2018, BK_LIGHT.HEMI));
+  world.add(new THREE.AmbientLight(0x6a6070, BK_LIGHT.AMB));
+  if (scene.fog && scene.fog.isFogExp2) scene.fog.density = BK_LIGHT.FOG;
+  for (const b of BK_LIGHT.FIRES) {
+    for (let k = 0; k < 3; k++) { const a = k * 2.1; const leg = box(.05, 1.1, .05, 0x2a221a, b.x + Math.sin(a) * .25, .55, b.z + Math.cos(a) * .25); leg.rotation.z = Math.sin(a) * .2; }
+    cyl(.45, .22, .25, 0x6a4a22, b.x, 1.1, b.z);
+    const light = new THREE.PointLight(0xff9040, 2.2, 15, 2); light.position.set(b.x, 1.9, b.z); world.add(light);
+    S.fires.push({ f: flame(world, b.x, 1.2, b.z, 1.1), light, base: 2.2 });
   }
 }
 function bkRing(ok) {
