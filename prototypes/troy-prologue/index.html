@@ -78,6 +78,7 @@ canvas#cv { display: block; width: 100%; height: 100%; cursor: crosshair; }
 #bsCtl label span:first-child { width: 5.5em; flex: none; white-space: nowrap; }
 #bsCtl input { flex: 1; min-width: 0; }
 #bsCtl button { justify-self: start; font: inherit; }
+#bsCtl input[type=checkbox] { flex: none; }   /* 12/2 背後聽得比較近：只對蹲著 */
 #red { inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(150, 20, 10, .75) 100%); opacity: 0; transition: opacity .3s; }
 #cross { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: var(--ash); opacity: .45; border-radius: 50%; }
 #zone { left: calc(18px + var(--sl)); top: calc(16px + var(--st)); font-size: 13px; letter-spacing: .04em; color: var(--dim); text-shadow: 0 1px 3px #000; }
@@ -364,6 +365,9 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
   <label><span>定格 3 次起</span><input type="range" id="bsF3" min="0" max="1.2" step="0.05"><b id="bsF3V"></b></label>
   <label><span>定格拉近</span><input type="range" id="bsPush" min="0" max="0.9" step="0.05"><b id="bsPushV"></b></label>
   <label><span>定格側移</span><input type="range" id="bsSide" min="0" max="1.6" step="0.1"><b id="bsSideV"></b></label>
+  <label><span>背後耳朵</span><input type="range" id="bsEar" min="0.05" max="1" step="0.05"><b id="bsEarV"></b></label>
+  <label><span>耳朵扇形</span><input type="range" id="bsEarA" min="20" max="90" step="5"><b id="bsEarAV"></b></label>
+  <label><span>只對蹲著</span><input type="checkbox" id="bsEarC"><b id="bsEarCV"></b></label>
   <button type="button" id="bsReset">衛兵站回去（B）</button>
 </div>
 <div class="hud" id="flashCtl" hidden><label>暗度 <input type="range" id="flashDarkR" min="0" max="0.95" step="0.05" value="0.7"> <span id="flashDarkV">0.70</span></label> <span class="dim">（[ ] 調整）</span></div>
@@ -1207,6 +1211,7 @@ function build(L) {
   if (gate) buildGate(L.gate, gate);
   buildRouteHints(L, gate, walls);
   if (ART.on) artApply(L, gate);                  // ?art=2：3D 場景加強（開關關著不執行）
+  if (A3.on) a3Apply(L);                         // ?art=3：陶瓶畫試做（只有期末地圖的後街與窄巷）
 }
 
 // ============================================================
@@ -1578,6 +1583,322 @@ function artFrame(now, fireMul) {
   }
 }
 
+// ============================================================
+// 12/2 陶瓶畫試做（?art=3，docs/design/2026-11-30-art-final-look.md 第 4、7 節；融合第一批 2026-11-30-art-meets-mechanics.md 做法 1、2）
+//   只在期末地圖（?map=final）的「沒有火的後街」和它前一區（有火的窄巷）生效；其他區、?art=2、不加參數的畫面都不變。
+//   場景：MeshToonMaterial（4 格 gradientMap）＋分階：火照到的強度切成黑／三階陶土色，沒有環境光（照不到就是黑）；反面外殼描邊；不用後製
+//   衛兵：米白 MeshBasicMaterial（不吃光，哪裡都一樣亮），披風、頭冠暗紅；10 邊圓盾、6 邊圓柱
+//   做法 1 玩家變色：第一人稱畫面下緣的雙手，暗處黑色加淺描邊；不在陰影裡（規則的 pl.hidden）又站進衛兵火把光圈（＝規則的感知範圍 r）就換陶土色
+//     ＝規則「看得見你」的兩個距離條件（衛兵的視野方向不算）。裝飾用的火盆規則不讀，所以不算
+//   做法 2 回紋節拍條：畫面上下各一條回紋，每一折一拍，亮的那格跟著低鼓（bass）往前走；下一次最響的一擊落在哪一拍，那格畫成一朵花
+//   光影安全：火光強度先抹平再分階（每盞火 FIRE_K 慢慢追），玩家變色一次至少停 DWELL 秒（每秒最多 3 次）
+// ============================================================
+const A3 = {
+  on: URLQ.get('art') === '3', opt: String(URLQ.get('a3') || '').split(','),   // ?a3=nohull,noedge：量效能時拿掉外殼／稜線
+  T: [.42, .95, 1.7], STEP: [.34, .62, .96], AMB: 0,          // 光強度門檻（三條邊界）與各階亮度；最暗一階以下是黑
+  C_WALL: 0xb8643a, C_FLOOR: 0x8e4c2a, C_WOOD: 0x8a4524, C_DARK: 0x22140c,   // 陶土色票
+  C_CREAM: 0xe6dcc4, C_RED: 0x7a2a1e, C_LINE: 0x6b4226, C_LINE_G: 0x2a1a10, C_EDGE: 0x120a06,
+  PAD: .03, POS_K: 1.5, TORCH_Y: 1.9, REACH: 10, KEEP: 4, NL: +((String(URLQ.get('a3') || '').match(/nl(\d)/) || [])[1] || 5), FADE: .35, pool: [], lightsIn: null, lightsOff: 0, FIRE_K: 2.2, DWELL: .34, BAR_H: 16, BAR_CELL: 2.6,
+  region: null, inRegion: false, lit: false, litAt: -1e9, mats: {}, hullMats: {}, grad: null, vm: null, bars: null, msgShown: false,
+  stats: { meshes: 0, hulls: 0, guards: 0, litFlips: 0 },
+};
+const A3U = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: { value: 0 } };
+const A3_STEP_GLSL = [
+  'float a3li = dot(reflectedLight.directDiffuse, vec3(.3333)) / max(dot(diffuseColor.rgb, vec3(.3333)), 1e-4);',
+  'float a3st = a3li < a3T.x ? 0. : (a3li < a3T.y ? a3S.x : (a3li < a3T.z ? a3S.y : a3S.z));',
+  'reflectedLight.directDiffuse = diffuseColor.rgb * a3st;',
+  'reflectedLight.indirectDiffuse = diffuseColor.rgb * a3Amb;',
+].join('\n');
+function a3Grad() {                                // 4 格的 gradientMap（NearestFilter，不內插）
+  if (A3.grad) return A3.grad;
+  const d = new Uint8Array([0, 0, 0, 255, 80, 80, 80, 255, 170, 170, 170, 255, 255, 255, 255, 255]);
+  const t = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return (A3.grad = t);
+}
+function a3Toon(hex, side) {                       // 陶土色的分階材質（同色共用；門檻與階數是共用的 uniform，可即時調）
+  const k = hex + ':' + (side || 0);
+  if (A3.mats[k]) return A3.mats[k];
+  const m = new THREE.MeshToonMaterial({ color: hex, gradientMap: a3Grad(), side: side || THREE.FrontSide });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, A3U);
+    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n#include <aomap_fragment>');
+  };
+  m.customProgramCacheKey = () => 'a3toon';
+  return (A3.mats[k] = m);
+}
+function a3HullMat(hex) { return A3.hullMats[hex] || (A3.hullMats[hex] = new THREE.MeshBasicMaterial({ color: hex, side: THREE.BackSide })); }
+function a3Hull(m, hex, pad) {                     // 反面外殼：同一個幾何體放大 pad 公尺（各軸各自放大），只畫背面＝一圈描邊
+  const g = m.geometry; if (!g) return null;
+  if (!g.boundingBox) g.computeBoundingBox();
+  const b = g.boundingBox, sx = b.max.x - b.min.x, sy = b.max.y - b.min.y, sz = b.max.z - b.min.z, p = pad == null ? A3.PAD : pad;
+  const h = new THREE.Mesh(g, a3HullMat(hex));
+  h.scale.set(sx > 1e-4 ? (sx + 2 * p) / sx : 1, sy > 1e-4 ? (sy + 2 * p) / sy : 1, sz > 1e-4 ? (sz + 2 * p) / sz : 1);
+  h.position.set(-(b.min.x + b.max.x) / 2 * (h.scale.x - 1), -(b.min.y + b.max.y) / 2 * (h.scale.y - 1), -(b.min.z + b.max.z) / 2 * (h.scale.z - 1));
+  h.userData.a3hull = true; m.add(h); A3.stats.hulls++;
+  return h;
+}
+const a3In = x => !!A3.region && x >= A3.region.x0 && x <= A3.region.x1;
+function a3Col(c) {                                // 原本的顏色 → 陶土色票（很暗的門窗留暗）
+  const hsl = {}; c.getHSL(hsl);
+  if (hsl.l < .07) return A3.C_DARK;
+  if (hsl.s > .18 && hsl.h > .03 && hsl.h < .14) return A3.C_WOOD;
+  return A3.C_WALL;
+}
+function a3Apply(L) {
+  A3U.a3T.value.set(A3.T[0], A3.T[1], A3.T[2]); A3U.a3S.value.set(A3.STEP[0], A3.STEP[1], A3.STEP[2]); A3U.a3Amb.value = A3.AMB;
+  const zs = arr(L.zones), dark = zs.find(z => z && z.dark && z.area), prev = dark && zs.find(z => z && z.id === dark.id - 1 && z.area);
+  A3.region = dark ? { x0: Math.min(dark.area.x0, prev ? prev.area.x0 : dark.area.x0), x1: dark.area.x1 + 1, zones: [dark.id].concat(prev ? [prev.id] : []) } : null;
+  A3.stats = { meshes: 0, hulls: 0, guards: 0, litFlips: 0 }; A3.lightsIn = null;
+  if (!A3.region) { if (!A3.msgShown && !MAP_FINAL_Q) { A3.msgShown = true; setTimeout(() => showMsg('陶瓶畫試做要搭配期末地圖（?map=final），這張地圖不套用。'), 1200); } return; }
+  const sz = L.size || { w: 60, h: 30 }, r = A3.region;
+  const list = world.children.slice(), done = [];
+  for (const o of list) {
+    if (!o.isMesh || !o.material || !o.material.isMeshLambertMaterial || o.material.transparent || !a3In(o.position.x)) continue;
+    const g = o.geometry, p = g && g.parameters;
+    if (g && g.type === 'CylinderGeometry' && p.radialSegments > 6) { o.geometry = new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, 6); }   // 低面數：圓柱只用 6 邊
+    const floor = o.position.y < .02 && g.type === 'BoxGeometry' && p.height <= .11;
+    o.material = a3Toon(floor ? A3.C_FLOOR : a3Col(o.material.color), o.material.side);
+    A3.stats.meshes++; done.push(o);
+    if (floor) continue;
+    if (!A3.opt.includes('nohull')) a3Hull(o, A3.C_LINE);
+    if (!A3.opt.includes('noedge') && o.geometry.type === 'BoxGeometry' && Math.max(p.width, p.height, p.depth) > .5) {   // 方塊的稜線畫細黑線（磚縫、屋角）；1 像素粗，主要的輪廓靠外殼
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 30), new THREE.LineBasicMaterial({ color: A3.C_EDGE })); o.add(e);
+    }
+  }
+  if (!A3.opt.includes('nomerge')) a3Merge(done, zs);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(r.x1 - r.x0, sz.h), a3Toon(A3.C_FLOOR));   // 這兩區自己的地面（整關共用的大地面不動）
+  ground.rotation.x = -Math.PI / 2; ground.position.set((r.x0 + r.x1) / 2, .003, sz.h / 2); world.add(ground);
+  for (const F of S.fires) F.a3 = a3In(F.light.position.x);
+  a3Init();
+}
+// 合併幾何體（12/2 總控：第 5 區效能）：換好材質的靜態物件，依「哪一區 × 材質」併成一個 Mesh；外殼依顏色、稜線各併成一個
+//   畫面不變（頂點照原本的世界座標烘進去），繪製次數從幾百次降到十幾次；分區併是為了保留視錐剔除（看不到的那一區整塊不畫）
+function a3Merge(meshes, zs) {
+  const zoneOf = x => { const z = zs.find(q => q && q.area && x >= q.area.x0 - .5 && x <= q.area.x1 + .5); return z ? z.id : 'x'; };
+  const groups = new Map(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  const bucket = (key, mk) => { if (!groups.has(key)) groups.set(key, Object.assign({ pos: [], nor: [], idx: [] }, mk)); return groups.get(key); };
+  const put = (B, g, mw, withN) => {
+    const p = g.attributes.position, n = g.attributes.normal, base = B.pos.length / 3;
+    if (withN) nm.getNormalMatrix(mw);
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(mw); B.pos.push(v.x, v.y, v.z);
+      if (withN && n) { v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); B.nor.push(v.x, v.y, v.z); }
+    }
+    if (g.index) for (let i = 0; i < g.index.count; i++) B.idx.push(base + g.index.getX(i)); else if (B.kind !== 'line') for (let i = 0; i < p.count; i++) B.idx.push(base + i);
+  };
+  world.updateMatrixWorld(true);
+  for (const o of meshes) {
+    const zk = zoneOf(o.position.x);
+    put(bucket('m|' + zk + '|' + o.material.uuid, { kind: 'mesh', mat: o.material }), o.geometry, o.matrixWorld, true);
+    for (const c of o.children) {
+      if (c.userData.a3hull) put(bucket('h|' + zk + '|' + c.material.uuid, { kind: 'hull', mat: c.material }), c.geometry, c.matrixWorld, false);
+      else if (c.isLineSegments) put(bucket('e|' + zk, { kind: 'line', mat: c.material }), c.geometry, c.matrixWorld, false);
+    }
+    o.parent.remove(o);
+  }
+  let n = 0;
+  for (const B of groups.values()) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3));
+    if (B.nor.length) g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nor, 3));
+    if (B.idx.length) g.setIndex(B.idx);
+    g.computeBoundingSphere();
+    world.add(B.kind === 'line' ? new THREE.LineSegments(g, B.mat) : new THREE.Mesh(g, B.mat)); n++;
+  }
+  A3.stats.merged = { from: meshes.length, to: n };
+}
+function a3Guard(F) {                              // 米白衛兵：低面數、不吃光、暗紅披風與頭冠、10 邊圓盾、反面外殼
+  const cream = new THREE.MeshBasicMaterial({ color: A3.C_CREAM }), red = new THREE.MeshBasicMaterial({ color: A3.C_RED, side: THREE.DoubleSide });
+  const parts = [];
+  F.up.traverse(o => { if (o.isMesh && o.material && o.material.isMeshLambertMaterial && !o.material.transparent) parts.push(o); });
+  for (const o of parts) {
+    const c = o.material.color.getHex(), g = o.geometry, p = g.parameters;
+    if (g.type === 'CylinderGeometry' && p.radialSegments > 6) o.geometry = new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, 6);
+    if (g.type === 'SphereGeometry') o.geometry = new THREE.SphereGeometry(p.radius, 6, 4);
+    o.material = (c === 0x6a2420 && g.type === 'BoxGeometry') || c === 0xa02a20 ? red : cream;   // 手臂（披風色的方塊）也是暗紅袖子；頭冠暗紅；其餘米白
+    a3Hull(o, A3.C_LINE_G, .02);
+  }
+  // 圓盾（左手，10 邊，盾面一圈暗紅加回紋；CanvasTexture 程式畫）
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#e6dcc4'; x.fillRect(0, 0, 128, 128);
+  x.strokeStyle = '#7a2a1e'; x.lineWidth = 10; x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.stroke();
+  x.lineWidth = 4; x.beginPath(); x.arc(64, 64, 40, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = '#7a2a1e'; x.beginPath(); x.arc(64, 64, 14, 0, Math.PI * 2); x.fill();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; x.beginPath(); x.moveTo(64 + Math.cos(a) * 20, 64 + Math.sin(a) * 20); x.lineTo(64 + Math.cos(a) * 34, 64 + Math.sin(a) * 34); x.stroke(); }
+  const face = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) });
+  const shield = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .05, 10), [cream, face, face]);
+  shield.rotation.z = Math.PI / 2; shield.position.set(-.1, -.32, .06); F.armL.add(shield); a3Hull(shield, A3.C_LINE_G, .02);
+  // 披風（背後，暗紅，衛兵的前方是 +z，背後是 −z）
+  const cloak = new THREE.Mesh(new THREE.PlaneGeometry(.5, 1.05), red); cloak.position.set(0, 1.08, -.3); cloak.rotation.x = .12; F.up.add(cloak);
+  F.a3 = true; A3.stats.guards++;
+}
+function a3Init() {                                // 只做一次：第一人稱的雙手（掛在鏡頭上）與上下兩條回紋節拍條
+  if (A3.vm) return;
+  scene.add(camera);
+  const vm = new THREE.Group(); vm.visible = false; camera.add(vm);
+  const dark = new THREE.MeshBasicMaterial({ color: 0x0a0705 }), lit = new THREE.MeshBasicMaterial({ color: A3.C_WALL });
+  const hullD = new THREE.MeshBasicMaterial({ color: 0xd8c4a0, side: THREE.BackSide }), hullL = new THREE.MeshBasicMaterial({ color: A3.C_LINE_G, side: THREE.BackSide });
+  const parts = [];
+  for (const side of [-1, 1]) {
+    const a = new THREE.Group(); a.position.set(side * .25, -.31, -.5); a.rotation.set(.3, -side * .2, side * .1); vm.add(a);
+    const add = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), dark); m.position.set(x, y, z); a.add(m); const hl = a3Hull(m, 0, .005); hl.material = hullD; parts.push({ m, hl }); return m; };
+    add(.05, .05, .24, 0, 0, .04);                  // 前臂
+    add(.064, .042, .072, 0, .004, -.115);           // 手
+    if (side > 0) add(.013, .009, .15, 0, .014, -.22); // 右手的短刀
+  }
+  A3.vm = { g: vm, parts, dark, lit, hullD, hullL };
+  for (let i = 0; i < A3.NL; i++) { const l = new THREE.PointLight(0xff9040, 0, 14, 2); l.visible = false; scene.add(l); A3.pool.push({ l, src: null, w: 0, out: false }); }
+  const mk = top => { const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;right:0;width:100%;pointer-events:none;z-index:4;display:none;' + (top ? 'top:0;' : 'bottom:0;'); document.body.appendChild(cv); return cv; };
+  A3.bars = { top: mk(true), bot: mk(false), w: 0, h: 0, info: null };
+}
+function a3Proxy(dt) {                          // 代理光源：挑最近的 NL 個火源，換的時候淡出淡入
+  const cp = camera.getWorldPosition(new THREE.Vector3()), wp = new THREE.Vector3(), cand = [];
+  const gOf = new Map(); for (const F of S.guards.values()) gOf.set(F.light, F.g);   // 衛兵火把：照衛兵身體的位置（固定高度），不跟著手臂和走路晃
+  world.traverse(o => { if (!o.isPointLight || !o.userData.a3vis || !(o.intensity > .01)) return; const gg = gOf.get(o); if (gg) wp.set(gg.position.x, A3.TORCH_Y, gg.position.z); else o.getWorldPosition(wp); if (!a3In(wp.x) && Math.min(Math.abs(wp.x - A3.region.x0), Math.abs(wp.x - A3.region.x1)) > 6) return;
+    const dd = wp.distanceTo(cp); if (dd > o.distance + A3.REACH) return;   // 照不到鏡頭附近的不挑
+    const held = A3.pool.some(q => q.src === o && !q.out);
+    cand.push({ o, x: wp.x, y: wp.y, z: wp.z, s: dd - o.distance * .5 - (held ? A3.KEEP : 0) }); });   // 已經在用的加分（KEEP 公尺），排名差一點不換，免得來回換燈
+  cand.sort((a, b) => a.s - b.s);
+  const want = new Set(cand.slice(0, A3.NL).map(c => c.o)), byO = new Map(cand.map(c => [c.o, c]));
+  for (const q of A3.pool) { if (q.src && (!want.has(q.src) || !byO.has(q.src))) q.out = true; }
+  for (const c of cand.slice(0, A3.NL)) {
+    const has = A3.pool.find(q => q.src === c.o); if (has) { has.out = false; continue; }
+    const f = A3.pool.find(q => !q.src); if (f) { f.src = c.o; f.w = 0; f.out = false; f.si = null; }
+  }
+  for (const q of A3.pool) {
+    if (!q.src) { q.l.intensity = 0; continue; }
+    q.w = clamp(q.w + (q.out ? -1 : 1) * dt / A3.FADE, 0, 1);
+    const c = byO.get(q.src);
+    if (c) { if (q.si == null || q.w === 0) q.l.position.set(c.x, c.y, c.z); else { const kp = Math.min(1, dt * A3.POS_K); q.l.position.x += (c.x - q.l.position.x) * kp; q.l.position.y += (c.y - q.l.position.y) * kp; q.l.position.z += (c.z - q.l.position.z) * kp; }   // 位置也抹平：衛兵火把跟著手臂晃，光圈邊界會來回跳
+      q.l.distance = q.src.distance; q.l.decay = q.src.decay; q.l.color.copy(q.src.color); }
+    const si = c ? q.src.intensity : 0; q.si = q.si == null || q.w === 0 ? si : q.si + (si - q.si) * Math.min(1, dt * A3.FIRE_K);   // 每盞代理光源自己再抹平（區外的火、衛兵火把原本每幀亂跳）
+    q.l.intensity = q.si * q.w;
+    if (q.out && q.w <= 0) { q.src = null; q.out = false; }
+  }
+}
+function a3SetLit(on) {
+  const V3 = A3.vm; A3.lit = on; A3.litAt = performance.now() / 1000; A3.stats.litFlips++;
+  for (const q of V3.parts) { q.m.material = on ? V3.lit : V3.dark; q.hl.material = on ? V3.hullL : V3.hullD; }
+}
+function a3Frame(dt, now, g, fireMul) {
+  if (!A3.region || !g.player) return;
+  const P = g.player;
+  // 火光先抹平再交給材質（分階的邊界才不會跟著閃爍跳）
+  for (const F of S.fires) if (F.a3) {
+    const tgt = F.base * fireMul * (1 + .05 * Math.sin(now * 1.3 + F.base * 7));
+    F.a3I = F.a3I == null ? tgt : F.a3I + (tgt - F.a3I) * Math.min(1, dt * A3.FIRE_K); F.light.intensity = F.a3I;
+  }
+  for (const [key, F] of S.guards) if (F.a3) {
+    const G = arr(g.guards).find((q, i) => (q.id != null ? q.id : i) === key), tgt = (G && G.state === 'down' ? .5 : 1.6) * fireMul;
+    F.a3I = F.a3I == null ? tgt : F.a3I + (tgt - F.a3I) * Math.min(1, dt * A3.FIRE_K); F.light.intensity = F.a3I;
+  }
+  A3.inRegion = !!P && a3In(P.x) && !P.inBelly;
+  // 效能：分階材質逐像素算每一盞點光源，整關三四十盞在沒有顯示卡的電腦上太重。人在這兩區時，關掉場上所有點光源，
+  //   改用 NL 盞代理光源，每幀挑離鏡頭最近、照得到的 NL 個火源（火盆、衛兵火把）照它的位置、強度、距離、顏色；換火源時 FADE 秒淡出淡入（不跳）
+  //   只在進出這兩區時換一次燈數（燈數一變就要重編著色器，不能每幀換）
+  if (A3.inRegion !== A3.lightsIn) {
+    A3.lightsIn = A3.inRegion; let off = 0;
+    world.traverse(o => { if (!o.isPointLight) return; if (o.userData.a3vis == null) o.userData.a3vis = o.visible; o.visible = A3.inRegion ? false : o.userData.a3vis; if (A3.inRegion) off++; });
+    for (const q of A3.pool) { q.l.visible = A3.inRegion; q.src = null; q.w = 0; q.l.intensity = 0; }
+    A3.lightsOff = off;
+  }
+  if (A3.inRegion) a3Proxy(dt);
+  const show = A3.inRegion && g.phase === 'play' && !paused;
+  // 做法 1：站進任何一名衛兵的火把光圈（規則的感知範圍 r）就是「被照到」；進出各留一點緩衝，換色至少隔 DWELL 秒
+  let dMin = Infinity;
+  for (const G of arr(g.guards)) {
+    if (G.state === 'down') continue;
+    const q = HW.sigBy && HW.sigBy[G.id]; const rr = q && Number.isFinite(q.r) ? q.r : 0; if (!(rr > 0)) continue;
+    dMin = Math.min(dMin, Math.hypot(G.x - P.x, G.z - P.z) - rr);
+  }
+  A3.dLit = dMin;
+  A3.hidden = !!P.hidden;
+  const want = !P.hidden && (A3.lit ? dMin < .15 : dMin < -.1), tnow = performance.now() / 1000;
+  if (want !== A3.lit && tnow - A3.litAt >= A3.DWELL) a3SetLit(want);
+  const freezing = BS.td && tnow - BS.td.t0 < BS.td.dur + BS.RET;
+  A3.vm.g.visible = show && !freezing;
+  if (A3.vm.g.visible) A3.vm.g.position.set(0, Math.sin(V.bob) * .012 - .02 * num(V.crouch, 0), Math.cos(V.bob * .5) * .006);
+  a3Bars(g, show);
+}
+function a3Bars(g, show) {                         // 做法 2：回紋節拍條
+  const B = A3.bars; if (!B) return;
+  B.top.style.display = B.bot.style.display = show ? 'block' : 'none';
+  if (!show || !g.bass || !audio) { B.info = null; return; }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = W < 600 ? 13 : A3.BAR_H;
+  if (B.w !== W || B.h !== H) { for (const cv of [B.top, B.bot]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; } B.w = W; B.h = H; }
+  const per = g.bass.period || 2.4, an = Number.isFinite(g.bass.anchor) ? g.bass.anchor : 0, tn = audio.now();
+  const u = (tn - an) / per, kb = Math.floor(u), frac = u - kb;
+  const cw = H * A3.BAR_CELL, N = Math.max(4, Math.floor(W / cw)), ox = (W - N * cw) / 2, lit = ((kb % N) + N) % N;
+  let rose = -1, roseOn = false;
+  try {
+    const ws = typeof Rules.blindWindows === 'function' ? Rules.blindWindows(tn - 1, tn + per * N, g) : [];
+    for (const w of ws) {
+      if (w.to < tn) continue;
+      const j = Math.round((w.from - (an + kb * per)) / per); if (j < 0 || j >= N) continue;
+      rose = (kb + j) % N; roseOn = tn >= w.from && tn < w.to; break;
+    }
+  } catch (e) {}
+  B.info = { N, lit, rose, roseOn, kb, frac };
+  for (const [cv, flip] of [[B.top, false], [B.bot, true]]) {
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    x.fillStyle = 'rgba(10,6,4,.6)'; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < N; i++) {
+      const cx = ox + i * cw, isLit = i === lit, isRose = i === rose;
+      if (isLit) { x.fillStyle = 'rgba(230,220,196,' + (.32 * (1 - frac * .55)).toFixed(3) + ')'; x.fillRect(cx + 1, 1, cw - 2, H - 2); }
+      x.strokeStyle = isLit ? 'rgba(236,226,204,.95)' : 'rgba(184,100,58,.7)'; x.fillStyle = x.strokeStyle; x.lineWidth = Math.max(1.4, H / 9);
+      x.save(); x.translate(cx, 0); if (flip) { x.translate(cw, H); x.scale(-1, -1); }
+      if (isRose) {                              // 最響的一擊那拍：一朵八瓣花
+        const r = H * .4, my = H / 2, mx = cw / 2;
+        if (roseOn) { x.fillStyle = 'rgba(236,226,204,.9)'; }
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; x.beginPath(); x.ellipse(mx + Math.cos(a) * r * .55, my + Math.sin(a) * r * .55, r * .42, r * .2, a, 0, Math.PI * 2); roseOn ? x.fill() : x.stroke(); }
+        x.beginPath(); x.arc(mx, my, r * .2, 0, Math.PI * 2); x.fill();
+      } else {                                   // 一折回紋
+        const sx = cw / 5, sy = (H - 4) / 4, pt = (a, b) => [a * sx, 2 + b * sy];
+        const pts = [[0, 4], [0, .4], [3.6, .4], [3.6, 3], [1.4, 3], [1.4, 1.7], [2.5, 1.7]].map(([a, b]) => pt(a, b));
+        x.beginPath(); x.moveTo(...pts[0]); for (const q of pts.slice(1)) x.lineTo(...q); x.stroke();
+        x.beginPath(); x.moveTo(...pt(0, 4)); x.lineTo(...pt(5, 4)); x.stroke();
+      }
+      x.restore();
+    }
+  }
+}
+
+// ============================================================
+// 12/2 火跟著鼓變急（docs/design/2026-11-28-speed-and-gears.md 做法乙；?fireDrive=1 才開）
+//   全城火盆的火焰跳動幅度、頻率與火星多寡跟著規則的 DRIVE（g.drive，0.30～1.00）升；火光（PointLight 強度與距離）完全不動＝火光圈大小不變
+//   光影安全：只改火焰形狀和火星數量，不改亮度；跳動頻率最高 FREQ[1] 弧度／秒（約 2.2 次／秒，低於每秒 3 次）
+// ============================================================
+const FD = { on: URLQ.get('fireDrive') === '1', AMP: [.06, .34], FREQ: [5, 14], SPARK_N: 7, SPARK_MAX: [.15, 1], k: 0, stats: { fires: 0 } };
+function fdBuild(F) {                              // 每個火盆一小團火星（加法混色的點，往上飄、到頂重生）
+  const n = FD.SPARK_N, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffa040, size: .07, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }));
+  F.f.add(pts);
+  F.fd = { pts, life: Array.from({ length: n }, () => Math.random()), vx: Array.from({ length: n }, () => Math.random() - .5), vz: Array.from({ length: n }, () => Math.random() - .5), seed: Math.random() * 100 };
+  FD.stats.fires++;
+}
+function fdFrame(dt, now, g) {
+  const d = g && Number.isFinite(g.drive) ? g.drive : null;
+  const lo = num(K().DRIVE_MIN, .3), hi = num(K().DRIVE_MAX, 1);
+  const tk = d == null ? 0 : clamp((d - lo) / Math.max(1e-6, hi - lo), 0, 1);
+  FD.k += (tk - FD.k) * Math.min(1, dt * 1.5);      // 換段、追殺時的跳變也抹平，火不會突然暴衝
+  const k = FD.k, amp = FD.AMP[0] + (FD.AMP[1] - FD.AMP[0]) * k, fr = FD.FREQ[0] + (FD.FREQ[1] - FD.FREQ[0]) * k;
+  const nOn = Math.round(FD.SPARK_N * (FD.SPARK_MAX[0] + (FD.SPARK_MAX[1] - FD.SPARK_MAX[0]) * k));
+  for (const F of S.fires) {
+    if (!F.fd) fdBuild(F);
+    const q = F.fd, s = Math.sin(now * fr + q.seed), s2 = Math.sin(now * fr * 1.7 + q.seed * 2.1);
+    F.f.scale.y *= 1 + amp * (.65 * s + .35 * s2);  F.f.scale.x *= 1 - amp * .25 * s;  F.f.scale.z *= 1 - amp * .25 * s;
+    F.f.rotation.z += amp * .25 * s2;
+    const pa = q.pts.geometry.attributes.position, sp = .8 + 1.6 * k;
+    for (let i = 0; i < FD.SPARK_N; i++) {
+      q.life[i] += dt * sp * (.6 + .4 * ((i * 37) % 10) / 10);
+      if (q.life[i] > 1) { q.life[i] -= 1; q.vx[i] = Math.random() - .5; q.vz[i] = Math.random() - .5; }
+      const L = q.life[i], on = i < nOn;
+      pa.setXYZ(i, on ? q.vx[i] * .5 * L : 0, on ? .35 + L * 1.6 : -50, on ? q.vz[i] * .5 * L : 0);
+    }
+    pa.needsUpdate = true;
+  }
+}
+
 // ---------- 衛兵 ----------
 let discTexC = null;
 function discTex() {                          // 感知光圈：中央淡、邊緣一圈較亮（讀得出「範圍到這裡」）
@@ -1671,7 +1992,8 @@ function bsCamera(g) {                            // sync() 擺好鏡頭之後�
   camera.fov = BS.fov0 - BS.FOV_DROP * w * mv; camera.updateProjectionMatrix();
 }
 // ?lab=backstab 試驗場：面板數字、滑桿（改規則常數 TAKEDOWN_R／TAKEDOWN_ANG／TAKEDOWN_FREEZE 與畫面常數 PUSH／SIDE）、B 讓衛兵站回去
-const BS_CTL = [['bsR', 'R', v => v.toFixed(1) + ' 公尺'], ['bsA', 'A', v => v.toFixed(0) + '°'], ['bsF1', 'F1', v => v.toFixed(2) + ' 秒'], ['bsF3', 'F3', v => v.toFixed(2) + ' 秒'], ['bsPush', 'PUSH', v => v.toFixed(2) + ' 公尺'], ['bsSide', 'SIDE', v => v.toFixed(1) + ' 公尺']];
+const BS_CTL = [['bsR', 'R', v => v.toFixed(1) + ' 公尺'], ['bsA', 'A', v => v.toFixed(0) + '°'], ['bsF1', 'F1', v => v.toFixed(2) + ' 秒'], ['bsF3', 'F3', v => v.toFixed(2) + ' 秒'], ['bsPush', 'PUSH', v => v.toFixed(2) + ' 公尺'], ['bsSide', 'SIDE', v => v.toFixed(1) + ' 公尺'],
+  ['bsEar', 'EAR', v => '× ' + v.toFixed(2)], ['bsEarA', 'EARA', v => v.toFixed(0) + '°']];   // 12/2 背後聽得比較近：BACK_EAR_MUL／BACK_EAR_ANG（BACK_EAR_CROUCH 是下面的勾選）
 function bsLabFrame() {
   const g = game, el = $('bsCtl'); if (!el) return;
   el.hidden = !(LAB === 'backstab' && g && g.phase === 'play');
@@ -1680,14 +2002,19 @@ function bsLabFrame() {
   if (BS.ctlG !== g) {                            // 新的一局：滑桿從這局的常數起算（調過的保留）
     BS.ctlG = g;
     const F0 = arr(T1.TAKEDOWN_FREEZE);
-    const cur = { R: num(T1.TAKEDOWN_R, 1.5), A: num(T1.TAKEDOWN_ANG, Math.PI / 2) * 180 / Math.PI, F1: num(F0[0], .6), F3: num(F0[F0.length - 1], .3), PUSH: BS.PUSH, SIDE: BS.SIDE };
+    const cur = { R: num(T1.TAKEDOWN_R, 1.5), A: num(T1.TAKEDOWN_ANG, Math.PI / 2) * 180 / Math.PI, F1: num(F0[0], .6), F3: num(F0[F0.length - 1], .3), PUSH: BS.PUSH, SIDE: BS.SIDE,
+      EAR: num(T1.BACK_EAR_MUL, 1), EARA: num(T1.BACK_EAR_ANG, Math.PI / 2) * 180 / Math.PI };
     for (const [id, k] of BS_CTL) { if (tu[k] == null) tu[k] = cur[k]; $(id).value = tu[k]; }
+    if (tu.EARC == null) tu.EARC = T1.BACK_EAR_CROUCH !== false;
+    if ($('bsEarC')) $('bsEarC').checked = tu.EARC;
     const q = arr(g.guards).find(x => x.active);
     BS.snap = q ? { g, id: q.id, q: { x: q.x, z: q.z, yaw: q.yaw, baseYaw: q.baseYaw, route: q.route, wp: q.wp }, p: { x: g.player.x, z: g.player.z, yaw: g.player.yaw } } : null;
   }
   T1.TAKEDOWN_R = tu.R; T1.TAKEDOWN_ANG = tu.A * Math.PI / 180; T1.TAKEDOWN_FREEZE = [tu.F1, tu.F1, tu.F3];
   BS.PUSH = tu.PUSH; BS.SIDE = tu.SIDE;
+  T1.BACK_EAR_MUL = tu.EAR; T1.BACK_EAR_ANG = tu.EARA * Math.PI / 180; T1.BACK_EAR_CROUCH = !!tu.EARC;
   for (const [id, k, f] of BS_CTL) { const o = $(id + 'V'); if (o) o.textContent = f(tu[k]); }
+  if ($('bsEarCV')) $('bsEarCV').textContent = tu.EARC ? '是' : '站著也算';
 }
 function bsReset() {                              // 試驗場：放倒的衛兵站回原位、玩家回起點（只在 ?lab=backstab）
   const g = game, sn = BS.snap; if (LAB !== 'backstab' || !g || !sn || sn.g !== g) return;
@@ -1697,6 +2024,7 @@ function bsReset() {                              // 試驗場：放倒的衛兵
 }
 BS_CTL.forEach(([id, k]) => { const i = $(id); if (i) i.addEventListener('input', () => { BS.tune[k] = parseFloat(i.value); }); });
 if ($('bsReset')) $('bsReset').addEventListener('click', e => { e.stopPropagation(); bsReset(); });
+if ($('bsEarC')) $('bsEarC').addEventListener('change', e => { BS.tune.EARC = !!e.target.checked; });
 window.addEventListener('keydown', e => { if (LAB === 'backstab' && !e.repeat && e.code === 'KeyB' && game && game.phase === 'play') bsReset(); });
 function bsLabLines() {
   const g = game, K0 = K(), s = HW.sig;
@@ -1710,6 +2038,10 @@ function bsLabLines() {
     const inZ = sg.inZone != null ? !!sg.inZone : !!sg.ready, F = S && S.guards.get(sg.id);
     lines.push('距離 ' + num(sg.d2, sg.d).toFixed(2) + ' 公尺（扇形半徑 ' + R.toFixed(1) + '）');
     lines.push('夾角 ' + deg(num(sg.backAng, 0)) + '°（0＝正後方；扇形左右各 ' + deg(A) + '°）');
+    // 12/2 背後聽得比較近：前方和背後兩個察覺半徑；呼吸聲是半徑 × BREATH_HEAR
+    const rF = num(sg.r, 0), rB = num(sg.rBack, rF), rE = num(sg.rEar, rF), bh = num(K0.BREATH_HEAR, 0.6);
+    lines.push('察覺半徑：前方 ' + rF.toFixed(1) + '・背後 ' + rB.toFixed(1) + ' 公尺' + (blind ? '（最響一擊中都是 0）' : ''));
+    lines.push('對你：' + (num(sg.earMul, 1) < 1 ? '背後耳朵' : '照前方') + '，呼吸 ' + (rE * bh).toFixed(1) + ' 公尺內聽得到' + (num(sg.earMul, 1) < 1 || K0.BACK_EAR_CROUCH === false ? '' : '（蹲下、在背後才縮）'));
     lines.push('inZone：' + (inZ ? '在扇形裡' : '不在'));
     lines.push('時機：' + (blind ? '最響一擊的掩護中' : '等最響一擊' + (s.blindIn != null ? '（還有 ' + num(s.blindIn, 0).toFixed(1) + ' 秒）' : '')));
     lines.push('ready：' + (inZ && blind ? '可以出手，按 E' : '還不行'));
@@ -2987,6 +3319,9 @@ function readInput() {
     // 按鍵的那一刻（音訊時鐘，扣掉輸出延遲＝玩家聽到的時間）；規則用 actAt ?? game.time 判定衝刺、暗殺、門閂、安撫
     // calmAt 是舊欄位名，和 actAt 同值，規則還在讀的話照用
     actAt: pend.actAt, calmAt: pend.calmAt,
+    // 12/2 節拍鍵（docs/design/2026-12-02-beatkey-contract.md 第 5 節）：規則的 HOP_MODE／RUN_BIND_MODE 都關著時不讀，行為不變
+    //   beatTap 空白鍵剛按下（只有那一幀）、beatTapAt 按下時間（和 actAt 同算法）、beatUp 空白鍵剛放開、breathNow 右鍵按著（規則立刻屏息，不等 TAP_MAX）
+    beatTap: !!pend.beatTap, beatTapAt: pend.beatTapAt, beatUp: !!pend.beatUp, breathNow: !!mouseBreath,
     interact: k('KeyE'),
     run: k('ShiftLeft') || k('ShiftRight'), crouch: k('AltLeft') || k('AltRight'),   // 搭配動作：按住的狀態（規則 MOVES_MODE 關著時不讀）
   };
@@ -3092,7 +3427,7 @@ function sync(dt, now) {
   const KK = K(), rp = num(KK.R_BASE, 2) + num(KK.R_GAIN, 8) * p * p;
   arr(g.guards).forEach((G, i) => {
     const key = G.id != null ? G.id : i; seen.add(key);
-    let F = S.guards.get(key); if (!F) { F = makeGuard(); if (ART.on) artGuard(F); S.guards.set(key, F); }
+    let F = S.guards.get(key); if (!F) { F = makeGuard(); if (ART.on) artGuard(F); if (A3.on && a3In(G.x)) a3Guard(F); S.guards.set(key, F); }
     const down = G.state === 'down', hunted = G.state === 'hunted', susp = G.state === 'suspicious';
     const sp = F.px == null ? 0 : Math.hypot(G.x - F.px, G.z - F.pz) / Math.max(dt, 1e-3);
     F.px = G.x; F.pz = G.z;
@@ -3173,6 +3508,8 @@ function sync(dt, now) {
   });
   for (const [k, F] of S.guards) if (!seen.has(k)) { world.remove(F.g); world.remove(F.ring); world.remove(F.disc); S.guards.delete(k); }
 
+  if (A3.on) a3Frame(dt, now, g, fireMul);        // ?art=3：火光抹平、雙手變色、回紋節拍條
+  if (FD.on) fdFrame(dt, now, g);                // ?fireDrive=1：火跟著鼓變急（只改火焰形狀與火星，火光不動）
   // 城門：門閂隨進度滑開；勝利時門往外打開
   if (S.gate) {
     const prog = gateProg(g);
@@ -5124,10 +5461,11 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyE') pend.takedown = true;          // 點一下＝暗殺事件；按住的狀態另外以 interact 送出
   if (e.code === 'KeyQ') { pend.calm = true; pend.calmAt = pend.actAt; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') pend.dash = true;
+  if (e.code === 'Space') { pend.beatTap = true; pend.beatTapAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }   // 12/2 節拍鍵：按下那一刻
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();   // Windows 的 Chrome／Edge 是放開 Alt 時才把焦點移到選單，放開也要擋
-  if (keys[e.code]) telInput(e.code, false); keys[e.code] = false;
+  if (keys[e.code]) { telInput(e.code, false); if (e.code === 'Space' && game && !paused) pend.beatUp = true; } keys[e.code] = false;   // 12/2 節拍鍵：空白鍵放開那一幀
 });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
@@ -5219,7 +5557,7 @@ if (DEMO_ON) {
   }, true);
   $('intro').hidden = true; demoCard();
 }
-window.TroyDebug = { backToIntro, get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
+window.TroyDebug = { backToIntro, get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, a3: A3, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
 })();
 </script>

@@ -293,6 +293,18 @@
   - 乙：`freeze` 事件交給 `bsFreeze`，再呼叫 `audio.killFreeze`。聲音外殼 makeAudio 多開了 `killFreeze`，原本只在 `audio.raw` 上。`bsCamera` 在 sync 擺好鏡頭後疊上去，側移前用 `level.walls`（含矮掩體）避牆；定格期間衛兵倒到 `HOLD` 停住。
   - 試驗場 `?lab=backstab`：面板用 `bsLabLines`，右上 `#bsCtl` 滑桿直接改 `game.T`，B 鍵用開局快照讓衛兵站回去。
   - 踩過的坑：火光圈的貼圖中間太淡，扇形改用 `fanTex`；鏡頭側移原本沒避開矮掩體，鑽進木箱裡。
+- 12/2（畫面，未提交）陶瓶畫 `?art=3` 小試做加上融合第一批，說明與量測見 `docs/process/art3-2026-12-02/`。程式在 index.html 的 `A3` 區塊，放在 artFrame 後面、衛兵段之前。
+  - 範圍：只在期末地圖有 `dark` 的那一區和它前一區生效（後街加窄巷）。`a3Apply` 在 build 後換掉這兩區的 Lambert 材質，`a3Guard` 在衛兵建立時套上，`a3Frame` 每幀在 sync 的城門段前面跑。
+  - 分階：MeshToonMaterial 用 onBeforeCompile，在 `#include <aomap_fragment>` 前把直射光切階、間接光歸零。門檻和階數放在共用的 uniform `A3U`，可以即時調。
+  - 效能：區內關掉全部點光源，改用 `A3.pool` 5 盞代理光源。燈數只在進出區時變一次，因為燈數一變就要重編著色器。衛兵火把照身體位置打光，不跟著手臂晃。
+  - 玩家變色：第一人稱沒有身體，改用掛在鏡頭上的雙手（scene.add(camera)）。陶土色的條件是 `!pl.hidden` 而且距離小於 r。
+  - 回紋節拍條：兩張固定位置的 canvas，讀 `g.bass` 和 `Rules.blindWindows`。
+  - 同一輪也做了：`FD` 區塊的火跟著鼓變急（`?fireDrive=1`），以及節拍鍵的四個輸入欄位（`readInput` 的 beatTap、beatTapAt、beatUp、breathNow）。
+  - 踩過的坑：
+    - 雙手顏色一開始忘了看 `pl.hidden`，畫面寫「身在暗處」雙手卻是陶土色。
+    - 量閃爍時，取樣點落在牆角稜線上，原本就有的鏡頭搖晃會被算成閃爍；要開「減少動態」、拿掉灰塵點才量得到純光。
+    - build 會先用預設地圖建一次，所以「要搭配期末地圖」的訊息只在沒帶 `?map=final` 時才顯示。
+  - 沒過：軟體算圖時第 5 區只有 6.6 幀，`art=2` 是 11.5。
 - （已由規則角色依模式切換）規則層提示文字仍寫「節奏斷掉的瞬間」（例如暗殺教學），不中斷模式下要改，屬規則角色。
 - 要人眼確認：邊緣白閃亮度、高度警覺暈和既有起疑暈（`#edge`）疊在一起會不會太橘、追殺衝刺速度線的量、火光基準亮度（FIRE_BASE 0.35 讓平常比以前暗）。
 
