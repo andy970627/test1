@@ -2174,6 +2174,10 @@
             C.stuckT = d0 - Math.hypot(tx - q.x, tz - q.z) < 0.005 ? C.stuckT + dt : 0;
             return C.stuckT > 1.5;
           };
+          const listen = () => {
+            q.yaw = C.baseYaw + 0.6 * Math.sin(2 * Math.PI * (t - C.from) / 2);   // 左右轉頭
+            if (t >= C.until - 1e-9) { C.phase = 'back'; C.stuckT = 0; }
+          };
           if (C.phase === 'turn') {
             const u = Math.min(1, (t - C.from) / K.CHECK_TURN);
             let dy = C.yaw1 - C.yaw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -2181,15 +2185,18 @@
             if (t >= C.until - 1e-9) { C.phase = 'walk'; C.stuckT = 0; }
           } else if (C.phase === 'walk') {
             if (go(C.walkTo.x, C.walkTo.z)) {
-              C.phase = 'listen'; C.from = t; C.until = t + K.CHECK_LISTEN; C.baseYaw = q.yaw; C.stuckT = 0;
-              // 12/2：聽到呼吸時每幀改目標、目標就在腳下，會每幀「再走到」一次；同一個位置只發一次聲音事件
+              // 12/2：聽到呼吸時每幀改目標、目標就在腳下，會每幀「再走到」一次。
+              // 同一個位置再走到：這一幀直接接著原本的聽（計時、轉頭照原本的往下走），不再發聲音事件；換了位置才重新聽
               const A = C.arrivedAt;
-              if (!A || Math.hypot(q.x - A.x, q.z - A.z) > 0.05) emit('sfx', 'check_arrive', { id: q.id, x: q.x, z: q.z });
-              C.arrivedAt = { x: q.x, z: q.z };
+              C.phase = 'listen'; C.stuckT = 0;
+              if (!A || Math.hypot(q.x - A.x, q.z - A.z) > 0.05) {
+                C.from = t; C.until = t + K.CHECK_LISTEN; C.baseYaw = q.yaw;
+                emit('sfx', 'check_arrive', { id: q.id, x: q.x, z: q.z });
+                C.arrivedAt = { x: q.x, z: q.z };
+              } else listen();
             }
           } else if (C.phase === 'listen') {
-            q.yaw = C.baseYaw + 0.6 * Math.sin(2 * Math.PI * (t - C.from) / 2);   // 左右轉頭
-            if (t >= C.until - 1e-9) { C.phase = 'back'; C.stuckT = 0; }
+            listen();
           } else if (go(C.home.x, C.home.z)) {
             q.state = 'patrol'; q.susp = 0; q.grace = K.CALM_GRACE; q.lookAt = null; q.check = null;
             emit('sfx', 'check_over', { id: q.id, x: q.x, z: q.z });

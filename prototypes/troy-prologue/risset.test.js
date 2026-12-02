@@ -3739,6 +3739,27 @@ test('12/2 查看聽到呼吸時 check_arrive 只發一次（畫面錄窄巷時�
   assert.ok(ev.filter((e) => e.a === 'check_retarget').length <= 2, '呼吸的改目標一秒最多一次');
 });
 
+test('12/2 查看時一直聽到呼吸：聽的計時照常往前走、聽完會走回去；左右轉頭不會一直從頭開始（使用者選修）', () => {
+  const { g, q } = checkScene(() => R.createLevel({ lab: 'check' }), 6);
+  g.step(0, {}); place(g, 28.25, 23.6);   // 背後 2 公尺影子裡，不屏住呼吸
+  let t = 0.5; g.player.breathT = 0; g.step(t, { breath: true });
+  Object.assign(q, { x: 28.25, z: 21.5, yaw: R.yawTo(0, -1), state: 'checking', susp: K.CHECK_SUSP0,
+    check: { target: { x: 28.25, z: 21.5 }, walkTo: { x: 28.25, z: 21.5 }, home: { x: 28.25, z: 15.5 }, phase: 'listen', from: t, until: t + K.CHECK_LISTEN, baseYaw: R.yawTo(0, -1), yaw0: 0, yaw1: 0, cause: 'lab', stuckT: 0, susp: K.CHECK_SUSP0, breathAt: -1e9 } });
+  g.drain();
+  const t0 = t; let ymin = 9, ymax = -9, heard = 0, endT = null, lastB = -1e9;
+  while (t < t0 + K.CHECK_LISTEN + 3 && !g.hunted && g.phase !== 'fail') {
+    t += DT; g.step(t, {}); if (q.check) q.check.susp = K.CHECK_SUSP0;   // 疑心壓住，只看計時
+    for (const e of g.drain()) if (e.a === 'check_retarget' && e.why === 'breath') heard++;
+    if (q.check && q.check.phase !== 'back') lastB = Math.max(lastB, q.check.breathAt);
+    if (q.check && q.check.phase === 'listen') { ymin = Math.min(ymin, q.yaw); ymax = Math.max(ymax, q.yaw); }
+    if (endT == null && (!q.check || q.check.phase === 'back')) endT = t;
+  }
+  assert.ok(heard >= 1 && lastB - t0 > K.CHECK_LISTEN - 1, `聽的時候一直聽到呼吸（最後一次在 ${(lastB - t0).toFixed(2)} 秒）`);
+  assert.ok(endT != null, '聽完會走回去');
+  assert.ok(endT - t0 <= K.CHECK_LISTEN + 0.5, `約 ${K.CHECK_LISTEN} 秒聽完：${(endT - t0).toFixed(2)}`);
+  assert.ok(ymax - ymin > 0.6, `左右轉頭有轉開：${(ymax - ymin).toFixed(2)} 弧度`);
+});
+
 test('11/11 第 15 節：查看的疑心——進入 0.4；沒屏住的呼吸每秒 +0.3 並朝你走；踩歪一步 +0.3、改朝聲音走，三步才滿；跑照舊直接追殺；看到時近快遠慢；轉向那段與最響的一擊不動', () => {
   // 衛兵已在聽（listen 段）、站在 (28.25, 21.5)，背對玩家（朝南）
   const listening = (px, pz) => {
@@ -4600,15 +4621,27 @@ test('11/17 期末版七段地圖：純資料、各區欄位齊全（name、tier
   assert.equal(lv.zones[2].teach, 'blind');
   assert.equal(lv.zones[5].teach, 'takedown');
   assert.equal(lv.zones[6].dark, true);
-  // 走得完：程式玩家（完美踩拍）照 botRoute 走
+  // 走得完：程式玩家（完美踩拍）照 botRoute 走。
+  // 12/2 起改成統計寫法：衛兵聽到呼吸會聽完走回去、左右轉頭（使用者接受木馬下變難），單一局可能在區 2 被抓。
+  // 跑法照 tools/telemetry/final-map-sim.mjs 的 runOne：第 s 局起點 t0＝s×1.37 秒取 10 的餘數，奇數局每幀 1/144～1/30 秒抖動。
+  // seed、起點、抖動全部固定，結果每次都一樣，不會時好時壞。
+  // N＝40：一局約 0.13 秒，整條約 5 秒，CI 跑得完；200 局的通過率是 95.5%，這 40 局目前過 39 局。
+  // 門檻 36／40（90%）：比 95.5% 低一截，留給之後小改規則的空間；掉到 90% 以下代表整關明顯變難，要回頭看。
   const Bots = require('../../tools/telemetry/troy-bots.js');
-  const g = R.createLevel({ level: lv, seed: 1, T: { COVER_MODE: true } });
-  const bot = Bots.makeBot(Object.assign({ cover: true }, Bots.forBotLevel(lv)));
-  let t = 2; const seen = [];
-  g.step(t, {}); g.step(t, { start: true });
-  while (g.phase === 'play' && t < 600) { t += DT; g.step(t, bot(g)); g.drain(); if (seen[seen.length - 1] !== g.zone) seen.push(g.zone); }
-  assert.equal(g.phase, 'win', '停在區 ' + g.zone + '（' + g.phase + '，' + g.failCode + '）');
-  assert.deepEqual(seen, [1, 2, 3, 4, 5, 6, 7]);
+  const N = 40, NEED = 36, fails = [];
+  let route = null;
+  for (let s = 1; s <= N; s++) {
+    const g = R.createLevel({ t0: (s * 1.37) % 10, seed: s, level: lv, T: { COVER_MODE: true } });
+    const jr = R.mulberry32(s * 7 + 3), jitter = s % 2 === 1;
+    const bot = Bots.makeBot(Object.assign({ cover: true }, Bots.forBotLevel(lv)));
+    let t = 2; const seen = [];
+    g.step(t, {}); g.step(t, { start: true });
+    while (g.phase === 'play' && t < 600) { t += jitter ? 1 / 144 + jr() * (1 / 30 - 1 / 144) : DT; g.step(t, bot(g)); g.drain(); if (seen[seen.length - 1] !== g.zone) seen.push(g.zone); }
+    if (g.phase === 'win') route = route || seen;
+    else fails.push('seed ' + s + ' 停在區 ' + g.zone + '（' + g.phase + '，' + g.failCode + '）');
+  }
+  assert.ok(N - fails.length >= NEED, `${N} 局過 ${N - fails.length} 局（門檻 ${NEED}）：${fails.join('；')}`);
+  assert.deepEqual(route, [1, 2, 3, 4, 5, 6, 7], '過關的局依序走過七段');
   // 預設地圖不受影響
   assert.equal(R.buildLevel().zones.length, 5);
 });
