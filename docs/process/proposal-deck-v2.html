@@ -344,7 +344,7 @@ table.tight td:first-child,table.tight th:first-child{text-align:right;padding-r
 .pr img{max-width:560px}
 .chk li{font-size:32px}
 /* 12/2 最後一頁：兩週計畫 */
-.plan2{display:grid;grid-template-columns:1fr 1fr;gap:20px 32px}
+.plan2{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;margin-top:20px}
 .plan2 .wk{background:var(--stone);border:1px solid #E3D3B0;border-top:8px solid var(--bronze);border-radius:6px;padding:20px 30px}
 .plan2 h3{font-size:34px;margin:0 0 8px;display:flex;align-items:baseline;gap:18px} .plan2 h3 small{font-size:24px;color:var(--mute);font-weight:500}
 .plan2 ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px} .plan2 li{font-size:28px;line-height:1.4}
@@ -363,6 +363,10 @@ table.tight td:first-child,table.tight th:first-child{text-align:right;padding-r
 /* 12/2 任何寬度都能看：投影片依視窗寬度等比縮放（--z 由頁尾腳本設定），手機直向一張一張往下排 */
 html,body{overflow-x:hidden}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* 縮放時瀏覽器的清單圓點會跑位，改用自己畫的圓點（樣子和原本一樣） */
+ul.pts,.plan2 ul{list-style:none}
+ul.pts li,.plan2 ul li{position:relative}
+ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;top:.62em;width:.3em;height:.3em;border-radius:50%;background:currentColor}
 .slide{zoom:var(--z,1)}
 @media print{body{background:none}.slide{margin:0;zoom:1}}
 /* 第 13 週進度頁（11/26 晚加） */
@@ -573,23 +577,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <span class="eyebrow">第 13 週進度｜下週任務與規劃</span>
   <h2>剩下兩週的製作計畫</h2>
   <div class="plan2">
-    <div class="wk"><h3>第 14 週<small>12/7～13・進度 12/10</small></h3><ul>
-      <li>照 12/3 試玩結果調難度與提示</li>
-      <li><span class="hl">12/8 前試做定案</span>：陶瓶畫、節拍鍵</li>
+    <div class="wk"><h3>12/3 → 12/10<small>下次報告前</small></h3><ul>
+      <li>照試玩結果調難度與提示</li>
+      <li><span class="hl">試做定案</span>：陶瓶畫、節拍鍵</li>
       <li>教學補強：開場第二批</li>
       <li>標題畫面</li></ul></div>
-    <div class="wk"><h3>第 15 週<small>12/14～20・進度 12/17</small></h3><ul>
+    <div class="wk"><h3>12/10 → 12/17<small>再下次報告前</small></h3><ul>
       <li>結尾畫面：這一夜怎麼走的</li>
-      <li>12/17 前找 2 位沒玩過的人試玩</li>
+      <li>找 2 位沒玩過的人試玩</li>
       <li>錄示範影片、簡報定稿</li></ul></div>
-    <div class="span">陶瓶畫從後街、窄巷擴到整關（第 14～15 週）</div>
+    <div class="span">兩週都在做：陶瓶畫從後街、窄巷擴到整關</div>
   </div>
-  <ol class="ms">
-    <li><b>12/8</b><span>試做定案</span></li>
-    <li><b>12/17</b><span>外人試玩</span></li>
-    <li class="big"><b>12/24</b><span>期末發表</span></li>
-    <li><b>1/8</b><span>上傳最終版</span></li>
-  </ol>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>9 / 9</span></div>
 </section>
 
