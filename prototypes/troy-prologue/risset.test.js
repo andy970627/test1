@@ -4950,3 +4950,230 @@ test('12/1 ?lab=backstab 起點在感知範圍外：站著不動、不屏息 60 
   // 一路往東走到他背後，不會撞牆卡住（只看幾何：起點到衛兵背後 1 公尺）
   for (let x = g.player.x; x < q.x - 1; x += 0.25) for (const w of R.buildLevel().walls) assert.ok(!(x >= w.x0 - 0.3 && x <= w.x1 + 0.3 && q.z >= w.z0 - 0.3 && q.z <= w.z1 + 0.3), '路上有牆 ' + x);
 });
+
+// ---------- 12/2 背後聽得比較近（docs/design/2026-12-01-backstab.md 第 6 節最後一條）----------
+// 從背刺試驗場起點蹲著摸到衛兵背後 1.4 公尺，停下等最響的一擊按 E。breath：'none' 不屏息、'smart' 衛兵聽得到呼吸時才屏住
+function sneakBehind(over, breath, delay) {
+  const g = R.createLevel({ lab: 'backstab', T: over });
+  const q = g.guards.find((o) => o.id === 'g2b');
+  let t = 1, bad = null, hold = 0, maxHold = 0; g.step(t, {}); g.drain();
+  for (let n = 0; n < delay * 60; n++) { t += DT; g.step(t, {}); g.drain(); }
+  for (let n = 0; n < 60 * 60 && g.phase === 'play' && q.active; n++) {
+    t += DT;
+    const d = Math.hypot(q.x - g.player.x, q.z - g.player.z), inp = {};
+    if (d > 1.4) Object.assign(inp, { mx: (q.x - g.player.x) / d, mz: (q.z - g.player.z) / d, crouch: true });
+    else if (g.cycle.blind) inp.takedown = true;
+    else {
+      inp.crouch = true;
+      const s = R.hintSignals(g).guards[0];
+      if (breath === 'smart' && d <= s.rEar * g.T.BREATH_HEAR + 0.15) { inp.breath = true; hold += DT; maxHold = Math.max(maxHold, hold); } else hold = 0;
+    }
+    g.step(t, inp);
+    for (const e of g.drain()) if (e.type === 'sfx' && /check_start|hunt|alerted|suspicious|gasp/.test(e.a)) bad = bad || e.a;
+  }
+  return { bad, down: !q.active, maxHold };
+}
+test('12/2 背後聽得比較近：常數預設（倍數 0.3、扇形整個背後半邊、只對蹲著有效）；backEarMul 只在蹲著且在背後扇形裡才縮', () => {
+  assert.equal(K.BACK_EAR_MUL, 0.3); assert.equal(K.BACK_EAR_ANG, Math.PI / 2); assert.equal(K.BACK_EAR_CROUCH, true);
+  const q = { x: 0, z: 0, yaw: 0 }, f = R.forward(0);
+  const back = { x: -f.x * 1.4, z: -f.z * 1.4 }, front = { x: f.x * 1.4, z: f.z * 1.4 };
+  assert.equal(R.backEarMul(q, back.x, back.z, true, K), 0.3);
+  assert.equal(R.backEarMul(q, back.x, back.z, false, K), 1, '站著照舊');
+  assert.equal(R.backEarMul(q, front.x, front.z, true, K), 1, '前面照舊');
+  assert.equal(R.backEarMul(q, back.x, back.z, false, Object.assign({}, K, { BACK_EAR_CROUCH: false })), 0.3, '關掉「只對蹲著」就都有效');
+  assert.equal(R.backEarMul(q, back.x, back.z, true, Object.assign({}, K, { BACK_EAR_MUL: 1 })), 1);
+  // 扇形改窄：正側面不算背後
+  const side = { x: 1.4, z: 0 }, K2 = Object.assign({}, K, { BACK_EAR_ANG: Math.PI / 4 });
+  assert.equal(R.backEarMul(q, side.x, side.z, true, K2), 1);
+  assert.equal(R.backEarMul(q, back.x, back.z, true, K2), 0.3);
+});
+test('12/2 背後聽得比較近：hintSignals 給前方 r、背後 rBack、現在位置的 earMul 與 rEar（試驗場面板用）', () => {
+  const g = R.createLevel({ lab: 'backstab' });
+  const q = g.guards.find((o) => o.id === 'g2b'), f = R.forward(q.yaw);
+  g.player.x = q.x - f.x * 1.4; g.player.z = q.z - f.z * 1.4; g.player.crouching = true;
+  let s = R.hintSignals(g).guards[0];
+  assert.ok(near(s.rBack, s.r * 0.3, 1e-12)); assert.equal(s.earMul, 0.3); assert.ok(near(s.rEar, s.r * 0.3, 1e-12));
+  g.player.crouching = false; s = R.hintSignals(g).guards[0];
+  assert.equal(s.earMul, 1); assert.equal(s.rEar, s.r); assert.ok(near(s.rBack, s.r * 0.3, 1e-12), 'rBack 照常給，面板一直顯示兩個數字');
+});
+test('12/2 背後聽得比較近：蹲著從背後摸到 1.4 公尺——0.3 只要在節奏快時屏息（不會喘）、0.15 不必屏息、1（沒改）等的時候一定被聽到呼吸', () => {
+  for (const delay of [0, 1.1, 2.6, 4.1]) {
+    const a = sneakBehind({}, 'smart', delay);
+    assert.equal(a.bad, null, '0.3 該屏才屏 delay ' + delay); assert.ok(a.down); assert.ok(a.maxHold > 0 && a.maxHold < K.BREATH_MAX - 1, '要屏息但不會喘 ' + a.maxHold);
+    assert.ok(sneakBehind({}, 'none', delay).bad, '0.3 完全不屏息仍會被聽到 delay ' + delay);
+    const b = sneakBehind({ BACK_EAR_MUL: 0.15 }, 'none', delay);
+    assert.equal(b.bad, null, '0.15 不屏息 delay ' + delay); assert.ok(b.down);
+    assert.ok(sneakBehind({ BACK_EAR_MUL: 1 }, 'none', delay).bad, '沒改：等的時候被聽到 delay ' + delay);
+  }
+});
+test('12/2 背後聽得比較近：站著、或在衛兵前方蹲著，察覺和倍數 1 逐幀相同（只動背後、只動蹲著）', () => {
+  const trace = (over, crouch, side) => {
+    const g = R.createLevel({ lab: 'backstab', T: over });
+    const q = g.guards.find((o) => o.id === 'g2b'), f = R.forward(q.yaw);
+    const sx = side === 'front' ? 1 : -1;
+    g.player.x = q.x + sx * f.x * 3; g.player.z = q.z + sx * f.z * 3;
+    let t = 1; const log = []; g.step(t, {}); g.drain();
+    for (let n = 0; n < 600; n++) { t += DT; g.step(t, { crouch, mx: n % 120 < 30 ? 0.3 : 0, mz: 0 }); log.push(q.state + ':' + q.susp.toFixed(6)); g.drain(); }
+    return log.join('|');
+  };
+  assert.equal(trace({}, false, 'back'), trace({ BACK_EAR_MUL: 1 }, false, 'back'), '背後站著');
+  assert.equal(trace({}, true, 'front'), trace({ BACK_EAR_MUL: 1 }, true, 'front'), '前方蹲著');
+  assert.notEqual(trace({}, true, 'back'), trace({ BACK_EAR_MUL: 1 }, true, 'back'), '背後蹲著才不同');
+});
+
+// ---------- 12/2 節拍鍵（docs/design/2026-12-02-beatkey-contract.md 第 5、6 節）：空白鍵點一下踩拍、按住屏息；Shift 跑著點是跑的踩拍 ----------
+// 輸入欄位（畫面角色在 readInput() 補）：beatTap（剛按下那一幀）、beatTapAt（按下的音訊時間）、beatUp（剛放開那一幀）、breath（空白鍵或右鍵按著）、breathNow（右鍵按著）
+function bk(over) {
+  const g = R.createLevel({ lab: 'beatkey', T: over || {} });
+  const s = { g, t: 1, ev: [] };
+  g.step(s.t, {}); g.drain();
+  return s;
+}
+function bkTo(s, t, inp) { s.g.step(s.t = t, inp || {}); const e = s.g.drain(); s.ev.push(...e); return e; }
+function bkWalk(s, until, inp) { const out = []; while (s.t < until - 1e-9) out.push(...bkTo(s, Math.min(until, s.t + DT), Object.assign({}, inp))); return out; }
+const bkBeat = (s, k, div = 1) => s.g.bass.anchor + k * K.BASS_PERIOD / div;   // 第 k 個（div 分之一）低鼓拍點
+const hops = (ev) => ev.filter((e) => e.type === 'sfx' && e.a === 'hop');
+
+test('12/2 節拍鍵 1：常數照約定、兩個開關預設關；開關關著時送新輸入欄位和不送逐幀相同（狀態、位置、事件）', () => {
+  assert.equal(K.HOP_MODE, false); assert.equal(K.RUN_BIND_MODE, 'off');
+  assert.deepEqual([K.HOP_DIV, K.HOP_WIN, K.HOP_LEN, K.HOP_LEN_MISS, K.HOP_SLIDE, K.TAP_MAX, K.RUN_DIV, K.RUN_WIN, K.RUN_MISS_MUL], [1, 0.12, 1.5, 0.6, 0.15, 0.18, 2, 0.1, 0.6]);
+  const run = (extra) => {
+    const g = R.createLevel({ lab: 'run', seed: 3 });
+    let t = 1; const log = []; g.step(t, {}); g.drain();
+    for (let n = 0; n < 900; n++) {
+      t += DT;
+      const ph = n % 150, space = ph >= 40 && ph < 52;
+      const inp = { mx: ph < 90 ? 1 : 0, mz: ph < 30 ? 0.3 : 0, run: ph >= 60 && ph < 85, crouch: ph >= 100 && ph < 120, breath: space };
+      if (extra) Object.assign(inp, { beatTap: ph === 40, beatTapAt: ph === 40 ? t - 0.01 : undefined, beatUp: ph === 52, breathNow: false });
+      g.step(t, inp);
+      log.push([g.player.x.toFixed(9), g.player.z.toFixed(9), g.player.breathing, g.guards.map((q) => q.state + q.susp.toFixed(9)).join(','), JSON.stringify(g.drain())].join('|'));
+    }
+    return log;
+  };
+  const a = run(false), b = run(true);
+  for (let i = 0; i < a.length; i++) assert.equal(b[i], a[i], '第 ' + i + ' 幀');
+});
+test('12/2 節拍鍵 2：空白鍵按住 0.17 秒放開算點、按住 0.19 秒進屏息；右鍵（breathNow）第一幀就屏息', () => {
+  // 窗外按下（離拍 0.5 秒），按住 0.17 秒放開 → 算點（踩歪的小衝），沒有屏息
+  let s = bk(); const b = bkBeat(s, 3) + 0.5;
+  bkWalk(s, b, { mx: 1 });
+  bkTo(s, b, { mx: 1, breath: true, beatTap: true, beatTapAt: b });
+  assert.equal(s.g.player.breathing, false, '剛按下還不是屏息');
+  bkTo(s, b + 0.1, { mx: 1, breath: true }); assert.equal(s.g.player.breathing, false);
+  let e = bkTo(s, b + 0.17, { mx: 1, beatUp: true });
+  assert.equal(hops(e).length, 1); assert.equal(hops(e)[0].ok, false); assert.equal(s.g.player.breathing, false);
+  // 按住 0.19 秒 → 0.18 秒起屏息，放開也不算點
+  s = bk(); bkWalk(s, b, { mx: 1 });
+  bkTo(s, b, { mx: 1, breath: true, beatTap: true, beatTapAt: b });
+  bkTo(s, b + 0.1, { mx: 1, breath: true }); assert.equal(s.g.player.breathing, false);
+  bkTo(s, b + 0.19, { mx: 1, breath: true }); assert.equal(s.g.player.breathing, true, '超過 TAP_MAX 進屏息');
+  e = bkTo(s, b + 0.25, { mx: 1, beatUp: true });
+  assert.equal(hops(s.ev).length, 0, '按住不放不算點、也不算踩歪');
+  // 右鍵：第一幀就屏息
+  s = bk(); bkWalk(s, b, { mx: 1 });
+  bkTo(s, b, { mx: 1, breath: true, breathNow: true }); assert.equal(s.g.player.breathing, true);
+});
+test('12/2 節拍鍵 3：窗內按下那一幀就小衝（HOP_SLIDE 秒滑 HOP_LEN）；窗外放開才滑短的一段而且出聲（2.5 公尺內的衛兵疑心加一步的份）', () => {
+  const s = bk(), c = bk(), b = bkBeat(s, 3) + 0.05;   // 窗內（早按 0.05 秒以內也一樣）
+  bkWalk(s, b - DT, { mx: 1 }); bkWalk(c, b - DT, { mx: 1 });
+  const e = bkTo(s, b, { mx: 1, breath: true, beatTap: true, beatTapAt: b }); bkTo(c, b, { mx: 1 });
+  const h = hops(e); assert.equal(h.length, 1, '按下那一幀就發 hop');
+  assert.equal(h[0].ok, true); assert.ok(near(h[0].err, -0.05, 1e-9), '晚按 0.05 秒 → err −0.05'); assert.equal(h[0].len, K.HOP_LEN); assert.equal(h[0].combo, 1);
+  bkWalk(s, b + 0.1, { mx: 1, breath: true }); bkTo(s, b + 0.11, { mx: 1, beatUp: true }); bkWalk(s, b + 0.5, { mx: 1 });
+  bkWalk(c, b + 0.5, { mx: 1 });
+  assert.ok(near(s.g.player.x - c.g.player.x, K.HOP_LEN, 1e-6), '比只走路多滑 ' + (s.g.player.x - c.g.player.x));
+  assert.deepEqual([s.g.hop.combo, s.g.hop.lastLen], [1, K.HOP_LEN]);
+  // 窗外按下、放開才算：滑 HOP_LEN_MISS、連段歸零、出聲（背對玩家 2 公尺的衛兵疑心 + SUSP_STEP）
+  const m = bk(); const bo = bkBeat(m, 3) + 0.6;
+  bkWalk(m, bo - DT, { mx: 1 });
+  const q = m.g.guards.find((o) => o.id === 'g2b');
+  Object.assign(q, { active: true, state: 'patrol', x: m.g.player.x + 2, z: m.g.player.z, yaw: R.yawTo(1, 0), baseYaw: R.yawTo(1, 0), route: [{ x: m.g.player.x + 2, z: m.g.player.z }], wp: 0, susp: 0, grace: 0, check: null, suspHist: [] });
+  bkTo(m, bo, { breath: true, beatTap: true, beatTapAt: bo, mx: 1 });
+  assert.equal(hops(m.ev).length, 0, '窗外按下那一刻還不知道是點還是屏息');
+  const s0 = q.susp;
+  const e2 = bkTo(m, bo + 0.1, { mx: 1, beatUp: true });
+  const h2 = hops(e2); assert.equal(h2.length, 1); assert.equal(h2[0].ok, false); assert.equal(h2[0].len, K.HOP_LEN_MISS); assert.equal(h2[0].combo, 0);
+  assert.ok(q.susp - s0 >= K.SUSP_STEP - 1e-9, '踩歪等於一步離拍的腳步 ' + (q.susp - s0));
+});
+test('12/2 節拍鍵 4：同一個拍點連點兩下只算一次；下一拍再點連段加 1', () => {
+  const s = bk(), b = bkBeat(s, 3);
+  bkWalk(s, b - 0.08, { mx: 1 });
+  bkTo(s, b - 0.05, { mx: 1, breath: true, beatTap: true, beatTapAt: b - 0.05 });
+  bkTo(s, b - 0.02, { mx: 1, beatUp: true });
+  bkTo(s, b + 0.03, { mx: 1, breath: true, beatTap: true, beatTapAt: b + 0.03 });
+  bkTo(s, b + 0.06, { mx: 1, beatUp: true });
+  assert.equal(hops(s.ev).length, 1);
+  const b2 = bkBeat(s, 4);
+  bkWalk(s, b2, { mx: 1 });
+  bkTo(s, b2 + DT, { mx: 1, breath: true, beatTap: true, beatTapAt: b2 }); bkTo(s, b2 + 0.05, { mx: 1, beatUp: true });
+  assert.equal(hops(s.ev).length, 2); assert.equal(s.g.hop.combo, 2);
+  // 沒按方向鍵：沒事發生（不滑、不屏息、不發 hop）
+  const n = bk(), b3 = bkBeat(n, 3);
+  bkWalk(n, b3, {}); const x0 = n.g.player.x;
+  bkTo(n, b3 + DT, { breath: true, beatTap: true, beatTapAt: b3 }); bkTo(n, b3 + 0.1, { beatUp: true }); bkWalk(n, b3 + 0.4, {});
+  assert.equal(hops(n.ev).length, 0); assert.equal(n.g.player.x, x0); assert.equal(n.g.player.breathing, false);
+});
+// 跑起來（Shift 按住、方向鍵往東）到 t
+function bkRun(s, until, extra) { return bkWalk(s, until, Object.assign({ mx: 1, run: true }, extra || {})); }
+test('12/2 節拍鍵 5：Shift 按著跑的時候點一下發 run_tap、不發 hop（綁層開著時）', () => {
+  const s = bk({ RUN_BIND_MODE: 'mask' }), b = bkBeat(s, 7, 2);
+  bkWalk(s, b - 0.6, {}); bkRun(s, b);
+  assert.equal(s.g.player.running, true);
+  const e = bkTo(s, b + DT, { mx: 1, run: true, breath: true, beatTap: true, beatTapAt: b });
+  bkTo(s, b + 0.05, { mx: 1, run: true, beatUp: true });
+  const rt = s.ev.filter((x) => x.type === 'sfx' && x.a === 'run_tap');
+  assert.equal(rt.length, 1); assert.equal(rt[0].ok, true); assert.ok(near(rt[0].beatT, b, 1e-9)); assert.equal(hops(s.ev).length, 0);
+  assert.equal(s.g.runBind.streak, 1); assert.equal(s.g.runBind.mode, 'mask');
+  assert.ok(near(s.g.runBind.maskedUntil, b + K.BASS_PERIOD / K.RUN_DIV + K.RUN_WIN, 1e-9));
+  assert.equal(s.g.player.breathing, false, '跑的踩拍不會變屏息');
+  assert.equal(e.filter((x) => x.type === 'sfx' && x.a === 'run_tap').length, 1, '按下那一幀就發');
+});
+test('12/2 節拍鍵 6：mask 踩準後到下一個窗結束前的跑步不出聲；need 漏一拍發 run_miss、速度掉到 RUN_MISS_MUL，踩準就恢復', () => {
+  // mask：和沒開綁層同一段跑步比，踩準後那段每一步都是 masked
+  const go = (mode, tap) => {
+    const s = bk({ RUN_BIND_MODE: mode }), b = bkBeat(s, 7, 2), out = [];
+    bkWalk(s, b - 0.6, {}); bkRun(s, b);
+    if (tap) { bkTo(s, b + DT, { mx: 1, run: true, breath: true, beatTap: true, beatTapAt: b }); bkTo(s, b + 0.05, { mx: 1, run: true, beatUp: true }); }
+    while (s.t < b + 1.25) { const tt = s.t + DT; for (const x of bkTo(s, tt, { mx: 1, run: true })) if (x.type === 'sfx' && x.a === 'run_step') out.push({ t: tt, masked: x.masked, blind: s.g.cycle.blind }); }
+    return { s, out, b };
+  };
+  const A = go('mask', true), O = go('off', false);
+  const inWin = A.out.filter((x) => x.t <= A.s.g.runBind.maskedUntil);
+  assert.ok(inWin.length >= 3); assert.ok(inWin.every((x) => x.masked), 'mask：踩準後的步都不出聲');
+  assert.ok(O.out.some((x) => !x.masked), '沒綁層時同一段至少一步出聲（不然這條測試沒意義）');
+  // need：不點 → 每個拍點窗過完發一次 run_miss，速度 × RUN_MISS_MUL
+  const n = bk({ RUN_BIND_MODE: 'need' }), b = bkBeat(n, 7, 2);
+  bkWalk(n, b - 0.6, {}); bkRun(n, b + 0.3);
+  const x0 = n.g.player.x; bkRun(n, b + 0.3 + 0.2);
+  assert.ok(near((n.g.player.x - x0) / 0.2, K.WALK * K.RUN_SPEED_MUL * K.RUN_MISS_MUL, 1e-6), '沒踩準：慢下來 ' + (n.g.player.x - x0) / 0.2);
+  const b2 = bkBeat(n, 8, 2); bkRun(n, b2 + K.RUN_WIN + DT);
+  assert.ok(n.ev.some((x) => x.type === 'sfx' && x.a === 'run_miss'), '漏一拍發 run_miss');
+  const b3 = bkBeat(n, 9, 2); bkRun(n, b3);
+  bkTo(n, b3 + DT, { mx: 1, run: true, breath: true, beatTap: true, beatTapAt: b3 }); bkTo(n, b3 + 0.05, { mx: 1, run: true, beatUp: true });
+  const x1 = n.g.player.x; bkRun(n, b3 + 0.25);
+  assert.ok(near((n.g.player.x - x1) / 0.2, K.WALK * K.RUN_SPEED_MUL, 1e-6), '踩準：恢復全速 ' + (n.g.player.x - x1) / 0.2);
+  const misses = n.ev.filter((x) => x.type === 'sfx' && x.a === 'run_miss').length;
+  bkRun(n, b3 + K.RUN_WIN + DT);
+  assert.equal(n.ev.filter((x) => x.type === 'sfx' && x.a === 'run_miss').length, misses, '踩準的那拍不發 run_miss');
+});
+test('12/2 節拍鍵 7：鼓聲最急（DRIVE 1）和最慢時，beatGrid 的拍點一樣；間隔＝BASS_PERIOD ÷ div，起點是低鼓 anchor；tapJudge 的 err 正＝早按', () => {
+  const lo = R.createLevel({ lab: 'drive' }), hi = R.createLevel({ lab: 'drive' });
+  lo.labDriveSet(K.DRIVE_MIN); hi.labDriveSet(K.DRIVE_MAX);
+  let t = 1; lo.step(t, {}); hi.step(t, {});
+  for (let n = 0; n < 600; n++) { t += DT; lo.step(t, {}); hi.step(t, {}); }
+  assert.equal(lo.drive, K.DRIVE_MIN); assert.equal(hi.drive, K.DRIVE_MAX);
+  for (const div of [1, 2, 4]) for (let k = 0; k < 50; k++) {
+    const tt = t + k * 0.173;
+    const a = R.beatGrid(tt, lo, div), b = R.beatGrid(tt, hi, div);
+    assert.deepEqual(a, b);
+    assert.ok(near(a.period, K.BASS_PERIOD / div, 1e-12)); assert.ok(a.prev <= tt + 1e-9 && tt < a.next + 1e-9);
+    assert.ok(near(((a.prev - lo.bass.anchor) / a.period) % 1, 0, 1e-6) || near(((a.prev - lo.bass.anchor) / a.period) % 1, 1, 1e-6));
+  }
+  const b0 = lo.bass.anchor + 10 * K.BASS_PERIOD;
+  const j = R.tapJudge(b0 - 0.05, lo, 1, 0.12);
+  assert.equal(j.ok, true); assert.ok(near(j.beatT, b0, 1e-9)); assert.ok(near(j.err, 0.05, 1e-9), '早按 → 正');
+  assert.ok(R.tapJudge(b0 + 0.05, lo, 1, 0.12).err < 0, '晚按 → 負');
+  assert.equal(R.tapJudge(b0 + 0.13, lo, 1, 0.12).ok, false);
+  assert.ok(near(R.tapJudge(b0 + 1.2 - 0.04, lo, 2, 0.1).beatT, b0 + 1.2, 1e-9), 'div 2 對到 1.2 秒那拍');
+  assert.equal(R.tapJudge(b0 - 0.05, lo, 1, 0.12).beatT, R.tapJudge(b0 + 0.05, lo, 1, 0.12).beatT, '拍點前後按，beatT 完全相同（同一拍只算一次靠它）');
+});

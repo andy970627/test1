@@ -187,6 +187,21 @@
     SUSP_DECAY: 0.2,      // 沒察覺時每秒退的疑心
     TAKEDOWN_R: 1.5,      // 致命一擊：背後 1.5 m 內
     TAKEDOWN_ANG: Math.PI / 2, // 12/1 背刺做法甲：背後扇形的半角（從衛兵正後方量起，左右各這麼多弧度）。π/2＝整個背後半邊，就是原本的「behind」，數字沒改（設計席提的 ±50° 先不採用）
+    BACK_EAR_MUL: 0.3,    // 12/2 背後聽得比較近（2026-12-01-backstab.md 第 6 節）：玩家蹲在衛兵背後扇形裡時，移動聲與呼吸聲的察覺距離 × 這個倍數（1＝不縮）。0.3：背後 1.5 公尺內只有節奏快的那段要屏息（約 3 秒），不會喘；0.15 完全不必屏息、0.5 和沒改差不多
+    BACK_EAR_ANG: Math.PI / 2, // 背後扇形半角（從衛兵正後方量起）；預設整個背後半邊，和 TAKEDOWN_ANG 同值但分開調
+    BACK_EAR_CROUCH: true, // 只有蹲著時才縮；站著走、站著等照舊整個 r(p)
+    // 12/2 節拍鍵（docs/design/2026-12-02-beatkey-contract.md 第 5 節）：空白鍵點一下＝踩拍、按住＝屏息。兩個開關都關著時，規則不讀新的輸入欄位，和之前逐幀相同
+    HOP_MODE: false,      // 小衝開關
+    HOP_DIV: 1,           // 小衝踩低鼓的幾分之一拍（1＝2.4 秒一拍，2＝1.2 秒）
+    HOP_WIN: 0.12,        // 小衝判定寬度（秒，拍點前後各這麼多）
+    HOP_LEN: 1.5,         // 踩準滑幾公尺
+    HOP_LEN_MISS: 0.6,    // 踩歪滑幾公尺（出聲，等於一步離拍的腳步）
+    HOP_SLIDE: 0.15,      // 滑完要幾秒
+    TAP_MAX: 0.18,        // 空白鍵按住超過這麼久算屏息、不算點（右鍵 inp.breathNow 立刻屏息）
+    RUN_BIND_MODE: 'off', // 跑的踩拍：'off' 照舊；'mask' 踩準一下，到下一個拍點窗結束前跑步不出聲；'need' 再加上沒踩準時速度 × RUN_MISS_MUL
+    RUN_DIV: 2,           // 跑踩低鼓的幾分之一拍（2＝1.2 秒一拍）
+    RUN_WIN: 0.1,         // 跑的判定寬度（秒）
+    RUN_MISS_MUL: 0.6,    // 'need' 沒踩準時的速度倍率
     TAKEDOWN_FREEZE: [0.6, 0.6, 0.3], // 12/1 背刺做法乙：第 1、2、3 次放倒成功的定格秒數，第 3 次起都用最後一個（0.6 秒本來就是最響一擊的掩護窗，不另給保護時間）
     BASS_PERIOD: 2.4,     // 底層低音週期
     BASS_WIN: 0.15,       // 拍點容許 ±0.15 秒
@@ -261,6 +276,25 @@
     const off = t - beat;
     const next = anchor + Math.ceil((t - anchor) / period - 1e-9) * period;
     return { beat, off, ok: off >= -win - 1e-9 && off <= win + late + 1e-9, next };
+  }
+  /**
+   * 12/2 節拍鍵：低鼓的 div 分之一拍那一層，t 前後兩個拍點 {prev, next, period}（prev ≤ t < next）。
+   * 起點用低鼓同一個 anchor（g.bass.anchor），間隔＝BASS_PERIOD ÷ div；鼓聲變急（DRIVE）、現在聽得到哪些鼓都不影響。
+   */
+  function beatGrid(t, g, div) {
+    const K = (g && g.T) || T;
+    const anchor = g && g.bass ? g.bass.anchor : 0;
+    const period = K.BASS_PERIOD / Math.max(1, div || 1);
+    const prev = anchor + Math.floor((t - anchor) / period + 1e-9) * period;
+    return { prev, next: prev + period, period };
+  }
+  /** 12/2 節拍鍵：按下時間 tapAt 對到最近的拍點 {ok, beatT, err}；err＝beatT − tapAt（正＝早按），ok＝|err| ≤ win。 */
+  function tapJudge(tapAt, g, div, win) {
+    const G = beatGrid(tapAt, g, div), anchor = g && g.bass ? g.bass.anchor : 0;
+    // 拍點一律寫成 anchor + k × period（和 beatGrid 的 prev 同一種算法），「同一拍只算一次」才能直接比相等
+    const beatT = anchor + Math.round((tapAt - anchor) / G.period) * G.period;
+    const err = beatT - tapAt;
+    return { ok: Math.abs(err) <= win + 1e-9, beatT, err };
   }
   // ---------- DRIVE（期末版企劃 2026-11-15-final-gdd.md 第 3 節） ----------
   /**
@@ -555,10 +589,18 @@
    * 12/1 背刺做法甲：點 (px, pz) 在不在衛兵 q 背後的扇形角度內（不看距離、不看時機）。
    * TAKEDOWN_ANG 是 π/2 時照舊用「面向向量點積 < 0」判，和原本的 behind 逐位元相同。
    */
-  function inBackArc(q, px, pz, K) {
+  /** 12/2 背後聽得比較近：玩家在衛兵背後扇形（BACK_EAR_ANG）裡時的察覺倍數；BACK_EAR_CROUCH 開時只有蹲著才算，其餘一律 1。 */
+  function backEarMul(q, px, pz, crouching, K) {
+    K = K || T;
+    const m = K.BACK_EAR_MUL;
+    if (m == null || m === 1) return 1;
+    if (K.BACK_EAR_CROUCH && !crouching) return 1;
+    return inBackArc(q, px, pz, K, K.BACK_EAR_ANG) ? m : 1;
+  }
+  function inBackArc(q, px, pz, K, ang) {
     K = K || T;
     const f = forward(q.yaw || 0), rx = px - q.x, rz = pz - q.z, dot = f.x * rx + f.z * rz;
-    const a = K.TAKEDOWN_ANG;
+    const a = ang != null ? ang : K.TAKEDOWN_ANG;
     if (Math.abs(a - Math.PI / 2) < 1e-12) return dot < 0;
     return -dot > Math.hypot(rx, rz) * Math.cos(a);
   }
@@ -857,13 +899,16 @@
       const behind = f.x * (pl.x - q.x) + f.z * (pl.z - q.z) < 0;
       const killable = behind && !pl.inBelly && q.state !== 'hunted' && d2 <= K.HINT_KILL_R;
       const inZone = d2 <= K.TAKEDOWN_R && inBackArc(q, pl.x, pl.z, K);
+      const earMul = backEarMul(q, pl.x, pl.z, pl.crouching, K);   // 12/2：現在這個位置、這個姿勢，耳朵的倍數
       out.guards.push({ id: q.id, r, d, behind, killable, ready: killable && d2 <= K.TAKEDOWN_R,
-        facing: q.yaw || 0, inZone, d2, backAng: backAngle(q, pl.x, pl.z) });
+        facing: q.yaw || 0, inZone, d2, backAng: backAngle(q, pl.x, pl.z),
+        rBack: r * (K.BACK_EAR_MUL == null ? 1 : K.BACK_EAR_MUL), earMul, rEar: r * earMul });
       // 屏息警告：p 從 0.4 起漸強，快到 HIGH_P 時最強；衛兵落在 r(p + lead) 內
       if (!blind && !pl.breathing && game.phase === 'play' && p > 0.4) {
         const rA = radiusAt(pAhead, alert, K);
-        if (d <= rA) {
-          const k = Math.min(1, (p - 0.4) / Math.max(1e-6, K.HIGH_P - 0.4)) * Math.min(1, 1.3 - d / rA);
+        const rW = rA * earMul;   // 12/2：背後扇形裡蹲著，警告也跟著近一點
+        if (d <= rW) {
+          const k = Math.min(1, (p - 0.4) / Math.max(1e-6, K.HIGH_P - 0.4)) * Math.min(1, 1.3 - d / rW);
           if (k > out.breathWarn) { out.breathWarn = Math.max(0, Math.min(1, k)); out.warnGuard = q.id; }
         }
       }
@@ -906,12 +951,13 @@
     //   ?lab=drive（期末版企劃第 3 節驗收第 5 條）：第 2 區、沒有衛兵、出口擋住；DRIVE 開。
     //     g.labDriveSeg(n) 切到段 n（0～8，照換段規則滑）、null 回到照區算；g.labDriveSet(v) 直接定值、null 放開；
     //     g.labDriveHunt(true/false) 假裝追殺開始／甩掉（只影響 DRIVE）、null 回到照遊戲。g.driveInfo 給面板顯示。
-    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2 };
+    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2 };
     const lab = LABS[opts.lab] ? opts.lab : null;
     const horseLab = lab === 'belly' || lab === 'horse';
     if (horseLab && oT.HORSE_MODE == null) K.HORSE_MODE = true;
     if (lab && !horseLab && oT.MOVES_MODE == null) K.MOVES_MODE = true;
     if (lab === 'walk' && oT.STEP_MODE == null) K.STEP_MODE = 'stride';
+    if (lab === 'beatkey' && oT.HOP_MODE == null) K.HOP_MODE = true;   // 12/2 ?lab=beatkey：小衝預設開，跑的踩拍照 RUN_BIND_MODE（畫面層按 2 輪流切）
     if (lab && oT.DYNAMIC == null) K.DYNAMIC = false;
     // 搭配動作第 8 節：開關開著時，這一局的 STEP_R 換成 MOVES_STEP_R（g.T.STEP_R 就是實際半徑；直接給 opts.T.STEP_R 的以它為準）
     if (K.MOVES_MODE && oT.STEP_R == null) K.STEP_R = K.MOVES_STEP_R;
@@ -971,6 +1017,9 @@
       // 12/1 背刺做法乙：這一局放倒成功幾次（重來不歸零）；freeze＝最近一次定格 {guardId, dur, at（音訊時間）}，沒有＝null
       takedowns: 0,
       freeze: null,
+      // 12/2 節拍鍵（面板讀）：小衝 {combo, lastErr, lastLen}；跑的踩拍 {mode, streak, lastErr, maskedUntil}
+      hop: { combo: 0, lastErr: null, lastLen: 0 },
+      runBind: { mode: 'off', streak: 0, lastErr: null, maskedUntil: -1e9, lastBeat: null, missBeat: null, runFrom: 0, wasRunning: false },
       // 暗示階梯：每種機制 {fails（連續失敗次數，成功歸零）, level（1～3）, lastFail（上次算進去的音訊時間）}
       hints: {},
       visualAidMode: opts.visualAid == null ? 'auto' : opts.visualAid, // 畫面層可隨時改：'auto'|'on'|'off'|數字
@@ -1063,7 +1112,8 @@
       return { x: s.x, z: s.z, y: s.y || 0, yaw: s.yaw || 0, breathing: false, breathT: 0, breathLock: false,
         hidden: false, moving: false, inBelly: !!level.zones[z].belly, running: false, crouching: false, runHeld: 0,
         runT: 0, pantUntil: -1e9, panting: false,
-        slide: null, nextStrideT: -1e9, nextStrideBeat: null, lastStrideT: -1e9, dirHeld: false, inCircle: false };
+        slide: null, nextStrideT: -1e9, nextStrideBeat: null, lastStrideT: -1e9, dirHeld: false, inCircle: false,
+        tap: null, hopSlide: null, hopBeat: null };   // 12/2 節拍鍵：這次空白鍵 {at, done, breath}、小衝滑行、上次踩準的拍
     }
     function makeGuard(d) {
       const p0 = d.route[0], p1 = d.route[1] || p0;
@@ -1168,6 +1218,12 @@
       }
     }
     if (lab === 'backstab') setupBackstabLab();
+    /** 12/2 ?lab=beatkey 的場景（約定第 6 節的簡化版）：第 2 區東西向大街（z 20）西端 (14, 20) 面朝東，衛兵全部放倒、出口擋住。巡邏衛兵、火盆之後再加。 */
+    function setupBeatkeyLab() {
+      g.player.x = 14; g.player.z = 20; g.player.yaw = yawTo(1, 0);
+      for (const q of g.guards) { q.state = 'down'; q.active = false; }
+    }
+    if (lab === 'beatkey') setupBeatkeyLab();
     if (lab === 'check') {
       setupCheckLab();
       /** 試驗場按鈕：在 (x, z) 製造一次被聽到（巡邏中的衛兵過來查看）。 */
@@ -1423,7 +1479,9 @@
         calmAt: Number.isFinite(i.calmAt) ? i.calmAt : null,
         actAt: Number.isFinite(i.actAt) ? i.actAt : null,   // 按鍵當下的音訊時間（衝刺、暗殺、門閂、安撫用）
         interact: !!i.interact, start: !!i.start,
-        run: !!i.run, crouch: !!i.crouch   // 搭配動作：Shift、Alt 是否按住（dash 仍是「按下那一刻」）
+        run: !!i.run, crouch: !!i.crouch,   // 搭配動作：Shift、Alt 是否按住（dash 仍是「按下那一刻」）
+        // 12/2 節拍鍵：空白鍵剛按下／按下的音訊時間／剛放開、右鍵按著（立刻屏息）。HOP_MODE、RUN_BIND_MODE 都關著時規則不讀
+        beatTap: !!i.beatTap, beatTapAt: Number.isFinite(i.beatTapAt) ? i.beatTapAt : null, beatUp: !!i.beatUp, breathNow: !!i.breathNow
       };
     }
     // ----- 循環時鐘（越危險越快） -----
@@ -1541,6 +1599,17 @@
       // 再扣本局校準偏差（inputOffsetMs，11/24）；偏差為 0 時 x − 0 === x，結果和改前逐位元相同。沒有 actAt（幀時間）不扣。
       const offS = inputOffsetSec(g);
       const actT = inp.actAt != null ? Math.min(inp.actAt - offS, t) : t;
+      // 12/2 節拍鍵：任一開關開著時，空白鍵按下先當「點」，按住超過 TAP_MAX 才算屏息；右鍵（breathNow）立刻屏息。都關著時 breathIn 就是 inp.breath
+      const beatKey = !!(K.HOP_MODE || (K.MOVES_MODE && K.RUN_BIND_MODE && K.RUN_BIND_MODE !== 'off'));
+      let breathIn = inp.breath, tapPress = null, tapRelease = null;
+      if (beatKey) {
+        if (inp.beatTap) { pl.tap = { at: inp.beatTapAt != null ? Math.min(inp.beatTapAt - offS, t) : t, done: false, breath: false }; tapPress = pl.tap; }
+        const T0 = pl.tap;
+        if (T0 && !T0.breath && !inp.beatUp && t - T0.at >= K.TAP_MAX - 1e-9) T0.breath = true;   // 按住不放：變成屏息，不算踩歪
+        if (T0 && inp.beatUp) { if (!T0.breath && t - T0.at < K.TAP_MAX - 1e-9) tapRelease = T0; pl.tap = null; }
+        const tapping = !!(pl.tap && !pl.tap.breath) || !!tapRelease;
+        breathIn = !!inp.breathNow || (!!inp.breath && !tapping);
+      }
       /** 時間 tt 是否算盲區：真盲區本身，或真盲區開始前 BLIND_LEAD_GRACE 秒內（假驟降前 blindFrom 在再下一輪，自然沒有寬限）。 */
       const blindLike = (tt) => {
         if (c.alertBlind) return alertBlindAt(tt, g.bass.anchor, K.BASS_PERIOD, K).blind;
@@ -1569,15 +1638,15 @@
       // 覆蓋走、跑、蹲的移動與衝刺（方向鍵不動、跑中斷、runHeld 歸零）；能屏息就同一幀進屏息。
       // 跑完在喘（noBreath）或喘不過氣鎖住（breathLock）時：照樣停下，但不進屏息（照現行喘的規則）；喘完仍按著就接上屏息。
       // 蹲的姿勢保留（只停移動）。報告版照舊（屏息時不能動；喘、鎖住時不擋移動）。
-      const stopHold = !!(K.MOVES_MODE && inp.breath);
+      const stopHold = !!(K.MOVES_MODE && breathIn);
       // 屏息
-      if (inp.breath && !pl.breathLock && !noBreath) {
+      if (breathIn && !pl.breathLock && !noBreath) {
         if (!pl.breathing) { emit('sfx', 'breath_in'); pl.breathSaved = false; }
         pl.breathing = true;
         pl.breathT += dt;
         // 屏息真的救了你：節奏最快時，有衛兵就在感知範圍內
         if (p > K.HIGH_P && !blind) for (const q of g.guards) {
-          if (q.active && dist3(q, pl) <= radiusAt(p, q.state !== 'patrol', K)) { pl.breathSaved = true; break; }
+          if (q.active && dist3(q, pl) <= radiusAt(p, q.state !== 'patrol', K) * backEarMul(q, pl.x, pl.z, pl.crouching, K)) { pl.breathSaved = true; break; }
         }
         if (pl.breathT >= K.BREATH_MAX) {
           pl.breathT = K.BREATH_MAX; pl.breathing = false; pl.breathLock = true; loud = true; loudWhy = 'gasp'; pl.breathSaved = false;
@@ -1587,7 +1656,7 @@
         if (pl.breathing) { emit('sfx', 'breath_out'); if (pl.breathSaved) hintOk('breath'); pl.breathSaved = false; }
         pl.breathing = false;
         pl.breathT = Math.max(0, pl.breathT - K.BREATH_RECOVER * dt);
-        if (!inp.breath) pl.breathLock = false;
+        if (!breathIn) pl.breathLock = false;
       }
 
       // 走法試驗場 P2（STEP_MODE 'manual'）：在任何一名衛兵「聽得到踩歪腳步」的圈裡（巡邏中 STEP_R；查看、追殺中 SEARCH_STEP_R）
@@ -1614,7 +1683,44 @@
           pl.runT = 0;
         }
       }
-      const speed = running ? K.WALK * K.RUN_SPEED_MUL : crouching ? K.WALK * K.CROUCH_SPEED_MUL : K.WALK;
+      // 12/2 節拍鍵的動作：跑著點＝跑的踩拍（按下那一刻就判）；其餘有方向鍵的點＝小衝（按下時在窗內就滑；窗外等放開才算踩歪）
+      let hopLoud = false, runTapLoud = false;
+      const RB = g.runBind;
+      RB.mode = K.MOVES_MODE && K.RUN_BIND_MODE ? K.RUN_BIND_MODE : 'off';
+      if (beatKey) {
+        const dirLen = Math.hypot(inp.mx || 0, inp.mz || 0);
+        if (running && !RB.wasRunning) RB.runFrom = t;
+        RB.wasRunning = running;
+        for (const [tp, press] of [[tapPress, true], [tapRelease, false]]) {
+          if (!tp || tp.done) continue;
+          if (running && RB.mode !== 'off') {
+            tp.done = true;
+            const J = tapJudge(tp.at, g, K.RUN_DIV, K.RUN_WIN);
+            if (J.ok && RB.lastBeat === J.beatT) continue;   // 同一拍只算一次
+            RB.lastErr = J.err;
+            if (J.ok) { RB.lastBeat = J.beatT; RB.streak++; RB.maskedUntil = J.beatT + K.BASS_PERIOD / K.RUN_DIV + K.RUN_WIN; }
+            else { RB.streak = 0; runTapLoud = true; }
+            emit('sfx', 'run_tap', { x: pl.x, z: pl.z, ok: J.ok, beatT: J.beatT, err: J.err });
+            continue;
+          }
+          if (!K.HOP_MODE || running || pl.breathing || pl.breathLock || dirLen < 1e-6) { tp.done = true; continue; }
+          const J = tapJudge(tp.at, g, K.HOP_DIV, K.HOP_WIN);
+          if (press && !J.ok) continue;   // 窗外：等放開（放開算踩歪；按住不放就變屏息）
+          tp.done = true;
+          if (J.ok && pl.hopBeat === J.beatT) continue;   // 同一拍只算一次
+          const ok = J.ok, len = (ok ? K.HOP_LEN : K.HOP_LEN_MISS) * (crouching ? K.CROUCH_SPEED_MUL : 1);
+          if (ok) pl.hopBeat = J.beatT; else hopLoud = true;
+          const H = g.hop; H.combo = ok ? H.combo + 1 : 0; H.lastErr = J.err; H.lastLen = len;
+          pl.hopSlide = { dx: (inp.mx || 0) / dirLen * len, dz: (inp.mz || 0) / dirLen * len, t0: t, k: 0 };
+          emit('sfx', 'hop', { x: pl.x, z: pl.z, ok, beatT: J.beatT, err: J.err, len, combo: H.combo });
+        }
+        // 'need'：跑的時候一個拍點窗過完都沒踩準，發 run_miss（每拍一次；只算開始跑之後的拍）
+        if (running && RB.mode === 'need') {
+          const b = beatGrid(t - K.RUN_WIN, g, K.RUN_DIV).prev;
+          if (b >= RB.runFrom - 1e-9 && b !== RB.lastBeat && b !== RB.missBeat) { RB.missBeat = b; RB.streak = 0; emit('sfx', 'run_miss', { x: pl.x, z: pl.z }); }
+        }
+      }
+      const speed = running ? K.WALK * K.RUN_SPEED_MUL * (RB.mode === 'need' && t > RB.maskedUntil + 1e-9 ? K.RUN_MISS_MUL : 1) : crouching ? K.WALK * K.CROUCH_SPEED_MUL : K.WALK;
       const stepWin = crouching ? K.CROUCH_STEP_WIN : undefined;
       const stepX = (o) => (crouching ? Object.assign(o, { crouch: true }) : o);   // 蹲走的腳步事件多帶 crouch: true
 
@@ -1657,6 +1763,11 @@
           moveBody(pl, mx * speed * dt, mz * speed * dt);
           walked = Math.hypot(pl.x - bx, pl.z - bz) > 1e-6;
         }
+        if (pl.hopSlide) {   // 12/2 小衝：HOP_SLIDE 秒滑完（不算走路、不發腳步聲；踩歪的聲音在 hop 那一幀）
+          const S = pl.hopSlide, k = K.HOP_SLIDE > 0 ? Math.min(1, (t - S.t0) / K.HOP_SLIDE) : 1;
+          moveBody(pl, S.dx * (k - S.k), S.dz * (k - S.k)); S.k = k;
+          if (k >= 1 - 1e-9) pl.hopSlide = null;
+        }
         if (inp.dash) {
           // 衝刺：按鍵當下在盲區（或盲區前沿寬限）才算；寬限裡衝的算下一段盲區那一次
           const dashBlind = blindLike(actT);
@@ -1686,7 +1797,7 @@
         // 跑：每 RUN_STEP_GAP 秒一步；掩護窗（含前沿寬限）內的步不算出聲，其餘都算。不走一般腳步（不發 step_masked／step_loud）
         if (t - runStepT >= K.RUN_STEP_GAP - 1e-9) {
           runStepT = t; lastStepT = t;
-          const masked = !!(blind || lead);
+          const masked = !!(blind || lead || (RB.mode !== 'off' && t <= RB.maskedUntil + 1e-9));   // 12/2 跑的踩拍：踩準後到下一個拍點窗結束前不出聲
           runLoud = !masked;
           emit('sfx', 'run_step', { x: pl.x, z: pl.z, masked });
         }
@@ -1739,6 +1850,9 @@
           if (stepNow.masked && g.guards.some((q) => q.active && dist2(q, pl) < K.STEP_R * 2)) hintOk('step');
         }
       }
+      if (hopLoud) stepLoud = true;      // 12/2 小衝踩歪：等於一步離拍的腳步
+      if (runTapLoud) runLoud = true;    // 12/2 跑的踩拍踩歪：這一下出聲
+      if (pl.hopSlide && (pl.breathing || stopHold)) pl.hopSlide = null;   // 屏息就停下
       walking = walked;
       if (g.hunted) {
         if (walked) g.huntIdleT = 0;
@@ -1886,6 +2000,7 @@
         if (K.HORSE_MODE && pl.inBelly) continue;   // 木馬腹中練習：衛兵什麼都察覺不到（零失敗）
         const alert = q.state === 'suspicious' || q.state === 'hunted' || q.state === 'alerted' || q.state === 'checking';
         const r = radiusAt(p, alert, K);
+        const rEar = r * backEarMul(q, pl.x, pl.z, crouching, K);   // 12/2：背後扇形裡耳朵近一點（看見不受影響，視野本來就只在前面）
         const d = dist3(q, pl);
         const f = forward(q.yaw);
         const toward = Math.atan2(pl.x - q.x, pl.z - q.z); // 與 forward 同一參考：比較方向向量夾角
@@ -1898,7 +2013,7 @@
         // 踩在可聽拍上的腳步（step_masked）聽不見；出聲的腳步（step_loud）才算，後果和舊版一樣：
         // p ≤ HIGH_P 時是 STEP_R 內加 SUSP_STEP（heardStep 那一行），p > HIGH_P 時 r(p) 內進高度警覺。被看見（seen）照舊。
         const coverEar = !!K.COVER_MODE && p > K.COVER_EAR_P;
-        const hearR = crouching ? Math.min(r, K.CROUCH_R) : r;   // 蹲走：離拍的聲音只傳 CROUCH_R
+        const hearR = crouching ? Math.min(rEar, K.CROUCH_R) : rEar;   // 蹲走：離拍的聲音只傳 CROUCH_R
         // 第 16.4 節：STEP_MODE 'manual' 時踩歪的腳步一律固定半徑（巡邏 MANUAL_STEP_R、查看／追殺 SEARCH_STEP_R 在各自的分支），
         // 快的時候不再是整個 r(p) 內都聽得到；後果照舊（快的時候進查看、慢的時候加疑心）
         const manualEar = K.STEP_MODE === 'manual';
@@ -1908,7 +2023,7 @@
         const pantMul = pl.panting ? K.RUN_PANT_MUL : 1;
         // 走法試驗場：P1 兩步之間腳是停的，但按著方向鍵、還在走的節奏裡，不算「站著不動」（不然巡邏的衛兵會在你走路途中聽到站著的呼吸）
         const standing = !moved && !(strideMode && pl.dirHeld && t - pl.lastStrideT < K.STEP_GAP * K.STEP_GAP_MAX);
-        const heardBreath = !pl.breathing && standing && d <= r * K.BREATH_HEAR * pantMul;
+        const heardBreath = !pl.breathing && standing && d <= rEar * K.BREATH_HEAR * pantMul;
         const heardLoud = loud && d <= Math.max(r, K.LOUD_R);
         const heardStep = stepLoud && d < (manualEar ? manualStepR : crouching ? K.CROUCH_R : K.STEP_R);
         const heardRun = runLoud && d <= K.RUN_R;   // 搭配動作 A1：掩護窗外的跑步
@@ -2216,6 +2331,7 @@
       if (lab === 'walk') setupWalkLab();
       if (lab === 'drive') setupDriveLab();
       if (lab === 'backstab') setupBackstabLab();
+      if (lab === 'beatkey') setupBeatkeyLab();
       // 循環時鐘不重設：相位保持連續（聲音已排好的拍不會錯位），長度自己平滑逼近新目標
       emit('msg', '從「' + level.zones[z].name + '」重新開始。');
       g.alarm = 0;
@@ -2309,6 +2425,6 @@
     phaseAt, cycleIndex, inBlind, blindLen, radiusAt, bassBeatNear,
     zoneMul, zoneTier, isGateZone, driveFor, cycleTargetFor, layerBeats, layerCount, beatPhases, layerGain, beatsBetween, alertBlindAt, fireBrightness, dangerOf, blindWindows, coverWindows: blindWindows,
     stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
-    forward, yawTo, angDiff, inRect, mulberry32, inBackArc, backAngle, freezeFor
+    forward, yawTo, angDiff, inRect, mulberry32, inBackArc, backAngle, freezeFor, backEarMul, beatGrid, tapJudge
   };
 });
