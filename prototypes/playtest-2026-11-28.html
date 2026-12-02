@@ -247,6 +247,20 @@ const ITEMS = [
       ['急起來時，腳要踩的低鼓還踩得到嗎？', '這題在看靠近衛兵時，快鼓會不會讓人踩不準。',['踩得到','有點難','踩不到']],
       ['脫險後鼓退回來的速度如何？', '這題在看走開後鼓多快變回原本的急度（現在約 3 秒）。',['剛好','太慢','太快']],
     ]},
+  { id:'art3', layer:4, title:'陶瓶畫試做：後街和窄巷（約 5 分鐘）',
+    how:'12/2 選的美術方向乙「陶瓶畫」小試做，只在期末地圖的第 6 區「沒有火的後街」和第 5 區「城牆下的窄巷」生效。<br>1. 先開<b>後街</b>：火照不到的地方是全黑，牆和路只剩一圈細描邊；被火照到的地方是分三階的陶土色。衛兵是米白色，在哪裡都一樣亮。<br>2. 畫面下緣是你的雙手：躲在暗處是<b>黑手加淺色描邊</b>，站進衛兵的火把光圈、又不在陰影裡時，整雙手<b>變成陶土色</b>，代表會被看見。<br>3. 畫面上下兩條回紋是節拍條：亮的那格跟著低鼓往前走，下一次最響的一擊落在哪一拍，那格是一朵花。<br>4. 再開<b>窄巷</b>看火把、民房和牆。最後開「加火跟著鼓變急」那個連結，看火焰和火星會不會跟著鼓越來越兇。',
+    links:[['後街（第 6 區）','http://localhost:8770/troy-prologue/index.html?map=final&art=3&startZone=6'],['窄巷（第 5 區，有火）','http://localhost:8770/troy-prologue/index.html?map=final&art=3&startZone=5'],['窄巷＋火跟著鼓變急','http://localhost:8770/troy-prologue/index.html?map=final&art=3&fireDrive=1&startZone=5']],
+    imgs:[['playtest-assets/art3-2026-12-02/guard-near.jpg','衛兵・近 3 公尺'],['playtest-assets/art3-2026-12-02/guard-mid.jpg','衛兵・中 8 公尺'],['playtest-assets/art3-2026-12-02/guard-far.jpg','衛兵・遠 14 公尺'],
+          ['playtest-assets/art3-2026-12-02/alley-north.jpg','後街往北看（沒有火）'],['playtest-assets/art3-2026-12-02/hands-dark.jpg','暗處：黑手加淺描邊'],['playtest-assets/art3-2026-12-02/hands-lit.jpg','火光圈裡：雙手變陶土色']],
+    video:['playtest-assets/art3-2026-12-02/art3-2026-12-02.mp4','https://drive.google.com/file/d/1-v9OfPL4C_0ILn5vhF3EandUdvhvikVh/view','示範錄影（無聲，22 秒）：後街往北走、轉頭看巡邏的衛兵、站進火光圈雙手變陶土色、退回暗處變回黑手；最後一段是窄巷的火把和民房（有開「火跟著鼓變急」）。'],
+    qs:[
+      ['沒有火的後街，認得出路和牆嗎？', '這題在看全黑只剩描邊時，不靠提示走不走得出後街（第 7 節第 1 項）。',['認得出、走得出去','勉強，要停下來找','認不出、會撞牆']],
+      ['上面三張衛兵圖各看 1 秒，認得出衛兵、看得出他朝哪邊嗎？最好也找沒玩過的人看。', '這題在看米白衛兵加圓盾、頭冠、披風，在近中遠三個距離是不是一眼就認得、分得出面向（第 2 項）。',['三張都認得、分得出面向','認得出衛兵，但分不出面向','遠的那張認不出']],
+      ['低面數、有稜角的樣子，看起來是風格還是沒做完？', '這題在看刻意的稜角加描邊像不像陶瓶畫，還是像半成品（第 5 項）。沒過的話改走夜藍剪影。',['是風格','說不上來','像沒做完']],
+      ['在後街玩一分鐘，暗處找得到自己的手嗎？', '這題在看黑手加淺描邊在暗處會不會跟丟，以及變成陶土色時有沒有讓你知道「現在會被看見」（第 6 項）。',['找得到，變色也看得懂','找得到，但變色沒注意到','暗處會跟丟']],
+      ['回紋節拍條有幫助嗎？', '這題在看上下兩條回紋能不能幫你抓到拍子和最響一擊；腳下的預告圈還在，這只是輔助。',['有幫助','有，但會分心','沒注意到／沒幫助']],
+      ['火跟著鼓變急：火越跳越兇，看得出「越來越急」嗎？', '這題在看第三個連結裡，火焰和火星跟著鼓的急度變兇，眼睛能不能看出這一夜越來越緊張；火光圈大小沒變。',['看得出','到後面才看得出','看不出'],null,'art3-firedrive'],
+    ]},
   { id:'offline', layer:5, title:'離線也能玩（約 2 分鐘）',
     how:'伺服器保持開著，拔掉網路線或關掉 Wi-Fi，再重新整理遊戲頁。3D 畫面和中文字都要正常。這一頁本身離線時字體可能變成系統字，不影響作答。',
     links:[['七段版（離線試）','http://localhost:8770/troy-prologue/index.html?map=final&art=2']],
@@ -379,6 +393,8 @@ ITEMS.forEach((it, i) => {
   h += '</div>';
   // 錄影（專案規則：新畫面錄成影片放在該項旁邊；雲端另有一份）：video:[本機檔, 雲端連結, 說明]
   if (it.video) h += `<div class="vid"><video src="${it.video[0]}" controls muted playsinline preload="metadata"></video><div class="qh">${it.video[2] || ''}${it.video[1] ? ` <a href="${it.video[1]}">雲端備份 ↗</a>` : ''}</div></div>`;
+  // 截圖（同 DECS 的 imgs）：imgs:[[路徑, 說明], …]，三欄排
+  if (it.imgs) { h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">'; it.imgs.forEach(([u, t]) => { h += `<a href="${u}" style="display:block;text-decoration:none"><img src="${u}" alt="${t}" loading="lazy" style="width:100%;display:block;border-radius:4px"><span class="qh" style="font-size:12px">${t}</span></a>`; }); h += '</div>'; }
   it.qs.forEach((q, k) => {
     const [qt, hint, opts, def] = q; const name = qkey(it, q, k);
     if (saved[name] === undefined && def) saved[name] = def;

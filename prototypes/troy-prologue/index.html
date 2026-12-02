@@ -1672,7 +1672,7 @@ function a3Apply(L) {
   a3Init();
 }
 // 合併幾何體（12/2 總控：第 5 區效能）：換好材質的靜態物件，依「哪一區 × 材質」併成一個 Mesh；外殼依顏色、稜線各併成一個
-//   畫面不變（頂點照原本的世界座標烘進去），繪製次數從幾百次降到十幾次；分區併是為了保留視錐剔除（看不到的那一區整塊不畫）
+//   畫面不變（頂點照原本的世界座標算進去），繪製次數從幾百次降到十幾次；分區併是為了讓看不到的那一區整塊不畫
 function a3Merge(meshes, zs) {
   const zoneOf = x => { const z = zs.find(q => q && q.area && x >= q.area.x0 - .5 && x <= q.area.x1 + .5); return z ? z.id : 'x'; };
   const groups = new Map(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
