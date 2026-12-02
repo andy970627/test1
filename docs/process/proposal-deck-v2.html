@@ -368,6 +368,8 @@ ul.pts,.plan2 ul{list-style:none}
 ul.pts li,.plan2 ul li{position:relative}
 ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;top:.62em;width:.3em;height:.3em;border-radius:50%;background:currentColor}
 .slide{zoom:var(--z,1)}
+.art4 img.sheet{margin-top:4px;outline:none!important;width:86%}
+.art4 figure.pick figcaption:last-child span{font-size:24px}
 @media print{body{background:none}.slide{margin:0;zoom:1}}
 /* 第 13 週進度頁（11/26 晚加） */
 .w13shots{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
@@ -399,6 +401,114 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
   <p class="mute">期末專題提案</p>
   <div class="cover-credit">背景：Adobe Stock（木馬）</div>
   <div class="foot"><span>期末提案</span><span>1 / 8</span></div>
+</section>
+
+<!-- ===== 第 13 週進度（12/3 報告；11/26 晚先做骨架） ===== -->
+<section class="slide" id="w13a">
+  <span class="eyebrow">第 13 週進度｜原型 1：場景</span>
+  <h2>場景：七段地圖，從木馬走到城門</h2>
+  <ol class="r7"><li class=""><i>1</i><b>木馬腹中</b></li><li class=""><i>2</i><b>木馬下</b></li><li class=""><i>3</i><b>神殿廣場</b></li><li class=""><i>4</i><b>慶宴的街</b></li><li class="art3"><i>5</i><b>城牆下的窄巷</b></li><li class="art3"><i>6</i><b>沒有火的後街</b></li><li class=""><i>7</i><b>城門</b></li></ol>
+  <div class="scn2">
+    <figure><img src="proposal-assets/w13-art3-lane.jpg" alt="城牆下的窄巷"><em class="trybadge">陶瓶畫試做</em><figcaption><b>第 5 段　城牆下的窄巷</b><span>從背後放倒衛兵、屏息躲過</span></figcaption></figure>
+    <figure><img src="proposal-assets/w13-art3-alley.jpg" alt="沒有火的後街"><em class="trybadge">陶瓶畫試做</em><figcaption><b>第 6 段　沒有火的後街</b><span>最暗的一段，靠耳朵找衛兵</span></figcaption></figure>
+  </div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>1 / 9</span></div>
+</section>
+
+<section class="slide" id="w13r">
+  <span class="eyebrow">第 13 週進度｜原型 2：角色</span>
+  <h2>角色：你是奧德修斯，衛兵的燈色就是他的狀態</h2>
+  <div class="role2">
+    <figure><img src="proposal-assets/w13-art3-hands.jpg" alt="玩家的雙手"><em class="trybadge">陶瓶畫試做</em><figcaption><b>奧德修斯（玩家）</b><span>第一人稱，只看得到自己的雙手</span></figcaption></figure>
+    <div class="fsm v">
+      <span class="st patrol"><i></i>巡邏</span><em>聽到踩歪、跑步聲</em>
+      <span class="st check"><i></i>查看（橘燈）</span><em>看到你超過 1.5 秒</em>
+      <span class="st hunt"><i></i>追殺（紅燈）</span>
+      <p class="fsm-back">躲進影子、他搜不到，就回到巡邏</p>
+    </div>
+  </div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>2 / 9</span></div>
+</section>
+
+<section class="slide" id="w13b">
+  <span class="eyebrow">第 13 週進度｜原型 3：介面</span>
+  <h2>介面：畫面上要看的六樣東西</h2>
+  <div class="w13row">
+    <div class="anno"><img src="proposal-assets/w13-1201-ui-plaza.png" alt="神殿廣場遊戲畫面"><span class="pin" style="left:135px;top:35px">1</span><span class="pin" style="left:569px;top:206px">2</span><span class="pin" style="left:829px;top:536px">3</span><span class="pin" style="left:186px;top:538px">4</span><span class="pin" style="left:108px;top:580px">5</span><span class="pin" style="left:396px;top:483px">6</span></div>
+    <ol class="legend">
+      <li><i>1</i><span>區名：現在在第幾區</span></li>
+      <li><i>2</i><span>衛兵：頭上燈色是狀態，橘＝走過來查看、紅＝追殺</span></li>
+      <li><i>3</i><span>提示句：發生什麼事、該按哪個鍵</span></li>
+      <li><i>4</i><span>屏息條：按住空白鍵或右鍵</span></li>
+      <li><i>5</i><span>身在暗處：站進影子裡會亮</span></li>
+      <li><i>6</i><span>地上的圈：衛兵要走過去查看的地方</span></li>
+    </ol>
+  </div>
+  <p class="src">玩家是第一人稱，畫面就是自己的眼睛。</p>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>3 / 9</span></div>
+</section>
+
+<section class="slide" id="w13g">
+  <span class="eyebrow">第 13 週進度｜原型 4：功能</span>
+  <h2>功能：靠鼓聲掩護，四個動作走完全程</h2>
+  <div class="feat2">
+    <figure><video src="proposal-assets/w13-art3-demo.mp4" poster="proposal-assets/w13-art3-demo.jpg" autoplay muted loop playsinline aria-label="陶瓶畫試做實機"></video><em class="trybadge">陶瓶畫試做</em><figcaption><span>後街與窄巷實機畫面</span></figcaption></figure>
+    <ol class="acts"><li><kbd class="">WASD</kbd><div><b>踩著鼓點走</b><span>腳步落在鼓聲上，衛兵聽不到</span></div></li><li><kbd class="">空白鍵</kbd><div><b>屏息</b><span>衛兵走近時按住，不出聲</span></div></li><li><kbd class="blank">暗處</kbd><div><b>躲進影子</b><span>站進暗處，衛兵看不到</span></div></li><li><kbd class="">E</kbd><div><b>從背後放倒</b><span>等最響的一擊按下</span></div></li></ol>
+  </div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>4 / 9</span></div>
+</section>
+
+<section class="slide" id="w13art">
+  <span class="eyebrow">第 13 週進度｜原型 5：美術</span>
+  <h2>美術：比較三個方向，選了陶瓶畫</h2>
+  <div class="art4"><figure class=""><img src="proposal-assets/w13-artfinal-A-scene.png" alt="甲　暗色寫實"><figcaption><b>甲　暗色寫實</b><span>工作量約 16 天</span></figcaption></figure><figure class="pick"><img src="proposal-assets/w13-artfinal-B-scene.png" alt="乙　陶瓶畫"><em class="pickbadge">已選</em><figcaption><b>乙　陶瓶畫</b><span>工作量約 9 天</span></figcaption><img class="sheet" src="proposal-assets/w13-artfinal-B-sheet.png" alt="乙的造型稿"><figcaption><span>另一張草案：衛兵、主角、木馬的造型稿</span></figcaption></figure><figure class=""><img src="proposal-assets/w13-artfinal-C-scene.png" alt="丙　夜藍剪影"><figcaption><b>丙　夜藍剪影</b><span>工作量約 8 天</span></figcaption></figure>
+    <figure class="real"><img src="proposal-assets/w13-art3-guard.jpg" alt="陶瓶畫試做實機"><figcaption><b>乙的試做實機</b><span>後街、窄巷先換，衛兵米白、火光照成色塊</span></figcaption></figure>
+  </div>
+  <p class="src">甲乙丙和造型稿是示意，不是最終模型；最右邊是遊戲實際畫面</p>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>5 / 9</span></div>
+</section>
+
+<section class="slide" id="w13c">
+  <span class="eyebrow">第 13 週進度｜本週目標與進度</span>
+  <h2>本週：做完 6 件，2 件試做中</h2>
+  <div class="prog2">
+    <figure class="introv"><video src="proposal-assets/w13-intro.mp4" poster="proposal-assets/w13-intro.jpg" autoplay muted loop playsinline aria-label="開場動畫"></video><em class="trybadge oldart">舊美術</em><figcaption><b>開場</b><span>黑底旁白，接木馬進城的鏡頭動畫</span></figcaption></figure>
+    <ul class="chk"><li class="ok">開場：黑底旁白配聲音、腹中四步教學</li><li class="ok">失敗提示：同樣的錯第 2 次才教做法</li><li class="ok">離線化：沒有網路也能玩</li><li class="ok">配色 A（陶罐紅黑）改成預設</li><li class="ok">遊戲內「錄這一局」</li><li class="ok">試玩報告：匯出數據整理成紀錄</li><li class="wip">陶瓶畫：後街與窄巷先做</li><li class="wip">節拍鍵等三個試驗場</li></ul>
+  </div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>6 / 9</span></div>
+</section>
+
+<section class="slide" id="w13d">
+  <span class="eyebrow">第 13 週進度｜AI 協作與應用</span>
+  <h2>AI 給建議，<span class="hl">我試過才決定</span></h2>
+  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>錄音分析全部通過，聲音沒問題</div><i>↓</i><div class="fb"><small>我判斷</small>我用喇叭實聽，聽不出驟降</div><i>↓</i><div class="fc"><small>結果</small>關鍵聲音搬到喇叭聽得到的音域</div></div><div class="flow"><div class="fa"><small>AI 說</small>加強「加速錯覺」</div><i>↓</i><div class="fb"><small>我判斷</small>我試聽，覺得是速度不夠快</div><i>↓</i><div class="fc"><small>結果</small>改成鼓真的越打越快</div></div><div class="flow"><div class="fa"><small>AI 說</small>美術只要對齊顏色</div><i>↓</i><div class="fb"><small>我判斷</small>我要求整個重新發想</div><i>↓</i><div class="fc"><small>結果</small>比較三個方向，選了陶瓶畫</div></div></div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>7 / 9</span></div>
+</section>
+
+<section class="slide" id="w13p">
+  <span class="eyebrow">第 13 週進度｜遇到的問題與處理</span>
+  <h2>協作中卡住的地方，和怎麼解</h2>
+  <div class="prh"><span>問題</span><span>怎麼處理</span><span>結果</span></div>
+  <div class="prs"><div class="pr"><b class="p1">示範影片錄出來沒有聲音</b><span class="p2">我看片時發現；查出錄影網址帶了靜音參數，改了錄法</span><span class="p3">三支影片重錄成有聲版</span></div><div class="pr"><b class="p1">節拍鍵試驗場太暗</b><span class="p2">我看影片時指出；試驗場是獨立場景，我選「只調亮」</span><span class="p3">平均亮度約 20 → 41</span><img src="proposal-assets/w13-bk-brighten.png" alt="調亮前後"></div><div class="pr"><b class="p1">簡報還寫「三選一」</b><span class="p2">美術已改選陶瓶畫，簡報沒跟上；改由畫面角色有新版就通知</span><span class="p3">簡報改成「已選乙」</span></div><div class="pr"><b class="p1">AI 一次問太多輪</b><span class="p2">選項丟給我卻沒先講清楚；我要求先說明、一次問完</span><span class="p3">一輪最多 4 題，附說明</span></div></div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>8 / 9</span></div>
+</section>
+
+<section class="slide" id="w13n">
+  <span class="eyebrow">第 13 週進度｜下週任務與規劃</span>
+  <h2>剩下兩週的製作計畫</h2>
+  <div class="plan2">
+    <div class="wk"><h3>12/3 → 12/10<small>下次報告前</small></h3><ul>
+      <li>照試玩結果調難度與提示</li>
+      <li><span class="hl">試做定案</span>：陶瓶畫、節拍鍵</li>
+      <li>教學補強：開場第二批</li>
+      <li>標題畫面</li></ul></div>
+    <div class="wk"><h3>12/10 → 12/17<small>再下次報告前</small></h3><ul>
+      <li>結尾畫面：這一夜怎麼走的</li>
+      <li>找 2 位沒玩過的人試玩</li>
+      <li>錄示範影片、簡報定稿</li></ul></div>
+    <div class="span">兩週都在做：陶瓶畫從後街、窄巷擴到整關</div>
+  </div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>9 / 9</span></div>
 </section>
 
 <!-- 2 項目 1：作品名稱與發想 -->
@@ -481,114 +591,6 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
   </div>
   <div class="gantt"><div class="gl l-rule">規則與關卡</div><div class="gc"><span class="chip l-rule">照亮只留後街、敲暗號留在腹中（已定）</span></div><div class="gc"><span class="chip l-rule">照試玩結果調難度</span></div><div class="gc"><span class="chip l-rule">只修錯、不加功能</span></div><div class="gc"></div><div class="gl l-sound">聲音</div><div class="gc"><span class="chip l-sound">整關聽一次，定「越來越急」各段速度值</span></div><div class="gc"></div><div class="gc"><span class="chip l-sound">只修錯</span></div><div class="gc"></div><div class="gl l-view">畫面</div><div class="gc"></div><div class="gc"><span class="chip l-view">調畫面提示；做標題畫面</span></div><div class="gc"></div><div class="gc"></div><div class="gl l-test">測試與交付</div><div class="gc"><span class="chip l-test">自己整關試玩七段版，量每段時間、記卡關處</span></div><div class="gc"></div><div class="gc"><span class="chip l-test">錄示範影片</span></div><div class="gc"><span class="chip l-test">現場示範短版，七段版備用</span></div><div class="gl l-later">開場與教學</div><div class="gc" style="grid-column:span 4"><span class="chip later-chip">開場動畫與教學</span></div></div>
   <div class="foot"><span>期末提案</span><span>7 / 8</span></div>
-</section>
-
-<!-- ===== 第 13 週進度（12/3 報告；11/26 晚先做骨架） ===== -->
-<section class="slide" id="w13a">
-  <span class="eyebrow">第 13 週進度｜原型 1：場景</span>
-  <h2>場景：七段地圖，從木馬走到城門</h2>
-  <ol class="r7"><li class=""><i>1</i><b>木馬腹中</b></li><li class=""><i>2</i><b>木馬下</b></li><li class=""><i>3</i><b>神殿廣場</b></li><li class=""><i>4</i><b>慶宴的街</b></li><li class="art3"><i>5</i><b>城牆下的窄巷</b></li><li class="art3"><i>6</i><b>沒有火的後街</b></li><li class=""><i>7</i><b>城門</b></li></ol>
-  <div class="scn2">
-    <figure><img src="proposal-assets/w13-art3-lane.jpg" alt="城牆下的窄巷"><em class="trybadge">陶瓶畫試做</em><figcaption><b>第 5 段　城牆下的窄巷</b><span>從背後放倒衛兵、屏息躲過</span></figcaption></figure>
-    <figure><img src="proposal-assets/w13-art3-alley.jpg" alt="沒有火的後街"><em class="trybadge">陶瓶畫試做</em><figcaption><b>第 6 段　沒有火的後街</b><span>最暗的一段，靠耳朵找衛兵</span></figcaption></figure>
-  </div>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>1 / 9</span></div>
-</section>
-
-<section class="slide" id="w13r">
-  <span class="eyebrow">第 13 週進度｜原型 2：角色</span>
-  <h2>角色：你是奧德修斯，衛兵的燈色就是他的狀態</h2>
-  <div class="role2">
-    <figure><img src="proposal-assets/w13-art3-hands.jpg" alt="玩家的雙手"><em class="trybadge">陶瓶畫試做</em><figcaption><b>奧德修斯（玩家）</b><span>第一人稱，只看得到自己的雙手</span></figcaption></figure>
-    <div class="fsm v">
-      <span class="st patrol"><i></i>巡邏</span><em>聽到踩歪、跑步聲</em>
-      <span class="st check"><i></i>查看（橘燈）</span><em>看到你超過 1.5 秒</em>
-      <span class="st hunt"><i></i>追殺（紅燈）</span>
-      <p class="fsm-back">躲進影子、他搜不到，就回到巡邏</p>
-    </div>
-  </div>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>2 / 9</span></div>
-</section>
-
-<section class="slide" id="w13b">
-  <span class="eyebrow">第 13 週進度｜原型 3：介面</span>
-  <h2>介面：畫面上要看的六樣東西</h2>
-  <div class="w13row">
-    <div class="anno"><img src="proposal-assets/w13-1201-ui-plaza.png" alt="神殿廣場遊戲畫面"><span class="pin" style="left:135px;top:35px">1</span><span class="pin" style="left:569px;top:206px">2</span><span class="pin" style="left:829px;top:536px">3</span><span class="pin" style="left:186px;top:538px">4</span><span class="pin" style="left:108px;top:580px">5</span><span class="pin" style="left:396px;top:483px">6</span></div>
-    <ol class="legend">
-      <li><i>1</i><span>區名：現在在第幾區</span></li>
-      <li><i>2</i><span>衛兵：頭上燈色是狀態，橘＝走過來查看、紅＝追殺</span></li>
-      <li><i>3</i><span>提示句：發生什麼事、該按哪個鍵</span></li>
-      <li><i>4</i><span>屏息條：按住空白鍵或右鍵</span></li>
-      <li><i>5</i><span>身在暗處：站進影子裡會亮</span></li>
-      <li><i>6</i><span>地上的圈：衛兵要走過去查看的地方</span></li>
-    </ol>
-  </div>
-  <p class="src">玩家是第一人稱，畫面就是自己的眼睛。</p>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>3 / 9</span></div>
-</section>
-
-<section class="slide" id="w13g">
-  <span class="eyebrow">第 13 週進度｜原型 4：功能</span>
-  <h2>功能：靠鼓聲掩護，四個動作走完全程</h2>
-  <div class="feat2">
-    <figure><video src="proposal-assets/w13-art3-demo.mp4" poster="proposal-assets/w13-art3-demo.jpg" autoplay muted loop playsinline aria-label="陶瓶畫試做實機"></video><em class="trybadge">陶瓶畫試做</em><figcaption><span>後街與窄巷實機畫面</span></figcaption></figure>
-    <ol class="acts"><li><kbd class="">WASD</kbd><div><b>踩著鼓點走</b><span>腳步落在鼓聲上，衛兵聽不到</span></div></li><li><kbd class="">空白鍵</kbd><div><b>屏息</b><span>衛兵走近時按住，不出聲</span></div></li><li><kbd class="blank">暗處</kbd><div><b>躲進影子</b><span>站進暗處，衛兵看不到</span></div></li><li><kbd class="">E</kbd><div><b>從背後放倒</b><span>等最響的一擊按下</span></div></li></ol>
-  </div>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>4 / 9</span></div>
-</section>
-
-<section class="slide" id="w13art">
-  <span class="eyebrow">第 13 週進度｜原型 5：美術</span>
-  <h2>美術：比較三個方向，選了陶瓶畫</h2>
-  <div class="art4"><figure class=""><img src="proposal-assets/w13-artfinal-A-scene.png" alt="甲　暗色寫實"><figcaption><b>甲　暗色寫實</b><span>工作量約 16 天</span></figcaption></figure><figure class="pick"><img src="proposal-assets/w13-artfinal-B-scene.png" alt="乙　陶瓶畫"><em class="pickbadge">已選</em><figcaption><b>乙　陶瓶畫</b><span>工作量約 9 天</span></figcaption></figure><figure class=""><img src="proposal-assets/w13-artfinal-C-scene.png" alt="丙　夜藍剪影"><figcaption><b>丙　夜藍剪影</b><span>工作量約 8 天</span></figcaption></figure>
-    <figure class="real"><img src="proposal-assets/w13-art3-guard.jpg" alt="陶瓶畫試做實機"><figcaption><b>乙的試做實機</b><span>後街、窄巷先換，衛兵米白、火光照成色塊</span></figcaption></figure>
-  </div>
-  <p class="src">前三張是示意，不是最終模型；第四張是遊戲實際畫面</p>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>5 / 9</span></div>
-</section>
-
-<section class="slide" id="w13c">
-  <span class="eyebrow">第 13 週進度｜本週目標與進度</span>
-  <h2>本週：做完 6 件，2 件試做中</h2>
-  <div class="prog2">
-    <figure class="introv"><video src="proposal-assets/w13-intro.mp4" poster="proposal-assets/w13-intro.jpg" autoplay muted loop playsinline aria-label="開場動畫"></video><em class="trybadge oldart">舊美術</em><figcaption><b>開場</b><span>黑底旁白，接木馬進城的鏡頭動畫</span></figcaption></figure>
-    <ul class="chk"><li class="ok">開場：黑底旁白配聲音、腹中四步教學</li><li class="ok">失敗提示：同樣的錯第 2 次才教做法</li><li class="ok">離線化：沒有網路也能玩</li><li class="ok">配色 A（陶罐紅黑）改成預設</li><li class="ok">遊戲內「錄這一局」</li><li class="ok">試玩報告：匯出數據整理成紀錄</li><li class="wip">陶瓶畫：後街與窄巷先做</li><li class="wip">節拍鍵等三個試驗場</li></ul>
-  </div>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>6 / 9</span></div>
-</section>
-
-<section class="slide" id="w13d">
-  <span class="eyebrow">第 13 週進度｜AI 協作與應用</span>
-  <h2>AI 給建議，<span class="hl">我試過才決定</span></h2>
-  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>錄音分析全部通過，聲音沒問題</div><i>↓</i><div class="fb"><small>我判斷</small>我用喇叭實聽，聽不出驟降</div><i>↓</i><div class="fc"><small>結果</small>關鍵聲音搬到喇叭聽得到的音域</div></div><div class="flow"><div class="fa"><small>AI 說</small>加強「加速錯覺」</div><i>↓</i><div class="fb"><small>我判斷</small>我試聽，覺得是速度不夠快</div><i>↓</i><div class="fc"><small>結果</small>改成鼓真的越打越快</div></div><div class="flow"><div class="fa"><small>AI 說</small>美術只要對齊顏色</div><i>↓</i><div class="fb"><small>我判斷</small>我要求整個重新發想</div><i>↓</i><div class="fc"><small>結果</small>比較三個方向，選了陶瓶畫</div></div></div>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>7 / 9</span></div>
-</section>
-
-<section class="slide" id="w13p">
-  <span class="eyebrow">第 13 週進度｜遇到的問題與處理</span>
-  <h2>協作中卡住的地方，和怎麼解</h2>
-  <div class="prh"><span>問題</span><span>怎麼處理</span><span>結果</span></div>
-  <div class="prs"><div class="pr"><b class="p1">示範影片錄出來沒有聲音</b><span class="p2">我看片時發現；查出錄影網址帶了靜音參數，改了錄法</span><span class="p3">三支影片重錄成有聲版</span></div><div class="pr"><b class="p1">節拍鍵試驗場太暗</b><span class="p2">我看影片時指出；試驗場是獨立場景，我選「只調亮」</span><span class="p3">平均亮度約 20 → 41</span><img src="proposal-assets/w13-bk-brighten.png" alt="調亮前後"></div><div class="pr"><b class="p1">簡報還寫「三選一」</b><span class="p2">美術已改選陶瓶畫，簡報沒跟上；改由畫面角色有新版就通知</span><span class="p3">簡報改成「已選乙」</span></div><div class="pr"><b class="p1">AI 一次問太多輪</b><span class="p2">選項丟給我卻沒先講清楚；我要求先說明、一次問完</span><span class="p3">一輪最多 4 題，附說明</span></div></div>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>8 / 9</span></div>
-</section>
-
-<section class="slide" id="w13n">
-  <span class="eyebrow">第 13 週進度｜下週任務與規劃</span>
-  <h2>剩下兩週的製作計畫</h2>
-  <div class="plan2">
-    <div class="wk"><h3>12/3 → 12/10<small>下次報告前</small></h3><ul>
-      <li>照試玩結果調難度與提示</li>
-      <li><span class="hl">試做定案</span>：陶瓶畫、節拍鍵</li>
-      <li>教學補強：開場第二批</li>
-      <li>標題畫面</li></ul></div>
-    <div class="wk"><h3>12/10 → 12/17<small>再下次報告前</small></h3><ul>
-      <li>結尾畫面：這一夜怎麼走的</li>
-      <li>找 2 位沒玩過的人試玩</li>
-      <li>錄示範影片、簡報定稿</li></ul></div>
-    <div class="span">兩週都在做：陶瓶畫從後街、窄巷擴到整關</div>
-  </div>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>9 / 9</span></div>
 </section>
 
 <!-- 收尾頁 -->
