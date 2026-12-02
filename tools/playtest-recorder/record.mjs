@@ -19,6 +19,7 @@
  *   --cycle <秒>             放慢遊戲循環（交給設定檔的 prepare；木馬之夜＝規則與聲音的 CYCLE）
  *   --out <資料夾>           輸出位置；預設 tools/playtest-recorder/out/<設定檔名>-<時間>
  *   --no-bot  --no-video  --no-analyze  --no-phase-bar
+ *   --headroom <dB>         合成 mp4 時把聲音降幾 dB 留餘量，避免 AAC 解碼後爆音（預設 1.5，0＝不降）
  *   --no-audio              不錄聲音：只輸出無聲 playtest.mp4（預設會錄遊戲聲音並合成 AAC 音軌）
  *   --no-sync-marker        不畫右下角的影片同步方塊（改用牆上時間估算對齊，誤差可能到 1 秒以上）
  *   --shots <秒>             每隔幾秒截一張圖（預設 10，0＝不截）
@@ -303,9 +304,19 @@ if (video) {
   if (audioMeta) {
     const mp4 = path.join(outDir, 'playtest.mp4');
     const af = offset >= 0 ? `adelay=${Math.round(offset * 1000)}:all=1` : `atrim=start=${(-offset).toFixed(3)},asetpts=PTS-STARTPTS`;
-    const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', webmOut, '-i', wavPath, '-filter_complex', `[1:a]${af}[a]`,
+    // 12/2 聲音角色量到：原始 -0.6 dB 的最響一擊經 AAC 解碼會到 +0.8 dB；預設降 1.5 dB 後解碼峰值約 -0.9 dB
+    const headroom = opt.headroom == null || opt.headroom === true ? 1.5 : Math.max(0, +opt.headroom || 0);
+    const afAll = headroom > 0 ? `${af},volume=-${headroom}dB` : af;
+    const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', webmOut, '-i', wavPath, '-filter_complex', `[1:a]${afAll}[a]`,
       '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-r', '25',
       '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', mp4], { encoding: 'utf8' });
+    if (r.status === 0) {
+      videoMeta.audioHeadroomDb = headroom;
+      const vd = spawnSync(FFMPEG, ['-hide_banner', '-i', mp4, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+      const mx = (vd.stderr || '').match(/max_volume:\s*(-?[\d.]+) dB/), mn = (vd.stderr || '').match(/mean_volume:\s*(-?[\d.]+) dB/);
+      videoMeta.mp4MaxVolumeDb = mx ? +mx[1] : null; videoMeta.mp4MeanVolumeDb = mn ? +mn[1] : null;
+      if (mx && +mx[1] > -0.5) log(`警告：mp4 聲音峰值 ${mx[1]} dB，超過 -0.5 dB，可能爆音；加大 --headroom`);
+    }
     if (r.status === 0) { videoMeta.mp4 = 'playtest.mp4'; log('合成', mp4, `（聲音位移 ${offset.toFixed(3)} 秒，依據 ${videoMeta.offsetMethod}；同步標記 ${syncFound.length}/${syncMarks.length} 個，分布 ${syncFound.length ? Math.min(...syncFound) + '～' + Math.max(...syncFound) : '—'}）`); }
     else log('ffmpeg 合成失敗', r.stderr);
   } else {

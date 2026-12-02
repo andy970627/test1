@@ -422,3 +422,6 @@
   - 對齊：同步方塊 2/2 對上，聲音位移 1.518～1.519 秒，兩次只差 1 毫秒。
   - 缺塊 5248 樣本，約 0.12 秒。
   - 要點：網址不能帶 ?mute=1（遊戲會把總閘設成 0，錄到無聲），靠 --mute-audio 靜音喇叭；要用 --profile troy-prologue 才會按開始，聲音才會響。
+- 12/2 20:15 合成留餘量：record.mjs 新增 `--headroom <dB>`（預設 1.5，0＝不降），合成時接 volume=-XdB；合成後跑 volumedetect，把 mp4MaxVolumeDb／mp4MeanVolumeDb／audioHeadroomDb 寫進 meta.json 的 video，峰值超過 -0.5 dB 就在 log 警告。
+  - 用 rec-2026-12-02-audio 的素材重合成：不降時峰值 -0.6 dB（平均 -21.3），降 1.5 dB 後峰值 -2.1 dB（平均 -22.8）。playtest.mp4 已換成降 1.5 dB 的版本。
+  - 這段素材沒有重現 +0.8 dB 的爆音（可能 10 秒內沒到循環交界的最響一擊）；選 volume 而不用 alimiter，因為壓縮器會改變鼓的起音。
