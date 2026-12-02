@@ -173,7 +173,7 @@ const ITEMS = [
   { id:'beatkey', layer:0, title:'節拍鍵試驗場：點一下小衝、按住屏息（約 30 分鐘）',
     how:'12/2 選的「拍上小衝」和「跑的時候綁層」共用空白鍵，在同一個試驗場來回試。<br>1. 按住 <kbd>W</kbd>（或其他方向鍵），聽到低鼓那一下時<b>點一下</b> <kbd>空白鍵</kbd>：踩準會往前滑一段（速度線＋腳下一圈冷色，沒有聲音）；踩歪滑得短、腳下一圈橘色、會出聲。<br>2. <b>按住</b>空白鍵超過 0.18 秒＝屏息；右鍵一按就屏息。<br>3. 按住 <kbd>Shift</kbd> 跑，跑著點空白鍵＝跑的踩拍。按 <kbd>2</kbd> 輪流切三種模式：關、踩準就不出聲、沒踩準會變慢。<br>4. 按 <kbd>3</kbd> 切小衝踩每一拍（2.4 秒）或半拍（1.2 秒），按 <kbd>1</kbd> 關掉小衝對照。右上滑桿可以調判定寬度、滑多遠、點和屏息的分界。小衝約 15 分鐘、跑的三種模式約 15 分鐘。',
     links:[['節拍鍵試驗場','http://localhost:8770/troy-prologue/index.html?lab=beatkey']],
-    video:['playtest-assets/beatkey-2026-12-02/beatkey-2026-12-02.mp4','https://drive.google.com/file/d/1ayTM7aINWcD5y8ItQ4S8JUprn85EU4_G/view','示範錄影（有聲，26 秒，12/2 晚調亮後重錄）：按住 W，在低鼓上點空白鍵連續小衝三下（速度線）、兩拍中間點一下踩歪（滑得短、出聲）、按住 0.45 秒變屏息；再按 3、2 切成半拍和「踩準就不出聲」，半拍再踩三下。面板會跟著寫離拍幾毫秒、點還是屏息。'],
+    video:['playtest-assets/beatkey-2026-12-02/beatkey-2026-12-02.mp4','https://drive.google.com/file/d/1To3mqaQ-NaPh2tidnJbJ8LuYA69FVgDV/view','示範錄影（有聲，26 秒，12/2 晚調亮後重錄）：按住 W，在低鼓上點空白鍵連續小衝三下（速度線）、兩拍中間點一下踩歪（滑得短、出聲）、按住 0.45 秒變屏息；再按 3、2 切成半拍和「踩準就不出聲」，半拍再踩三下。面板會跟著寫離拍幾毫秒、點還是屏息。'],
     qs:[
       ['小衝每 2.4 秒點一下夠不夠，還是 1.2 秒（按 3）才有在玩的感覺？', '這題在看小衝要踩每一拍還是半拍，決定整關踩拍的密度。',['2.4 秒就夠','1.2 秒才好玩','都不好玩']],
       ['想小衝卻變成屏息、想屏息卻小衝出去，常發生嗎？', '這題在看「點一下＝小衝、按住＝屏息」共用一顆鍵會不會一直按錯；面板會記點、按住、右鍵各幾次，可以在備註寫大概幾次。',['幾乎沒有','偶爾','常常按錯']],
@@ -259,7 +259,7 @@ const ITEMS = [
   { id:'sndradar', layer:4, title:'聲音：衛兵越近，鼓越急（約 15～20 分鐘）',
     how:'1. 打開下面的試驗場按「開始」，用 W A S D 走、Shift 跑；衛兵來回巡邏、不會抓人。<br>2. 只聽鼓，慢慢靠近再走遠：聽得出他多近嗎？急起來時腳下的低鼓還踩得到嗎？<br>3. 勾掉「雷達開」再走一次對照；太早急、太晚急或退太快就拉滑桿，按「複製目前數字」貼到備註。',
     links:[['雷達試驗場','http://localhost:8770/troy-prologue/radar-lab.html']],
-    video:['playtest-assets/radar-2026-12-02/radar-lab-2026-12-02.mp4','https://drive.google.com/file/d/1_i0tTFJPnhsxX4xSiH7B4n3ktCJLIYPb/view','示範錄影（無聲，錄不到聲音）：從遠處走到衛兵旁邊再走開，看面板的急度和每秒鼓聲怎麼變。'],
+    video:['playtest-assets/radar-2026-12-02/radar-lab-2026-12-02.mp4','https://drive.google.com/file/d/18u-WJQKzBaum-rvVFCDX1vKKnwTNn0mF/view','示範錄影（有聲，22 秒，12/2 重錄）：從遠處走到衛兵旁邊再走開，邊聽鼓變急再變慢，邊看面板的急度和每秒鼓聲。'],
     qs:[
       ['只靠聽，猜得出衛兵離你多近嗎？', '這題在看鼓的急度能不能當作「危險有多近」的提示。',['猜得出','大概猜得出','猜不出']],
       ['這個做法要不要放進整關？', '這題在看值不值得把它加進遊戲。放進去的話，鼓的急度會同時跟著「走到哪一段」和「離衛兵多近」變。',['要放','只在某些段放','不要放']],
@@ -271,7 +271,7 @@ const ITEMS = [
     links:[['後街（第 6 區）','http://localhost:8770/troy-prologue/index.html?map=final&art=3&startZone=6'],['窄巷（第 5 區，有火）','http://localhost:8770/troy-prologue/index.html?map=final&art=3&startZone=5'],['窄巷＋火跟著鼓變急','http://localhost:8770/troy-prologue/index.html?map=final&art=3&fireDrive=1&startZone=5']],
     imgs:[['playtest-assets/art3-2026-12-02/guard-near.jpg','衛兵・近 3 公尺'],['playtest-assets/art3-2026-12-02/guard-mid.jpg','衛兵・中 8 公尺'],['playtest-assets/art3-2026-12-02/guard-far.jpg','衛兵・遠 14 公尺'],
           ['playtest-assets/art3-2026-12-02/alley-north.jpg','後街往北看（沒有火）'],['playtest-assets/art3-2026-12-02/hands-dark.jpg','暗處：黑手加淺描邊'],['playtest-assets/art3-2026-12-02/hands-lit.jpg','火光圈裡：雙手變陶土色']],
-    video:['playtest-assets/art3-2026-12-02/art3-2026-12-02.mp4','https://drive.google.com/file/d/1-v9OfPL4C_0ILn5vhF3EandUdvhvikVh/view','示範錄影（無聲，22 秒）：後街往北走、轉頭看巡邏的衛兵、站進火光圈雙手變陶土色、退回暗處變回黑手；最後一段是窄巷的火把和民房（有開「火跟著鼓變急」）。'],
+    video:['playtest-assets/art3-2026-12-02/art3-2026-12-02.mp4','https://drive.google.com/file/d/1-v9OfPL4C_0ILn5vhF3EandUdvhvikVh/view','示範錄影（有聲，25 秒，12/2 晚重錄）：後街往北走、轉頭看巡邏的衛兵、走到衛兵旁邊再退回暗處（這次站的位置剛好在陰影裡，雙手沒有變色，變色看上面的截圖）；最後一段是窄巷的火把和民房，有開「火跟著鼓變急」，結尾衛兵發現你、響起警鐘。'],
     qs:[
       ['沒有火的後街，認得出路和牆嗎？', '這題在看全黑只剩描邊時，不靠提示走不走得出後街（第 7 節第 1 項）。',['認得出、走得出去','勉強，要停下來找','認不出、會撞牆']],
       ['上面三張衛兵圖各看 1 秒，認得出衛兵、看得出他朝哪邊嗎？最好也找沒玩過的人看。', '這題在看米白衛兵加圓盾、頭冠、披風，在近中遠三個距離是不是一眼就認得、分得出面向（第 2 項）。',['三張都認得、分得出面向','認得出衛兵，但分不出面向','遠的那張認不出']],

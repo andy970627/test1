@@ -610,5 +610,7 @@ node tools/playtest-recorder/record.mjs --profile troy-prologue --duration 90 --
   - 低鼓拍距全程 2.4 秒；低鼓與踩得上的拍 107 筆，有雷達時時間全部相同。
   - 沒雷達時和改之前的排程紀錄逐筆相同（錄音結尾前一秒除外，同自己跑兩次的雜訊）。
 - 頁面實跑（無頭靜音）：遠 15 m DRIVE 0.30、每秒 16 下；貼著 1.6 m 3 秒後 DRIVE 1.00、每秒 59～64 下；走開 3 秒後回 0.30。影片 `radar-lab-2026-12-02.mp4` 放共用筆記資料夾（無聲，Playwright 錄不到聲音）。
+- 12/2 晚重錄成有聲版（總控派工）：`record.mjs --dir prototypes/troy-prologue --page radar-lab.html --no-bot --scenario radar-scn.json --duration 22 --width 1000 --height 900`（劇本放共用筆記資料夾，網址不帶 mute=1）。22 秒、h264＋AAC 44.1 kHz 雙聲道、平均 -21.0 dB、峰值 -0.6 dB；遠處 -20.3、貼近 -18.9、走開後 -20.7 dB；同步方塊 4/4，位移 1.16～1.28 秒；缺塊 5504 樣本（約 0.12 秒）。已覆蓋專案內檔案，雲端待總控重傳。
+- 節拍鍵示範片峰值頂到 0 dB 的那一聲：第 9.0 秒與 19.0 秒，都是循環交界「所有鼓同時落下的最響一擊」（畫面相位 0.98→0.02、字幕同時出現），能量集中在 80～500 Hz；不是踩歪。遊戲原始訊號沒破 0 dBFS（錄音工具量的浮點峰值約 -0.6～-0.9 dB），是 AAC 壓縮後過衝到 +0.8 dB。判斷：不改 audio.js；在錄影合成時留 1～1.5 dB 餘量即可（試做把音軌降 1.5 dB，解碼峰值 -0.9 dB）。母線限制器之後要做的話算聲音架構改動，先問。
 - 錄影放哪（總控 12/02 指定）：專案內 `prototypes/playtest-assets/<名稱-日期>/`；雲端一份放「數位設計原理／木馬之夜錄影」https://drive.google.com/drive/folders/1M4vkC9qbyFZNBhIExC3GBZi-yYshU9OW 。雷達這支：https://drive.google.com/file/d/1_i0tTFJPnhsxX4xSiH7B4n3ktCJLIYPb/view
 - 試玩清單頁 `playtest-2026-11-28.html` 的項目可加 `video:[本機檔, 雲端連結, 說明]`，會在連結下面顯示播放器（12/02 加的欄位）。
