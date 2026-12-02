@@ -417,3 +417,8 @@
 - 查過：record.mjs 原本就會錄遊戲聲音——lib/inject.js 用 AudioWorklet 攔 AudioContext 輸出逐樣本錄成 audio.wav，--mute-audio 只靜音喇叭不影響錄音，右下角同步方塊對齊後合成 playtest.mp4（AAC 192k）。不需要改 audio.js，也不需要改成攔截 connect＋MediaRecorder。
 - 新增 `--no-audio`：不寫 audio.wav，輸出無聲 playtest.mp4；舊用法不變。
 - 待做：10 秒 ?lab=beatkey 測試片（ffprobe、平均音量、影音時間差）。12/2 19:16 剩餘記憶體 462 MB（門檻 1.5 GB），還沒錄。
+- 12/2 19:28 驗收片已錄：docs/process/rec-2026-12-02-audio/playtest.mp4（11.9 秒、742 KB）。錄前記憶體 3152 MB、錄後 2351 MB。
+  - ffprobe：h264 畫面＋aac 44100 Hz 雙聲道。平均音量 -21.3 dB，峰值 -0.6 dB。
+  - 對齊：同步方塊 2/2 對上，聲音位移 1.518～1.519 秒，兩次只差 1 毫秒。
+  - 缺塊 5248 樣本，約 0.12 秒。
+  - 要點：網址不能帶 ?mute=1（遊戲會把總閘設成 0，錄到無聲），靠 --mute-audio 靜音喇叭；要用 --profile troy-prologue 才會按開始，聲音才會響。
