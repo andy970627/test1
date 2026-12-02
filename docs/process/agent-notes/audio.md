@@ -591,3 +591,22 @@ node tools/playtest-recorder/record.mjs --profile troy-prologue --duration 90 --
   - 鼓的拍點不受影響：HEAD 對照有定格的這一版，排程容許浮點誤差比對全部相同，只差錄音結束那一刻預排的拍，和沒定格時的差法一樣。
   - `cleancheck`（audio.js、audio.test.js）415 條全過，嚴格檢查通過；Node 測試加 1 條。
   - **陷阱**：`tools/telemetry/troy-offline.test.js` 的字型涵蓋測試會掃描 audio.js 的註解。用了字型子集裡沒有的字（這次是「派」）就會失敗，註解要改用子集裡有的字，或重跑 `make-fonts.py`（需要網路）。
+
+## 12/02 衛兵越近鼓越急（做法丙，試驗場 radar-lab.html）
+- 派工：使用者 12/2 選「火先做，雷達做試驗場」（docs/design/2026-11-28-speed-and-gears.md 第 3 節）。
+- 做法：距離 → 急度（`radarUrge`）→ 把 DRIVE 往 1 推（`radarDrive`：底線 +（1 − 底線）× RADAR_MAX × 急度）。走原本 DRIVE 的「多疊快鼓」路，**不動拍點和時鐘**。
+- 介面：`audio.setRadar(公尺)`（null＝照 `state.radarDist`，都沒有＝關）、`audio.getRadar()` → `{dist, target, u, step, drive}`。進整關時規則或畫面只要每幀給 `state.radarDist`（離最近衛兵幾公尺）。
+- 平滑：變急 RADAR_ATK 0.3 秒、退回 RADAR_REL 1.5 秒；急度取整 0.05（DRIVE 快取）。聽到變化還要加上預排 0.5 秒。
+- 配樂：`loadTrack(檔, {slot:'urge'})` 載入緊張版，照急度在平靜版和緊張版之間交叉淡變，兩版同時起播（同長度就一直對齊）。沒載緊張版時配樂行為和以前一樣。
+- 量測（離線、第 2 區、底線 0.3、`radar-check.mjs`）：
+
+  | 時段 | 每秒鼓聲（沒雷達） | 每秒鼓聲（有雷達） |
+  |---|---|---|
+  | 遠（12 m）1～5 秒 | 17.3 | 17.3 |
+  | 近（1.5 m）6～10 秒 | 23.8 | 46 |
+  | 退回 10～12 秒 | 29.5 | 54 |
+  | 遠 13～15 秒 | 16.5 | 16.5 |
+
+  - 低鼓拍距全程 2.4 秒；低鼓與踩得上的拍 107 筆，有雷達時時間全部相同。
+  - 沒雷達時和改之前的排程紀錄逐筆相同（錄音結尾前一秒除外，同自己跑兩次的雜訊）。
+- 頁面實跑（無頭靜音）：遠 15 m DRIVE 0.30、每秒 16 下；貼著 1.6 m 3 秒後 DRIVE 1.00、每秒 59～64 下；走開 3 秒後回 0.30。影片 `radar-lab-2026-12-02.mp4` 放共用筆記資料夾（無聲，Playwright 錄不到聲音）。

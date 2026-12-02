@@ -292,3 +292,29 @@ test('背刺定格：悶下去要快、回來佔 dur 的一部分；0.3 秒也�
   assert.ok(20 * Math.log10(C.TAKEDOWN_GAIN) <= -12, '放倒那一聲壓低');
   assert.ok(C.TAKEDOWN_LIMIT_DB <= -12, '放倒那一聲的限制器門檻');
 });
+
+// 12/02 衛兵越近鼓越急（docs/design/2026-11-28-speed-and-gears.md 做法丙，試驗場 radar-lab.html）：只把 DRIVE 往 1 推，不動拍點
+test('衛兵越近鼓越急：距離對急度的對照表（NEAR 內＝1、FAR 外＝0、中間單調）', () => {
+  const rows = [0, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 20].map((d) => ({ 距離m: d, 急度: +A.radarUrge(d).toFixed(3), DRIVE底線03: +A.radarDrive(0.3, A.radarUrge(d)).toFixed(3) }));
+  console.table(rows);
+  assert.strictEqual(A.radarUrge(0), 1);
+  assert.strictEqual(A.radarUrge(C.RADAR_NEAR), 1);
+  assert.strictEqual(A.radarUrge(C.RADAR_FAR), 0);
+  assert.strictEqual(A.radarUrge(C.RADAR_FAR + 5), 0);
+  assert.strictEqual(A.radarUrge(NaN), 0);
+  let prev = Infinity;
+  for (let d = 0; d <= C.RADAR_FAR + 1; d += 0.25) { const u = A.radarUrge(d); assert.ok(u <= prev + 1e-12 && u >= 0 && u <= 1, 'd = ' + d); prev = u; }
+  // 曲線大於 1：中點的急度低於一半（遠處變化小、靠近才明顯）
+  assert.ok(A.radarUrge((C.RADAR_NEAR + C.RADAR_FAR) / 2) < 0.5);
+});
+
+test('衛兵越近鼓越急：急度 0 時 DRIVE 不變；急度 1 時推到 1；急度取整到 RADAR_STEP', () => {
+  for (const b of [0, 0.3, 0.6, 1]) {
+    assert.strictEqual(A.radarDrive(b, 0), b);
+    assert.ok(Math.abs(A.radarDrive(b, 1) - (b + (1 - b) * C.RADAR_MAX)) < 1e-12);
+    assert.ok(A.radarDrive(b, 0.5) >= b);
+  }
+  assert.strictEqual(A.radarDrive(0.3, C.RADAR_STEP * 0.4), 0.3, '小於半格的急度不動 DRIVE');
+  assert.ok(C.RADAR_ATK > 0 && C.RADAR_REL >= C.RADAR_ATK, '退回不比變急快（脫險後慢慢退）');
+  assert.ok(C.RADAR_NEAR < C.RADAR_FAR);
+});

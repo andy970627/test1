@@ -236,6 +236,15 @@
     DRIVE_MIN_GAIN: 0.03,      // 疊上去的快層低於這個音量就不排（約 −30 dB，壓在密鼓底下聽不到）。11/15 遊戲實測：0.01 時 drive 1 每秒 133 拍、audio.update 平均 1.9／最差 19 毫秒；0.03 → 96 拍、1.4／11.6 毫秒
     DRIVE_LOW_X: 0.12,         // 踩得上的拍在 DRIVE = 1 時的音色（playHit 的速度位置；0＝低鼓、0.375＝框鼓）：較低較厚
     DRIVE_HIGH_X: 0.55,        // 其他鼓在 DRIVE = 1 時的音色：框鼓偏手拍，較亮較急
+    // 衛兵越近鼓越急（設計 2026-11-28-speed-and-gears 做法丙，先做試驗場 radar-lab.html）：離最近的衛兵越近，DRIVE 往 1 推。
+    // 只動聲音層（多疊快的鼓），不動拍點與時鐘；沒傳距離＝關，輸出和以前逐拍相同。都是【假設】
+    RADAR_NEAR: 1.5,           // 這個距離以內急度＝1（公尺；同背刺距離）
+    RADAR_FAR: 10,             // 這個距離以外急度＝0（公尺）
+    RADAR_CURVE: 1.5,          // 大於 1：越近變得越快
+    RADAR_MAX: 1,              // 急度 1 時 DRIVE 推到「底線 +（1 − 底線）× 這個值」
+    RADAR_ATK: 0.3,            // 變急的反應時間（秒）
+    RADAR_REL: 1.5,            // 退回的反應時間（秒）：脫險後慢慢退
+    RADAR_STEP: 0.05,          // 急度取整的格子（鼓的音量表照 DRIVE 快取，每幀都變會一直重算）
     // 第二步「三對二的強拍」11/14 退回（設計 2026-11-12-free-hit-schedule 第 13 節）：新鼓聲不再加強拍、主鼓不再 ×0.6；每圈拍數照舊讀 state.T.RISSET_M
     DN_ROLL_CAP: 0.4,          // 每圈末（ILL_ROLL_FROM 起）最快那條漸強的終點：min(最大聲那條, 總和 × 0.4)
     DN_ROLL_MUL: 0.5,          // 漸強終點再乘這個值（V3 的做法：漸強的最後幾拍是那一擊前一秒內最響的）
@@ -453,6 +462,19 @@
   // 催促 DRIVE（13.2）：新鼓聲 nL + 5 條的音量。第 j 條＝規則第 j − 1 層（j = nL + 2、nL + 3 是再快兩倍、四倍的層，j = nL + 4 是淡到零的那條）。
   // 規則認定踩得上的拍（規則音量 ≥ maskGain）原封不動用 newDrumGains 的值；其他條從原本的音量往「中心移 DRIVE_SHIFT·drive 層」的鐘形過去。
   // 踩得上與否用規則音量在門檻附近（0.6～1 倍門檻）平滑過渡，免得跨門檻時音量跳一下。回傳 { g, w }（w＝每條「當作踩得上的拍」的權重）
+  // 衛兵越近鼓越急（做法丙）：距離（公尺）→ 急度 0～1；急度把 DRIVE 往 1 推
+  function radarUrge(dist) {
+    var n = C.RADAR_NEAR, f = C.RADAR_FAR, d = +dist;
+    if (!isFinite(d)) return 0;
+    var x = f > n ? (f - d) / (f - n) : (d <= n ? 1 : 0);
+    x = Math.max(0, Math.min(1, x));
+    return Math.pow(x, C.RADAR_CURVE > 0 ? C.RADAR_CURVE : 1);
+  }
+  function radarQ(u) { var s0 = C.RADAR_STEP > 0 ? C.RADAR_STEP : 0; return s0 ? Math.round(u / s0) * s0 : u; }
+  function radarDrive(base, u) {
+    var b = Math.max(0, Math.min(1, +base || 0)), q = Math.max(0, Math.min(1, radarQ(+u || 0)));
+    return Math.min(1, b + (1 - b) * Math.max(0, Math.min(1, C.RADAR_MAX)) * q);
+  }
   function driveDrumGains(p, nL, ruleGain, drive, maskGain) {
     var d = Math.max(0, Math.min(1, +drive || 0)), mg = maskGain == null ? 0.3 : +maskGain, nS = nL + 2, N = nL + 5;
     var base = newDrumGains(p, nL, ruleGain), g = [], w = [], j, mx = 0, minM = Infinity, sb = 0;
@@ -820,9 +842,10 @@
     var musicDuck = ctx.createGain(); musicDuck.gain.value = 1; musicDuck.connect(musicGate);
     var musicHP = ctx.createBiquadFilter(); musicHP.type = 'highpass'; musicHP.frequency.value = C.MUSIC_HP_BASE; musicHP.Q.value = 0.7;
     musicHP.connect(musicDuck);
-    var music = { mode: 'synth', synthVol: C.SYNTH_VOL, trackVol: C.TRACK_VOL, buf: null, src: null };
+    var music = { mode: 'synth', synthVol: C.SYNTH_VOL, trackVol: C.TRACK_VOL, buf: null, src: null, urgeBuf: null, urgeSrc: null };
     var synthLevel = ctx.createGain(); synthLevel.gain.value = music.synthVol; synthLevel.connect(musicHP);
     var trackLevel = ctx.createGain(); trackLevel.gain.value = 0; trackLevel.connect(musicHP);
+    var urgeLevel = null;   // 緊張版配樂：第一次載入才建
     function rampTo(param, v, dur, expo) {      // 從現在的值排程 ramp 到 v（ctx.currentTime 為準）
       var now = ctx.currentTime, cur = param.value;
       param.cancelScheduledValues(now); param.setValueAtTime(cur, now);
@@ -832,10 +855,19 @@
     function applyMusicLevels(dur) {
       var d = dur == null ? C.MUSIC_RAMP : dur;
       rampTo(synthLevel.gain, music.mode === 'track' ? 0 : music.synthVol, d);
-      rampTo(trackLevel.gain, (music.mode !== 'synth' && music.buf) ? music.trackVol : 0, d);
+      var tv = (music.mode !== 'synth' && music.buf) ? music.trackVol : 0;
+      if (!urgeLevel) { rampTo(trackLevel.gain, tv, d); return; }
+      var x = music.urgeBuf ? radarQ(radar.u) : 0;   // 緊張版：照急度在兩版之間交叉淡變
+      rampTo(trackLevel.gain, tv * (1 - x), d); rampTo(urgeLevel.gain, tv * x, d);
     }
     function stopTrack() {
-      if (music.src) { try { music.src.stop(); } catch (e) {} try { music.src.disconnect(); } catch (e) {} music.src = null; }
+      [['src'], ['urgeSrc']].forEach(function (k) { var s0 = music[k[0]]; if (s0) { try { s0.stop(); } catch (e) {} try { s0.disconnect(); } catch (e) {} music[k[0]] = null; } });
+    }
+    function startTracks() {   // 平靜版和緊張版同一刻起播，同長度就一直對齊
+      stopTrack();
+      var at = ctx.currentTime + 0.02;
+      if (music.buf) { music.src = ctx.createBufferSource(); music.src.buffer = music.buf; music.src.loop = true; music.src.connect(trackLevel); music.src.start(at); }
+      if (music.urgeBuf) { music.urgeSrc = ctx.createBufferSource(); music.urgeSrc.buffer = music.urgeBuf; music.urgeSrc.loop = true; music.urgeSrc.connect(urgeLevel); music.urgeSrc.start(at); }
     }
 
     // ---------- 環境：夜風（合成音樂層的底） ----------
@@ -1075,9 +1107,21 @@
     // 催促 DRIVE（期末企劃 2026-11-15-final-gdd 第 3 節）：遊戲由規則算好放 state.drive（0.30～1.00，任何判定都不讀它）；沒有這個欄位＝關（0）。
     // 試聽頁用 setDrive 蓋過（null 才照 state）。只在新鼓聲時有作用
     function driveNow() {
-      if (ill.drive != null) return ill.drive;
-      var d = lastState && lastState.drive;
-      return (typeof d === 'number' && isFinite(d)) ? Math.max(0, Math.min(1, d)) : 0;
+      var d = ill.drive != null ? ill.drive : (lastState && lastState.drive);
+      d = (typeof d === 'number' && isFinite(d)) ? Math.max(0, Math.min(1, d)) : 0;
+      return (radar && radar.u > 0) ? radarDrive(d, radar.u) : d;   // 衛兵越近鼓越急：沒傳距離時 radar.u 一直是 0
+    }
+    // 衛兵越近鼓越急：距離來源＝試驗場 setRadar(公尺)，沒有就讀 state.radarDist；都沒有＝關。每幀在 update 裡平滑
+    var radar = { over: null, dist: null, target: 0, u: 0, last: null };
+    function radarStep(now) {
+      var d = radar.over != null ? radar.over : (lastState && typeof lastState.radarDist === 'number' && isFinite(lastState.radarDist) ? lastState.radarDist : null);
+      radar.dist = d; radar.target = d == null ? 0 : radarUrge(d);
+      var dt = radar.last == null ? 0 : Math.max(0, now - radar.last); radar.last = now;
+      if (radar.u === 0 && radar.target === 0) return;
+      var tc = radar.target > radar.u ? C.RADAR_ATK : C.RADAR_REL;
+      radar.u += (radar.target - radar.u) * (tc > 0 ? 1 - Math.exp(-dt / tc) : 1);
+      if (radar.target === 0 && radar.u < 1e-3) radar.u = 0;
+      if (music.urgeBuf) applyMusicLevels(0.08);   // 緊張版配樂跟著淡入淡出
     }
     // 同一個相位的各條常常同時有拍（多層節奏的拍是巢狀的），每拍又要算音量與音色：照（DRIVE、追殺、層數、門檻、相位）快取，DRIVE 一變就整個清掉
     var dCacheKey = '', dCache = {}, dCacheN = 0;
@@ -3137,6 +3181,9 @@
       storyCue: storyCue, storyCueStop: storyCueStop,
       // 催促 DRIVE：試聽頁用 setDrive(0～1) 蓋過 state.drive（可每幀呼叫，不重排已排好的拍，之後的拍照新值）；setDrive(null) 回到照 state。遊戲不呼叫，直接傳 state.drive
       setDrive: function (v) { ill.drive = v == null ? null : Math.max(0, Math.min(1, +v || 0)); }, getDrive: function () { return driveNow(); },
+      // 衛兵越近鼓越急：setRadar(公尺) 蓋過 state.radarDist；null 回到照 state。getRadar 給面板
+      setRadar: function (d) { radar.over = (d == null || !isFinite(+d)) ? null : Math.max(0, +d); },
+      getRadar: function () { return { dist: radar.dist, target: radar.target, u: radar.u, step: radarQ(radar.u), drive: driveNow() }; },
       phase: function (t) { return frac(Pof(t == null ? ctx.currentTime : t)); },
       cyclePhase: function (t) { return Pof(t == null ? ctx.currentTime : t); },   // 累計相位（測試用）
       timeAtPhase: function (P) { return tAt(P); },
@@ -3147,6 +3194,7 @@
         var now = ctx.currentTime, k = 0.08;
         lastState = s;
         failUpdate(s, now);   // 被抓：遊戲各層退音；重來：回原音量
+        radarStep(now);       // 衛兵越近鼓越急
         if (!tabFromRules && getRules()) refreshTables();
         else if (!(ill && ill.u) && tables[0] && tables[0].length !== ruleM()) refreshTables();   // 每圈拍數變了（第二步 7→6）就重建表
         // 規則常數：盲區長度 BLIND_LEN（舊名 BLIND）；警戒時的盲區長度（有專用常數就用，沒有同 BLIND_LEN）
@@ -3369,23 +3417,31 @@
       // ---------- 音樂層：自備配樂（測試模式，設計文件 7.1）與模式切換 ----------
       // loadTrack 接受 ArrayBuffer（會被解碼、脫離）或已解碼的 AudioBuffer；回傳 Promise<AudioBuffer>。
       // 只換音檔，不改模式；模式由 setMusicMode 決定。
-      loadTrack: function (data) {
+      // 第二個參數 { slot: 'urge' }＝載入緊張版（和平靜版同速度、同長度的另一版），衛兵越近越往緊張版淡過去；兩版會一起重新起播
+      loadTrack: function (data, opt) {
         if (dead) return Promise.reject(new Error('audio disposed'));
+        var urge = !!(opt && opt.slot === 'urge');
         var p = (data && typeof data.getChannelData === 'function') ? Promise.resolve(data) : decode(ctx, data);
         return p.then(function (buf) {
           if (dead) return buf;
-          stopTrack();
-          var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-          src.connect(trackLevel); src.start(ctx.currentTime + 0.02);
-          music.buf = buf; music.src = src;
+          if (urge) {
+            if (!urgeLevel) { urgeLevel = ctx.createGain(); urgeLevel.gain.value = 0; urgeLevel.connect(musicHP); }
+            music.urgeBuf = buf; if (music.buf) startTracks();
+          } else if (!music.urgeBuf) {
+            stopTrack();
+            var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+            src.connect(trackLevel); src.start(ctx.currentTime + 0.02);
+            music.buf = buf; music.src = src;
+          } else { music.buf = buf; startTracks(); }
           applyMusicLevels();
           return buf;
         });
       },
       clearTrack: function () {
-        rampTo(trackLevel.gain, 0, 0.05);
-        var src = music.src; music.src = null; music.buf = null;
+        rampTo(trackLevel.gain, 0, 0.05); if (urgeLevel) rampTo(urgeLevel.gain, 0, 0.05);
+        var src = music.src, us = music.urgeSrc; music.src = null; music.buf = null; music.urgeSrc = null; music.urgeBuf = null;
         if (src) { try { src.stop(ctx.currentTime + 0.06); } catch (e) {} }
+        if (us) { try { us.stop(ctx.currentTime + 0.06); } catch (e) {} }
         if (music.mode !== 'synth') music.mode = 'synth';
         applyMusicLevels();
       },
@@ -3398,7 +3454,7 @@
         if (m !== 'synth' && !music.buf) return false;
         music.mode = m; applyMusicLevels(); return true;
       },
-      getMusic: function () { return { mode: music.mode, synthVol: music.synthVol, trackVol: music.trackVol, hasTrack: !!music.buf,
+      getMusic: function () { return { mode: music.mode, synthVol: music.synthVol, trackVol: music.trackVol, hasTrack: !!music.buf, hasUrge: !!music.urgeBuf,
                                        duration: music.buf ? music.buf.duration : 0 }; },
       // ---------- 原創音樂層：各元素開關、強制分區、主題 ----------
       THEME: THEME,
@@ -3440,5 +3496,5 @@
     });
   }
 
-  return { createAudio: createAudio, calibClicks: calibClicksLive, calibPlan: calibPlan, calibTempo: calibTempo, phaseAt: phaseAt, beatTimes: beatTimes, decode: decode, CONST: C, THEME: THEME, midiHz: midiHz, horseBoomGain: horseBoomGain, newDrumGains: newDrumGains, driveDrumGains: driveDrumGains, STORY_CUES: STORY_CUES, STORY_CUE_ORDER: STORY_CUE_ORDER, zoneSound: zoneSound, ZONE_MIX_NAMES: ZONE_MIX_NAMES, bowTension: bowTension, bowPitch: bowPitch, knockReplyGain: knockReplyGain };
+  return { createAudio: createAudio, calibClicks: calibClicksLive, calibPlan: calibPlan, calibTempo: calibTempo, phaseAt: phaseAt, beatTimes: beatTimes, decode: decode, CONST: C, THEME: THEME, midiHz: midiHz, horseBoomGain: horseBoomGain, newDrumGains: newDrumGains, driveDrumGains: driveDrumGains, radarUrge: radarUrge, radarDrive: radarDrive, STORY_CUES: STORY_CUES, STORY_CUE_ORDER: STORY_CUE_ORDER, zoneSound: zoneSound, ZONE_MIX_NAMES: ZONE_MIX_NAMES, bowTension: bowTension, bowPitch: bowPitch, knockReplyGain: knockReplyGain };
 });
