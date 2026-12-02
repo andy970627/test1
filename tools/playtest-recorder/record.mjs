@@ -19,6 +19,7 @@
  *   --cycle <秒>             放慢遊戲循環（交給設定檔的 prepare；木馬之夜＝規則與聲音的 CYCLE）
  *   --out <資料夾>           輸出位置；預設 tools/playtest-recorder/out/<設定檔名>-<時間>
  *   --no-bot  --no-video  --no-analyze  --no-phase-bar
+ *   --no-audio              不錄聲音：只輸出無聲 playtest.mp4（預設會錄遊戲聲音並合成 AAC 音軌）
  *   --no-sync-marker        不畫右下角的影片同步方塊（改用牆上時間估算對齊，誤差可能到 1 秒以上）
  *   --shots <秒>             每隔幾秒截一張圖（預設 10，0＝不截）
  *   --width/--height        視窗大小（預設取設定檔，否則 1280×720）
@@ -233,7 +234,7 @@ function wavHeader(frames, sr, ch) {
 }
 const wavPath = path.join(outDir, 'audio.wav');
 let audioMeta = null;
-if (main >= 0) {
+if (main >= 0 && opt.audio !== false) {
   const s = stats[main];
   const fd = fs.openSync(wavPath, 'w');
   fs.writeSync(fd, wavHeader(s.frames, s.sampleRate, 2));
@@ -252,7 +253,7 @@ if (main >= 0) {
     peakFloat: s.peakFloat, audioStartWall, wallJitterMs: offs.length ? offs[offs.length - 1] - offs[0] : null,
     outputLatency: s.stamps.length ? s.stamps[s.stamps.length - 1].out : null, baseLatency: s.stamps.length ? s.stamps[0].base : null };
   log('音訊', audioMeta.seconds.toFixed(1), '秒', s.sampleRate, 'Hz', s.mode, '缺塊樣本', s.gapFrames);
-} else log('沒有錄到任何 AudioContext 輸出');
+} else log(opt.audio === false ? '已設 --no-audio，不錄聲音' : '沒有錄到任何 AudioContext 輸出');
 
 const video = opt.video === false ? null : page.video();
 await context.close();
@@ -307,6 +308,11 @@ if (video) {
       '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', mp4], { encoding: 'utf8' });
     if (r.status === 0) { videoMeta.mp4 = 'playtest.mp4'; log('合成', mp4, `（聲音位移 ${offset.toFixed(3)} 秒，依據 ${videoMeta.offsetMethod}；同步標記 ${syncFound.length}/${syncMarks.length} 個，分布 ${syncFound.length ? Math.min(...syncFound) + '～' + Math.max(...syncFound) : '—'}）`); }
     else log('ffmpeg 合成失敗', r.stderr);
+  } else {
+    const mp4 = path.join(outDir, 'playtest.mp4');
+    const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', webmOut, '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24',
+      '-pix_fmt', 'yuv420p', '-r', '25', '-movflags', '+faststart', mp4], { encoding: 'utf8' });
+    if (r.status === 0) { videoMeta.mp4 = 'playtest.mp4'; log('合成無聲', mp4); } else log('ffmpeg 合成失敗', r.stderr);
   }
 }
 

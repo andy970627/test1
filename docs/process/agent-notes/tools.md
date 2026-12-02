@@ -412,3 +412,8 @@
 - 和量測有關：check.py 的靜止畫面偵測可抓程式玩家卡住的段落（像 11/18 卡在第 2 區）。錄整關影片時可以順手試；要搬進 repo 先問總控。
 - 剪預告或精華時使用者偏好：停頓和慢速段縮到最短；轉場用硬切，只有揭曉時刻（例如城門打開）可考慮圓形展開；先出無音效版。
 - 公開到 itch 的版本只能用免費授權音效；迷因原聲和綠幕只限課堂播放。
+
+## 12/2 錄影要有聲（總控派工）
+- 查過：record.mjs 原本就會錄遊戲聲音——lib/inject.js 用 AudioWorklet 攔 AudioContext 輸出逐樣本錄成 audio.wav，--mute-audio 只靜音喇叭不影響錄音，右下角同步方塊對齊後合成 playtest.mp4（AAC 192k）。不需要改 audio.js，也不需要改成攔截 connect＋MediaRecorder。
+- 新增 `--no-audio`：不寫 audio.wav，輸出無聲 playtest.mp4；舊用法不變。
+- 待做：10 秒 ?lab=beatkey 測試片（ffprobe、平均音量、影音時間差）。12/2 19:16 剩餘記憶體 462 MB（門檻 1.5 GB），還沒錄。
