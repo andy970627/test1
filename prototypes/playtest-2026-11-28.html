@@ -98,6 +98,7 @@
   .nowtag { display:inline-block; font:700 var(--fs-12)/1.6 var(--font-body); color:var(--night); background:var(--bronze); border-radius:var(--r-btn); padding:0 8px; margin:0 0 6px; letter-spacing:.06em; }
   .card.weak { opacity:.72; } .card.weak:hover, .card.weak:focus-within { opacity:1; }
   .layer.dim .card.weak { opacity:1; }
+  .vid { margin:10px 0 0; } .vid video { width:100%; max-width:640px; border-radius:6px; background:#000; display:block; }
   details.old, details.past { margin:10px 0 0; border-top:1px dashed var(--rule); padding:8px 0 0; }
   details.old summary, details.past summary { cursor:pointer; color:var(--muted); font-size:var(--fs-14); }
   details.old ul, details.past ul { margin:6px 0 0; padding-left:1.2em; font-size:var(--fs-14); }
@@ -219,6 +220,33 @@ const ITEMS = [
     qs:[
       ['新配色的選單好不好看、看不看得清楚？', '這題在看換成 A 配色後，標題、選單和字卡在投影或遠看時順不順眼、讀不讀得清楚。',['好看也清楚','好看，但有地方看不清楚','看得清楚，但不好看','都不行'],null,'ui2-menuA'],
     ]},
+  { id:'sndfreeze', layer:4, title:'聲音：背刺放倒時鼓聲悶一下（約 2 分鐘）',
+    how:'用 W A S D 繞到衛兵背後，扇形變亮後等最響的一擊按 <kbd>E</kbd> 放倒他；放倒那一刻鼓聲會悶下去（像耳朵被摀住）再慢慢回來，前兩次約 0.6 秒、第 3 次起約 0.3 秒。按 <kbd>B</kbd> 讓衛兵站回去，多放倒幾次。倒地那一聲這次也調小了。',
+    links:[['背刺試驗場','http://localhost:8770/troy-prologue/index.html?lab=backstab']],
+    qs:[
+      ['放倒時鼓聲悶一下，聽得出來嗎？', '這題在看這個「定格」的聲音有沒有讓放倒那一下更有份量。',['聽得出、有份量','聽得出，但沒什麼感覺','聽不出來']],
+      ['悶的長度如何？', '這題在看 0.6 秒和之後的 0.3 秒會不會太拖，或短到沒感覺。',['剛好','太長、拖住節奏','太短']],
+      ['倒地那一聲的音量如何？', '這題在看調小後的倒地聲和鼓比，會不會太小或還是太大。',['剛好','太小聲','太大聲']],
+      ['放倒很多次之後會不會煩？', '這題在看同一個演出重複時，要不要再縮短或拿掉。',['不會','有點煩','很煩']],
+    ]},
+  { id:'snddrive', layer:4, title:'聲音：鼓從慢到最急（約 2 分鐘）',
+    how:'打開試聽頁按「開始」，這一版會在 60 秒內從最慢一路變到最急。只聽就好：腳要踩的低鼓一直不變，變急的是疊在上面的快鼓。想在遊戲裡聽，可以開下面「遊戲內」的連結，按 <kbd>,</kbd> <kbd>.</kbd> 把急度調低、調高。',
+    links:[['試聽頁（60 秒從慢到最急）','http://localhost:8770/troy-prologue/audio-test.html?ill=H3'],['遊戲內：越來越急試驗場（第 2 區，沒有衛兵，可不試）','http://localhost:8770/troy-prologue/index.html?lab=drive']],
+    qs:[
+      ['聽得出鼓一直在變急嗎？', '這題在看「越來越緊張」的感覺有沒有出來。',['聽得出','到後面才聽得出','聽不出']],
+      ['最急的時候會不會太吵？', '這題在看最急那一端要不要再收一點。',['不會','有點吵','太吵']],
+      ['最急的時候，腳要踩的低鼓還聽得到嗎？', '這題在看快鼓疊上去之後，有沒有把要踩的那層蓋掉。',['聽得到','要專心才聽得到','被蓋掉了']],
+    ]},
+  { id:'sndradar', layer:4, title:'聲音：衛兵越近，鼓越急（約 15～20 分鐘）',
+    how:'1. 打開下面的試驗場按「開始」，用 W A S D 走、Shift 跑；衛兵來回巡邏、不會抓人。<br>2. 只聽鼓，慢慢靠近再走遠：聽得出他多近嗎？急起來時腳下的低鼓還踩得到嗎？<br>3. 勾掉「雷達開」再走一次對照；太早急、太晚急或退太快就拉滑桿，按「複製目前數字」貼到備註。',
+    links:[['雷達試驗場','http://localhost:8770/troy-prologue/radar-lab.html']],
+    video:['playtest-assets/radar-2026-12-02/radar-lab-2026-12-02.mp4','https://drive.google.com/file/d/1_i0tTFJPnhsxX4xSiH7B4n3ktCJLIYPb/view','示範錄影（無聲，錄不到聲音）：從遠處走到衛兵旁邊再走開，看面板的急度和每秒鼓聲怎麼變。'],
+    qs:[
+      ['只靠聽，猜得出衛兵離你多近嗎？', '這題在看鼓的急度能不能當作「危險有多近」的提示。',['猜得出','大概猜得出','猜不出']],
+      ['這個做法要不要放進整關？', '這題在看值不值得把它加進遊戲。放進去的話，鼓的急度會同時跟著「走到哪一段」和「離衛兵多近」變。',['要放','只在某些段放','不要放']],
+      ['急起來時，腳要踩的低鼓還踩得到嗎？', '這題在看靠近衛兵時，快鼓會不會讓人踩不準。',['踩得到','有點難','踩不到']],
+      ['脫險後鼓退回來的速度如何？', '這題在看走開後鼓多快變回原本的急度（現在約 3 秒）。',['剛好','太慢','太快']],
+    ]},
   { id:'offline', layer:5, title:'離線也能玩（約 2 分鐘）',
     how:'伺服器保持開著，拔掉網路線或關掉 Wi-Fi，再重新整理遊戲頁。3D 畫面和中文字都要正常。這一頁本身離線時字體可能變成系統字，不影響作答。',
     links:[['七段版（離線試）','http://localhost:8770/troy-prologue/index.html?map=final&art=2']],
@@ -307,7 +335,7 @@ const DECS = [
 ];
 // 分類：game＝要開遊戲實際玩、listen＝試聽或看頁面、env＝環境（網路、電腦設定）。項目給預設，個別題目可另外指定
 const CAT = { game:'🎮 遊戲內', listen:'🎧 試聽／看頁面', env:'⚙️ 環境' };
-const ITEM_CAT = { core:'game', fail:'game', length:'game', opening:'game', storysound:'listen', cam:'game', ui2:'listen', offline:'env', rec:'game' };
+const ITEM_CAT = { core:'game', fail:'game', length:'game', opening:'game', storysound:'listen', cam:'game', ui2:'listen', sndfreeze:'game', snddrive:'listen', sndradar:'listen', offline:'env', rec:'game' };
 const Q_CAT = { 'offline-esc':'game' };
 const catOf = (it, name) => Q_CAT[name] || ITEM_CAT[it.id];
 const pill = c => `<span class="cat ${c}">${CAT[c]}</span>`;
@@ -349,6 +377,8 @@ ITEMS.forEach((it, i) => {
   let h = `<h3><span class="n">${i + 1}.</span><span class="cats">${cs.map(pill).join('')}</span>${it.title}<span class="st"></span></h3><div class="how">${it.how}</div><div class="links">`;
   it.links.forEach(([t, u]) => { h += `<a href="${u}">${t} ↗</a>`; });
   h += '</div>';
+  // 錄影（專案規則：新畫面錄成影片放在該項旁邊；雲端另有一份）：video:[本機檔, 雲端連結, 說明]
+  if (it.video) h += `<div class="vid"><video src="${it.video[0]}" controls muted playsinline preload="metadata"></video><div class="qh">${it.video[2] || ''}${it.video[1] ? ` <a href="${it.video[1]}">雲端備份 ↗</a>` : ''}</div></div>`;
   it.qs.forEach((q, k) => {
     const [qt, hint, opts, def] = q; const name = qkey(it, q, k);
     if (saved[name] === undefined && def) saved[name] = def;
