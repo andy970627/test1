@@ -15,7 +15,7 @@
 body{background:#D9CBA8;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:500;color:var(--parchment)}
 .slide{width:1920px;height:1080px;background:var(--night);position:relative;overflow:hidden;
   padding:96px 128px 120px;display:flex;flex-direction:column;gap:32px;margin:0 auto 24px;page-break-after:always}
-h1,h2{font-family:'Noto Serif TC','PMingLiU',serif;font-weight:900;letter-spacing:.04em;line-height:1.15}
+h1,h2{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:900;letter-spacing:.02em;line-height:1.15}
 h1{font-size:128px}
 h2{font-size:64px}
 h3{font-size:36px;font-weight:600;line-height:1.3}
@@ -62,7 +62,7 @@ h1,h2{color:#2B1A12}
 .bar{display:flex;align-items:center;gap:24px;background:var(--stone);border:1px solid #E3D3B0;border-radius:12px;padding:22px 32px;box-shadow:0 2px 8px rgba(90,50,20,.10)}
 .bar b{background:var(--bronze);color:#FFF6E3;border-radius:6px;padding:4px 18px;font-size:28px;white-space:nowrap}
 .bar span{font-size:34px;line-height:1.4}
-.stat{font-family:'Noto Serif TC','PMingLiU',serif;font-size:104px;font-weight:900;line-height:1.1;color:var(--bronze)}
+.stat{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-size:104px;font-weight:900;letter-spacing:.02em;line-height:1.1;color:var(--bronze)}
 .tl{display:grid;grid-template-columns:repeat(5,1fr);position:relative;margin:4px 0 0}
 .tl::before{content:"";position:absolute;left:10%;right:10%;top:29px;height:6px;background:#D9C9A5}
 .tl div{text-align:center;position:relative;font-size:28px;line-height:1.35}
@@ -70,7 +70,7 @@ h1,h2{color:#2B1A12}
 .tl .now i{background:var(--bronze);border-color:var(--bronze)}
 .tl .end i{background:var(--blood);border-color:var(--blood)}
 .tl small{display:block;font-size:24px;color:var(--mute)}
-.outline{position:absolute;left:128px;bottom:140px;font-family:'Noto Serif TC','PMingLiU',serif;font-weight:900;font-size:130px;line-height:1;letter-spacing:.04em;color:transparent;-webkit-text-stroke:2px rgba(255,246,227,.55)}
+.outline{position:absolute;left:128px;bottom:140px;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:900;font-size:130px;line-height:1;letter-spacing:.02em;color:transparent;-webkit-text-stroke:2px rgba(255,246,227,.55)}
 #s7 .card p{font-size:34px}
 #s7 h3.sub{font-size:36px;color:var(--bronze)}
 #s10 .card{padding:34px 36px}
@@ -79,7 +79,7 @@ h1,h2{color:#2B1A12}
 /* 目錄頁：大數字、兩欄、角落線條（參考使用者給的目錄範例） */
 .toc{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:84px 72px;margin-top:36px;position:relative;z-index:1}
 .toc .it{display:flex;align-items:center;gap:28px}
-.toc .no{font-family:'Noto Serif TC','PMingLiU',serif;font-weight:900;font-size:128px;line-height:1;color:var(--bronze);min-width:170px;letter-spacing:-.02em}
+.toc .no{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:900;font-size:128px;line-height:1;color:var(--bronze);min-width:170px;letter-spacing:-.02em}
 .toc h3{font-size:40px;line-height:1.25}
 .toc p{font-size:28px;line-height:1.4;color:var(--mute)}
 .hatch{position:absolute;right:0;bottom:0;width:640px;height:380px;z-index:0;opacity:.55;clip-path:polygon(50% 0,100% 100%,0 100%);background:repeating-linear-gradient(135deg,rgba(154,74,28,.55) 0 2px,transparent 2px 16px),repeating-linear-gradient(45deg,rgba(154,74,28,.55) 0 2px,transparent 2px 16px)}
@@ -169,7 +169,7 @@ body.editing .slide :is(h1,h2,h3,p,td,th,span,b,div):hover{box-shadow:0 0 0 2px 
 .chain{display:flex;flex-direction:column;gap:6px;width:1150px;margin-top:6px}
 .ck{padding:20px 30px;gap:6px}
 .arr{font-size:34px;line-height:1;color:var(--bronze);padding-left:40px}
-.goal{font-family:"Noto Serif TC",serif;font-weight:900;font-size:76px;color:var(--bronze);margin:30px 0 40px;padding:26px 44px;border-left:12px solid var(--bronze);background:rgba(255,250,238,.7);border-radius:6px}
+.goal{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:900;font-size:76px;color:var(--bronze);margin:30px 0 40px;padding:26px 44px;border-left:12px solid var(--bronze);background:rgba(255,250,238,.7);border-radius:6px}
 .later{display:inline-block;font-style:normal;font-size:24px;line-height:1.3;color:var(--mute);border:3px dashed #B8A684;border-radius:8px;padding:4px 12px;margin-top:10px}
 .gl.l-later{border-left-style:dashed;border-color:#B8A684;color:var(--mute)}
 .chip.later-chip{background:transparent;border:3px dashed #B8A684;color:var(--mute)}
@@ -193,10 +193,80 @@ body.editing .slide :is(h1,h2,h3,p,td,th,span,b,div):hover{box-shadow:0 0 0 2px 
 .pzside{width:520px;display:flex;flex-direction:column;gap:24px}
 .pzstats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .pzstats div{background:var(--stone);border:1px solid #E3D3B0;border-radius:6px;padding:16px 10px;text-align:center}
-.pzstats b{display:block;font-family:'Noto Serif TC','PMingLiU',serif;font-weight:900;font-size:64px;line-height:1.1;color:var(--bronze)}
+.pzstats b{display:block;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:900;font-size:64px;line-height:1.1;color:var(--bronze)}
 .pzstats b small{font-size:26px} .pzstats span{font-size:24px;color:var(--mute)}
 .pzvideo{flex:1;min-height:220px;border:3px dashed #B8A684;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
 .pzvideo b{font-size:30px;color:var(--parchment)} .pzvideo span{font-size:24px;color:var(--mute);line-height:1.5}
+/* 第 13 週 12/1 補：四項兩欄、美術方向頁 */
+.w4{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.w4col{display:flex;flex-direction:column;gap:24px}
+#w13c .card{padding:22px 30px;gap:6px}
+#w13c .card ul.pts li{color:var(--parchment)}
+#w13c .card ul.pts li.todo{color:var(--blood);font-weight:700}
+.artdir{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:12px}
+.artdir figure{margin:0;display:flex;flex-direction:column;gap:12px}
+.artdir img{width:100%;display:block;border-radius:6px;box-shadow:0 2px 8px rgba(90,50,20,.18)}
+.artdir figure:last-child{border-left:2px dashed #B8A684;padding-left:22px}
+.artdir b{font-size:34px;display:block} .artdir span{font-size:26px;color:var(--mute);line-height:1.4;display:block} .artdir em{font-style:normal;font-size:28px;color:var(--bronze);font-weight:700;display:block;margin-top:6px}
+/* 第 13 週 12/2 架構甲：一項一張 */
+.ph{display:flex;align-items:center;justify-content:center;border:3px dashed #B8A684;border-radius:6px;background:rgba(255,250,240,.5);color:var(--mute);font-size:24px;text-align:center;padding:12px}
+.ph.r16{aspect-ratio:16/9}
+.w13roles{display:grid}
+.w13roles figure,.w13feat figure,.w13prog figure{margin:0;display:flex;flex-direction:column;gap:12px}
+.w13roles img,.w13roles video,.w13feat img,.w13feat video,.w13prog img,.w13prog video{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:6px;box-shadow:0 2px 8px rgba(90,50,20,.18)}
+.w13roles b,.w13feat b,.w13prog b{font-size:32px;display:block} .w13roles span,.w13feat span,.w13prog span{font-size:26px;color:var(--mute);line-height:1.4;display:block}
+.w13feat{display:grid}
+.w13prog{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px}
+.w13prog figure .ph.r16,.w13prog img,.w13prog video{width:78%}
+.w13ai{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.aic{background:var(--stone);border:1px solid #E3D3B0;border-radius:6px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.aim{display:grid;grid-template-columns:1fr 36px 1fr;align-items:center;gap:6px}
+.aim img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;display:block}
+.aim i{font-style:normal;font-size:36px;color:var(--bronze);text-align:center;font-weight:900}
+.txtbox{aspect-ratio:16/9;border-radius:4px;background:#EADFC4;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:6px}
+.txtbox small{font-size:20px;color:var(--mute)} .txtbox b{font-size:28px}
+.txtbox.bad b{color:var(--blood)} .txtbox.good b{color:var(--bronze)}
+.aic p{font-size:27px;line-height:1.45;margin:0} .aic p b{display:block;font-size:32px;color:var(--bronze)}
+.aisub{font-size:26px;color:var(--mute)}
+.w13pq{display:grid;grid-template-columns:1fr 1fr;gap:24px 40px}
+.pq{background:var(--stone);border:1px solid #E3D3B0;border-left:8px solid var(--blood);border-radius:6px;padding:20px 28px;display:flex;flex-direction:column;gap:10px}
+.pq h3{font-size:32px;margin:0}
+.pqb{display:grid;grid-template-columns:110px 1fr 150px;align-items:center;gap:14px;font-size:24px;color:var(--mute)}
+.pqb i{height:26px;background:#C9B48C;border-radius:3px;display:block} .pqb.aft i{background:var(--bronze)}
+.pqb em{font-style:normal;font-size:28px;color:var(--parchment);font-weight:700}
+.pq small{font-size:22px;color:var(--mute)} .pqt{font-size:28px;margin:0;line-height:1.45}
+.pqwarn{font-size:30px;color:var(--blood);font-weight:700}
+.w13tl{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:40px 0 0;padding:0;position:relative}
+.w13tl:before{content:'';position:absolute;left:4%;right:4%;top:34px;height:6px;background:#D9C7A3;border-radius:3px}
+.w13tl li{position:relative;padding-top:84px;text-align:center}
+.w13tl li:before{content:'';position:absolute;left:50%;top:18px;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:var(--bronze);border:5px solid var(--night)}
+.w13tl li.dec:before{background:var(--blood)}
+.w13tl b{display:block;font-size:40px;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:900} .w13tl span{display:block;font-size:30px;line-height:1.45;padding:8px 20px 0}
+/* 12/2 架構甲：放大媒體 */
+.w13roles,.w13feat{grid-template-columns:1fr 1fr;gap:30px 40px;align-items:center}
+.w13roles figure,.w13feat figure{display:grid;grid-template-columns:540px 1fr;gap:24px;align-items:center}
+.w13roles figure .ph.r16,.w13feat figure .ph.r16{width:540px}
+.w13ai{grid-template-columns:1fr;gap:12px}
+.aic{display:grid;grid-template-columns:660px 1fr;align-items:center;gap:36px;padding:10px 24px}
+.aim{grid-template-columns:300px 36px 300px}
+.aic p{font-size:30px} .aic p b{font-size:34px}
+.w13tl{margin-top:110px} .w13tl b{font-size:48px} .w13tl span{font-size:34px}
+.txtbox.steps{width:78%;gap:4px;justify-content:center} .txtbox.steps b{font-size:24px}
+.w13prog .txtbox.steps{aspect-ratio:16/9}
+/* 12/2 全黑體：螢光筆重點、表格數字等寬 */
+.hl{font-weight:700;background:linear-gradient(transparent 56%,#F2D25C 56%)}
+table td,table th,.pzval,.pqb em,.stat{font-variant-numeric:tabular-nums}
+table.tight td:first-child,table.tight th:first-child{text-align:right;padding-right:28px}
+/* 12/2 第 13 週字級收斂：64 標題／34 小標／28 內文／24 註記 */
+.goal,.pzstats b,.w13tl b{letter-spacing:.02em}
+.w13roles b,.w13feat b,.w13prog b,.pq h3,.adtxt b,.artdir b,.w13shots figcaption b{font-size:34px}
+.w13roles span,.w13feat span,.aic p,.pqt,.pqwarn,.legend li,.w13shots figcaption span,.w13tl span{font-size:28px}
+.w13prog span,.txtbox small,.aisub,.pq small,.pqb,.src,.pzdemo{font-size:24px}
+.aic p b,.w13tl b{font-size:34px}
+.txtbox b,.txtbox.steps b{font-size:28px}
+.hl{display:inline!important;padding:0!important}
+.w13roles figure,.w13feat figure{grid-template-columns:470px 1fr}
+.w13roles img,.w13feat img,.w13feat video{width:470px}
 @media print{body{background:none}.slide{margin:0}}
 /* 第 13 週進度頁（11/26 晚加） */
 .w13shots{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
@@ -207,10 +277,10 @@ body.editing .slide :is(h1,h2,h3,p,td,th,span,b,div):hover{box-shadow:0 0 0 2px 
 .w13row{display:flex;gap:44px;align-items:flex-start}
 .anno{position:relative;width:1056px;flex:none}
 .anno img{width:100%;display:block;border-radius:6px;box-shadow:0 2px 8px rgba(90,50,20,.18)}
-.pin{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--torch);color:#FFF6E3;border:3px solid #FFF6E3;font:900 30px/46px 'Noto Serif TC',serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pin{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--torch);color:#FFF6E3;border:3px solid #FFF6E3;font:900 30px/46px 'Noto Sans TC','Microsoft JhengHei',sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .legend{list-style:none;display:flex;flex-direction:column;gap:16px}
 .legend li{font-size:30px;line-height:1.4;display:flex;gap:14px}
-.legend li i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--torch);color:#FFF6E3;font:900 26px/44px 'Noto Serif TC',serif;font-style:normal;text-align:center}
+.legend li i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--torch);color:#FFF6E3;font:900 26px/44px 'Noto Sans TC','Microsoft JhengHei',sans-serif;font-style:normal;text-align:center}
 .fill{display:inline-block;font-size:26px;color:var(--mute);border:3px dashed #B8A684;border-radius:8px;padding:6px 16px}
 .w13tbl th{font-size:28px} .w13tbl td{font-size:28px}
 .w13tbl td.wfill{border-bottom:2px dashed #B8A684}
@@ -259,7 +329,7 @@ body.editing .slide :is(h1,h2,h3,p,td,th,span,b,div):hover{box-shadow:0 0 0 2px 
   <span class="eyebrow">提案項目 3／6　預期成果</span>
   <h2>12/24 做到什麼程度</h2>
   <div class="route9"><div class="rn end"><i>序</i><b>木馬進城</b><span>黑底故事字卡</span><em class="later">開場動畫<br>與教學</em></div><div class="rn "><i>1</i><b>木馬腹中</b><span>踩拍、敲暗號</span></div><div class="rn "><i>2</i><b>木馬下</b><span>等最響的一擊</span></div><div class="rn "><i>3</i><b>神殿廣場</b><span>影子與查看</span></div><div class="rn "><i>4</i><b>慶宴的街</b><span>蹲與跑</span></div><div class="rn "><i>5</i><b>城牆下的<br>窄巷</b><span>放倒、屏息</span></div><div class="rn "><i>6</i><b>沒有火的<br>後街</b><span>追殺與甩掉</span></div><div class="rn "><i>7</i><b>城門</b><span>推門閂</span></div><div class="rn end"><i>終</i><b>城門開了</b><span>黑底故事字卡</span></div></div>
-  <div class="bar s4bar"><b>全程</b><span>鼓聲越來越急；照亮場景；標題畫面一張</span></div>
+  <div class="bar s4bar"><b>全程</b><span>鼓聲越來越急；最響的一擊照亮後街；標題畫面一張</span></div>
   <div class="foot"><span>期末提案</span><span>4 / 8</span></div>
 </section>
 
@@ -283,7 +353,7 @@ body.editing .slide :is(h1,h2,h3,p,td,th,span,b,div):hover{box-shadow:0 0 0 2px 
   <h2>我決定方向，AI 負責動手</h2>
   <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:24px">
     <div class="card bronze"><h3>我負責</h3><p class="mute">定方向、選方案、自己試玩，決定採不採用 AI 的建議。</p></div>
-    <div class="card beat"><h3>AI 負責</h3><ul class="pts"><li>Claude Code 拆工作、整合、跑測試</li><li>子代理各改指定的檔案</li><li>外部 AI（Gemini、Copilot）只提審查意見</li></ul></div>
+    <div class="card beat"><h3>AI 負責</h3><ul class="pts"><li>Claude Code 拆工作、整合、測試</li><li>子代理各改指定的檔案</li><li>外部 AI（Gemini、Copilot）只提審查意見</li></ul></div>
     <div class="card blood"><h3>AI 的界線</h3><ul class="pts"><li>開發代理不提交、不碰別人的檔案</li><li>檢查代理只回報、不改檔</li><li>要不要採用，由我決定</li></ul></div>
   </div>
   <h3 class="sub">一輪怎麼做</h3>
@@ -308,67 +378,117 @@ body.editing .slide :is(h1,h2,h3,p,td,th,span,b,div):hover{box-shadow:0 0 0 2px 
     <div><i></i>12/17<small>第 15 週</small></div>
     <div class="end"><i></i>12/24<small>第 16 週　展示</small></div>
   </div>
-  <div class="gantt"><div class="gl l-rule">規則與關卡</div><div class="gc"><span class="chip l-rule">決定照亮場景、敲暗號去留</span></div><div class="gc"><span class="chip l-rule">照試玩結果調難度</span></div><div class="gc"><span class="chip l-rule">只修錯、不加功能</span></div><div class="gc"></div><div class="gl l-sound">聲音</div><div class="gc"><span class="chip l-sound">整關聽一次，定「越來越急」各段速度值</span></div><div class="gc"></div><div class="gc"><span class="chip l-sound">只修錯</span></div><div class="gc"></div><div class="gl l-view">畫面</div><div class="gc"></div><div class="gc"><span class="chip l-view">調畫面提示；做標題畫面</span></div><div class="gc"></div><div class="gc"></div><div class="gl l-test">測試與交付</div><div class="gc"><span class="chip l-test">自己整關試玩七段版，量每段時間、記卡關處</span></div><div class="gc"></div><div class="gc"><span class="chip l-test">錄示範影片</span></div><div class="gc"><span class="chip l-test">現場示範短版，七段版備用</span></div><div class="gl l-later">開場與教學</div><div class="gc" style="grid-column:span 4"><span class="chip later-chip">開場動畫與教學</span></div></div>
+  <div class="gantt"><div class="gl l-rule">規則與關卡</div><div class="gc"><span class="chip l-rule">照亮只留後街、敲暗號留在腹中（已定）</span></div><div class="gc"><span class="chip l-rule">照試玩結果調難度</span></div><div class="gc"><span class="chip l-rule">只修錯、不加功能</span></div><div class="gc"></div><div class="gl l-sound">聲音</div><div class="gc"><span class="chip l-sound">整關聽一次，定「越來越急」各段速度值</span></div><div class="gc"></div><div class="gc"><span class="chip l-sound">只修錯</span></div><div class="gc"></div><div class="gl l-view">畫面</div><div class="gc"></div><div class="gc"><span class="chip l-view">調畫面提示；做標題畫面</span></div><div class="gc"></div><div class="gc"></div><div class="gl l-test">測試與交付</div><div class="gc"><span class="chip l-test">自己整關試玩七段版，量每段時間、記卡關處</span></div><div class="gc"></div><div class="gc"><span class="chip l-test">錄示範影片</span></div><div class="gc"><span class="chip l-test">現場示範短版，七段版備用</span></div><div class="gl l-later">開場與教學</div><div class="gc" style="grid-column:span 4"><span class="chip later-chip">開場動畫與教學</span></div></div>
   <div class="foot"><span>期末提案</span><span>7 / 8</span></div>
 </section>
 
 <!-- ===== 第 13 週進度（12/3 報告；11/26 晚先做骨架） ===== -->
 <section class="slide" id="w13a">
-  <span class="eyebrow">第 13 週進度｜原型說明 1：場景</span>
-  <h2>能實際操作的原型：七段地圖，從木馬走到城門</h2>
+  <span class="eyebrow">第 13 週進度｜原型 1：場景</span>
+  <h2>場景：七段都能實際走到城門</h2>
   <div class="w13shots">
-    <figure><img src="proposal-assets/w13-art2-alley.png" alt="城牆下的窄巷"><figcaption><b>第 5 段　城牆下的窄巷</b><span>從背後放倒衛兵、屏息躲過</span></figcaption></figure>
-    <figure><img src="proposal-assets/w13-art2-back.png" alt="沒有火的後街"><figcaption><b>第 6 段　沒有火的後街</b><span>最暗的一段，靠耳朵找衛兵</span></figcaption></figure>
-    <figure><img src="proposal-assets/w13-art2-gate.png" alt="城門"><figcaption><b>第 7 段　城門</b><span>按住 E 推開門閂，城門就開</span></figcaption></figure>
+    <figure><img src="proposal-assets/w13-1201-alley.png" alt="城牆下的窄巷"><figcaption><b>第 5 段　城牆下的窄巷</b><span>從背後放倒衛兵、屏息躲過</span></figcaption></figure>
+    <figure><img src="proposal-assets/w13-1201-back.png" alt="沒有火的後街"><figcaption><b>第 6 段　沒有火的後街</b><span>最暗的一段，靠耳朵找衛兵</span></figcaption></figure>
+    <figure><img src="proposal-assets/w13-1201-gate.png" alt="城門"><figcaption><b>第 7 段　城門</b><span>按住 E 推開門閂，城門就開</span></figcaption></figure>
   </div>
-  <div class="bar"><b>畫面</b><span>3D 場景加強：材質、火光、霧、關鍵物件發光（11/26 選定）</span></div>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>1 / 5</span></div>
+  <div class="bar"><b>美術</b><span><span class="hl">美術定為陶瓶畫風格</span>：後街與窄巷已做出試做版，再逐段換上</span></div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>1 / 8</span></div>
+</section>
+
+<section class="slide" id="w13r">
+  <span class="eyebrow">第 13 週進度｜原型 2：角色</span>
+  <h2>角色：你是奧德修斯，衛兵的燈色告訴你他的狀態</h2>
+  <div class="w13roles">
+    <figure class="me"><img src="proposal-assets/w13-role-player.jpg" alt="玩家第一人稱畫面"><figcaption><b>奧德修斯（玩家）</b><span>第一人稱，畫面就是你的眼睛</span></figcaption></figure>
+    <figure><img src="proposal-assets/w13-role-patrol.jpg" alt="衛兵巡邏"><figcaption><b>巡邏</b><span>照固定路線走</span></figcaption></figure>
+    <figure><img src="proposal-assets/w13-1201-ui-plaza.png" alt="衛兵查看，頭上橘燈"><figcaption><b>橘燈＝查看</b><span>聽到聲音，走過來看</span></figcaption></figure>
+    <figure><img src="proposal-assets/w13-role-hunt.jpg" alt="衛兵追殺，頭上紅燈"><figcaption><b>紅燈＝追殺</b><span>發現你了，躲進影子甩掉</span></figcaption></figure>
+  </div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>2 / 8</span></div>
 </section>
 
 <section class="slide" id="w13b">
-  <span class="eyebrow">第 13 週進度｜原型說明 2：角色與介面</span>
-  <h2>畫面上要看的六樣東西</h2>
+  <span class="eyebrow">第 13 週進度｜原型 3：介面</span>
+  <h2>介面：畫面上要看的六樣東西</h2>
   <div class="w13row">
-    <div class="anno"><img src="proposal-assets/w13-ui-plaza.png" alt="神殿廣場遊戲畫面"><span class="pin" style="left:152px;top:46px">1</span><span class="pin" style="left:600px;top:187px">2</span><span class="pin" style="left:528px;top:484px">3</span><span class="pin" style="left:46px;top:468px">4</span><span class="pin" style="left:116px;top:562px">5</span><span class="pin" style="left:758px;top:42px">6</span></div>
+    <div class="anno"><img src="proposal-assets/w13-1201-ui-plaza.png" alt="神殿廣場遊戲畫面"><span class="pin" style="left:135px;top:35px">1</span><span class="pin" style="left:569px;top:206px">2</span><span class="pin" style="left:829px;top:536px">3</span><span class="pin" style="left:186px;top:538px">4</span><span class="pin" style="left:108px;top:580px">5</span><span class="pin" style="left:396px;top:483px">6</span></div>
     <ol class="legend">
       <li><i>1</i><span>區名：現在在第幾區</span></li>
       <li><i>2</i><span>衛兵：頭上燈色是狀態，橘＝走過來查看、紅＝追殺</span></li>
       <li><i>3</i><span>提示句：發生什麼事、該按哪個鍵</span></li>
       <li><i>4</i><span>屏息條：按住空白鍵或右鍵</span></li>
       <li><i>5</i><span>身在暗處：站進影子裡會亮</span></li>
-      <li><i>6</i><span>右上橫條：鼓聲循環到哪，除錯用</span></li>
+      <li><i>6</i><span>地上的圈：衛兵要走過去查看的地方</span></li>
     </ol>
   </div>
-  <p class="src">玩家是第一人稱，畫面就是自己的眼睛。截圖：11/24 版本神殿廣場，畫面加強前。</p>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>2 / 5</span></div>
+  <p class="src">玩家是第一人稱，畫面就是自己的眼睛。</p>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>3 / 8</span></div>
+</section>
+
+<section class="slide" id="w13g">
+  <span class="eyebrow">第 13 週進度｜原型 4：功能</span>
+  <h2>功能：靠鼓聲掩護，四個動作走完全程</h2>
+  <div class="w13feat"><figure><video src="proposal-assets/w13-feat-step.mp4" poster="proposal-assets/w13-feat-step.jpg" autoplay muted loop playsinline aria-label="踩著鼓點走"></video><figcaption><b>踩著鼓點走</b><span><span class="hl">腳步落在鼓聲上</span>，衛兵就聽不到</span></figcaption></figure><figure><video src="proposal-assets/w13-feat-breath.mp4" poster="proposal-assets/w13-feat-breath.jpg" autoplay muted loop playsinline aria-label="屏息"></video><figcaption><b>屏息</b><span>衛兵走近時按住空白鍵，不出聲</span></figcaption></figure><figure><video src="proposal-assets/w13-feat-shadow.mp4" poster="proposal-assets/w13-feat-shadow.jpg" autoplay muted loop playsinline aria-label="躲進影子"></video><figcaption><b>躲進影子</b><span>站進暗處，衛兵看不到你</span></figcaption></figure><figure><img src="proposal-assets/w13-feat-takedown.png" alt="從背後放倒的定格"><figcaption><b>從背後放倒</b><span>蹲著繞到背後，等最響的一擊按 E，放倒時定格</span></figcaption></figure></div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>4 / 8</span></div>
 </section>
 
 <section class="slide" id="w13c">
-  <span class="eyebrow">第 13 週進度｜本週四項</span>
-  <h2>第 13 週：自己整關試玩，定鼓聲速度</h2>
-  <div class="grid" style="grid-template-columns:1fr 1fr;gap:24px">
-    <div class="card beat"><h3>本週目標與進度</h3><ul class="pts"><li>自己整關試玩七段版，量每段時間、記卡關處</li><li>整關聽一次，定「越來越急」各段速度</li><li>決定照亮場景、敲暗號留不留</li></ul><span class="fill">進度：12/3 前填</span></div>
-    <div class="card torch"><h3>AI 協作與應用</h3><ul class="pts"><li>AI 提建議、跑測試，我用試玩決定採不採用</li><li>實例見下一頁</li></ul></div>
-    <div class="card blood"><h3>遇到的問題與處理</h3><span class="fill">試玩後填</span></div>
-    <div class="card bronze"><h3>下週任務（第 14 週）</h3><ul class="pts"><li>照試玩結果調難度</li><li>調畫面提示</li><li>做標題畫面</li></ul></div>
-  </div>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>3 / 5</span></div>
+  <span class="eyebrow">第 13 週進度｜本週目標與進度</span>
+  <h2>本週：開場與離線做完，新機制先做測試關</h2>
+  <div class="w13prog"><figure><img src="proposal-assets/w13-prog-intro.png" alt="開場黑底旁白"><figcaption><b>開場</b><span>黑底旁白配聲音、木馬腹中四步教學</span></figcaption></figure><figure><div class="txtbox steps"><small>同一種錯</small><b>第 1 次：只說原因</b><b>第 2 次：多教怎麼做</b><b>第 3 次：再提示按鍵</b></div><figcaption><b>失敗提示</b><span>同樣的錯第 2 次才教怎麼做</span></figcaption></figure><figure><img src="proposal-assets/w13-prog-title.png" alt="標題畫面配色 A"><figcaption><b>離線、配色 A</b><span>沒網路也能玩；選單換陶罐紅黑</span></figcaption></figure><figure><img src="proposal-assets/w13-prog-rec.png" alt="設定裡的錄這一局"><figcaption><b>錄這一局</b><span>設定勾一下就錄影，匯出數據整理成紀錄</span></figcaption></figure><figure><img src="proposal-assets/w13-art3-back.png" alt="陶瓶畫試做"><figcaption><b>美術定為陶瓶畫</b><span>後街與窄巷先做出試做版</span></figcaption></figure><figure><img src="proposal-assets/w13-prog-beatkey.png" alt="節拍鍵測試關"><figcaption><b>新機制測試關（未定案）</b><span>節拍鍵、背後聽得比較近、衛兵越近鼓越急</span></figcaption></figure></div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>5 / 8</span></div>
 </section>
 
 <section class="slide" id="w13d">
-  <span class="eyebrow">第 13 週進度｜AI 協作與自主判斷</span>
+  <span class="eyebrow">第 13 週進度｜AI 協作與應用</span>
   <h2>AI 給建議，我用試玩決定採不採用</h2>
-  <table class="w13tbl">
-    <tr><th style="width:110px">日期</th><th>AI 的建議或結果</th><th style="width:300px">我的決定</th><th>為什麼</th></tr>
-    <tr><td>11/07</td><td>錄音分析全部通過，聲音訊號沒問題</td><td>不照單全收，自己用喇叭試</td><td>真耳朵聽不出驟降，關鍵聲音改搬到喇叭聽得到的音域</td></tr>
-    <tr><td>11/11</td><td>程式玩家測出「連續 4 步」不管踩得準不準</td><td>採用，改規則</td><td>測試抓到真漏洞；改成只算起步、踩歪扣 1 格</td></tr>
-    <tr><td>11/14</td><td>加速錯覺的第二步修改方案</td><td>退回，改做「鼓真的越打越快」</td><td>我試聽的感覺是「速度不夠快」，問題不在錯覺</td></tr>
-    <tr><td>11/24</td><td>程式玩家只有 9.8% 被追殺，先不加難度</td><td>採用，等真人試玩</td><td>程式玩家躲法固定，不代表真人</td></tr>
-  </table>
-  <p class="src">來源：production-log.md、status-board.md</p>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>4 / 5</span></div>
+  <div class="w13ai">
+    <div class="aic"><div class="aim"><div class="txtbox"><small>AI 的錄音分析</small><b>全部通過</b></div><i>→</i><div class="txtbox bad"><small>我用喇叭實聽</small><b>聽不出驟降</b></div></div>
+      <p><b>不照單全收</b>關鍵聲音改搬到喇叭聽得到的音域</p></div>
+    <div class="aic"><div class="aim"><img src="proposal-assets/w13-ai-filter.png" alt="濾鏡示意圖"><i>→</i><img src="proposal-assets/w13-artfinal-B-scene.png" alt="最終樣貌示意"></div>
+      <p><b>退回重畫</b>濾鏡圖看不出做完的樣子；重畫後選定陶瓶畫</p></div>
+    <div class="aic"><div class="aim"><div class="txtbox"><small>AI 的方案</small><b>加強加速錯覺</b></div><i>→</i><div class="txtbox good"><small>我試聽後改成</small><b>鼓真的越打越快</b></div></div>
+      <p><b>退回</b>我聽到的問題是「速度不夠快」，不在錯覺</p></div>
+  </div>
+  <p class="aisub">另外：美術 AI 原本只建議對齊顏色，<span class="hl">我要求整個重新發想</span>，才有後來的三個方向。</p>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>6 / 8</span></div>
 </section>
 
+<section class="slide" id="w13p">
+  <span class="eyebrow">第 13 週進度｜遇到的問題與處理</span>
+  <h2>試玩抓到的問題，修完再量一次</h2>
+  <div class="w13pq">
+    <div class="pq"><h3>被抓時聲音太大</h3><div class="pqb"><span>修之前</span><i style="width:90%"></i><em>−0.9 dB</em></div><div class="pqb aft"><span>修之後</span><i style="width:33%"></i><em>−9.6 dB</em></div><small>最大音量，條越短越小聲</small></div>
+    <div class="pq"><h3>陶瓶畫在沒顯示卡的電腦太慢</h3><div class="pqb"><span>修之前</span><i style="width:33%"></i><em>6.6 幀</em></div><div class="pqb aft"><span>修之後</span><i style="width:82%"></i><em>16.3 幀</em></div><small>每秒畫面數，自動降低解析度後</small></div>
+    <div class="pq"><h3>木馬腹中的字換太快</h3><p class="pqt">每段字至少停 2.5 秒，排隊淡入淡出，不會互蓋</p></div>
+    <div class="pq"><h3>按 Esc 回來滑鼠不會動</h3><p class="pqt">已修，還沒在實機上確認</p></div>
+  </div>
+  <p class="pqwarn">還沒解決：新開場還沒有真人試玩過，12/3 自己整關試玩</p>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>7 / 8</span></div>
+</section>
+
+<section class="slide" id="w13n">
+  <span class="eyebrow">第 13 週進度｜下週任務與規劃</span>
+  <h2>下週：先試玩，再決定操作和時間分配</h2>
+  <ol class="w13tl">
+    <li><b>12/3</b><span><span class="hl">自己整關試玩</span>，匯出數據</span></li>
+    <li><b>第 14 週</b><span>照試玩結果調難度</span></li>
+    <li class="dec"><b>12/8 前</b><span>節拍鍵等試驗場試完，分配美術與玩法的時間</span></li>
+    <li><b>12/17 前</b><span>找 2 位沒玩過的人試玩</span></li>
+  </ol>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>8 / 8</span></div>
+</section>
+
+<!-- 收尾頁 -->
+<section class="slide" id="end">
+  <h1>謝謝聆聽</h1>
+  <div class="beatband" aria-hidden="true"><i></i><i class="on"></i><i></i><i class="on"></i><i class="big"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="big"></i></div>
+  <p class="lead">《木馬之夜》：踩著鼓聲，從木馬走到城門。</p>
+  <div class="end-credit">背景：Adobe Stock（納克索斯島夜景）</div>
+  <div class="foot"><span>期末提案</span><span>8 / 8</span></div>
+</section>
+
+<!-- 備用：第 13 週自己加的兩張（試玩報告、美術方向），老師要求的部分做完再考慮放回 -->
 <section class="slide" id="w13e">
   <span class="eyebrow">第 13 週進度｜試玩報告</span>
   <h2>七段各花多久、卡在哪</h2>
@@ -388,16 +508,16 @@ body.editing .slide :is(h1,h2,h3,p,td,th,span,b,div):hover{box-shadow:0 0 0 2px 
     </div>
   </div>
   <p class="src">來源：tools/telemetry/playtest-report.mjs 產出的 docs/process/playtests/2026-11-30-bot/summary.md</p>
-  <div class="foot"><span>第 13 週進度（12/3）</span><span>5 / 5</span></div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>備用</span></div>
 </section>
 
-<!-- 收尾頁 -->
-<section class="slide" id="end">
-  <h1>謝謝聆聽</h1>
-  <div class="beatband" aria-hidden="true"><i></i><i class="on"></i><i></i><i class="on"></i><i class="big"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="big"></i></div>
-  <p class="lead">《木馬之夜》：踩著鼓聲，從木馬走到城門。</p>
-  <div class="end-credit">背景：Adobe Stock（納克索斯島夜景）</div>
-  <div class="foot"><span>期末提案</span><span>8 / 8</span></div>
+<section class="slide" id="w13f">
+  <span class="eyebrow">第 13 週進度｜美術方向</span>
+  <h2>美術方向：已選乙（陶瓶畫），試做中</h2>
+  <p class="pzdemo">示意，非最終模型：用簡單幾何體拼的同一條街；工作天數是估計</p>
+  <div class="artdir"><figure><img src="proposal-assets/w13-artfinal-A-scene.png" alt="甲　暗色寫實"><figcaption><b>甲　暗色寫實</b><span>照現在的暗色做到最終品質，火照不到的地方接近全黑</span><em>工作量：約 16 天</em></figcaption></figure><figure><img src="proposal-assets/w13-artfinal-B-scene.png" alt="乙　陶瓶畫"><figcaption><b>乙　陶瓶畫</b><span>黑底，火光照成一圈圈陶土色塊，衛兵是米白色</span><em>工作量：約 9 天</em></figcaption></figure><figure><img src="proposal-assets/w13-artfinal-C-scene.png" alt="丙　夜藍剪影"><figcaption><b>丙　夜藍剪影</b><span>暗處提成深藍，城牆和木馬是天空前的剪影</span><em>工作量：約 8 天</em></figcaption></figure><figure><img src="proposal-assets/w13-artfinal-B-sheet.png" alt="乙的造型稿"><figcaption><b>乙的造型稿</b><span>左起：衛兵側面、衛兵斜前、主角、木馬（縮成一半）</span></figcaption></figure></div>
+  <p class="src">來源：docs/design/2026-11-30-art-final-look.md（1b8d3fe）</p>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span>備用</span></div>
 </section>
 
 <!-- 7c 遊戲路線分析 -->
