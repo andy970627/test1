@@ -315,7 +315,8 @@
   - 按鍵：1、2、3 切開關和模式。`#bkCtl` 滑桿直接改 `game.T`。
   - 規則事件由 `bkDrainHook` 在 drain 開頭先看一眼，用來記紀錄、畫腳下圈和速度線。
   - 自動檢查：`art3-check.mjs bk` 在頁面裡算 `beatGrid` 的下一拍，到點時直接送 KeyboardEvent，比 CDP 來回準。
-  - 12/2 晚調亮（使用者選「只調亮」）：`bkLight()` 在 build 裡只對 `LAB === 'beatkey'` 執行，常數放在 `BK_LIGHT`。內容是半球光 0.9、環境光 0.35、霧 0.022，大街補三盆火。場景平均亮度約從 20 提高到 41。影片由總控等錄得到聲音的 record.mjs 好了再重錄。
+  - 12/2 晚調亮（使用者選「只調亮」）：`bkLight()` 在 build 裡只對 `LAB === 'beatkey'` 執行，常數放在 `BK_LIGHT`。內容是半球光 0.9、環境光 0.35、霧 0.022，大街補三盆火。場景平均亮度約從 20 提高到 41。影片在 12/2 19:44 用 record.mjs 加劇本重錄成有聲版：26 秒、YAVG 59.2、平均音量 -20.9 dB。本機跑 record.mjs 要先設 `NODE_PATH=%LOCALAPPDATA%	est1-node-tools
+ode_modules`，再設 FFMPEG、FFPROBE。
 - （已由規則角色依模式切換）規則層提示文字仍寫「節奏斷掉的瞬間」（例如暗殺教學），不中斷模式下要改，屬規則角色。
 - 要人眼確認：邊緣白閃亮度、高度警覺暈和既有起疑暈（`#edge`）疊在一起會不會太橘、追殺衝刺速度線的量、火光基準亮度（FIRE_BASE 0.35 讓平常比以前暗）。
 
