@@ -38,7 +38,7 @@ if (process.env.RM) await send('Emulation.setEmulatedMedia', { features: [{ name
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
 const zone = /startZone=(\d)/.exec(QS) ? +/startZone=(\d)/.exec(QS)[1] : 6;
 const q0 = MODE === 'bk' || MODE === 'bkrec' ? '?lab=beatkey' : MODE === 'shots' || MODE === 'rec' ? '?map=final&art=3&startZone=' + zone + (MODE === 'rec' ? '&fireDrive=1' : '') : '?' + QS.replace(/^\?/, '');
-await send('Page.navigate', { url: GAME + q0 + (MODE.startsWith('bk') ? '' : '&mute=1') + '&nolock=1&story=0' });   // 節拍鍵要聲音時鐘（Chrome 仍 --mute-audio）
+await send('Page.navigate', { url: GAME + q0 + (process.env.EXTRA || '') + (MODE.startsWith('bk') ? '' : '&mute=1') + '&nolock=1&story=0' });   // 節拍鍵要聲音時鐘（Chrome 仍 --mute-audio）
 for (let i = 0; i < 60; i++) { try { if (await ev('!!(window.TroyDebug && document.getElementById("btnStart"))')) break; } catch (e) {} await sleep(250); }
 await sleep(500);
 await click('#btnStart'); await sleep(3000);
@@ -136,6 +136,46 @@ if (MODE === 'shots') {
     res.frames = frames.length;
     fs.writeFileSync(path.join(FR, 'list.txt'), frames.map((t, i) => `file '${String(i).padStart(5, '0')}.jpg'\nduration ${((frames[i + 1] ?? t + 1 / 30) - t).toFixed(4)}`).join('\n') + '\n');
   }
+} else if (MODE === 'zshot') {
+  // 整關套用：照 QS 開局，站在該區起點、略往下看，截一張；再轉身 180° 截一張
+  await ev('TroyDebug.V.pitch=-0.1'); await sleep(1800);
+  res.state = await state(); res.zone = await ev('TroyDebug.game.zone');
+  await shot(TAG + '-a');
+  await ev('TroyDebug.V.yaw+=Math.PI'); await sleep(900); await shot(TAG + '-b');
+} else if (MODE === 'dbgpts') {
+  await sleep(1500); await shot('d0');
+  await ev(`[...document.querySelectorAll('canvas')].forEach(c=>{if(c.id!=='cv')c.style.visibility='hidden'})`); await sleep(300); await shot('d1');
+  await ev(`(()=>{TroyDebug.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.blending===2)o.visible=false});return 1})()`); await sleep(300); await shot('d2');
+  res.add = await ev(`(()=>{const M={};TroyDebug.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.blending===2){const k=o.geometry.type+'|'+(o.isInstancedMesh?'inst'+o.count:'')+'|'+o.material.color.getHexString()+'|'+(o.parent===TroyDebug.scene?'scene':o.parent.type);M[k]=(M[k]||0)+1}});return M})()`);
+  res.pts = await ev(`(()=>{const L=[];TroyDebug.scene.traverse(o=>{if(o.isPoints)L.push({p:o.parent===TroyDebug.scene?'scene':(o.parent&&o.parent.type),v:o.visible,op:o.material.opacity,n:o.geometry.attributes.position.count,sz:o.material.size})});return {L,skyIn:TroyDebug.a3.skyIn,canv:[...document.querySelectorAll('canvas')].map(c=>c.id||c.className||'?')}})()`);
+} else if (MODE === 'dbgdots') {
+  await ev('TroyDebug.V.pitch=0.25'); await sleep(1500);
+  const keys = await ev(`(()=>{const S=new Set();TroyDebug.scene.traverse(o=>{if((o.isMesh||o.isPoints||o.isSprite)&&o.material&&o.material.blending===2)S.add((o.isPoints?'P':'M')+o.material.color.getHexString())});return [...S]})()`);
+  res.keys = {};
+  await shot('k-none');
+  for (const k of keys) {
+    await ev(`(()=>{window.__h=[];TroyDebug.scene.traverse(o=>{if((o.isMesh||o.isPoints||o.isSprite)&&o.material&&o.material.blending===2&&((o.isPoints?'P':'M')+o.material.color.getHexString())===${JSON.stringify(k)}){window.__h.push([o,o.visible]);o.visible=false}});return 1})()`);
+    await sleep(250); await shot('k-' + k);
+    await ev(`window.__h.forEach(([o,v])=>o.visible=v)`);
+  }
+  res.keys = keys;
+} else if (MODE === 'dbgguard') {
+  // 衛兵近看：哪個覆蓋層和本體錯開（rim＝可暗殺冷光、glow／halo＝頭上狀態光、fan＝背後扇形）
+  await ev('(()=>{const T=TroyDebug.game.T;T.R_BASE=0;T.R_GAIN=0})()');
+  const G = (await guardsIn(66, 77.5))[0];
+  await ev(`(()=>{const g=TroyDebug.game;const q=g.guards.find(x=>x.id===${JSON.stringify(G.id)});q.route=[{x:q.x,z:q.z}];q.state='patrol';return 1})()`);
+  await sleep(500);
+  const G2 = (await guardsIn(66, 77.5)).find(x => x.id === G.id);
+    await place(G2.x + Math.sin(G2.yaw) * 2.6 * (+(process.env.SIDE||1)), G2.z + Math.cos(G2.yaw) * 2.6 * (+(process.env.SIDE||1)), G2.x, G2.z, -0.12); await sleep(600);
+  const set = async (code) => { await ev(`(()=>{const F=TroyDebug.sg().get(${JSON.stringify(G.id)});${code};return 1})()`); await sleep(350); };
+  await set("Object.defineProperty(F.rim.material,'opacity',{get(){return .6},set(v){}});Object.defineProperty(F.rim,'visible',{get(){return true},set(v){}})"); await shot(TAG + '-1-rim亮');
+  res.rimPos = await ev(`(()=>{const F=TroyDebug.sg().get(${JSON.stringify(G.id)});const v=new THREE.Vector3();F.rim.getWorldPosition(v);const b=new THREE.Vector3();F.up.children[1].getWorldPosition(b);return {rim:[v.x,v.y,v.z].map(x=>+x.toFixed(2)),body:[b.x,b.y,b.z].map(x=>+x.toFixed(2)),g:[F.g.position.x,F.g.position.z]}})()`);
+} else if (MODE === 'hint') {
+  // 提示精簡前後對比：照 QS 開局，按 KEY（可省），等 WAIT 毫秒截圖；前＝EXTRA=&hints=full
+  await sleep(1200);
+  if (process.env.KEY) { const k = process.env.KEY; await send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'Key' + k, key: k.toLowerCase(), windowsVirtualKeyCode: k.charCodeAt(0) }); await sleep(60); await send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Key' + k, key: k.toLowerCase(), windowsVirtualKeyCode: k.charCodeAt(0) }); }
+  await sleep(+(process.env.WAIT || 3000)); await shot(TAG);
+  res.hint = await ev("(document.getElementById('hint')||{}).innerText||''"); res.msgs = await ev("(document.getElementById('msgs')||{}).innerText||''");
 } else if (MODE === 'fps') {
   await ev('TroyDebug.V.pitch=-0.1'); await sleep(1500);
   res.fps = await ev('new Promise(r=>{let n=0;const t0=performance.now();const f=()=>{n++;if(performance.now()-t0<6000)requestAnimationFrame(f);else r(+(n*1000/(performance.now()-t0)).toFixed(1))};requestAnimationFrame(f)})');

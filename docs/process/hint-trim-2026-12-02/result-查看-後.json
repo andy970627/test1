@@ -1,0 +1,8 @@
+{
+ "mode": "hint",
+ "qs": "?lab=check",
+ "sw": false,
+ "hint": "W A S D 踩著鼓點退開・他走近就按住 空白鍵",
+ "msgs": "他看清楚是你了——追兵衝過來！",
+ "errs": []
+}
