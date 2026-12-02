@@ -3720,6 +3720,25 @@ test('11/11 第 13 節：查看的三段——轉向 0.5 秒 → 朝目標最多
   assert.ok(ev.some((e) => e.type === 'hint' && e.a === R.hintsFor(g.T).check), '第一次查看出「查看」提示');
 });
 
+test('12/2 查看聽到呼吸時 check_arrive 只發一次（畫面錄窄巷時，衛兵在原地聽、每幀改朝呼吸走，又每幀算一次走到，約 80 次）', () => {
+  // 衛兵已在聽（listen 段）、站在 (28.25, 21.5)，背對玩家；玩家在背後 2 公尺影子裡，不屏住呼吸
+  const { g, q } = checkScene(() => R.createLevel({ lab: 'check' }), 6);
+  g.step(0, {}); place(g, 28.25, 23.6);
+  let t = 0.5; g.player.breathT = 0; g.step(t, { breath: true });
+  Object.assign(q, { x: 28.25, z: 21.5, yaw: R.yawTo(0, -1), state: 'checking', susp: K.CHECK_SUSP0,
+    check: { target: { x: 28.25, z: 21.5 }, walkTo: { x: 28.25, z: 21.5 }, home: { x: 28.25, z: 15.5 }, phase: 'listen', from: t, until: t + 30, baseYaw: R.yawTo(0, -1), yaw0: 0, yaw1: 0, cause: 'lab', stuckT: 0, susp: K.CHECK_SUSP0, breathAt: -1e9 } });
+  g.drain();
+  const ev = [];
+  for (let f = 0; f < 90 && !g.hunted && g.phase !== 'fail'; f++) {
+    t += DT; g.step(t, {}); q.check.susp = K.CHECK_SUSP0;   // 疑心壓住，只看事件
+    for (const e of g.drain()) ev.push(e);
+  }
+  const arr = ev.filter((e) => e.a === 'check_arrive').length;
+  assert.ok(ev.some((e) => e.a === 'check_retarget' && e.why === 'breath'), '有聽到呼吸、朝你走');
+  assert.ok(arr <= 1, `90 幀裡 check_arrive 發了 ${arr} 次`);
+  assert.ok(ev.filter((e) => e.a === 'check_retarget').length <= 2, '呼吸的改目標一秒最多一次');
+});
+
 test('11/11 第 15 節：查看的疑心——進入 0.4；沒屏住的呼吸每秒 +0.3 並朝你走；踩歪一步 +0.3、改朝聲音走，三步才滿；跑照舊直接追殺；看到時近快遠慢；轉向那段與最響的一擊不動', () => {
   // 衛兵已在聽（listen 段）、站在 (28.25, 21.5)，背對玩家（朝南）
   const listening = (px, pz) => {

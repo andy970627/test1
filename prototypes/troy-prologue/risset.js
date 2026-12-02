@@ -2182,7 +2182,10 @@
           } else if (C.phase === 'walk') {
             if (go(C.walkTo.x, C.walkTo.z)) {
               C.phase = 'listen'; C.from = t; C.until = t + K.CHECK_LISTEN; C.baseYaw = q.yaw; C.stuckT = 0;
-              emit('sfx', 'check_arrive', { id: q.id, x: q.x, z: q.z });
+              // 12/2：聽到呼吸時每幀改目標、目標就在腳下，會每幀「再走到」一次；同一個位置只發一次聲音事件
+              const A = C.arrivedAt;
+              if (!A || Math.hypot(q.x - A.x, q.z - A.z) > 0.05) emit('sfx', 'check_arrive', { id: q.id, x: q.x, z: q.z });
+              C.arrivedAt = { x: q.x, z: q.z };
             }
           } else if (C.phase === 'listen') {
             q.yaw = C.baseYaw + 0.6 * Math.sin(2 * Math.PI * (t - C.from) / 2);   // 左右轉頭
