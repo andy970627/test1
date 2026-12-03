@@ -3,6 +3,7 @@
 //   lab：?lab=backstab，固定一名衛兵背對玩家；量扇形三階、快速進出扇形時每秒換幾次、連續放倒三次的定格秒數
 //   level：一般整關（?startZone=2），瞬移到第一名衛兵背後，截扇形與定格
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import os from 'node:os';
+import { autoCleanup } from '../../../tools/chrome-prof.mjs';
 const ROOT = process.env.ROOT, OUT = path.resolve(process.argv[2]), MODE = process.argv[3] || 'lab'; fs.mkdirSync(OUT, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname));
@@ -15,6 +16,7 @@ const GAME = `http://127.0.0.1:${srv.address().port}/troy-prologue/index.html`;
 const PORT = 9400 + Math.floor(Math.random() * 400), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'bs-prof-'));
 const args = ['--headless=new', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--remote-debugging-port=' + PORT, '--user-data-dir=' + prof, '--window-size=1280,720'];
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', [...args, 'about:blank'], { stdio: 'ignore' });
+autoCleanup(chrome, prof);   // 12/3：任何結束路徑都關 Chrome、刪 %TEMP% 的設定資料夾（tools/chrome-prof.mjs）
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let list; for (let i = 0; i < 75; i++) { try { list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); if (list.length) break; } catch (e) {} await sleep(200); }
 const ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r));

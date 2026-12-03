@@ -425,3 +425,9 @@
 - 12/2 20:15 合成留餘量：record.mjs 新增 `--headroom <dB>`（預設 1.5，0＝不降），合成時接 volume=-XdB；合成後跑 volumedetect，把 mp4MaxVolumeDb／mp4MeanVolumeDb／audioHeadroomDb 寫進 meta.json 的 video，峰值超過 -0.5 dB 就在 log 警告。
   - 用 rec-2026-12-02-audio 的素材重合成：不降時峰值 -0.6 dB（平均 -21.3），降 1.5 dB 後峰值 -2.1 dB（平均 -22.8）。playtest.mp4 已換成降 1.5 dB 的版本。
   - 這段素材沒有重現 +0.8 dB 的爆音（可能 10 秒內沒到循環交界的最響一擊）；選 volume 而不用 alimiter，因為壓縮器會改變鼓的起音。
+
+## 12/3 檢查腳本的 Chrome 暫存資料夾（總控）
+- 問題：無頭 Chrome 每跑一次在 %TEMP% 留一份約 100 MB 的 `*-prof-*` 設定資料夾。art3-check、bs-check 完全沒刪，其他幾支只在正常結束時刪，12/3 堆了 66 份，把 C 槽塞滿。已清掉。
+- 修法：共用收尾 `tools/chrome-prof.mjs` 的 `autoCleanup(chrome, prof)`。正常結束、`process.exit`、出錯、Ctrl+C 都會先 `taskkill /T /F` 結束整個 Chrome 程序樹，再刪資料夾，重試約 2 秒。已套到 8 支 `*-check.mjs` 和 `intro-time.mjs`。
+- **新腳本照這個模板**：建好 prof、spawn Chrome 之後，下一行就呼叫 `autoCleanup(chrome, prof)`。
+- record.mjs 沒用暫存設定資料夾，不受影響。

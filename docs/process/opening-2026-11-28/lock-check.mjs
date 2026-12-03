@@ -3,6 +3,7 @@
 //   __userEsc() 模擬瀏覽器的 Esc：直接解除鎖定、送 pointerlockchange（瀏覽器吃掉那下 Esc，頁面收不到）。
 //   點擊、按鍵都用 CDP Input（算真的使用者輸入）。全部 --mute-audio，?mute=1 能用就用（校準那條要聲音層，不帶 mute）。
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import os from 'node:os';
+import { autoCleanup } from '../../../tools/chrome-prof.mjs';
 const ROOT = process.env.ROOT, ONLY = process.argv[2] || 'all';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname));
@@ -14,6 +15,7 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}/troy-prologue/index.html`;
 const PORT = 9400 + Math.floor(Math.random() * 400), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'lock-prof-'));
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--remote-debugging-port=' + PORT, '--user-data-dir=' + prof, '--window-size=1280,720', 'about:blank'], { stdio: 'ignore' });
+autoCleanup(chrome, prof);   // 12/3：任何結束路徑都關 Chrome、刪 %TEMP% 的設定資料夾（tools/chrome-prof.mjs）
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let list; for (let i = 0; i < 75; i++) { try { list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); if (list.length) break; } catch (e) {} await sleep(200); }
 const ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r));

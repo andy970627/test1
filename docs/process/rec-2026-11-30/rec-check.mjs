@@ -3,6 +3,7 @@
 //   tab：Chrome 加 --auto-accept-this-tab-capture，分頁擷取的對話框自動按「分享」（無頭測不到真的對話框）
 //   canvas：網址加 ?rec=1，但 getDisplayMedia 被換成一定失敗，走退回的 3D 畫布錄影
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import os from 'node:os';
+import { autoCleanup } from '../../../tools/chrome-prof.mjs';
 const ROOT = process.env.ROOT, OUT = path.resolve(process.argv[2]), MODE = process.argv[3] || 'none'; fs.mkdirSync(OUT, { recursive: true });
 const DL = path.join(OUT, 'dl-' + MODE); fs.rmSync(DL, { recursive: true, force: true }); fs.mkdirSync(DL, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
@@ -17,6 +18,7 @@ const PORT = 9400 + Math.floor(Math.random() * 400), prof = fs.mkdtempSync(path.
 const args = ['--headless=new', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync', '--remote-debugging-port=' + PORT, '--user-data-dir=' + prof, '--window-size=1280,720'];
 if (MODE === 'tab') args.push('--auto-accept-this-tab-capture');
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', [...args, 'about:blank'], { stdio: 'ignore' });
+autoCleanup(chrome, prof);   // 12/3：任何結束路徑都關 Chrome、刪 %TEMP% 的設定資料夾（tools/chrome-prof.mjs）
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let list; for (let i = 0; i < 75; i++) { try { list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); if (list.length) break; } catch (e) {} await sleep(200); }
 const ver = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json();
