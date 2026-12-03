@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>木馬之夜　期末提案簡報（單人版）</title>
+<title>木馬之夜 期末提案簡報（單人版）</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=LXGW+WenKai+TC:wght@400;700&display=swap">
 <style>
@@ -370,6 +370,43 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
 .slide{zoom:var(--z,1)}
 .art4 img.sheet{margin-top:4px;outline:none!important;width:86%}
 .art4 figure.pick figcaption:last-child span{font-size:24px}
+/* 12/2 跳頁與播放工具列 */
+#decknav{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif}
+#decknav button{font-weight:700;font-size:15px;line-height:1;font-family:inherit;color:#FFF6E3;background:#2B1A12;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;min-width:44px;min-height:40px}
+#decknav button.on{background:#9A4A1C}
+#decknav button:focus-visible{outline:3px solid #F2D25C;outline-offset:2px}
+.dn-bar,.dn-play{display:flex;gap:6px;background:rgba(43,26,18,.55);padding:6px;border-radius:12px;backdrop-filter:blur(4px)}
+.dn-play span{color:#FFF6E3;font-weight:700;font-size:15px;line-height:40px;font-family:inherit;padding:0 8px;font-variant-numeric:tabular-nums}
+#decktoc{width:min(360px,calc(100vw - 28px));max-height:min(70vh,640px);overflow:auto;background:#FFFBF0;border:1px solid #E3D3B0;border-radius:12px;box-shadow:0 8px 24px rgba(40,15,5,.3);padding:8px}
+#decktoc .dn-sec{font-size:13px;font-weight:700;color:#9A4A1C;margin:8px 8px 4px;letter-spacing:.06em}
+#decktoc button{display:flex;gap:10px;width:100%;text-align:left;background:transparent;color:#2B1A12;font-weight:500;font-size:15px;line-height:1.4;font-family:inherit;padding:8px 10px;border-radius:6px;min-height:0}
+#decktoc button b{color:#9A4A1C;min-width:1.6em;font-variant-numeric:tabular-nums}
+#decktoc button:hover,#decktoc button.here{background:#F3E1C8}
+body.playing{background:#111;overflow:hidden}
+body.playing .slide{display:none}
+body.playing .slide.cur{display:flex;position:fixed;left:50%;top:50%;margin:0;zoom:1;transform:translate(-50%,-50%) scale(var(--pz,1));transform-origin:center}
+#decknav [hidden]{display:none!important}
+.dn-bar.shut button:not(#dnMore){display:none}
+#decknav button{font-size:13px;padding:7px 11px;min-height:34px;min-width:36px}
+body.playing .dn-bar{display:none}
+body.playing.idle #decknav{opacity:0;transition:opacity .4s}
+body.playing.idle{cursor:none}
+@media print{#decknav{display:none}}
+/* 12/2 遊戲截圖加米白襯框（和發想頁側邊圖同一套），試做標籤內移 */
+.scn2 img,.role2 img,.feat2 video,.art4 img,.introv video{border:6px solid #FFFBF0;border-radius:12px;box-shadow:0 8px 24px rgba(60,30,10,.22)}
+.art4 img.sheet{border-width:6px}
+.trybadge,.pickbadge{top:18px;left:18px}
+.anno .trybadge{left:auto;right:18px;top:18px}
+.anno img{border:6px solid #FFFBF0;border-radius:12px;box-shadow:0 8px 24px rgba(60,30,10,.22)}
+/* 12/2 使用者：背景只改封面，改成深夜藍漸層壓木馬照，和收尾頁夜景呼應 */
+#s1{background-color:#141A2C;background-image:linear-gradient(90deg,rgba(13,17,32,.96) 0%,rgba(20,27,48,.9) 45%,rgba(22,30,52,.45) 75%,rgba(22,30,52,.12) 100%),url("proposal-assets/adobestock-94337527-horse.jpg");background-size:cover;background-position:70% 35%}
+/* 12/2 使用者：最後一頁只留下週 */
+.plan1{display:flex;flex-direction:column;gap:28px;margin-top:10px}
+.plan1 ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:24px 32px}
+.plan1 li{background:var(--stone);border:1px solid #E3D3B0;border-top:8px solid var(--bronze);border-radius:6px;padding:22px 30px;display:flex;flex-direction:column;gap:6px}
+.plan1 li b{font-size:34px;font-weight:900} .plan1 li span{font-size:28px;color:var(--mute)}
+.plan1 .span{background:repeating-linear-gradient(135deg,#EADFC4 0 18px,#E3D3B0 18px 36px);border-radius:6px;padding:14px 30px;font-size:28px;font-weight:700;text-align:center}
+.wkgoal{font-size:28px;margin-top:-12px;display:flex;gap:16px;align-items:center} .wkgoal b{background:#9A4A1C;color:#FFF6E3;border-radius:6px;padding:2px 14px;font-size:24px}
 @media print{body{background:none}.slide{margin:0;zoom:1}}
 /* 第 13 週進度頁（11/26 晚加） */
 .w13shots{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
@@ -389,6 +426,21 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
 .w13tbl td.wfill{border-bottom:2px dashed #B8A684}
 #w13e td{padding:9px 18px}
 .src{font-size:24px;color:var(--mute)}
+/* 12/3 使用者：造型稿放大，移到第二列橫跨甲乙丙 */
+.art4{grid-template-rows:auto auto;row-gap:22px}
+.art4 figure.real{grid-column:4;grid-row:1 / 3;align-self:center}
+.art4 figure.sheetfig{grid-column:1 / 4;grid-row:2;flex-direction:row;align-items:center;gap:32px}
+.art4 figure.sheetfig img.sheet{width:640px;flex:none;margin:0;outline:none!important}
+.art4 figure.sheetfig figcaption b{font-size:34px}
+/* 12/3 使用者：拿掉試做實機（場景頁已有），三方向＋造型稿撐滿寬度 */
+#w13art .art4{grid-template-columns:repeat(3,440px);justify-content:space-between}
+#w13art .art4 > figure:not(.sheetfig) img{width:440px}
+#w13art .art4 figure.sheetfig{grid-column:1 / 4;justify-content:flex-start}
+#w13art .art4 figure.sheetfig img.sheet{width:580px}
+/* 12/3 使用者：AI 協作三欄同一層的框等高、箭頭對齊 */
+#w13d .flows{grid-template-rows:repeat(5,auto);grid-auto-flow:column;column-gap:36px;row-gap:6px}
+#w13d .flow{display:contents}
+#w13d .flow > div{display:flex;flex-direction:column;justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -409,8 +461,8 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
   <h2>場景：七段地圖，從木馬走到城門</h2>
   <ol class="r7"><li class=""><i>1</i><b>木馬腹中</b></li><li class=""><i>2</i><b>木馬下</b></li><li class=""><i>3</i><b>神殿廣場</b></li><li class=""><i>4</i><b>慶宴的街</b></li><li class="art3"><i>5</i><b>城牆下的窄巷</b></li><li class="art3"><i>6</i><b>沒有火的後街</b></li><li class=""><i>7</i><b>城門</b></li></ol>
   <div class="scn2">
-    <figure><img src="proposal-assets/w13-art3-lane.jpg" alt="城牆下的窄巷"><em class="trybadge">陶瓶畫試做</em><figcaption><b>第 5 段　城牆下的窄巷</b><span>從背後放倒衛兵、屏息躲過</span></figcaption></figure>
-    <figure><img src="proposal-assets/w13-art3-alley.jpg" alt="沒有火的後街"><em class="trybadge">陶瓶畫試做</em><figcaption><b>第 6 段　沒有火的後街</b><span>最暗的一段，靠耳朵找衛兵</span></figcaption></figure>
+    <figure><img src="proposal-assets/w13-v2-lane.png" alt="城牆下的窄巷"><em class="trybadge">陶瓶畫試做</em><figcaption><b>第 5 段　城牆下的窄巷</b><span>從背後放倒衛兵、屏息躲過</span></figcaption></figure>
+    <figure><img src="proposal-assets/w13-v2-alley.png" alt="沒有火的後街"><em class="trybadge">陶瓶畫試做</em><figcaption><b>第 6 段　沒有火的後街</b><span>最暗的一段，靠耳朵找衛兵</span></figcaption></figure>
   </div>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>1 / 9</span></div>
 </section>
@@ -419,7 +471,7 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
   <span class="eyebrow">第 13 週進度｜原型 2：角色</span>
   <h2>角色：你是奧德修斯，衛兵的燈色就是他的狀態</h2>
   <div class="role2">
-    <figure><img src="proposal-assets/w13-art3-hands.jpg" alt="玩家的雙手"><em class="trybadge">陶瓶畫試做</em><figcaption><b>奧德修斯（玩家）</b><span>第一人稱，只看得到自己的雙手</span></figcaption></figure>
+    <figure><img src="proposal-assets/w13-v2-hands.png" alt="玩家的雙手"><em class="trybadge">陶瓶畫試做</em><figcaption><b>奧德修斯（玩家）</b><span>第一人稱，只看得到自己的雙手</span></figcaption></figure>
     <div class="fsm v">
       <span class="st patrol"><i></i>巡邏</span><em>聽到踩歪、跑步聲</em>
       <span class="st check"><i></i>查看（橘燈）</span><em>看到你超過 1.5 秒</em>
@@ -434,25 +486,24 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
   <span class="eyebrow">第 13 週進度｜原型 3：介面</span>
   <h2>介面：畫面上要看的六樣東西</h2>
   <div class="w13row">
-    <div class="anno"><img src="proposal-assets/w13-1201-ui-plaza.png" alt="神殿廣場遊戲畫面"><span class="pin" style="left:135px;top:35px">1</span><span class="pin" style="left:569px;top:206px">2</span><span class="pin" style="left:829px;top:536px">3</span><span class="pin" style="left:186px;top:538px">4</span><span class="pin" style="left:108px;top:580px">5</span><span class="pin" style="left:396px;top:483px">6</span></div>
+    <div class="anno"><img src="proposal-assets/w13-v2-lane.png" alt="城牆下的窄巷遊戲畫面"><em class="trybadge">陶瓶畫試做</em><span class="pin" style="left:162px;top:33px">1</span><span class="pin" style="left:726px;top:177px">2</span><span class="pin" style="left:854px;top:540px">3</span><span class="pin" style="left:186px;top:561px">4</span><span class="pin" style="left:648px;top:29px">5</span><span class="pin" style="left:248px;top:18px">6</span></div>
     <ol class="legend">
       <li><i>1</i><span>區名：現在在第幾區</span></li>
       <li><i>2</i><span>衛兵：頭上燈色是狀態，橘＝走過來查看、紅＝追殺</span></li>
       <li><i>3</i><span>提示句：發生什麼事、該按哪個鍵</span></li>
       <li><i>4</i><span>屏息條：按住空白鍵或右鍵</span></li>
-      <li><i>5</i><span>身在暗處：站進影子裡會亮</span></li>
-      <li><i>6</i><span>地上的圈：衛兵要走過去查看的地方</span></li>
+      <li><i>5</i><span>上方通知：剛剛發生了什麼</span></li>
+      <li><i>6</i><span>上下的回紋：跟著鼓聲走的節拍條</span></li>
     </ol>
   </div>
-  <p class="src">玩家是第一人稱，畫面就是自己的眼睛。</p>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>3 / 9</span></div>
 </section>
 
 <section class="slide" id="w13g">
   <span class="eyebrow">第 13 週進度｜原型 4：功能</span>
-  <h2>功能：靠鼓聲掩護，四個動作走完全程</h2>
+  <h2>功能：靠鼓聲掩護，四個核心動作走完全程</h2>
   <div class="feat2">
-    <figure><video src="proposal-assets/w13-art3-demo.mp4" poster="proposal-assets/w13-art3-demo.jpg" autoplay muted loop playsinline aria-label="陶瓶畫試做實機"></video><em class="trybadge">陶瓶畫試做</em><figcaption><span>後街與窄巷實機畫面</span></figcaption></figure>
+    <figure><video src="proposal-assets/w13-feat-demo.mp4" poster="proposal-assets/w13-feat-demo.jpg" autoplay muted loop playsinline aria-label="陶瓶畫試做實機：走、屏息、放倒、躲進暗處"></video><em class="trybadge">陶瓶畫試做</em><figcaption><span>窄巷實機：踩著鼓點走、屏息、從背後放倒、躲進暗處</span></figcaption></figure>
     <ol class="acts"><li><kbd class="">WASD</kbd><div><b>踩著鼓點走</b><span>腳步落在鼓聲上，衛兵聽不到</span></div></li><li><kbd class="">空白鍵</kbd><div><b>屏息</b><span>衛兵走近時按住，不出聲</span></div></li><li><kbd class="blank">暗處</kbd><div><b>躲進影子</b><span>站進暗處，衛兵看不到</span></div></li><li><kbd class="">E</kbd><div><b>從背後放倒</b><span>等最響的一擊按下</span></div></li></ol>
   </div>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>4 / 9</span></div>
@@ -461,19 +512,19 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
 <section class="slide" id="w13art">
   <span class="eyebrow">第 13 週進度｜原型 5：美術</span>
   <h2>美術：比較三個方向，選了陶瓶畫</h2>
-  <div class="art4"><figure class=""><img src="proposal-assets/w13-artfinal-A-scene.png" alt="甲　暗色寫實"><figcaption><b>甲　暗色寫實</b><span>工作量約 16 天</span></figcaption></figure><figure class="pick"><img src="proposal-assets/w13-artfinal-B-scene.png" alt="乙　陶瓶畫"><em class="pickbadge">已選</em><figcaption><b>乙　陶瓶畫</b><span>工作量約 9 天</span></figcaption><img class="sheet" src="proposal-assets/w13-artfinal-B-sheet.png" alt="乙的造型稿"><figcaption><span>另一張草案：衛兵、主角、木馬的造型稿</span></figcaption></figure><figure class=""><img src="proposal-assets/w13-artfinal-C-scene.png" alt="丙　夜藍剪影"><figcaption><b>丙　夜藍剪影</b><span>工作量約 8 天</span></figcaption></figure>
-    <figure class="real"><img src="proposal-assets/w13-art3-guard.jpg" alt="陶瓶畫試做實機"><figcaption><b>乙的試做實機</b><span>後街、窄巷先換，衛兵米白、火光照成色塊</span></figcaption></figure>
+  <div class="art4"><figure class=""><img src="proposal-assets/w13-artfinal-A-scene.png" alt="甲　暗色寫實"><figcaption><b>甲　暗色寫實</b><span>工作量約 16 天</span></figcaption></figure><figure class="pick"><img src="proposal-assets/w13-artfinal-B-scene.png" alt="乙　陶瓶畫"><em class="pickbadge">已選</em><figcaption><b>乙　陶瓶畫</b><span>工作量約 9 天</span></figcaption></figure><figure class=""><img src="proposal-assets/w13-artfinal-C-scene.png" alt="丙　夜藍剪影"><figcaption><b>丙　夜藍剪影</b><span>工作量約 8 天</span></figcaption></figure>
+    <figure class="sheetfig"><img class="sheet" src="proposal-assets/w13-artfinal-B-sheet.png" alt="乙的造型稿"><figcaption><b>乙的造型稿</b><span>另一張草案：衛兵、主角、木馬</span></figcaption></figure>
   </div>
-  <p class="src">甲乙丙和造型稿是示意，不是最終模型；最右邊是遊戲實際畫面</p>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>5 / 9</span></div>
 </section>
 
 <section class="slide" id="w13c">
   <span class="eyebrow">第 13 週進度｜本週目標與進度</span>
   <h2>本週：做完 6 件，2 件試做中</h2>
+  <p class="wkgoal"><b>本週目標</b>用新開場自己整關試玩七段版，量每段時間、定鼓聲各段速度</p>
   <div class="prog2">
-    <figure class="introv"><video src="proposal-assets/w13-intro.mp4" poster="proposal-assets/w13-intro.jpg" autoplay muted loop playsinline aria-label="開場動畫"></video><em class="trybadge oldart">舊美術</em><figcaption><b>開場</b><span>黑底旁白，接木馬進城的鏡頭動畫</span></figcaption></figure>
-    <ul class="chk"><li class="ok">開場：黑底旁白配聲音、腹中四步教學</li><li class="ok">失敗提示：同樣的錯第 2 次才教做法</li><li class="ok">離線化：沒有網路也能玩</li><li class="ok">配色 A（陶罐紅黑）改成預設</li><li class="ok">遊戲內「錄這一局」</li><li class="ok">試玩報告：匯出數據整理成紀錄</li><li class="wip">陶瓶畫：後街與窄巷先做</li><li class="wip">節拍鍵等三個試驗場</li></ul>
+    <figure class="introv"><video src="proposal-assets/w13-intro-v2.mp4" poster="proposal-assets/w13-intro-v2.jpg" autoplay muted loop playsinline aria-label="開場動畫"></video><em class="trybadge">陶瓶畫試做</em><figcaption><b>開場</b><span>黑底旁白，接木馬進城的鏡頭動畫</span></figcaption></figure>
+    <ul class="chk"><li class="ok">開場：黑底旁白配聲音、腹中四步教學</li><li class="ok">失敗提示：同樣的錯第 2 次才教做法</li><li class="ok">背刺：衛兵背後區＋放倒時畫面定格</li><li class="ok">配色 A（陶罐紅黑）改成預設</li><li class="ok">遊戲內「錄這一局」</li><li class="ok">試玩報告：匯出數據整理成紀錄</li><li class="wip">陶瓶畫第二輪：後街、窄巷光影加深</li><li class="wip">節拍鍵等三個試驗場</li></ul>
   </div>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>6 / 9</span></div>
 </section>
@@ -481,34 +532,40 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
 <section class="slide" id="w13d">
   <span class="eyebrow">第 13 週進度｜AI 協作與應用</span>
   <h2>AI 給建議，<span class="hl">我試過才決定</span></h2>
-  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>錄音分析全部通過，聲音沒問題</div><i>↓</i><div class="fb"><small>我判斷</small>我用喇叭實聽，聽不出驟降</div><i>↓</i><div class="fc"><small>結果</small>關鍵聲音搬到喇叭聽得到的音域</div></div><div class="flow"><div class="fa"><small>AI 說</small>加強「加速錯覺」</div><i>↓</i><div class="fb"><small>我判斷</small>我試聽，覺得是速度不夠快</div><i>↓</i><div class="fc"><small>結果</small>改成鼓真的越打越快</div></div><div class="flow"><div class="fa"><small>AI 說</small>美術只要對齊顏色</div><i>↓</i><div class="fb"><small>我判斷</small>我要求整個重新發想</div><i>↓</i><div class="fc"><small>結果</small>比較三個方向，選了陶瓶畫</div></div></div>
+  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>跑、走、蹲先不各踩一層鼓，寒假再試</div><i>↓</i><div class="fb"><small>我判斷</small>我想要跑的時候踩快一倍的那層鼓</div><i>↓</i><div class="fc"><small>結果</small>先做成試驗場，試過再決定進不進整關</div></div><div class="flow"><div class="fa"><small>AI 說</small>加強「加速錯覺」</div><i>↓</i><div class="fb"><small>我判斷</small>我試聽，覺得是速度不夠快</div><i>↓</i><div class="fc"><small>結果</small>改成鼓真的越打越快</div></div><div class="flow"><div class="fa"><small>AI 說</small>美術只要對齊顏色</div><i>↓</i><div class="fb"><small>我判斷</small>我要求整個重新發想</div><i>↓</i><div class="fc"><small>結果</small>比較三個方向，選了陶瓶畫</div></div></div>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>7 / 9</span></div>
 </section>
 
 <section class="slide" id="w13p">
   <span class="eyebrow">第 13 週進度｜遇到的問題與處理</span>
-  <h2>協作中卡住的地方，和怎麼解</h2>
+  <h2>開發中卡住的地方，和怎麼解</h2>
   <div class="prh"><span>問題</span><span>怎麼處理</span><span>結果</span></div>
-  <div class="prs"><div class="pr"><b class="p1">示範影片錄出來沒有聲音</b><span class="p2">我看片時發現；查出錄影網址帶了靜音參數，改了錄法</span><span class="p3">三支影片重錄成有聲版</span></div><div class="pr"><b class="p1">節拍鍵試驗場太暗</b><span class="p2">我看影片時指出；試驗場是獨立場景，我選「只調亮」</span><span class="p3">平均亮度約 20 → 41</span><img src="proposal-assets/w13-bk-brighten.png" alt="調亮前後"></div><div class="pr"><b class="p1">簡報還寫「三選一」</b><span class="p2">美術已改選陶瓶畫，簡報沒跟上；改由畫面角色有新版就通知</span><span class="p3">簡報改成「已選乙」</span></div><div class="pr"><b class="p1">AI 一次問太多輪</b><span class="p2">選項丟給我卻沒先講清楚；我要求先說明、一次問完</span><span class="p3">一輪最多 4 題，附說明</span></div></div>
+  <div class="prs"><div class="pr"><b class="p1">背後放倒時站不進衛兵背後</b><span class="p2">衛兵聽覺不分前後，背後區只有 1.5 公尺；我選「背後聽得比較近」</span><span class="p3">蹲著摸到背後 24 次全中</span></div><div class="pr"><b class="p1">按 Esc 回來滑鼠不會動</b><span class="p2">我試玩時發現；鎖定失敗不再永久改成拖曳，沒鎖住就提示點一下畫面</span><span class="p3">已修<sup title="待實機確認" style="font-size:18px;color:var(--mute);font-weight:500;margin-left:4px">＊</sup></span></div><div class="pr"><b class="p1">被抓時聲音太大</b><span class="p2">我試玩時發現；被抓聲走獨立音軌，加限制器</span><span class="p3">最大音量 −0.9 → −9.6 dB</span></div></div>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>8 / 9</span></div>
 </section>
 
 <section class="slide" id="w13n">
   <span class="eyebrow">第 13 週進度｜下週任務與規劃</span>
-  <h2>剩下兩週的製作計畫</h2>
-  <div class="plan2">
-    <div class="wk"><h3>12/3 → 12/10<small>下次報告前</small></h3><ul>
-      <li>照試玩結果調難度與提示</li>
-      <li><span class="hl">試做定案</span>：陶瓶畫、節拍鍵</li>
-      <li>教學補強：開場第二批</li>
-      <li>標題畫面</li></ul></div>
-    <div class="wk"><h3>12/10 → 12/17<small>再下次報告前</small></h3><ul>
-      <li>結尾畫面：這一夜怎麼走的</li>
-      <li>找 2 位沒玩過的人試玩</li>
-      <li>錄示範影片、簡報定稿</li></ul></div>
-    <div class="span">兩週都在做：陶瓶畫從後街、窄巷擴到整關</div>
+  <h2>下週要做完的事</h2>
+  <div class="plan1">
+    <ol>
+      <li><b>調難度</b><span>照試玩結果調難度與提示</span></li>
+      <li><b>試做定案</b><span><span class="hl">陶瓶畫、節拍鍵</span>看試做結果決定</span></li>
+      <li><b>教學補強</b><span>開場第二批</span></li>
+      <li><b>標題畫面</b><span>換成陶瓶畫風格</span></li>
+    </ol>
+    <div class="span">進行中：陶瓶畫第 5、6 段與開場已換，其他段的整關套用在試做</div>
   </div>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>9 / 9</span></div>
+</section>
+
+<!-- 收尾頁 -->
+<section class="slide" id="end">
+  <h1>謝謝聆聽</h1>
+  <div class="beatband" aria-hidden="true"><i></i><i class="on"></i><i></i><i class="on"></i><i class="big"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="big"></i></div>
+  <p class="lead">《木馬之夜》：踩著鼓聲，從木馬走到城門。</p>
+  <div class="end-credit">背景：Adobe Stock（納克索斯島夜景）</div>
+  <div class="foot"><span>第 13 週進度（12/3）</span><span></span></div>
 </section>
 
 <!-- 2 項目 1：作品名稱與發想 -->
@@ -593,14 +650,7 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
   <div class="foot"><span>期末提案</span><span>7 / 8</span></div>
 </section>
 
-<!-- 收尾頁 -->
-<section class="slide" id="end">
-  <h1>謝謝聆聽</h1>
-  <div class="beatband" aria-hidden="true"><i></i><i class="on"></i><i></i><i class="on"></i><i class="big"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="big"></i></div>
-  <p class="lead">《木馬之夜》：踩著鼓聲，從木馬走到城門。</p>
-  <div class="end-credit">背景：Adobe Stock（納克索斯島夜景）</div>
-  <div class="foot"><span>期末提案</span><span>8 / 8</span></div>
-</section>
+
 
 <!-- 備用：第 13 週自己加的兩張（試玩報告、美術方向），老師要求的部分做完再考慮放回 -->
 <section class="slide" id="w13e">
@@ -621,7 +671,6 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
       <div class="pzvideo"><b>錄這一局</b><span>錄影截圖或短片連結<br>（素材待補）</span></div>
     </div>
   </div>
-  <p class="src">來源：tools/telemetry/playtest-report.mjs 產出的 docs/process/playtests/2026-11-30-bot/summary.md</p>
   <div class="foot"><span>第 13 週進度（12/3）</span><span>備用</span></div>
 </section>
 
@@ -668,7 +717,6 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
     <tr><td>7</td><td>城門</td><td>綜合，推門閂要挑時機</td></tr>
     <tr><td>終</td><td>城門開了</td><td>不能操作，一張字卡</td></tr>
   </table>
-  <p class="mute">各段時長是目標，不是量到的數字；熟手不重來約 5 分鐘是推測。</p>
   <div class="foot"><span>期末提案</span><span>備用 3 / 6</span></div>
 </section>
 
@@ -725,11 +773,80 @@ ul.pts li::before,.plan2 ul li::before{content:'';position:absolute;left:-.75em;
 </section>
 
 
+<!-- 12/2 跳頁與播放：右下角工具列（目錄清單在打開時才產生，關掉就清空，存檔時不會帶進檔案） -->
+<nav id="decknav" aria-label="簡報工具">
+  <div id="decktoc" hidden></div>
+  <div class="dn-bar shut">
+    <button type="button" id="dnMore" aria-label="展開簡報工具">工具</button>
+    <button type="button" id="dnToc">目錄</button>
+    <button type="button" id="dnPlay">播放</button>
+    <button type="button" id="dnOut" aria-label="縮小">−</button>
+    <button type="button" id="dnIn" aria-label="放大">＋</button>
+  </div>
+  <div class="dn-play" hidden><button type="button" id="dnPrev" aria-label="上一張">‹</button><span id="dnNo"></span><button type="button" id="dnNext" aria-label="下一張">›</button><button type="button" id="dnExit">結束</button></div>
+</nav>
+<script>
+/* 目錄跳頁、播放模式（一次一張、填滿畫面；左右鍵、空白鍵、滑動換頁；Esc 結束）、縮放（只縮小不放大，避免左右捲） */
+(function () {
+  var slides = [].slice.call(document.querySelectorAll('section.slide'));
+  var toc = document.getElementById('decktoc'), play = document.querySelector('#decknav .dn-play'), no = document.getElementById('dnNo');
+  var cur = 0;
+  function label(sl) {
+    var h = sl.querySelector('h1,h2'), e = sl.querySelector('.eyebrow');
+    var t = (h ? h.textContent : sl.id).replace(/\s+/g, ' ').trim();
+    var sec = sl.id.indexOf('w13') === 0 ? '第 13 週' : (/^s\d/.test(sl.id) || sl.id === 'end' ? '提案' : '備用');
+    if (sl.id === 's1') sec = '封面';
+    return { t: t, sec: sec };
+  }
+  function nearest() { var y = Math.min(window.innerHeight / 3, slides[0].getBoundingClientRect().height / 2), best = 0; slides.forEach(function (sl, i) { if (sl.getBoundingClientRect().top <= y) best = i; }); return best; }
+  function go(i) { var sl = slides[i]; if (!sl) return; if (document.body.classList.contains('playing')) { show(i); } else { sl.scrollIntoView({ behavior: 'smooth', block: 'start' }); try { history.replaceState(null, '', '#' + sl.id); } catch (e) {} } }
+  function openToc() {
+    if (!toc.hidden) { closeToc(); return; }
+    var here = nearest(), last = '', html = '';
+    slides.forEach(function (sl, i) { var L = label(sl); if (L.sec !== last) { html += '<p class="dn-sec">' + L.sec + '</p>'; last = L.sec; } html += '<button type="button" data-i="' + i + '"' + (i === here ? ' class="here"' : '') + '><b>' + (i + 1) + '</b>' + L.t + '</button>'; });
+    toc.innerHTML = html; toc.hidden = false; document.getElementById('dnToc').classList.add('on');
+  }
+  function closeToc() { toc.hidden = true; toc.innerHTML = ''; document.getElementById('dnToc').classList.remove('on'); }
+  toc.addEventListener('click', function (e) { var b = e.target.closest('button[data-i]'); if (b) { go(+b.dataset.i); closeToc(); } });
+  function show(i) { cur = Math.max(0, Math.min(slides.length - 1, i)); slides.forEach(function (sl, j) { sl.classList.toggle('cur', j === cur); }); no.textContent = (cur + 1) + ' / ' + slides.length; slides.forEach(function (sl, j) { sl.querySelectorAll('video').forEach(function (v) { try { j === cur ? v.play() : v.pause(); } catch (e) {} }); }); }
+  function startPlay() { closeToc(); cur = nearest(); document.body.classList.add('playing'); play.hidden = false; show(cur); wake(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {} }
+  function stopPlay() { document.body.classList.remove('playing'); play.hidden = true; slides.forEach(function (sl) { sl.classList.remove('cur'); }); try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} slides[cur].scrollIntoView({ block: 'start' }); }
+  document.getElementById('dnToc').addEventListener('click', openToc);
+  document.getElementById('dnMore').addEventListener('click', function () { var b = document.querySelector('#decknav .dn-bar'); var shut = b.classList.toggle('shut'); this.textContent = shut ? '工具' : '收起'; if (shut) closeToc(); });
+  document.getElementById('dnPlay').addEventListener('click', startPlay);
+  document.getElementById('dnExit').addEventListener('click', stopPlay);
+  document.getElementById('dnPrev').addEventListener('click', function () { show(cur - 1); });
+  document.getElementById('dnNext').addEventListener('click', function () { show(cur + 1); });
+  document.getElementById('dnIn').addEventListener('click', function () { window.deckZoom(0.1); });
+  document.getElementById('dnOut').addEventListener('click', function () { window.deckZoom(-0.1); });
+  document.addEventListener('keydown', function (e) {
+    if (document.body.classList.contains('editing') || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    var p = document.body.classList.contains('playing');
+    if (p && (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ')) { e.preventDefault(); show(cur + 1); }
+    else if (p && (e.key === 'ArrowLeft' || e.key === 'PageUp')) { e.preventDefault(); show(cur - 1); }
+    else if (p && e.key === 'Escape') stopPlay();
+    else if (!p && e.key === 'Escape') closeToc();
+  });
+  var idleT = null; function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); if (document.body.classList.contains('playing')) idleT = setTimeout(function () { document.body.classList.add('idle'); }, 2000); }
+  ['mousemove', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, wake, { passive: true }); });
+  var sx = null;
+  document.addEventListener('touchstart', function (e) { if (document.body.classList.contains('playing')) sx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); });
+  document.addEventListener('click', function (e) { if (document.body.classList.contains('playing') && e.target.closest('section.slide')) show(cur + 1); });
+  if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.classList.contains('slide')) setTimeout(function () { t.scrollIntoView({ block: 'start' }); }, 300); }
+})();
+</script>
 <div id="editbar" hidden>編輯模式：直接點文字修改　｜　Ctrl+S 存檔　｜　F2 結束編輯</div>
 <script>
 /* 依視窗寬度縮放投影片（1920 寬為原尺寸，不放大） */
 (function () {
-  function fit() { var w = document.documentElement.clientWidth || window.innerWidth; document.documentElement.style.setProperty('--z', Math.min(1, w / 1920)); }
+  var k = 1; try { k = +localStorage.getItem('deckZoom') || 1; } catch (e) {}
+  function fit() {
+    var w = document.documentElement.clientWidth || window.innerWidth, h = window.innerHeight;
+    document.documentElement.style.setProperty('--z', Math.min(1, w / 1920) * k);
+    document.documentElement.style.setProperty('--pz', Math.min(w / 1920, h / 1080));
+  }
+  window.deckZoom = function (d) { k = Math.max(0.4, Math.min(1, Math.round((k + d) * 10) / 10)); try { localStorage.setItem('deckZoom', k); } catch (e) {} fit(); };
   fit(); window.addEventListener('resize', fit);
 })();
 </script>

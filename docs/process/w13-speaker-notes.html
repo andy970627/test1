@@ -7,7 +7,7 @@
   --sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1C1410;--card:#2A1F18;--fg:#F3E6D2;--mute:#BFAE97;--accent:#E0874F;--line:#3E3026;--onaccent:#1C1410;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1C1410;--card:#2A1F18;--fg:#F3E6D2;--mute:#BFAE97;--accent:#E0874F;--line:#3E3026;--onaccent:#1C1410;color-scheme:dark}
-body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:18px;line-height:1.6;
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.55;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
@@ -29,24 +29,42 @@ button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 .point b{color:var(--accent);white-space:nowrap}
 .card.cur{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .big .card li{font-size:22px}
+
+/* 12/2 使用者：預設都收起、整體做小 */
+.bar{padding:6px 0;gap:8px}
+.bar h1{font-size:14px}
+.clock{font-size:17px}
+.clock small{font-size:12px}
+button{font-size:13px;padding:4px 10px;border-width:1.5px;border-radius:6px}
+.bar.collapsed .opt{display:none}
+.note{font-size:13px}
+.card{padding:8px 12px;cursor:pointer}
+.card h2{font-size:16px}
+.sec,.point{font-size:13px}
+.card ul,.card .point{display:none}
+.card.open ul{display:flex}
+.card.open .point{display:flex}
+.card ul{gap:4px}
+.big .card li{font-size:19px}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 <div class="wrap">
-  <div class="bar">
-    <h1>12/3 第 13 週進度</h1>
-    <span class="clock" id="clock">0:00 <small>/ 建議 5:10</small></span>
+  <div class="bar collapsed" id="bar">
+    <h1 class="opt">12/3 第 13 週進度</h1>
+    <span class="clock" id="clock">0:00 <small>/ 建議 5:05</small></span>
     <button type="button" id="go">開始計時</button>
-    <button type="button" id="next">下一張</button>
-    <button type="button" id="big">字放大</button>
+    <button type="button" id="next" class="opt">下一張</button>
+    <button type="button" id="big" class="opt">字放大</button>
+    <button type="button" id="more">展開工具</button>
   </div>
-  <p class="note">開場直接從第 13 週講，提案頁跳過。秒數是建議，九張加起來約 5 分 10 秒。按「下一張」會跳到並框起下一張。</p>
-  <article class="card" id="p1"><header><span class="no">1</span><h2>場景</h2><span class="sec">30 秒</span></header><ul><li>原型是一張七段的地圖，從木馬肚子一路走到城門。</li><li>第 5 段窄巷、第 6 段後街已經換成陶瓶畫試做。</li></ul><p class="point"><b>指哪裡</b>先指上面的路線圖，再指兩張截圖</p></article><article class="card" id="p2"><header><span class="no">2</span><h2>角色</h2><span class="sec">30 秒</span></header><ul><li>玩家是奧德修斯，第一人稱，只看得到自己的雙手。</li><li>衛兵有三種狀態：平常巡邏；聽到踩歪、跑步聲就走過來查看，頭上亮橘燈；看到你超過 1.5 秒就追殺，亮紅燈。</li><li>躲進影子、他搜不到，就回去巡邏。</li></ul><p class="point"><b>指哪裡</b>左邊雙手，右邊狀態圖由上往下</p></article><article class="card" id="p3"><header><span class="no">3</span><h2>介面</h2><span class="sec">30 秒</span></header><ul><li>畫面上要看六樣東西，照號碼講：區名、衛兵的燈、提示句、屏息條、身在暗處、地上的圈。</li><li>地上的圈是衛兵要走過去查看的位置。</li></ul><p class="point"><b>指哪裡</b>照 1 到 6 的圓點指</p></article><article class="card" id="p4"><header><span class="no">4</span><h2>功能</h2><span class="sec">40 秒</span></header><ul><li>整個玩法是靠鼓聲掩護。</li><li>WASD 走，腳步落在鼓點上，衛兵就聽不到；衛兵走近時按住空白鍵屏息；站進暗處他看不到；等最響的一擊按 E，從背後放倒。</li><li>左邊影片是陶瓶畫試做的實機畫面。</li></ul><p class="point"><b>指哪裡</b>左邊影片，右邊四個按鍵</p></article><article class="card" id="p5"><header><span class="no">5</span><h2>美術</h2><span class="sec">35 秒</span></header><ul><li>美術比了三個方向：甲暗色寫實約 16 天、乙陶瓶畫約 9 天、丙夜藍剪影約 8 天。</li><li>選乙，因為一眼看得出是希臘，而且顏色本身就是規則：陶土色是被火照到、黑是暗處、米白是衛兵。</li><li>乙下面是造型稿；最右邊是遊戲裡的試做畫面，其他都是示意。</li></ul><p class="point"><b>指哪裡</b>先掃過三張，停在框起來的乙，最後指右邊實機</p></article><article class="card" id="p6"><header><span class="no">6</span><h2>本週進度</h2><span class="sec">35 秒</span></header><ul><li>這週做完 6 件，2 件還在試做。</li><li>左邊是開場：黑底旁白，接木馬進城的鏡頭動畫，現在還是舊美術。</li><li>其他做完的：失敗提示第 2 次才教做法、離線也能玩、配色 A、遊戲內錄影、試玩報告。試做中的是陶瓶畫和節拍鍵這三個試驗場。</li></ul><p class="point"><b>指哪裡</b>左邊影片，右邊打勾清單</p></article><article class="card" id="p7"><header><span class="no">7</span><h2>AI 協作</h2><span class="sec">40 秒</span></header><ul><li>原則是 AI 給建議，我試過才決定。</li><li>第一個：AI 說錄音分析全過，我用喇叭聽，聽不出驟降，就把關鍵聲音搬到喇叭聽得到的音域。</li><li>第二個：AI 想加強加速錯覺，我試聽覺得是速度不夠快，改成鼓真的越打越快。</li><li>第三個：AI 只想對齊顏色，我要整個重新發想，比完三個方向選了陶瓶畫。</li></ul><p class="point"><b>指哪裡</b>三欄由上往下：AI 說、我判斷、結果</p></article><article class="card" id="p8"><header><span class="no">8</span><h2>遇到的問題</h2><span class="sec">40 秒</span></header><ul><li>這頁是我跟 AI 協作時卡住的地方。</li><li>示範影片錄出來沒聲音：我看片發現，查出網址帶了靜音參數，三支重錄成有聲版。</li><li>節拍鍵試驗場太暗：我指出來，選只調亮，平均亮度從約 20 提到 41，下面是前後對照。</li><li>另外兩件：簡報沒跟上美術決定，改成畫面一改就通知；AI 一次問太多輪，改成先說明、一次問完。</li></ul><p class="point"><b>指哪裡</b>一列一列講，第二列指對照圖</p></article><article class="card" id="p9"><header><span class="no">9</span><h2>接下來兩週</h2><span class="sec">30 秒</span></header><ul><li>12/3 到 12/10：照試玩結果調難度與提示、陶瓶畫和節拍鍵試做定案、補開場教學、做標題畫面。</li><li>12/10 到 12/17：結尾畫面、找 2 位沒玩過的人試玩、錄示範影片、簡報定稿。</li><li>這兩週陶瓶畫會從後街和窄巷擴到整關。</li></ul><p class="point"><b>指哪裡</b>左欄、右欄，最後指下面的斜線條</p></article>
+  <p class="note opt-note" hidden>開場直接從第 13 週講，提案頁跳過。秒數是建議，九張加起來約 5 分 5 秒。按「下一張」會跳到並框起下一張。</p>
+  <article class="card open" id="p1"><header><span class="no">1</span><h2>場景</h2><span class="sec">30 秒</span></header><ul><li>原型是一張七段的地圖，從木馬肚子一路走到城門。</li><li>第 5 段窄巷、第 6 段後街已經換成陶瓶畫試做。</li></ul><p class="point"><b>指哪裡</b>先指上面的路線圖，再指兩張截圖</p></article><article class="card open" id="p2"><header><span class="no">2</span><h2>角色</h2><span class="sec">30 秒</span></header><ul><li>玩家是奧德修斯，第一人稱，只看得到自己的雙手。</li><li>衛兵有三種狀態：平常巡邏；聽到踩歪、跑步聲就走過來查看，頭上亮橘燈；看到你超過 1.5 秒就追殺，亮紅燈。</li><li>躲進影子、他搜不到，就回去巡邏。</li></ul><p class="point"><b>指哪裡</b>左邊雙手，右邊狀態圖由上往下</p></article><article class="card open" id="p3"><header><span class="no">3</span><h2>介面</h2><span class="sec">30 秒</span></header><ul><li>畫面上要看六樣東西，照號碼講：區名、衛兵頭上的燈、提示句、屏息條、上方通知、上下的回紋。</li><li>上下的回紋是陶瓶畫新加的節拍條，跟著鼓聲走。</li></ul><p class="point"><b>指哪裡</b>照 1 到 6 的圓點指</p></article><article class="card open" id="p4"><header><span class="no">4</span><h2>功能</h2><span class="sec">40 秒</span></header><ul><li>整個玩法是靠鼓聲掩護。</li><li>WASD 走，腳步落在鼓點上，衛兵就聽不到；衛兵走近時按住空白鍵屏息；站進暗處他看不到；等最響的一擊按 E，從背後放倒。</li><li>左邊影片是陶瓶畫試做的實機畫面。</li></ul><p class="point"><b>指哪裡</b>左邊影片，右邊四個按鍵</p></article><article class="card open" id="p5"><header><span class="no">5</span><h2>美術</h2><span class="sec">35 秒</span></header><ul><li>美術比了三個方向：甲暗色寫實約 16 天、乙陶瓶畫約 9 天、丙夜藍剪影約 8 天。</li><li>選乙，因為一眼看得出是希臘，而且顏色本身就是規則：陶土色是被火照到、黑是暗處、米白是衛兵。</li><li>下面是乙的造型稿；這頁都是示意，遊戲裡的試做畫面在第 1 張場景頁。</li></ul><p class="point"><b>指哪裡</b>先掃過三張，停在框起來的乙，最後指下面造型稿</p></article><article class="card open" id="p6"><header><span class="no">6</span><h2>本週進度</h2><span class="sec">35 秒</span></header><ul><li>這週做完 6 件，2 件還在試做。</li><li>左邊是開場：黑底旁白，接木馬進城的鏡頭動畫，已經換成陶瓶畫。</li><li>其他做完的：失敗提示第 2 次才教做法、背刺的背後區和放倒定格、配色 A、遊戲內錄影、試玩報告。試做中的是陶瓶畫第二輪（後街、窄巷光影加深），以及節拍鍵等三個試驗場。</li></ul><p class="point"><b>指哪裡</b>左邊影片，右邊打勾清單</p></article><article class="card open" id="p7"><header><span class="no">7</span><h2>AI 協作</h2><span class="sec">40 秒</span></header><ul><li>原則是 AI 給建議，我試過才決定。</li><li>第一個是這週的「跑步要不要踩不同的鼓」：AI 建議跑、走、蹲先都踩同一層，寒假再試；我想要跑的時候踩快一倍的那層，所以先做成試驗場，試過再決定要不要放進整關。</li><li>第二個：AI 想加強加速錯覺，我試聽覺得是速度不夠快，改成鼓真的越打越快。</li><li>第三個：AI 只想對齊顏色，我要整個重新發想，比完三個方向選了陶瓶畫。</li></ul><p class="point"><b>指哪裡</b>三欄由上往下：AI 說、我判斷、結果</p></article><article class="card open" id="p8"><header><span class="no">8</span><h2>遇到的問題</h2><span class="sec">40 秒</span></header><ul><li>這頁是開發中真的卡住的三件事。</li><li>背後放倒時站不進衛兵背後：衛兵聽覺不分前後，背後區太小；我選「背後聽得比較近」，蹲著摸到背後 24 次全中。</li><li>另外兩件是我試玩時發現的：按 Esc 回來滑鼠不會動，已修；被抓時太大聲，最大音量從 −0.9 降到 −9.6 dB。</li></ul><p class="point"><b>指哪裡</b>一列一列講，結果看右欄</p></article><article class="card open" id="p9"><header><span class="no">9</span><h2>下週任務</h2><span class="sec">25 秒</span></header><ul><li>下週要做完四件事：照試玩結果調難度與提示、陶瓶畫和節拍鍵看試做結果定案、補開場教學、標題畫面換成陶瓶畫風格。</li><li>斜線條是正在做的：陶瓶畫第 5、6 段和開場已經換好，其他段的整關套用正在試做，下週回報會更新做到哪幾段。</li></ul><p class="point"><b>指哪裡</b>四格由左上到右下，最後指斜線條</p></article>
 </div>
 <script>
 (function(){
   var t0=null, acc=0, tick=null, cur=0, n=9;
   var clock=document.getElementById('clock'), go=document.getElementById('go');
-  var goal='<small>/ 建議 5:10</small>';
+  var goal='<small>/ 建議 5:05</small>';
   function fmt(s){s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
   function show(){var s=acc+(t0?(Date.now()-t0)/1000:0);clock.innerHTML=fmt(s)+' '+goal;}
   go.addEventListener('click',function(){
@@ -54,10 +72,12 @@ button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
     else{t0=Date.now();tick=setInterval(show,500);go.textContent='暫停';go.classList.add('on');if(!cur)mark(1);}
     show();
   });
-  function mark(i){cur=i;document.querySelectorAll('.card').forEach(function(c){c.classList.toggle('cur',c.id==='p'+i);});
+  function mark(i){cur=i;document.querySelectorAll('.card').forEach(function(c){c.classList.toggle('cur',c.id==='p'+i);if(c.id==='p'+i)c.classList.add('open');});
     var el=document.getElementById('p'+i);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
   document.getElementById('next').addEventListener('click',function(){mark(cur>=n?1:cur+1);});
-  document.querySelectorAll('.card').forEach(function(c,i){c.addEventListener('click',function(){mark(i+1);});});
+  document.querySelectorAll('.card').forEach(function(c,i){c.addEventListener('click',function(){if(c.classList.contains('open')&&cur===i+1){c.classList.remove('open');}else{mark(i+1);}});});
+  var bar=document.getElementById('bar'),more=document.getElementById('more'),note=document.querySelector('.opt-note');
+  more.addEventListener('click',function(){var c=bar.classList.toggle('collapsed');more.textContent=c?'展開工具':'收起';note.hidden=c;});
   var bigBtn=document.getElementById('big');
   function setBig(v){document.body.classList.toggle('big',v);bigBtn.classList.toggle('on',v);try{localStorage.setItem('w13big',v?'1':'0');}catch(e){}}
   try{if(localStorage.getItem('w13big')==='1')setBig(true);}catch(e){}
