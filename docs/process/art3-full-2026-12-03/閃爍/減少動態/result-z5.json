@@ -1,0 +1,19 @@
+{"mode":"flick2","qs":"?map=final&art=3&startZone=5","sw":false,"state":{"hidden":true,"region":{"x0":-1,"x1":91,"z0":-1,"z1":31,"full":true,"zones":[0,1,2,3,4,5,6,7]},"inRegion":true,"lit":false,"dLit":-3.79,"vm":true,"vmLit":false,"lightsOff":34,"res":false,"scale":0.6,"gpu":"ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)","bars":{"N":30,"lit":4,"rose":5,"roseOn":false,"kb":4,"frac":0.19166666666666732},"stats":{"meshes":680,"hulls":827,"guards":11,"litFlips":0,"merged":{"from":490,"to":33},"palette":31}},"errs":[]}
+ false,
+   "kb": 4,
+   "frac": 0.19166666666666732
+  },
+  "stats": {
+   "meshes": 680,
+   "hulls": 827,
+   "guards": 11,
+   "litFlips": 0,
+   "merged": {
+    "from": 490,
+    "to": 33
+   },
+   "palette": 31
+  }
+ },
+ "errs": []
+}

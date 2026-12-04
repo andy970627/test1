@@ -5,6 +5,7 @@
 //   rec：錄一段影片（CDP 畫面串流存成 JPG，之後用 ffmpeg 接成 mp4）：後街往北走、轉頭看衛兵、站進火光圈；QS 給 startZone
 //   flicker：第 5 區火盆旁站著不動 10 秒，每幀讀 64 個地面像素的亮度，算每個像素每秒換階幾次、最大亮度差
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import os from 'node:os';
+import { autoCleanup } from '../../../tools/chrome-prof.mjs';
 const ROOT = process.env.ROOT, OUT = path.resolve(process.argv[2]), MODE = process.argv[3] || 'shots', QS = process.argv[4] || '', TAG = process.argv[5] || MODE;
 fs.mkdirSync(OUT, { recursive: true });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
@@ -19,6 +20,7 @@ const PORT = 9400 + Math.floor(Math.random() * 400), prof = fs.mkdtempSync(path.
 const gpu = process.env.SW ? ['--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
 const args = ['--headless=new', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', ...gpu, '--remote-debugging-port=' + PORT, '--user-data-dir=' + prof, '--window-size=1280,720'];
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', [...args, 'about:blank'], { stdio: 'ignore' });
+autoCleanup(chrome, prof);   // 12/3：任何結束路徑都關 Chrome、刪 %TEMP% 的設定資料夾（tools/chrome-prof.mjs）
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let list; for (let i = 0; i < 75; i++) { try { list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); if (list.length) break; } catch (e) {} await sleep(200); }
 const ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r));
@@ -136,6 +138,31 @@ if (MODE === 'shots') {
     res.frames = frames.length;
     fs.writeFileSync(path.join(FR, 'list.txt'), frames.map((t, i) => `file '${String(i).padStart(5, '0')}.jpg'\nduration ${((frames[i + 1] ?? t + 1 / 30) - t).toFixed(4)}`).join('\n') + '\n');
   }
+} else if (MODE === 'camshot') {
+  // 12/3 開場鏡頭動畫接第 1 段：QS 帶 intro=cam&story=1；按 Enter 翻過序，進動畫後在 30%、70% 各截一張，演完那一刻與 3 秒後各截一張
+  const t0 = Date.now(); let on = false;
+  while (Date.now() - t0 < 60000) { on = await ev('!!(TroyDebug.cam&&TroyDebug.cam.active)'); if (on) break;
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'Enter', key: 'Enter', windowsVirtualKeyCode: 13 }); await send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Enter', key: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(1500); }
+  res.camOn = on;
+  if (on) {
+    await sleep(26000 * .3); await shot(TAG + '-1-動畫30'); res.mid = await state(); res.midDbg = await ev("(()=>{let v=0,n=0,I=0;TroyDebug.scene.traverse(o=>{if(o.isPointLight){n++;if(o.visible){v++;I+=o.intensity}}});const A=TroyDebug.a3;return {lights:n,vis:v,sumI:+I.toFixed(1),amb:TroyDebug.a3u.a3Amb.value,camAmb:A.camAmb,lightsIn:A.lightsIn,inRegion:A.inRegion,camLight:TroyDebug.cam.light&&TroyDebug.cam.light.intensity}})()");
+    await sleep(26000 * .4); await shot(TAG + '-2-動畫70');
+    for (let i = 0; i < 200 && await ev('!!(TroyDebug.cam&&TroyDebug.cam.active)'); i++) await sleep(100);
+    await sleep(250); await shot(TAG + '-3-演完接腹中'); res.after = await state(); res.amb = await ev('TroyDebug.a3u.a3Amb.value');
+    await sleep(3000); await shot(TAG + '-4-腹中3秒後'); res.zone = await ev('TroyDebug.game.zone');
+    res.body = await ev('document.body.className');
+  }
+} else if (MODE === 'flick2') {
+  // 12/3 地板閃爍驗收：站著不動截兩張（相隔 0.1 秒），再按住 W 走路截兩張（相隔 0.1 秒）；比對在外面用 Python 做
+  await ev('TroyDebug.V.pitch=-0.32'); await sleep(+(process.env.WAIT || 2500));
+  await shot(TAG + '-站1'); await sleep(100); await shot(TAG + '-站2');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'KeyW', key: 'w', windowsVirtualKeyCode: 87 });
+  await sleep(1200); await shot(TAG + '-走1'); await sleep(100); await shot(TAG + '-走2');
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'KeyW', key: 'w', windowsVirtualKeyCode: 87 });
+  res.state = await state();
+} else if (MODE === 'probe') {
+  // 12/4 除錯：每 0.5 秒讀一次 EXPR（共 N 次）
+  res.probe = []; for (let i = 0; i < +(process.env.N || 8); i++) { res.probe.push(await ev(process.env.EXPR)); await sleep(500); }
 } else if (MODE === 'zshot') {
   // 整關套用：照 QS 開局，站在該區起點、略往下看，截一張；再轉身 180° 截一張
   await ev('TroyDebug.V.pitch=-0.1'); await sleep(1800);
@@ -214,4 +241,5 @@ if (MODE === 'shots') {
 res.errs = errs;
 fs.writeFileSync(path.join(OUT, 'result-' + TAG + '.json'), JSON.stringify(res, null, 1));
 console.log(JSON.stringify(res).slice(0, 2500));
-ws.close(); chrome.kill(); srv.close(); process.exit(0);
+ws.close(); chrome.kill(); srv.close();
+process.exit(0);

@@ -297,6 +297,11 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
 .ui2 #zone b { text-shadow: 0 0 14px rgba(var(--torch-rgb), .25), 0 1px 3px #000; }
 .ui2 #hint { font-weight: 500; font-size: 18px; background: var(--ui2-panel); border-top: 1px solid var(--ember-line); border-radius: var(--r-panel); padding: 8px 16px; text-shadow: 0 1px 2px #000; }
 .ui2 #hint:empty { background: none; border: 0; padding: 0; }
+.ui2 #hint { width: max-content; max-width: min(760px, calc(100vw - 432px - 2 * var(--sl))); }   /* 12/3：底框跟著字走，不再一整條 */
+@media (max-width: 840px) { .ui2 #hint { max-width: calc(100vw - 32px); } }
+body.a3 { --moon: #e6dcc4; --ui2-panel: rgba(12, 6, 4, .9); }   /* 12/3 陶瓶畫（?art=3）：屏息條、身在暗處改米白；旁白和提示的底框改黑褐加米白細框 */
+body.a3 #hint:not(:empty), body.a3 #msgs div { background: rgba(12, 6, 4, .9); border: 1px solid rgba(230, 220, 196, .4); }
+body.a3 #breath i b { background: #e6dcc4; }
 .ui2 #msgs div { background: var(--ui2-panel); border-left: 3px solid var(--torch); font-weight: 500; }
 .ui2 #whisper { font-family: var(--font-story); font-weight: 700; font-size: 18px; letter-spacing: .03em; }
 .ui2 #breath { font-weight: 500; color: var(--parchment); }
@@ -1613,16 +1618,22 @@ const A3 = {
   T: [.32, .8, 99], STEP: [.55, 1, 1], AMB: 0,                // 第二輪（12/2 晚）：硬切三階＝黑／半亮／全亮赤陶（第三條邊界放到 99＝不用）；最暗一階以下是黑
   C_WALL: 0xe2682a, C_FLOOR: 0xd05a24, C_WOOD: 0xb04a1e, C_DARK: 0x0c0604,   // 陶土色票（第二輪：照乙方向示意圖的赤陶橘，暗色門窗接近純黑）
   C_CREAM: 0xe6dcc4, C_RED: 0x7a2a1e, C_LINE: 0x120804, C_LINE_G: 0x1a0e08, C_EDGE: 0x120a06, C_LINE_DARKZONE: 0xd8ccb0, C_SKY: 0x060403,
-  Z6: URLQ.get('a3z6') === 'b' ? 'b' : 'a', FLASH_AMB: .22, flashT: 0, wasBlind: false, skyIn: null, sky0: null,   // 第 6 段兩版：a 遠處街口火光投出硬邊光帶、b 整段黑底只靠米白描邊和最響一擊照亮
+  Z6: URLQ.get('a3z6') === 'a' ? 'a' : 'b', FLASH_AMB: .22,   // 12/3 使用者定：第 6 段用乙（預設）；?a3z6=a 看甲版光帶
+  TF: [.9, 1.6, 99], SF: [.6, 1, 1], GUARD_D: 1.3, GUARD_DPAD: 1.5, GUARD_DMIN: 11, R_HOLD: 2.5, R_DECAY: 2, GUARD_IMAX: 400,   // 12/3 地面另一組分階：全亮要 1.6（衛兵火把校準到感知半徑 r 的邊剛好 1.6）；火盆最亮約 1.5，地上只到半亮
+  DUSK_AMB: .5, camAmb: false, uiIn: null, flashT: 0, wasBlind: false, skyIn: null, sky0: null,   // 第 6 段兩版：a 遠處街口火光投出硬邊光帶、b 整段黑底只靠米白描邊和最響一擊照亮
   RES_SCALE: .6, RES_PROBE: 3, RES_FPS: 24, resOn: null, resApplied: false, soft: null,
-  PAD: .055, POS_K: 1.5, TORCH_Y: 1.9, REACH: 10, KEEP: 4, NL: +((String(URLQ.get('a3') || '').match(/nl(\d)/) || [])[1] || 5), FADE: .35, pool: [], lightsIn: null, lightsOff: 0, FIRE_K: 2.2, DWELL: .34, BAR_H: 16, BAR_CELL: 2.6,
+  FM_K: .5, SPARE: 1, snapIn: false, PAD: .055, POS_K: 1.5, TORCH_Y: 1.9, REACH: 10, KEEP: 4, NL: +((String(URLQ.get('a3') || '').match(/nl(\d)/) || [])[1] || 5), FADE: .9, pool: [], lightsIn: null, lightsOff: 0, FIRE_K: 2.2, DWELL: .34, BAR_H: 16, BAR_CELL: 2.6,
   region: null, inRegion: false, lit: false, litAt: -1e9, mats: {}, hullMats: {}, grad: null, vm: null, bars: null, msgShown: false,
   stats: { meshes: 0, hulls: 0, guards: 0, litFlips: 0 },
 };
 const A3U = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: { value: 0 } };
+const A3UF = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: A3U.a3Amb };   // 地面用的分階邊界（環境光共用）
+// 12/3 地板閃爍（docs/process/flicker-diagnosis-2026-12-03.md 第 1 項）：分階邊在三角形內部，抗鋸齒管不到，光一動邊就爬；
+//   改用 fwidth 量一個像素的亮度變化，邊上做 A3_EDGE_PX 像素寬的 smoothstep，看起來仍是硬切，但不再一格一格跳
+const A3_EDGE_GLSL = 'float a3w = max(fwidth(a3li) * 1.25, 1e-4);\n#define A3E(t) smoothstep((t) - a3w * .5, (t) + a3w * .5, a3li)\n';
 const A3_STEP_GLSL = [
   'float a3li = dot(reflectedLight.directDiffuse, vec3(.3333)) / max(dot(diffuseColor.rgb, vec3(.3333)), 1e-4);',
-  'float a3st = a3li < a3T.x ? 0. : (a3li < a3T.y ? a3S.x : (a3li < a3T.z ? a3S.y : a3S.z));',
+  A3_EDGE_GLSL + 'float a3st = mix(mix(mix(0., a3S.x, A3E(a3T.x)), a3S.y, A3E(a3T.y)), a3S.z, A3E(a3T.z));',
   'reflectedLight.directDiffuse = diffuseColor.rgb * a3st;',
   'reflectedLight.indirectDiffuse = diffuseColor.rgb * a3Amb;',
 ].join('\n');
@@ -1632,18 +1643,30 @@ function a3Grad() {                                // 4 格的 gradientMap（Nea
   const t = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
   return (A3.grad = t);
 }
-function a3Toon(hex, side) {                       // 陶土色的分階材質（同色共用；門檻與階數是共用的 uniform，可即時調）
-  const k = hex + ':' + (side || 0);
+function a3Toon(hex, side, floor) {                // 陶土色的分階材質（同色共用；門檻與階數是共用的 uniform，可即時調）；floor＝地面那組邊界
+  const k = hex + ':' + (side || 0) + (floor ? ':f' : '');
   if (A3.mats[k]) return A3.mats[k];
   const m = new THREE.MeshToonMaterial({ color: hex, gradientMap: a3Grad(), side: side || THREE.FrontSide });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, A3U);
+    Object.assign(sh.uniforms, floor ? A3UF : A3U);
     sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n#include <aomap_fragment>');
   };
-  m.customProgramCacheKey = () => 'a3toon';
+  m.customProgramCacheKey = () => floor ? 'a3toonF' : 'a3toon'; m.extensions = { derivatives: true };
   return (A3.mats[k] = m);
 }
-function a3HullMat(hex) { return A3.hullMats[hex] || (A3.hullMats[hex] = new THREE.MeshBasicMaterial({ color: hex, side: THREE.BackSide })); }
+function a3HullMat(hex) { if (hex === A3.C_LINE_DARKZONE) return a3HullLitMat(); return A3.hullMats[hex] || (A3.hullMats[hex] = new THREE.MeshBasicMaterial({ color: hex, side: THREE.BackSide })); }
+function a3HullLitMat() {                          // 12/3 第 6 段乙版：描邊照不到光時米白、被火光照到（超過牆的第一條邊界）時改回黑線，米白不再壓在亮赤陶上
+  if (A3.hullMats.lit) return A3.hullMats.lit;
+  const v = h => { const c = new THREE.Color(h); return 'vec3(' + [c.r, c.g, c.b].map(x => x.toFixed(4)).join(',') + ')'; };
+  const m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: a3Grad(), side: THREE.BackSide });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, A3U);
+    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb;\n' + sh.fragmentShader.replace('#include <aomap_fragment>',
+      'float a3li = dot(reflectedLight.directDiffuse, vec3(.3333));\n' + A3_EDGE_GLSL + 'reflectedLight.directDiffuse = mix(' + v(A3.C_LINE_DARKZONE) + ', ' + v(A3.C_LINE) + ', A3E(a3T.x));\nreflectedLight.indirectDiffuse = vec3(0.);\n#include <aomap_fragment>');
+  };
+  m.customProgramCacheKey = () => 'a3hullLit'; m.extensions = { derivatives: true };
+  return (A3.hullMats.lit = m);
+}
 function a3Hull(m, hex, pad) {                     // 反面外殼：同一個幾何體放大 pad 公尺（各軸各自放大），只畫背面＝一圈描邊
   const g = m.geometry; if (!g) return null;
   if (!g.boundingBox) g.computeBoundingBox();
@@ -1663,10 +1686,11 @@ function a3Col(c) {                                // 原本的顏色 → 陶土
 }
 function a3Apply(L) {
   A3U.a3T.value.set(A3.T[0], A3.T[1], A3.T[2]); A3U.a3S.value.set(A3.STEP[0], A3.STEP[1], A3.STEP[2]); A3U.a3Amb.value = A3.AMB;
+  A3UF.a3T.value.set(A3.TF[0], A3.TF[1], A3.TF[2]); A3UF.a3S.value.set(A3.SF[0], A3.SF[1], A3.SF[2]);
   const zs = arr(L.zones), dark = zs.find(z => z && z.dark && z.area), prev = dark && zs.find(z => z && z.id === dark.id - 1 && z.area);
   const sz0 = L.size || { w: 60, h: 30 };
-  // ?a3=full：整關都套（地圖範圍內；12/2 晚做了一半，暫停，等第二輪）；不帶就只套後街和窄巷
-  A3.region = A3.opt.includes('full') || INTRO_Q.includes('cam') ? {   // 開場鏡頭動畫（?intro=cam）會經過整張地圖，整關都套
+  // 12/3 使用者定：整關都套（開場鏡頭動畫演完接腹中、第 1～7 段都是陶瓶畫）；?a3=z56 回到只套後街和窄巷（第二輪對照用）
+  A3.region = !A3.opt.includes('z56') ? {
     x0: -1, x1: sz0.w + 1, z0: -1, z1: sz0.h + 1, full: true, zones: zs.map(z => z && z.id) }
     : dark ? { x0: Math.min(dark.area.x0, prev ? prev.area.x0 : dark.area.x0), x1: dark.area.x1 + 1, zones: [dark.id].concat(prev ? [prev.id] : []) } : null;
   A3.stats = { meshes: 0, hulls: 0, guards: 0, litFlips: 0 }; A3.lightsIn = null;
@@ -1676,13 +1700,14 @@ function a3Apply(L) {
   for (const o of list) {
     if (!o.isMesh || !o.material || !o.material.isMeshLambertMaterial || o.material.transparent || !a3In(o.position.x, o.position.z)) continue;
     const g = o.geometry, p = g && g.parameters;
+    if (g && g.type === 'BoxGeometry' && o.position.y < .02 && p.height <= .11 && (p.width > sz0.w || (p.width === 1.9 && p.height === .02))) { o.visible = false; continue; }   // 12/3 閃爍第 3 項：大地面、隨機地磚和陶瓶畫地面疊在同一高度會打架，藏起來
     if (g && g.type === 'CylinderGeometry' && p.radialSegments > 6) { o.geometry = new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, 6); }   // 低面數：圓柱只用 6 邊
     const floor = o.position.y < .02 && g.type === 'BoxGeometry' && p.height <= .11;
-    o.material = a3Toon(floor ? A3.C_FLOOR : a3Col(o.material.color), o.material.side);
+    o.material = floor ? a3Toon(A3.C_FLOOR, o.material.side, true) : a3Toon(a3Col(o.material.color), o.material.side);
     A3.stats.meshes++; done.push(o);
     if (floor) continue;
     if (!A3.opt.includes('nohull')) a3Hull(o, a3LineFor(o.position.x));
-    if (!A3.opt.includes('noedge') && o.geometry.type === 'BoxGeometry' && Math.max(p.width, p.height, p.depth) > .5) {   // 方塊的稜線畫細黑線（磚縫、屋角）；1 像素粗，主要的輪廓靠外殼
+    if (A3.opt.includes('edge') && o.geometry.type === 'BoxGeometry' && Math.max(p.width, p.height, p.depth) > .5) {   // 方塊的稜線（1 像素）：12/3 起預設不畫，和外殼疊成雙線（設計席審查）；?a3=edge 才畫
       const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 30), new THREE.LineBasicMaterial({ color: A3.C_EDGE })); o.add(e);
     }
   }
@@ -1703,10 +1728,20 @@ function a3Apply(L) {
     o.material = a3Toon(a3Col(o.material.color), o.material.side); A3.stats.meshes++;
     if (!A3.opt.includes('nohull')) a3Hull(o, a3LineFor(wp.x));
   }
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(r.x1 - r.x0, sz.h), a3FloorMat(r.x1 - r.x0, sz.h));   // 這兩區自己的地面（整關共用的大地面不動）；第二輪加石板線
-  ground.rotation.x = -Math.PI / 2; ground.position.set((r.x0 + r.x1) / 2, .003, sz.h / 2); world.add(ground);
+  const gw = r.full ? sz.w + 120 : r.x1 - r.x0, gh = r.full ? sz.h + 120 : sz.h;   // 整關模式：原本的大地面藏起來了，陶瓶畫地面蓋到地圖外圍
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), a3FloorMat(gw, gh));   // 陶瓶畫自己的地面；第二輪加石板線
+  ground.rotation.x = -Math.PI / 2; ground.position.set(r.full ? sz.w / 2 : (r.x0 + r.x1) / 2, .003, sz.h / 2); world.add(ground);
   for (const F of S.fires) F.a3 = a3In(F.light.position.x);
+  if (A3.region.full) a3Palette();
   a3Init();
+}
+function a3Palette() {                             // 12/3 調色盤外洩：場上偏藍、偏灰的半透明圖形（腹中月光縫、門閂旁的月光、腳下光縫）改米白，維持三色
+  const seen = new Set();
+  world.traverse(o => {
+    const m = o.material; if (!m || Array.isArray(m) || !m.isMeshBasicMaterial || !m.transparent || seen.has(m) || !m.color) return;
+    const c = m.color; if (c.b > c.r + .08) { c.setHex(A3.C_CREAM); seen.add(m); }
+  });
+  A3.stats.palette = seen.size;
 }
 // 合併幾何體（12/2 總控：第 5 區效能）：換好材質的靜態物件，依「哪一區 × 材質」併成一個 Mesh；外殼依顏色、稜線各併成一個
 //   畫面不變（頂點照原本的世界座標算進去），繪製次數從幾百次降到十幾次；分區併是為了讓看不到的那一區整塊不畫
@@ -1728,7 +1763,7 @@ function a3Merge(meshes, zs) {
     const zk = zoneOf(o.position.x);
     put(bucket('m|' + zk + '|' + o.material.uuid, { kind: 'mesh', mat: o.material }), o.geometry, o.matrixWorld, true);
     for (const c of o.children) {
-      if (c.userData.a3hull) put(bucket('h|' + zk + '|' + c.material.uuid, { kind: 'hull', mat: c.material }), c.geometry, c.matrixWorld, false);
+      if (c.userData.a3hull) put(bucket('h|' + zk + '|' + c.material.uuid, { kind: 'hull', mat: c.material }), c.geometry, c.matrixWorld, !!c.material.isMeshToonMaterial);
       else if (c.isLineSegments) put(bucket('e|' + zk, { kind: 'line', mat: c.material }), c.geometry, c.matrixWorld, false);
     }
     o.parent.remove(o);
@@ -1761,32 +1796,44 @@ function a3FloorMat(w, h) {                       // 地面：赤陶分階材質
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]]; x.beginPath(); x.moveTo(...q[0]); for (const p of q.slice(1)) x.lineTo(...p); x.closePath(); x.stroke(); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 5, h / 5); t.anisotropy = 4;
   const m = new THREE.MeshToonMaterial({ color: A3.C_FLOOR, map: t, gradientMap: a3Grad() });
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, A3U); sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n#include <aomap_fragment>'); };
-  m.customProgramCacheKey = () => 'a3toonmap';
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, A3UF); sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n#include <aomap_fragment>'); };
+  m.customProgramCacheKey = () => 'a3toonmap'; m.extensions = { derivatives: true }; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;   // 第 3 項：蓋在原本地面上，不打架
   return (A3.mats.floorTex = m);
 }
 function a3Details(L, done) {                     // 牆面細節：屋頂板改深色當屋簷線、屋子加黑窗；遠景剪影壓成黑褐；第 6 段甲版的街口光帶
   const dark = new THREE.MeshBasicMaterial({ color: A3.C_DARK });
+  const LAY = [[[-.3, .12], .36], [[-.14, .3], -.34], [[-.28, .26], .04], [[.08, .32], -.3], [[-.33, -.02], .3]];   // 12/3：每間的窗（沿牆的位置比例）與門的位置，用屋子編號取餘數錯開，不再每間一樣
+  let hn = 0;
   for (const o of done) {
     const p = o.geometry && o.geometry.parameters; if (!p || o.geometry.type !== 'BoxGeometry') continue;
     if (p.height <= .3 && o.position.y > 3) { o.material = a3Toon(A3.C_DARK); continue; }        // 屋頂板＝屋簷線
-    if (p.height >= 3.5 && p.height <= 7 && Math.max(p.width, p.depth) >= 2.5 && Math.min(p.width, p.depth) >= 1.5) {   // 屋子：每間兩扇黑窗（穿過整間的薄方塊，前後兩面都看得到）
-      const along = p.width >= p.depth, len = Math.max(p.width, p.depth), y = o.position.y + p.height * .18;
-      for (const k of [-.25, .25]) {
-        const wbox = new THREE.Mesh(new THREE.BoxGeometry(along ? .55 : p.width + .04, .7, along ? p.depth + .04 : .55), dark);
-        wbox.position.set(o.position.x + (along ? k * len : 0), y, o.position.z + (along ? 0 : k * len)); world.add(wbox);
-      }
+    if (p.height >= 3.5 && p.height <= 7 && Math.max(p.width, p.depth) >= 2.5 && Math.min(p.width, p.depth) >= 1.5) {   // 屋子：黑窗與黑門（穿過整間的薄方塊，前後兩面都看得到）
+      const along = p.width >= p.depth, len = Math.max(p.width, p.depth), y = o.position.y + p.height * .18, [wk, dk] = LAY[hn++ % LAY.length];
+      const put = (k, w, h, yy) => { const b = new THREE.Mesh(new THREE.BoxGeometry(along ? w : p.width + .04, h, along ? p.depth + .04 : w), dark); b.position.set(o.position.x + (along ? k * len : 0), yy, o.position.z + (along ? 0 : k * len)); world.add(b); };
+      for (const k of wk) put(k, .55, .7, y);
+      const gy = o.position.y - p.height / 2;     // 門：落地、約 1.8 公尺高
+      if (len >= 3.2) put(dk, .9, 1.8, gy + .9);
     }
   }
   world.traverse(o => {                            // 遠景：城門塔樓剪影（原本偏藍）、城外的屋子（原本灰藍）壓成黑褐
     if (!o.isMesh || !o.material) return; const c = o.material.color && o.material.color.getHex();
     if (o.material.isMeshBasicMaterial && (c === 0x1b2234 || c === 0x252e46)) { o.material = o.material.clone(); o.material.color.setHex(c === 0x1b2234 ? 0x0c0705 : 0x1c0f08); }
     else if (o.material.isMeshLambertMaterial && c === 0x15161b) o.material = new THREE.MeshBasicMaterial({ color: 0x0a0604 });
-    else if (o.material.isMeshBasicMaterial && o.material.transparent && c === 0x141c34 && a3In(o.position.x, o.position.z)) { o.material = o.material.clone(); o.material.color.setHex(0x0a0604); }   // 陰影區的藍邊改黑褐
+    else if (o.material.isMeshBasicMaterial && o.material.transparent && c === 0x141c34 && a3In(o.position.x, o.position.z)) o.visible = false;   // 陰影區的柔邊不畫（12/4：邊要硬）
+    else if (o.material.isMeshBasicMaterial && o.material.transparent && c === 0x000000 && o.geometry && o.geometry.type === 'PlaneGeometry' && o.position.y > .02 && o.position.y < .05 && a3In(o.position.x, o.position.z)) o.material = A3.shadeMat || (A3.shadeMat = new THREE.MeshBasicMaterial({ color: A3.C_DARK, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }));   // 12/4 陰影區（規則的 hidden）：不透明純黑——站在這裡衛兵看不見你，亮的地面才都是危險區
   });
   const dz = a3DarkZone();
-  if (A3.Z6 === 'a' && dz) {                       // 甲：遠處街口的火光在地上投出硬邊光帶（裝飾，規則不讀）；光帶是不吃光的赤陶色平面，邊緣硬切
-    const band = new THREE.MeshBasicMaterial({ color: new THREE.Color(A3.C_FLOOR).multiplyScalar(.55), side: THREE.DoubleSide });
+  if (dz) {                                        // 街口外的火盆（12/3：乙版也留，當「出口在那邊」的方向感；放在區外，不往場內投光帶）
+    const ex0 = arr(L.zones).find(z => z && z.id === dz.id && z.exit) || dz, er0 = ex0.exit && ex0.exit.rect;
+    if (er0 && A3.Z6 === 'b') {
+      const before = new Set(world.children), fx = er0.x1 + .6, fz = er0.z0 - .8;
+      for (let k = 0; k < 3; k++) { const a = k * 2.1; box(.05, 1.1, .05, 0x2a221a, fx + Math.sin(a) * .25, .55, fz + Math.cos(a) * .25); }
+      cyl(.45, .22, .25, 0x6a4a22, fx, 1.1, fz); flame(world, fx, 1.2, fz, 1.1);
+      for (const o of world.children) if (!before.has(o) && o.isMesh && o.material && o.material.isMeshLambertMaterial && !o.material.transparent) { o.material = a3Toon(a3Col(o.material.color)); a3Hull(o, A3.C_LINE); }   // 轉換之後才建的：也換成分階材質（不然是舊材質、亮成黃色）
+    }
+  }
+  if (A3.Z6 === 'a' && dz) {                       // 甲（?a3z6=a）：遠處街口的火光在地上投出硬邊光帶（裝飾，規則不讀）；光帶是不吃光的赤陶色平面，邊緣硬切
+    const band = new THREE.MeshBasicMaterial({ color: new THREE.Color(A3.C_FLOOR).multiplyScalar(.55), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
     const quad = pts => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(([px, pz]) => [px, .007, pz]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const m = new THREE.Mesh(g, band); world.add(m); return m; };
     const ex = arr(L.zones).find(z => z && z.id === dz.id && z.exit) || dz, er = ex.exit && ex.exit.rect;
     if (er) quad([[er.x0, er.z0], [er.x0, er.z1], [er.x0 - 7, er.z1 + 2.2], [er.x0 - 7, er.z0 - 1.6]]);   // 城門那頭的街口：往西張開的光帶
@@ -1802,8 +1849,8 @@ function a3Sky(on) {                               // 進出這兩區時換一�
   if (on === A3.skyIn) return; A3.skyIn = on;
   if (!A3.sky0) A3.sky0 = { bg: scene.background && scene.background.clone(), fog: scene.fog && scene.fog.color.clone(), dens: scene.fog && scene.fog.density, pts: [] };
   if (!A3.sky0.pts.length) scene.children.forEach(o => { if (o.isPoints) A3.sky0.pts.push([o, o.material.opacity]); });   // 灰塵點每幀會被別處設 visible，所以改透明度
-  if (on) { if (scene.background) scene.background.setHex(A3.C_SKY); if (scene.fog) { scene.fog.color.setHex(A3.C_SKY); scene.fog.density = .03; } A3.sky0.pts.forEach(([o]) => { o.material.transparent = true; o.material.opacity = 0; }); eaveMat.color.setHex(A3.C_WALL); }   // 屋簷落塵是最響一擊的震波提示（自己每幀設透明度），留著但改成赤陶色
-  else { if (A3.sky0.bg) scene.background.copy(A3.sky0.bg); if (scene.fog && A3.sky0.fog) { scene.fog.color.copy(A3.sky0.fog); scene.fog.density = A3.sky0.dens; } A3.sky0.pts.forEach(([o, v]) => { o.material.opacity = v; }); eaveMat.color.setHex(0xf0d8a8); }
+  if (on) { if (scene.background) scene.background.setHex(A3.C_SKY); if (scene.fog) { scene.fog.color.setHex(A3.C_SKY); scene.fog.density = .03; } A3.sky0.pts.forEach(([o]) => { o.material.transparent = true; o.material.opacity = 0; }); eaveMat.color.setHex(A3.C_WALL); eaveMat.map = null; eaveMat.blending = THREE.NormalBlending; eaveMat.needsUpdate = true; }   // 屋簷落塵是最響一擊的震波提示（自己每幀設透明度），留著但改成赤陶色
+  else { if (A3.sky0.bg) scene.background.copy(A3.sky0.bg); if (scene.fog && A3.sky0.fog) { scene.fog.color.copy(A3.sky0.fog); scene.fog.density = A3.sky0.dens; } A3.sky0.pts.forEach(([o, v]) => { o.material.opacity = v; }); eaveMat.color.setHex(0xf0d8a8); eaveMat.map = dotTex; eaveMat.blending = THREE.AdditiveBlending; eaveMat.needsUpdate = true; }
 }
 function a3Guard(F) {                              // 米白衛兵：低面數、不吃光、暗紅披風與頭冠、10 邊圓盾、反面外殼
   const cream = new THREE.MeshBasicMaterial({ color: A3.C_CREAM }), red = new THREE.MeshBasicMaterial({ color: A3.C_RED, side: THREE.DoubleSide });
@@ -1830,6 +1877,10 @@ function a3Guard(F) {                              // 米白衛兵：低面數�
   const cloak = new THREE.Mesh(new THREE.PlaneGeometry(.5, 1.05), red); cloak.position.set(0, 1.08, -.3); cloak.rotation.x = .12; F.up.add(cloak);
   if (F.rim) F.rim.material.color.setHex(A3.C_WALL);   // 第二輪：可暗殺冷光、背後扇形改成同一套赤陶色（不用藍白）
   if (F.fan) F.fan.material.color.setHex(A3.C_WALL);
+  // 12/3 調色盤外洩：腳邊的感知圈原本是柔邊加法混色的橘光，改成硬邊的赤陶平面（一般混色）；邊緣就是規則的感知範圍 r
+  F.disc.material.map = null; F.disc.material.color.setHex(A3.C_WALL); F.disc.material.blending = THREE.NormalBlending; F.disc.material.needsUpdate = true;
+  F.ring.material.color.setHex(A3.C_CREAM);
+  if (F.halo) F.halo.visible = false;              // 頭上的柔邊光暈（漸層）不畫，留硬邊的小球
   F.a3 = true; A3.stats.guards++;
 }
 function a3Init() {                                // 只做一次：第一人稱的雙手（掛在鏡頭上）與上下兩條回紋節拍條
@@ -1847,7 +1898,7 @@ function a3Init() {                                // 只做一次：第一人�
     if (side > 0) add(.013, .009, .15, 0, .014, -.22); // 右手的短刀
   }
   A3.vm = { g: vm, parts, dark, lit, hullD, hullL };
-  for (let i = 0; i < A3.NL; i++) { const l = new THREE.PointLight(0xff9040, 0, 14, 2); l.visible = false; scene.add(l); A3.pool.push({ l, src: null, w: 0, out: false }); }
+  for (let i = 0; i < A3.NL + A3.SPARE; i++) { const l = new THREE.PointLight(0xff9040, 0, 14, 2); l.visible = false; scene.add(l); A3.pool.push({ l, src: null, w: 0, out: false }); }   // 12/3 閃爍第 2 項：多一個空燈位，新舊燈交叉淡換
   const mk = top => { const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;right:0;width:100%;pointer-events:none;z-index:4;display:none;' + (top ? 'top:0;' : 'bottom:0;'); document.body.appendChild(cv); return cv; };
   A3.bars = { top: mk(true), bot: mk(false), w: 0, h: 0, info: null };
 }
@@ -1875,26 +1926,28 @@ function a3Res(dt) {
   if (want !== A3.resApplied) { A3.resApplied = want; renderer.setPixelRatio(base * (want ? A3.RES_SCALE : 1)); }
 }
 function a3Proxy(dt) {                          // 代理光源：挑最近的 NL 個火源，換的時候淡出淡入
-  const cp = camera.getWorldPosition(new THREE.Vector3()), wp = new THREE.Vector3(), cand = [];
+  const P = game && game.player, cp = P ? new THREE.Vector3(P.x, 1.6, P.z) : camera.getWorldPosition(new THREE.Vector3()), wp = new THREE.Vector3(), cand = [];   // 12/3：排名用玩家位置（鏡頭晃不換燈）
   const gOf = new Map(); for (const F of S.guards.values()) gOf.set(F.light, F.g);   // 衛兵火把：照衛兵身體的位置（固定高度），不跟著手臂和走路晃
   world.traverse(o => { if (!o.isPointLight || !o.userData.a3vis || !(o.intensity > .01)) return; const gg = gOf.get(o); if (gg) wp.set(gg.position.x, A3.TORCH_Y, gg.position.z); else o.getWorldPosition(wp); if (!a3In(wp.x) && Math.min(Math.abs(wp.x - A3.region.x0), Math.abs(wp.x - A3.region.x1)) > 6) return;
     const dd = wp.distanceTo(cp); if (dd > o.distance + A3.REACH) return;   // 照不到鏡頭附近的不挑
     const held = A3.pool.some(q => q.src === o && !q.out);
-    cand.push({ o, x: wp.x, y: wp.y, z: wp.z, s: dd - o.distance * .5 - (held ? A3.KEEP : 0) }); });   // 已經在用的加分（KEEP 公尺），排名差一點不換，免得來回換燈
+    cand.push({ o, x: wp.x, y: wp.y, z: wp.z, guard: !!gg, s: dd - o.distance * .5 - (held ? A3.KEEP * (gg ? 2 : 1) : 0) }); });   // 已經在用的加分（KEEP 公尺），排名差一點不換，免得來回換燈
   cand.sort((a, b) => a.s - b.s);
   const want = new Set(cand.slice(0, A3.NL).map(c => c.o)), byO = new Map(cand.map(c => [c.o, c]));
   for (const q of A3.pool) { if (q.src && (!want.has(q.src) || !byO.has(q.src))) q.out = true; }
   for (const c of cand.slice(0, A3.NL)) {
     const has = A3.pool.find(q => q.src === c.o); if (has) { has.out = false; continue; }
-    const f = A3.pool.find(q => !q.src); if (f) { f.src = c.o; f.w = 0; f.out = false; f.si = null; }
+    const f = A3.pool.find(q => !q.src); if (f) { f.src = c.o; f.w = A3.snapIn ? 1 : 0; f.out = false; f.si = null; }   // 切換（例：開場演完）時直接全亮接手，不從黑淡入
   }
+  A3.snapIn = false;
   for (const q of A3.pool) {
     if (!q.src) { q.l.intensity = 0; continue; }
     q.w = clamp(q.w + (q.out ? -1 : 1) * dt / A3.FADE, 0, 1);
     const c = byO.get(q.src);
-    if (c) { if (q.si == null || q.w === 0) q.l.position.set(c.x, c.y, c.z); else { const kp = Math.min(1, dt * A3.POS_K); q.l.position.x += (c.x - q.l.position.x) * kp; q.l.position.y += (c.y - q.l.position.y) * kp; q.l.position.z += (c.z - q.l.position.z) * kp; }   // 位置也抹平：衛兵火把跟著手臂晃，光圈邊界會來回跳
+    // 衛兵火把（12/3）：照身體位置不抹平，光圈的邊才跟 r 對得上
+    if (c) { if (q.si == null || q.w === 0 || c.guard) q.l.position.set(c.x, c.y, c.z); else { const kp = Math.min(1, dt * A3.POS_K); q.l.position.x += (c.x - q.l.position.x) * kp; q.l.position.y += (c.y - q.l.position.y) * kp; q.l.position.z += (c.z - q.l.position.z) * kp; }   // 位置也抹平：衛兵火把跟著手臂晃，光圈邊界會來回跳
       q.l.distance = q.src.distance; q.l.decay = q.src.decay; q.l.color.copy(q.src.color); }
-    const si = c ? q.src.intensity : 0; q.si = q.si == null || q.w === 0 ? si : q.si + (si - q.si) * Math.min(1, dt * A3.FIRE_K);   // 每盞代理光源自己再抹平（區外的火、衛兵火把原本每幀亂跳）
+    const si = c ? q.src.intensity : 0; q.si = q.si == null || q.w === 0 || (c && c.guard) ? si : q.si + (si - q.si) * Math.min(1, dt * A3.FIRE_K);   // 每盞代理光源自己再抹平（區外的火、衛兵火把原本每幀亂跳）
     q.l.intensity = q.si * q.w;
     if (q.out && q.w <= 0) { q.src = null; q.out = false; }
   }
@@ -1907,15 +1960,26 @@ function a3Frame(dt, now, g, fireMul) {
   if (!A3.region || !g.player) return;
   const P = g.player;
   // 火光先抹平再交給材質（分階的邊界才不會跟著閃爍跳）
+  A3.fm = A3.fm == null ? fireMul : A3.fm + (fireMul - A3.fm) * Math.min(1, dt * A3.FM_K);   // 12/3 閃爍第 1 項：火光跟玩家速度的倍率再抹慢（約 2 秒追上），呼吸拿掉
+  if (S.horseLight) { const t = S.horseLight.intensity; A3.hl = A3.hl == null ? t : A3.hl + (t - A3.hl) * Math.min(1, dt * A3.FM_K); S.horseLight.intensity = A3.hl; }   // 第 4 項：木馬燈每幀亂跳，抹平
   for (const F of S.fires) if (F.a3) {
-    const tgt = F.base * fireMul * (1 + .05 * Math.sin(now * 1.3 + F.base * 7));
+    const tgt = F.base * A3.fm;
     F.a3I = F.a3I == null ? tgt : F.a3I + (tgt - F.a3I) * Math.min(1, dt * A3.FIRE_K); F.light.intensity = F.a3I;
   }
   for (const [key, F] of S.guards) if (F.a3) {
-    const G = arr(g.guards).find((q, i) => (q.id != null ? q.id : i) === key), tgt = (G && G.state === 'down' ? .5 : 1.6) * fireMul;
-    F.a3I = F.a3I == null ? tgt : F.a3I + (tgt - F.a3I) * Math.min(1, dt * A3.FIRE_K); F.light.intensity = F.a3I;
+    // 12/3 使用者定「亮的地方＝危險區」：地上全亮圈的邊對齊規則的感知半徑 r。點光源在地上的照度 ≈ I ×(1 − d/D)² × h/d（d＝到火把的直線距離、h＝火把高），
+    //   反推 I 讓 d＝√(r²+h²) 時剛好等於地面的全亮門檻 TF[1]；D 跟著 r 放大（至少 GUARD_DMIN）。盲區 r 縮小，光圈就跟著縮（不抹平，免得光圈和 r 對不上）
+    const G = arr(g.guards).find((q, i) => (q.id != null ? q.id : i) === key), sg = G && HW.sigBy && HW.sigBy[G.id], r = sg && Number.isFinite(sg.r) ? sg.r : null;
+    if (!G || G.state === 'down' || r == null) { const tgt = (G && G.state === 'down' ? .5 : 1.6) * fireMul; F.a3I = F.a3I == null ? tgt : F.a3I + (tgt - F.a3I) * Math.min(1, dt * A3.FIRE_K); F.light.intensity = F.a3I; F.light.distance = A3.GUARD_DMIN; continue; }
+    // 規則的 r 每拍都在縮放（設計席第 6 項，等燈號重新設計），直接跟會讓整片光池每拍大跳：改用「峰值保持」——r 變大立刻跟上，變小每秒只退 R_DECAY 公尺。
+    //   光圈只會比實際的 r 大（保守：亮處一定危險，邊上一點點的暗處也不保證安全；雙手變色仍照實際的 r）
+    const tn = performance.now() / 1000;
+    if (F.a3R == null || r >= F.a3R) { F.a3R = r; F.a3Rt = tn; } else if (tn - F.a3Rt > A3.R_HOLD) F.a3R = Math.max(r, F.a3R - A3.R_DECAY * dt);   // 保持 R_HOLD 秒（蓋過每拍的縮放），之後每秒退 R_DECAY 公尺
+    // 照射距離只比 r 大一點（D＝max(1.3r, r＋1.5)）：亮的範圍收在危險區附近，牆不會整條街都被照全亮
+    const rr = F.a3R, h = A3.TORCH_Y, d = Math.hypot(Math.max(rr, .05), h), D = Math.max(d * A3.GUARD_D, d + A3.GUARD_DPAD), fall = Math.pow(Math.max(.002, 1 - d / D), 2) * h / d;
+    F.light.distance = D; F.light.intensity = F.a3I = rr > .05 ? Math.min(A3.GUARD_IMAX, A3.TF[1] / fall) : 0;
   }
-  A3.inRegion = !!P && a3In(P.x) && !P.inBelly;
+  A3.inRegion = !!P && a3In(P.x);                 // 12/3：腹中也算（整關模式），天空、介面配色一致；雙手在腹中不顯示（只跟衛兵有關）
   // 效能：分階材質逐像素算每一盞點光源，整關三四十盞在沒有顯示卡的電腦上太重。人在這兩區時，關掉場上所有點光源，
   //   改用 NL 盞代理光源，每幀挑離鏡頭最近、照得到的 NL 個火源（火盆、衛兵火把）照它的位置、強度、距離、顏色；換火源時 FADE 秒淡出淡入（不跳）
   //   只在進出這兩區時換一次燈數（燈數一變就要重編著色器，不能每幀換）
@@ -1925,21 +1989,28 @@ function a3Frame(dt, now, g, fireMul) {
     if (CAMI.bg0) CAMI.bg0.setHex(A3.C_SKY); if (CAMI.fog0) CAMI.fog0.setHex(A3.C_SKY);
   }
   a3Sky(A3.inRegion || camOn);                    // 鏡頭動畫時天空也壓黑；燈照原本全開（代理光源只挑鏡頭附近 5 盞，從高處看整城會太暗），雙手不顯示
+  if (camOn) {                                     // 12/3 黃昏轉夜：鏡頭動畫的黃昏天光（HemisphereLight）對分階材質沒作用，改用環境光那一階跟著天光一起退
+    A3.camAmb = true; if (!(A3.flashT > 0)) A3U.a3Amb.value = A3.DUSK_AMB * (CAMI.light ? clamp(CAMI.light.intensity / 1.1, 0, 1) : 0);
+    for (const F of S.guards.values()) { F.disc.visible = false; F.ring.visible = false; F.rim.visible = false; if (F.fan) F.fan.visible = false; }   // 不能操作的演出：感知圈、可暗殺冷光、背後扇形都不畫
+  } else if (A3.camAmb) { A3.camAmb = false; A3U.a3Amb.value = A3.AMB; }
+  const uiA3 = A3.inRegion || camOn;
+  if (uiA3 !== A3.uiIn) { A3.uiIn = uiA3; document.body.classList.toggle('a3', uiA3); }   // 介面改三色：屏息條、身在暗處、旁白和提示底框
   {                                                // 第 6 段乙版：最響一擊開始時整個場景亮一下（環境光 FLASH_AMB，0.15 秒亮起、0.6 秒退掉；一個循環最多一次，亮度差 ≤ 20%）
     const dz = a3DarkZone(), blindNow = !!(g.cycle && g.cycle.blind), inDz = A3.Z6 === 'b' && dz && P.x >= dz.area.x0 && P.x <= dz.area.x1;
     if (inDz && blindNow && !A3.wasBlind) A3.flashT = 1e-3;
     A3.wasBlind = blindNow;
     if (A3.flashT > 0) { A3.flashT += dt; const t = A3.flashT, k = t < .15 ? t / .15 : Math.max(0, 1 - (t - .15) / .6); A3U.a3Amb.value = A3.FLASH_AMB * k; if (k <= 0 && t > .2) { A3.flashT = 0; A3U.a3Amb.value = A3.AMB; } }
   }
-  if (A3.inRegion !== A3.lightsIn) {
-    A3.lightsIn = A3.inRegion; let off = 0;
-    world.traverse(o => { if (!o.isPointLight) return; if (o.userData.a3vis == null) o.userData.a3vis = o.visible; o.visible = A3.inRegion ? false : o.userData.a3vis; if (A3.inRegion) off++; });
-    for (const q of A3.pool) { q.l.visible = A3.inRegion; q.src = null; q.w = 0; q.l.intensity = 0; }
-    A3.lightsOff = off;
+  const proxyOn = A3.inRegion && !camOn;
+  if (proxyOn !== A3.lightsIn) {
+    A3.lightsIn = proxyOn; let off = 0;
+    world.traverse(o => { if (!o.isPointLight) return; if (o.userData.a3vis == null) o.userData.a3vis = o.visible; o.visible = proxyOn ? false : o.userData.a3vis; if (proxyOn) off++; });
+    for (const q of A3.pool) { q.l.visible = proxyOn; q.src = null; q.w = 0; q.l.intensity = 0; }
+    A3.lightsOff = off; A3.snapIn = proxyOn;
   }
-  if (A3.inRegion) a3Proxy(dt);
+  if (proxyOn) a3Proxy(dt);
   a3Res(dt);
-  const show = A3.inRegion && g.phase === 'play' && !paused && !(typeof CAMI !== 'undefined' && CAMI.active);
+  const show = A3.inRegion && !P.inBelly && g.phase === 'play' && !paused && !camOn;
   // 做法 1：站進任何一名衛兵的火把光圈（規則的感知範圍 r）就是「被照到」；進出各留一點緩衝，換色至少隔 DWELL 秒
   let dMin = Infinity;
   for (const G of arr(g.guards)) {
@@ -3308,46 +3379,88 @@ const hintQ = []; let hintCur = null, hintAt = 0;
 //   ?hints=full 照舊顯示原本的長句（對照用）
 // ============================================================
 const HINT_TRIM = URLQ.get('hints') !== 'full';
-const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵]；數字照規則常數
-  blind: () => ['最響一擊後 ' + num(K().BLIND_LEN, .6) + ' 秒衛兵察覺不到：趁這時走', '最響一擊時走'],
+const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵, 接著出的第二則（可省）]；數字照規則常數；12/3 照設計席審查 4.1 改寫（按鍵在前、約 12 字、一句只教一件事）
+  blind: () => ['W A S D 最響一擊落下就走', '最響一擊時走'],
   breath: () => ['空白鍵 按住屏息，站著別動', '空白鍵 屏息'],
-  dash: () => ['Shift 按住跑（很吵）・最響一擊時點一下衝', 'Shift 跑'],
-  hunted: () => ['Shift 跑開，躲進陰影', 'Shift 跑・躲進陰影'],
-  huntSearch: () => ['空白鍵 屏息・往旁邊躲開', '空白鍵 屏息'],
-  check: () => ['W A S D 踩著鼓點退開・他走近就按住 空白鍵', '退開・空白鍵 屏息'],
+  dash: () => ['Shift 按住跑，很吵', 'Shift 跑', 'Shift 最響一擊時點一下衝'],
+  hunted: () => ['Shift 跑開，躲進陰影', 'Shift 跑'],
+  huntSearch: () => ['往旁邊躲，他近了按住 空白鍵', '躲開，近了按 空白鍵'],
+  check: () => ['踩鼓點退開，近了按住 空白鍵', '退開或按 空白鍵'],
   takedown: () => ['E 從背後放倒（等最響一擊）', 'E 背後放倒'],
-  gate: () => ['E 鼓慢時按住推門閂，鼓快就放手', 'E 鼓慢時推'],
-  latch: () => ['E 鼓慢時按住推門閂，鼓快就放手', 'E 鼓慢時推'],
-  crouch: () => ['Alt 按住蹲走：慢、輕，矮東西擋得住', 'Alt 蹲走'],
-  step: () => ['W A S D 起步踩在鼓點上，腳步就被蓋過', '起步踩鼓點'],
+  gate: () => ['E 鼓慢按住推，鼓快放手', 'E 鼓慢時推'],
+  latch: () => ['E 鼓慢按住推，鼓快放手', 'E 鼓慢時推'],
+  crouch: () => ['Alt 按住蹲走，矮物擋視線', 'Alt 蹲走'],
+  step: () => ['W A S D 踩著鼓點起步', '起步踩鼓點'],
   trapdoor: () => ['走到木馬前端的暗門', '走到暗門'],
-  belly: () => ['站定・等鼓點・再踏出去（亮滿 ' + num(K().BELLY_STEPS_NEED, 4) + ' 格開門）', '站定・等鼓點・踏出去'],
-  gasp: () => ['喘出聲了：鼓慢時記得換氣', '鼓慢時換氣'],
+  belly: () => ['站定，等鼓點，踏出去：亮滿 ' + num(K().BELLY_STEPS_NEED, 4) + ' 格', '站定，等鼓點，踏出去'],
+  gasp: () => ['放開 空白鍵 換氣', '放開 空白鍵'],
   panic: () => ['Q 跟著最低的鼓按 ' + num(K().CALM_NEED, 4) + ' 下', 'Q 跟著低鼓按'],
   calm: () => ['Q 跟著最低的鼓按 ' + num(K().CALM_NEED, 4) + ' 下', 'Q 跟著低鼓按'],
   alerted: () => ['別動、別出聲 ' + num(K().ALERTED_DURATION, 10) + ' 秒', '別動、別出聲'],
   alertBlind: () => ['兩聲低音正中間可以走', '兩聲低音中間走'],
   fake: () => ['沒有預告聲就別動', '沒預告別動'],
-  radius: () => ['火光圈＝他察覺得到的範圍', '別進火光圈'],
-  listen: () => ['滑鼠轉身，把腳步聲轉到正前方', '轉身聽方向'],
+  radius: () => ['他的火把照到哪，就察覺到哪', '別進他的火把光'],
+  listen: () => ['滑鼠 轉身，讓腳步聲到正前方', '轉身聽方向'],
   lockedExit: () => ['先甩掉追兵', '先甩掉追兵'],
 };
+const HINT_MSG = {   // 第一次出某則提示時，上方旁白補一句（第三人稱、只說發生什麼）
+  step: '鼓聲蓋住了腳步，蓋不住身影。',
+  gasp: '他憋不住，喘出了聲。',
+};
 const TRIM = { seen: {} };
-function trimHint(e) {                             // 規則的 hint 事件 → 畫面要顯示的字
-  if (!HINT_TRIM || !e || typeof e.a !== 'string') return e && e.a;
-  let key = e.key;
-  if (!key) { try { const H = Rules.hintsFor(K()); key = Object.keys(H).find(k => H[k] === e.a); } catch (x) {} }
-  const f = key && HINT_SHORT[key]; if (!f) return e.a;
-  const [full, short] = f();
-  TRIM.seen[key] = (TRIM.seen[key] || 0) + 1;
-  return e.level === 2 ? short : full;
+const HINT_KEY = new Map();                        // 顯示的字 → 提示代號（狀態變了要撤掉舊提示時用）
+function hintKeyOf(e) {
+  let key = e && e.key;
+  if (!key && e && typeof e.a === 'string') { try { const H = Rules.hintsFor(K()); key = Object.keys(H).find(k => H[k] === e.a); } catch (x) {} }
+  return key || null;
 }
-function trimMsg(a) {                              // 規則的 msg（上方旁白）：和左上區名重複的不說；其餘照舊（已是第三人稱、只說發生什麼）
+function trimHint(e) {                             // 規則的 hint 事件 → 畫面要顯示的字（陣列：可能接著出第二則）
+  if (!e || typeof e.a !== 'string') return e && e.a;
+  const key = hintKeyOf(e);
+  if (key) HINT_KEY.set(e.a, key);
+  if (!HINT_TRIM) return e.a;
+  const f = key && HINT_SHORT[key]; if (!f) return e.a;
+  const [full, short, follow] = f();
+  const first = !TRIM.seen[key];
+  TRIM.seen[key] = (TRIM.seen[key] || 0) + 1;
+  if (first && HINT_MSG[key]) lag(() => showMsg(HINT_MSG[key]));
+  const out = e.level === 2 ? [short] : follow && first ? [full, follow] : [full];
+  for (const t of out) HINT_KEY.set(t, key);
+  return out;
+}
+// 12/3 設計席審查第五節第 1 點：狀態變了，舊提示要撤（例：從查看升到追殺時，下方還在教怎麼退開）
+//   每幀檢查目前這則和排隊中的提示，代號對應的狀態不在了（顯示滿 HINT_STALE 毫秒後）就換下一則；轉成追殺的那一刻先清掉再排追殺的提示
+const HINT_STALE = 300;
+const HINT_VALID = {
+  check: g => !g.hunted && arr(g.guards).some(q => q.state === 'checking' || q.state === 'suspicious'),
+  alerted: g => !g.hunted && arr(g.guards).some(q => q.state === 'alerted'),
+  alertBlind: g => !g.hunted && arr(g.guards).some(q => q.state === 'alerted'),
+  calm: g => !g.hunted && !!(g.panic && g.panic.active),
+  panic: g => !g.hunted && !!(g.panic && g.panic.active),
+  hunted: g => !!g.hunted, huntSearch: g => !!g.hunted, lockedExit: g => !!g.hunted,
+};
+const HS = { hunted: false };
+function hintStaleFrame(g) {
+  if (!g || !g.level) return;
+  const hunted = !!g.hunted;
+  if (hunted && !HS.hunted) {                      // 剛轉成追殺：清掉別的提示（追殺本身的提示留著）；第二次以後規則不再發，畫面補一句只留按鍵的
+    const keep = [hintCur].concat(hintQ).filter(t => t != null && /^(hunted|huntSearch|lockedExit)$/.test(HINT_KEY.get(t) || ''));
+    clearHints(); keep.forEach(t => queueHint(t));
+    if (!keep.length && HINT_TRIM && TRIM.seen.hunted) { const t = HINT_SHORT.hunted()[1]; HINT_KEY.set(t, 'hunted'); queueHint(t); }
+  }
+  HS.hunted = hunted;
+  const bad = t => { const k = HINT_KEY.get(t), f = k && HINT_VALID[k]; return !!f && !f(g); };
+  for (let i = hintQ.length - 1; i >= 0; i--) if (bad(hintQ[i])) hintQ.splice(i, 1);
+  if (hintCur != null && !hintFading && performance.now() - hintAt >= HINT_STALE && bad(hintCur)) nextHint();
+}
+const MSG_3RD = { '他看清楚是你了——追兵衝過來！': '衛兵看清楚了。追兵衝過來。', '他聽見你的腳步——追兵衝過來！': '衛兵聽見了腳步。追兵衝過來。', '他聽見你的呼吸——追兵衝過來！': '衛兵聽見了呼吸。追兵衝過來。' };   // 12/3 旁白改第三人稱、不用驚嘆號（規則檔的字不動，畫面這一層換）
+function trimMsg(a) {                              // 規則的 msg（上方旁白）：和左上區名重複的不說；用「你」的換成第三人稱
   if (!HINT_TRIM || typeof a !== 'string') return a;
   const g = game; if (g && g.level && a === zoneNameOf(g.level, g.zone)) return null;
-  return a;
+  return MSG_3RD[a] || a;
 }
 function queueHint(text) {
+  if (Array.isArray(text)) { text.forEach(t => queueHint(t)); return; }
   if (!text) return;
   text = String(text);
   if (text === hintCur || hintQ.includes(text)) return;
@@ -3413,7 +3526,7 @@ function hintState() { return { cur: hintCur, queue: hintQ.slice(), shownMs: hin
 function showMsg(text, color) {
   const d = document.createElement('div'); d.textContent = text; if (color) d.style.color = color;
   $('msgs').appendChild(d); setTimeout(() => d.remove(), 5100);
-  while ($('msgs').children.length > 3) $('msgs').firstChild.remove();
+  while ($('msgs').children.length > 1) $('msgs').firstChild.remove();   // 12/3：最多一則，新的頂掉舊的（設計席審查 4.3）
 }
 // ---------- 4A 行動回饋（設計：2026-11-09-core-mechanics-review.md M2、M3、M4、M8） ----------
 // 畫面節奏常數（秒）：只管特效多久淡掉，不是規則數字
@@ -3706,7 +3819,7 @@ function sync(dt, now) {
   const KK = K(), rp = num(KK.R_BASE, 2) + num(KK.R_GAIN, 8) * p * p;
   arr(g.guards).forEach((G, i) => {
     const key = G.id != null ? G.id : i; seen.add(key);
-    let F = S.guards.get(key); if (!F) { F = makeGuard(); if (ART.on) artGuard(F); if (A3.on && a3In(G.x)) a3Guard(F); S.guards.set(key, F); }
+    let F = S.guards.get(key); if (!F) { F = makeGuard(); if (ART.on) artGuard(F); if (A3.on && a3In(G.x)) a3Guard(F); if (A3.on && A3.lightsIn) { F.light.userData.a3vis = true; F.light.visible = false; } S.guards.set(key, F); }   // 12/3 閃爍第 5 項
     const down = G.state === 'down', hunted = G.state === 'hunted', susp = G.state === 'suspicious';
     const sp = F.px == null ? 0 : Math.hypot(G.x - F.px, G.z - F.pz) / Math.max(dt, 1e-3);
     F.px = G.x; F.pz = G.z;
@@ -3788,6 +3901,7 @@ function sync(dt, now) {
   for (const [k, F] of S.guards) if (!seen.has(k)) { world.remove(F.g); world.remove(F.ring); world.remove(F.disc); S.guards.delete(k); }
 
   if (A3.on) a3Frame(dt, now, g, fireMul);        // ?art=3：火光抹平、雙手變色、回紋節拍條
+  hintStaleFrame(g);                             // 12/3：狀態變了，舊提示撤掉
   if (FD.on) fdFrame(dt, now, g);                // ?fireDrive=1：火跟著鼓變急（只改火焰形狀與火星，火光不動）
   // 城門：門閂隨進度滑開；勝利時門往外打開
   if (S.gate) {
@@ -4469,6 +4583,8 @@ function resetMovesFx() {
   for (const r of RIP.list) { r.life = 0; r.m.visible = false; }
 }
 function ripple(x, z, r1, color, op, dur) {
+  if (typeof CAMI !== 'undefined' && CAMI.active) return;   // 12/3：鏡頭動畫時玩家不能操作，聲音提示不畫
+  if (A3.on && A3.region) color = A3.C_CREAM;               // 陶瓶畫：灰藍的聲音波紋改米白
   if (!RIP.geo) { RIP.geo = new THREE.RingGeometry(.9, 1, 48); RIP.geo.rotateX(-Math.PI / 2); }
   let r = RIP.list.find(q => q.life <= 0);
   if (!r) {
