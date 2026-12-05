@@ -1,0 +1,8 @@
+{
+ "mode": "hint",
+ "qs": "?lab=hunt",
+ "sw": false,
+ "hint": "被發現了！按住 Shift 跑開，躲進陰影。",
+ "msgs": "",
+ "errs": []
+}

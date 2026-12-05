@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="zh-Hant" data-pal="A">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>週末成果試玩清單</title>
+<link rel="stylesheet" href="ui-tokens.css">
+<script>try { var pv = localStorage.getItem('playtest-palette'); if (pv === 'A' || pv === 'B' || pv === 'C') document.documentElement.dataset.pal = pv; } catch (e) {}</script>
+<style>
+  /* 三組配色（2026-11-28 比較用），蓋過 ui-tokens.css 的同名變數；不用外部字體，字型退回系統的宋體與黑體 */
+  /* A 陶罐紅黑：陶土底、黑釉字、赭紅重點；完成＝黑釉 */
+  :root[data-pal="A"] { --night:#EFDDC3; --stone:#FAF1E2; --parchment:#1E1611; --muted:#5B4636; --bronze:#9A3412; --beat:#1E1611; --head:#9A3412;
+    --rule:rgba(30,22,17,.20); --stone-2:rgba(30,22,17,.04); --bronze-wash:rgba(154,52,18,.10); --band:#1E1611; --band-2:#9A3412; --cat-game:#9A3412; --cat-listen:#1F5566; --cat-env:#4A3F2E; }
+  /* B 大理石與青銅：石白底、青銅綠重點、金色標題與完成 */
+  :root[data-pal="B"] { --night:#EEEBE4; --stone:#FBFAF7; --parchment:#1F2326; --muted:#4E5559; --bronze:#2D6A5C; --beat:#7A5A10; --head:#7A5A10;
+    --rule:rgba(31,35,38,.16); --stone-2:rgba(31,35,38,.04); --bronze-wash:rgba(45,106,92,.10); --band:#2D6A5C; --band-2:#B08A2E; --cat-game:#8C3B1E; --cat-listen:#2D6A5C; --cat-env:#4E5559; }
+  /* C 夜裡的火光：近黑底、亮羊皮紙字、火光橘重點；主要文字對底 18:1 */
+  :root[data-pal="C"] { --night:#0A0907; --stone:#17130E; --parchment:#FFF3DC; --muted:#D9C9AE; --bronze:#FFB04D; --beat:#8FE3C2; --head:#FFC66B;
+    --rule:rgba(255,243,220,.22); --stone-2:rgba(255,243,220,.05); --bronze-wash:rgba(255,176,77,.14); --band:#FFB04D; --band-2:#3A2A14; --cat-game:#FFB04D; --cat-listen:#8FD0E3; --cat-env:#D9C9AE; }
+  html { background:var(--night); }
+  main { max-width:980px; margin:0 auto; padding:0 var(--gutter-r) 96px var(--gutter-l); }
+  /* 頁首：題字＋配色切換＋六格進度（捲動時黏在上方） */
+  .top { background:var(--night); padding:14px 0 10px; border-bottom:1px solid var(--rule); }
+  .top::before { content:""; display:block; height:8px; margin:0 0 12px; border-radius:2px;
+    background:repeating-linear-gradient(90deg, var(--band) 0 14px, transparent 14px 18px, var(--band-2) 18px 22px, transparent 22px 26px); }
+  .toprow { display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap; }
+  .toprow .ui-title { color:var(--parchment); font-size:clamp(24px, 5vw, 36px); margin:0; flex:1 1 auto; }
+  .pal { display:flex; gap:4px; align-items:center; font-size:var(--fs-14); color:var(--muted); }
+  .pal button { font:500 var(--fs-14)/1.3 var(--font-body); padding:5px 10px; border:1px solid var(--bronze); border-radius:var(--r-btn); background:transparent; color:var(--bronze); cursor:pointer; }
+  .pal button[aria-pressed="true"] { background:var(--bronze); color:var(--night); }
+  .prog { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:4px; margin:12px 0 0; padding:0; list-style:none; }
+  .prog button { width:100%; min-height:44px; padding:4px 2px; border:1px solid var(--rule); border-radius:var(--r-btn); background:var(--stone); color:var(--muted); cursor:pointer;
+    font:500 var(--fs-12)/1.25 var(--font-body); text-align:center; }
+  .prog button b { display:block; font:900 var(--fs-16)/1.1 var(--font-title); color:var(--parchment); }
+  .prog button.cur { border-color:var(--bronze); box-shadow:inset 0 0 0 1px var(--bronze); }
+  .prog button.done { background:var(--beat); border-color:var(--beat); color:var(--night); }
+  .prog button.done b { color:var(--night); }
+  #strip { margin-top:10px; }
+  .lead { color:var(--parchment); margin:18px 0 14px; max-width:var(--measure); }
+  .hint { margin:0 0 8px; max-width:var(--measure); font-size:var(--fs-14); color:var(--parchment); }
+  .warn { background:var(--stone); border:2px solid var(--bronze); border-radius:var(--r-panel); padding:10px 14px; margin:0 0 8px; max-width:var(--measure); font-size:var(--fs-14); color:var(--parchment); }
+  /* 每層一個區塊 */
+  .layer { margin:28px 0 0; padding:14px 0 0; border-top:3px double var(--head); scroll-margin-top:16px; transition:opacity .2s; }
+  .layer > h2 { font:900 var(--fs-20)/1.3 var(--font-title); letter-spacing:.04em; margin:0 0 4px; color:var(--head); display:flex; gap:10px; flex-wrap:wrap; align-items:baseline; }
+  .layer > h2 .lst { margin-left:auto; font:500 var(--fs-14)/1.4 var(--font-body); color:var(--muted); }
+  .layer.ldone > h2 .lst { color:var(--parchment); }
+  .layer > .why { margin:0 0 6px; color:var(--muted); font-size:var(--fs-14); max-width:var(--measure); }
+  .layer.dim { opacity:.55; }
+  .layer.dim:hover, .layer.dim:focus-within { opacity:1; }
+  .layer.dim > .why::after { content:"（上一層還沒答完，建議先做上一層；這層也可以先答）"; }
+  .card { background:var(--stone); border:1px solid var(--rule); border-left:4px solid var(--rule); border-radius:var(--r-panel); padding:16px 18px; margin:12px 0; }
+  .card.done { border-left-color:var(--beat); }
+  .card h3 { font:900 var(--fs-20)/1.3 var(--font-title); letter-spacing:.04em; margin:0 0 6px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; color:var(--parchment); }
+  .card h3 .n { color:var(--muted); }
+  .card h3 .st { margin-left:auto; font:500 var(--fs-14)/1.4 var(--font-body); color:var(--muted); }
+  .card.done h3 .st { color:var(--parchment); font-weight:700; }
+  .how { color:var(--parchment); margin:4px 0 10px; max-width:var(--measure); }
+  .links { display:flex; flex-wrap:wrap; gap:6px 8px; }
+  .links a { display:inline-block; padding:5px 12px; border:1px solid var(--bronze); border-radius:var(--r-btn); color:var(--bronze); text-decoration:none; font-weight:500; font-size:var(--fs-14); }
+  .links a:hover { background:var(--bronze-wash); }
+  fieldset { border:0; border-top:1px solid var(--rule); padding:10px 0 0; margin:14px 0 0; }
+  legend { font-weight:700; padding:0; float:left; width:100%; margin-bottom:2px; color:var(--parchment); }
+  .qh { clear:both; color:var(--muted); font-size:var(--fs-14); margin:0 0 6px; max-width:var(--measure); }
+  label { display:inline-flex; align-items:center; gap:6px; margin:2px 16px 2px 0; cursor:pointer; font-size:var(--fs-14); color:var(--parchment); }
+  textarea { width:100%; min-height:48px; margin-top:10px; padding:8px; resize:vertical; background:var(--night); color:var(--parchment); }
+  .bar { position:sticky; bottom:0; background:var(--night); padding:12px 0; border-top:1px solid var(--rule); display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:20px; }
+  .card.dec { border-left:4px double var(--head); }
+  .card.dec.done { border-left:4px solid var(--beat); }
+  .tag { display:inline-block; font:700 var(--fs-12)/1.5 var(--font-body); color:var(--night); background:var(--head); border-radius:var(--r-btn); padding:0 7px; letter-spacing:.1em; vertical-align:middle; margin-right:8px; }
+  .what { color:var(--parchment); margin:4px 0 8px; max-width:var(--measure); }
+  .opts { border-top:1px solid var(--rule); margin:10px 0 0; padding:8px 0 0; }
+  .opts label { display:flex; align-items:flex-start; gap:8px; margin:6px 0; font-size:var(--fs-14); max-width:var(--measure); }
+  .opts label input { margin-top:4px; flex:none; }
+  .opts b { color:var(--parchment); }
+  .opts .res { color:var(--muted); }
+  .cat { display:inline-block; font:700 var(--fs-12)/1.6 var(--font-body); color:var(--night); border-radius:var(--r-btn); padding:0 7px; margin-right:6px; vertical-align:middle; white-space:nowrap; }
+  .cat.game { background:var(--cat-game); } .cat.listen { background:var(--cat-listen); } .cat.env { background:var(--cat-env); }
+  .cats { display:inline-flex; gap:4px; margin-right:4px; } .cats .cat { margin-right:0; }
+  legend .cat { font-size:11px; }
+  .filt { display:flex; gap:4px; align-items:center; flex-wrap:wrap; font-size:var(--fs-14); color:var(--muted); margin:10px 0 0; }
+  .filt button { font:500 var(--fs-14)/1.3 var(--font-body); padding:5px 10px; border:1px solid var(--bronze); border-radius:var(--r-btn); background:transparent; color:var(--bronze); cursor:pointer; }
+  .filt button[aria-pressed="true"] { background:var(--bronze); color:var(--night); }
+  .legendrow { margin:8px 0 0; font-size:var(--fs-12); color:var(--muted); }
+  /* 篩選：只藏起來，不影響進度 */
+  [data-filter="game"] fieldset[data-cat]:not([data-cat="game"]) { display:none; }
+  [data-filter="game"] .card:not([data-cats~="game"]) { display:none; }
+  [data-filter="other"] fieldset[data-cat="game"] { display:none; }
+  [data-filter="other"] .card[data-cats="game"] { display:none; }
+  /* 右下角「層級」鈕：往下捲才出現，點開六格跳層；放在「複製結果」那一列上方，不擋按鈕 */
+  .fab { position:fixed; right:max(12px, env(safe-area-inset-right, 0px)); bottom:84px; z-index:6; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  .fab[hidden] { display:none !important; }
+  .fab > button { min-width:44px; min-height:44px; padding:6px 12px; border:1px solid var(--bronze); border-radius:22px; background:var(--stone); color:var(--bronze); font:700 var(--fs-14)/1.2 var(--font-body); cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+  .fabpanel .prog button { font-size:11px; padding:4px 0; white-space:nowrap; }
+  .fabpanel { width:min(380px, calc(100vw - 24px)); background:var(--night); border:1px solid var(--bronze); border-radius:var(--r-panel); padding:8px; box-shadow:0 4px 16px rgba(0,0,0,.3); }
+  .fabpanel .prog { margin:0 0 6px; }
+  .fabpanel .totop { width:100%; min-height:40px; border:1px solid var(--rule); border-radius:var(--r-btn); background:var(--stone); color:var(--parchment); font:500 var(--fs-14)/1.2 var(--font-body); cursor:pointer; }
+  .card.now { border:2px solid var(--bronze); border-left-width:6px; box-shadow:0 0 0 3px var(--bronze-wash); scroll-margin-top:16px; }
+  .nowtag { display:inline-block; font:700 var(--fs-12)/1.6 var(--font-body); color:var(--night); background:var(--bronze); border-radius:var(--r-btn); padding:0 8px; margin:0 0 6px; letter-spacing:.06em; }
+  .card.weak { opacity:.72; } .card.weak:hover, .card.weak:focus-within { opacity:1; }
+  .layer.dim .card.weak { opacity:1; }
+  .vid { margin:10px 0 0; } .vid video { width:100%; max-width:640px; border-radius:6px; background:#000; display:block; }
+  details.old, details.past { margin:10px 0 0; border-top:1px dashed var(--rule); padding:8px 0 0; }
+  details.old summary, details.past summary { cursor:pointer; color:var(--muted); font-size:var(--fs-14); }
+  details.old ul, details.past ul { margin:6px 0 0; padding-left:1.2em; font-size:var(--fs-14); }
+  details.old li, details.past li { margin:4px 0; color:var(--parchment); }
+  details.past { margin:24px 0 0; max-width:var(--measure); }
+  #msg { color:var(--parchment); font-size:var(--fs-14); }
+  @media (max-width:520px) { .prog button { font-size:11px; } .card h3, .layer > h2 { display:block; } .card h3 .n { margin-right:6px; } .card h3 .st, .layer > h2 .lst { display:block; margin:2px 0 0; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="toprow">
+      <h1 class="ui-title">週末成果試玩清單</h1>
+      <div class="pal" role="group" aria-label="配色">配色
+        <button type="button" data-pal="A" title="陶罐紅黑">A 陶罐</button>
+        <button type="button" data-pal="B" title="大理石與青銅">B 大理石</button>
+        <button type="button" data-pal="C" title="夜裡的火光">C 火光</button>
+      </div>
+    </div>
+    <ol class="prog" id="prog" aria-label="六層進度，點一格跳到那一層"></ol>
+    <div class="filt" role="group" aria-label="篩選">顯示
+      <button type="button" data-filter="all">全部</button>
+      <button type="button" data-filter="game">只看遊戲內</button>
+      <button type="button" data-filter="other">只看其他</button>
+    </div>
+    <p class="legendrow"><span class="cat game">🎮 遊戲內</span>要開遊戲實際玩　<span class="cat listen">🎧 試聽／看頁面</span>不用玩遊戲　<span class="cat env">⚙️ 環境</span>網路、電腦設定　「決定」是要你選的事。篩選只是藏起來，進度照全部題目算。</p>
+  </header>
+  <div class="fab" id="fab" hidden>
+    <div class="fabpanel" id="fabpanel" hidden>
+      <ol class="prog" id="prog2" aria-label="六層，點一格跳到那一層"></ol>
+      <button type="button" class="totop" id="totop">↑ 回頂端</button>
+    </div>
+    <button type="button" id="fabbtn" aria-expanded="false" aria-controls="fabpanel">層級 ▴</button>
+  </div>
+  <p class="lead">2026-11-28 週末的試玩，加上幾題要你決定的事（標著「決定」，放在相關的那一層），照「影響越多其他設計的越先試」排成六層：最裡面是踩拍手感，往外依序是潛行、關卡、開場教學、包裝、穩定。裡層沒過，外層多半要跟著改，所以請從第 1 層照順序試；上方六格每答完一層就亮一格，點格子可以跳過去；往下捲以後，右下角的「層級」鈕也能跳層或回頂端。先在專案資料夾開本機伺服器（<code>py tools/showcase-serve.py --port 8770</code>），再用 <b>http://localhost:8770/playtest-2026-11-28.html</b> 打開這一頁（要用 localhost，不要用 127.0.0.1，否則鏡頭動畫那項的「重看」鈕會清不到）。每項：點連結 → 照「怎麼試」玩 → 按上一頁回來作答。全部試完按最下面「複製結果」，貼回對話。答案存在這台電腦的瀏覽器裡，關掉再開也還在。建議戴耳機。</p>
+  <p class="hint"><kbd>Esc</kbd> 暫停後，點一下畫面就能再鎖住滑鼠轉頭；這是剛修好的，請實際試一次。</p>
+  <div id="strip"></div>
+  <div id="list"></div>
+  <details class="past"><summary>以前的清單（需要時再看）</summary><ul>
+    <li><a href="playtest-2026-11-27.html">第 13 週試玩清單（11/27）↗</a>：七段計時表、催促（DRIVE）、照亮場景與敲暗號去留。這次已併進上面的分層清單。</li>
+    <li><a href="playtest-today.html">今日試玩清單（11/15 起）↗</a>：照亮場景整關、敲暗號重試、弓弦、空白鍵與 Alt 等較早的題目。</li>
+  </ul></details>
+  <div class="bar">
+    <button class="ui-btn primary" id="copy">複製結果</button>
+    <button class="ui-btn" id="reset">清除答案</button>
+    <span id="msg"></span>
+  </div>
+</main>
+<script src="troy-prologue/risset.js"></script>
+<script src="beatstrip.js"></script>
+<script>
+if (window.OdysseyBeat) OdysseyBeat.mount(document.getElementById('strip'));
+const LAYERS = [
+  { t:'第 1 層｜核心手感（影響全部）', why:'這層為什麼先試：踩拍準不準、鼓聽不聽得到，決定了潛行、關卡和教學怎麼設計。這層沒過，後面每一層都要跟著改。' },
+  { t:'第 2 層｜潛行循環（建立在第 1 層上）', why:'這層為什麼先試：找掩護、被抓、再試一次，是整關一直在重複的事。這個循環不順，關卡再長再漂亮也沒用。' },
+  { t:'第 3 層｜關卡長度與方向', why:'這層為什麼先試：開場要教多少、要不要加路標，都看整關多長、會不會迷路。' },
+  { t:'第 4 層｜開場教學（教的是第 1、2 層）', why:'這層為什麼先試：開場教的是踩拍和找掩護。前兩層一改，這裡就得跟著改，所以排在它們後面。' },
+  { t:'第 5 層｜包裝', why:'這層為什麼先試：鏡頭動畫和介面風格不影響玩法，裡層定了再決定也不遲。' },
+  { t:'第 6 層｜穩定', why:'這層為什麼先試：只關係到 12/24 現場能不能照常展示，跟其他設計無關，放最後確認。' },
+];
+// 題目代號：第 5 欄是新題自己的代號；第 6 欄（由下方自動補）讓舊題在前面插了新題後，仍沿用原本的「項目代號-序號」，舊作答不會跑掉
+const ITEMS = [
+  { id:'core', layer:0, title:'踩拍手感：判定、低鼓、越來越急（約 4 分鐘）',
+    how:'從頭玩到神殿廣場就停。重點在木馬肚子裡「跟著他敲」之後：出了木馬，每一步都踩著鼓走，留意畫面上的判定（踩準或踩歪）和耳朵聽到的對不對得上。一路上鼓聲會越來越急，那是上面疊的快鼓變多了；腳要踩的一直是同一個低鼓。',
+    links:[['七段版（玩到神殿廣場）','http://localhost:8770/troy-prologue/index.html?map=final']],
+    qs:[
+      ['踩拍的判定準不準？', '這題在看你覺得踩在鼓上時，遊戲是不是也算你踩準。明明踩對卻算歪的話，請在備註寫是哪一段。',['準','有時不準','常常不準']],
+      ['聽不聽得出要踩的低鼓？', '這題在看最低沉的那層鼓（腳要踩的那層）清不清楚。請在備註寫你用耳機還是喇叭。',['聽得出','要很專心才聽得出','聽不出']],
+      ['鼓聲越來越急的感覺夠不夠？', '這題在看越靠近城門越緊張的感覺有沒有出來。快鼓只影響聽起來多急，不影響判定。',['夠','有一點','感覺不到','太吵']],
+    ]},
+  { id:'beatkey', layer:0, title:'節拍鍵試驗場：點一下小衝、按住屏息（約 30 分鐘）',
+    how:'12/2 選的「拍上小衝」和「跑的時候綁層」共用空白鍵，在同一個試驗場來回試。<br>1. 按住 <kbd>W</kbd>（或其他方向鍵），聽到低鼓那一下時<b>點一下</b> <kbd>空白鍵</kbd>：踩準會往前滑一段（速度線＋腳下一圈冷色，沒有聲音）；踩歪滑得短、腳下一圈橘色、會出聲。<br>2. <b>按住</b>空白鍵超過 0.18 秒＝屏息；右鍵一按就屏息。<br>3. 按住 <kbd>Shift</kbd> 跑，跑著點空白鍵＝跑的踩拍。按 <kbd>2</kbd> 輪流切三種模式：關、踩準就不出聲、沒踩準會變慢。<br>4. 按 <kbd>3</kbd> 切小衝踩每一拍（2.4 秒）或半拍（1.2 秒），按 <kbd>1</kbd> 關掉小衝對照。右上滑桿可以調判定寬度、滑多遠、點和屏息的分界。小衝約 15 分鐘、跑的三種模式約 15 分鐘。',
+    links:[['節拍鍵試驗場','http://localhost:8770/troy-prologue/index.html?lab=beatkey']],
+    video:['playtest-assets/beatkey-2026-12-02/beatkey-2026-12-02.mp4','https://drive.google.com/file/d/1To3mqaQ-NaPh2tidnJbJ8LuYA69FVgDV/view','示範錄影（有聲，26 秒，12/2 晚調亮後重錄）：按住 W，在低鼓上點空白鍵連續小衝三下（速度線）、兩拍中間點一下踩歪（滑得短、出聲）、按住 0.45 秒變屏息；再按 3、2 切成半拍和「踩準就不出聲」，半拍再踩三下。面板會跟著寫離拍幾毫秒、點還是屏息。'],
+    qs:[
+      ['小衝每 2.4 秒點一下夠不夠，還是 1.2 秒（按 3）才有在玩的感覺？', '這題在看小衝要踩每一拍還是半拍，決定整關踩拍的密度。',['2.4 秒就夠','1.2 秒才好玩','都不好玩']],
+      ['想小衝卻變成屏息、想屏息卻小衝出去，常發生嗎？', '這題在看「點一下＝小衝、按住＝屏息」共用一顆鍵會不會一直按錯；面板會記點、按住、右鍵各幾次，可以在備註寫大概幾次。',['幾乎沒有','偶爾','常常按錯']],
+      ['屏息要按住 0.18 秒才生效，有沒有害你被抓？', '這題在看屏息晚一點點會不會來不及；來不及的話可以改用右鍵（一按就屏息）或調分界。',['沒有','有，但改用右鍵就好','有，很煩']],
+      ['跑的三種模式（按 2），哪一種逃起來最有感覺？「沒踩準會變慢」會不會太忙？', '這題在看跑的時候要不要也踩拍，和要罰多重。',['關（照舊）','踩準就不出聲','沒踩準會變慢','都不好']],
+      ['邊跑邊點和不跑時點，手會不會搞混？', '這題在看同一顆空白鍵，跑著時是跑的踩拍、沒跑時是小衝，會不會讓手亂掉。',['不會','偶爾','會搞混']],
+    ]},
+  { id:'fail', layer:1, title:'找掩護、被抓、提示回來（約 4 分鐘）',
+    how:'掩護就是最響的那一擊，加上它後面約 0.6 秒的餘音；趁這時移動，衛兵比較聽不到。先試著抓幾次掩護。接著故意被衛兵抓幾次，例如在火光下走、跑步、踩歪；每次失敗畫面只會顯示一句原因，例如「奧德修斯在火光照得到的地方移動，被衛兵察覺了」。最後在同一區連續被抓 2 次，看提示有沒有變回完整。',
+    links:[['七段版','http://localhost:8770/troy-prologue/index.html?map=final']],
+    qs:[
+      ['最響那一擊的掩護好不好抓？', '這題在看玩家聽不聽得出哪一擊最響，能不能趁那一下行動。',['好抓','要練幾次','抓不到'],null,'fail-cover'],
+      ['那一句原因看得懂嗎？', '這題在看玩家知不知道自己為什麼被抓、下次要怎麼改。',['看得懂','有時看不懂','看不懂']],
+      ['同區連續被抓 2 次後，提示有沒有回來？', '這題在看卡關的人會不會重新拿到完整提示。',['有回來','沒注意到','沒有回來']],
+    ]},
+  { id:'backear', layer:1, title:'背後聽得比較近：蹲著摸到衛兵背後（約 5 分鐘）',
+    how:'1. 打開背刺試驗場，衛兵會背對你。按住 Alt 蹲著，從他背後慢慢摸近到伸手可及的距離，看左邊面板「察覺半徑：前方／背後」和「呼吸幾公尺內聽得到」。<br>2. 停在他背後等幾拍：需要屏息（空白鍵或右鍵按住）才不會被聽到嗎？屏得住、不會喘出聲嗎？<br>3. 把右上「背後耳朵」滑桿依序拉到 × 0.50、× 0.30（目前預設）、× 0.15，各摸一次比較；「只對蹲著」保持勾著。',
+    links:[['背刺試驗場','http://localhost:8770/troy-prologue/index.html?lab=backstab']],
+    qs:[
+      ['蹲到衛兵背後，還需要屏息嗎？', '這題在看背後區是不是「安全但還要小心」：完全不用屏息太簡單，一停就被聽到又太難。',['要屏息才安全（剛好）','完全不用屏息','屏息也會被聽到']],
+      ['屏息屏得住嗎？', '這題在看等最響一擊的那段時間，屏息會不會撐不到而喘出聲（屏太久約 6 秒會喘）。',['屏得住','有時會喘出聲','常常撐不住']],
+      ['三組倍數哪組最好？', '這題在看衛兵背後要「聾」到什麼程度：× 0.50 幾乎跟正面一樣近就被聽到，× 0.30 要屏息但屏得住，× 0.15 背後幾乎聽不到。',['× 0.30（目前預設）','× 0.50（比較難）','× 0.15（比較簡單）']],
+    ]},
+  { id:'length', layer:2, title:'整關長度與方向（約 10 分鐘）',
+    how:'從頭玩到結尾，不用計時，憑感覺回答就好。完整的分段量測 12/3 會用試玩摘要工具做，這次先抓個感覺。',
+    links:[['七段版（整關）','http://localhost:8770/troy-prologue/index.html?map=final']],
+    qs:[
+      ['整關的長度感覺如何？', '這題在看整關會不會拖，或一下就結束。',['剛好','有點長','太長','太短']],
+      ['有沒有迷路？', '這題在看玩家知不知道下一步往哪走。迷路的話請在備註寫是哪一段。',['沒有','迷路一兩次','常常不知道往哪走']],
+      ['哪一段最拖？', '這題在看要先縮短哪裡。',['都不拖','前段（巷子）','中段（廣場一帶）','後段（城門前）']],
+    ]},
+  { id:'opening', layer:3, title:'新開場：序、腹中四步、標題提示（約 2 分鐘）',
+    how:'從標題畫面開始。先看開始鍵上方的「戴上耳機、點一下畫面鎖滑鼠」；序是黑底，一次出一句，每句配一段聲音；接著在木馬肚子裡照四步走：聽 → 跟著他敲 → 踩著鼓走到暗門 → 開門。<kbd>Esc</kbd> 可以整段跳過。',
+    links:[['新開場（11/28 版，現在的預設）','http://localhost:8770/troy-prologue/index.html?map=final']],
+    old:[['舊開場：敘事頁 → 字卡 → 獨立校準頁 → 腹中練習（11/27 以前的流程）','http://localhost:8770/troy-prologue/index.html?map=final&intro=old']],
+    qs:[
+      ['腹中四步看得懂嗎？', '這題在看不用人解釋，玩家能不能自己學會踩拍和敲木板。',['一看就懂','有一步卡住','看不懂']],
+      ['從按開始到走出木馬，長度如何？', '這題在看開場會不會拖。程式玩家量到約 36～48 秒。',['剛好','有點長','太長','太短']],
+      ['序的聲音音量如何？', '這題在看序的四段聲音和之後的鼓聲比，會不會太小聲或太大聲。',['剛好','太小聲','太大聲','某一段不對']],
+      ['標題的耳機提示有沒有注意到？', '這題在看提示放在開始鍵上方，玩家會不會讀到。',['有注意到','沒注意到']],
+    ]},
+  { id:'storysound', layer:3, title:'序的聲音試聽（約 2 分鐘）',
+    how:'打開試聽頁，捲到「序的聲音」區塊，一段一段播：木輪拖過石板、城門關上、歡呼、祭典的鼓隔著木板傳進來。',
+    links:[['試聽頁','http://localhost:8770/troy-prologue/audio-test.html']],
+    qs:[
+      ['四段的音量平不平均？', '這題在看有沒有哪一段突然太大或太小。',['平均','有一段太大','有一段太小']],
+      ['聽起來像不像它要表現的東西？', '這題在看不看字，光聽能不能猜到是木輪、城門、歡呼、隔牆的鼓。哪一段不像寫在備註。',['都像','有一兩段不像','大多不像']],
+    ]},
+  { id:'cam', layer:4, reset:true, title:'鏡頭動畫：俯看木馬進城（約 30 秒）',
+    how:'序之後會從城門外高處飛過門頂、俯看街道和衛兵，天黑時降到木馬前，約 26 秒。<kbd>Esc</kbd> 或 <kbd>空白鍵</kbd> 跳過。<b>只會出現一次</b>：要再看，先按下面「重看鏡頭動畫」清掉紀錄，再點連結。',
+    links:[['鏡頭動畫版','http://localhost:8770/troy-prologue/index.html?map=final&intro=cam']],
+    qs:[
+      ['好不好看？', '這題在看這段值不值得當開場。',['好看','普通','不好看']],
+      ['看完對地圖方向有沒有幫助？', '這題在看俯看一遍後，玩家知不知道城門在哪、要往哪走。',['有幫助','一點點','沒幫助']],
+      ['會不會太長？', '這題在看 26 秒會不會讓人想跳過。',['剛好','太長','太短']],
+    ]},
+  { id:'ui2', layer:4, title:'介面：新配色的選單（約 2 分鐘）',
+    how:'打開遊戲，看標題畫面、選單和字卡。選單會換成這一頁也在用的 A「陶罐紅黑」配色（陶土底、黑字、赭紅重點），只改樣式、不改內容。畫面角色正在換，還沒換好前這個連結看到的仍是原本的選單，那時先跳過這題。',
+    links:[['新的預設選單（A 配色）','http://localhost:8770/troy-prologue/index.html?map=final&art=2']],
+    old:[['原本的選單（ui=0，畫面換好 A 配色後才有這個參數）','http://localhost:8770/troy-prologue/index.html?map=final&art=2&ui=0'],
+         ['11/27 試做的暗底火光橘（ui=2）','http://localhost:8770/troy-prologue/index.html?map=final&art=2&ui=2']],
+    legacy:[['ui2-0','（舊題）ui=2 要改成預設嗎？'],['ui2-1','（舊題）ui=2 的字好不好讀？']],
+    qs:[
+      ['新配色的選單好不好看、看不看得清楚？', '這題在看換成 A 配色後，標題、選單和字卡在投影或遠看時順不順眼、讀不讀得清楚。',['好看也清楚','好看，但有地方看不清楚','看得清楚，但不好看','都不行'],null,'ui2-menuA'],
+    ]},
+  { id:'sndfreeze', layer:4, title:'聲音：背刺放倒時鼓聲悶一下（約 2 分鐘）',
+    how:'用 W A S D 繞到衛兵背後，扇形變亮後等最響的一擊按 <kbd>E</kbd> 放倒他；放倒那一刻鼓聲會悶下去（像耳朵被摀住）再慢慢回來，前兩次約 0.6 秒、第 3 次起約 0.3 秒。按 <kbd>B</kbd> 讓衛兵站回去，多放倒幾次。倒地那一聲這次也調小了。',
+    links:[['背刺試驗場','http://localhost:8770/troy-prologue/index.html?lab=backstab']],
+    qs:[
+      ['放倒時鼓聲悶一下，聽得出來嗎？', '這題在看這個「定格」的聲音有沒有讓放倒那一下更有份量。',['聽得出、有份量','聽得出，但沒什麼感覺','聽不出來']],
+      ['悶的長度如何？', '這題在看 0.6 秒和之後的 0.3 秒會不會太拖，或短到沒感覺。',['剛好','太長、拖住節奏','太短']],
+      ['倒地那一聲的音量如何？', '這題在看調小後的倒地聲和鼓比，會不會太小或還是太大。',['剛好','太小聲','太大聲']],
+      ['放倒很多次之後會不會煩？', '這題在看同一個演出重複時，要不要再縮短或拿掉。',['不會','有點煩','很煩']],
+    ]},
+  { id:'snddrive', layer:4, title:'聲音：鼓從慢到最急（約 2 分鐘）',
+    how:'打開試聽頁按「開始」，這一版會在 60 秒內從最慢一路變到最急。只聽就好：腳要踩的低鼓一直不變，變急的是疊在上面的快鼓。想在遊戲裡聽，可以開下面「遊戲內」的連結，按 <kbd>,</kbd> <kbd>.</kbd> 把急度調低、調高。',
+    links:[['試聽頁（60 秒從慢到最急）','http://localhost:8770/troy-prologue/audio-test.html?ill=H3'],['遊戲內：越來越急試驗場（第 2 區，沒有衛兵，可不試）','http://localhost:8770/troy-prologue/index.html?lab=drive']],
+    qs:[
+      ['聽得出鼓一直在變急嗎？', '這題在看「越來越緊張」的感覺有沒有出來。',['聽得出','到後面才聽得出','聽不出']],
+      ['最急的時候會不會太吵？', '這題在看最急那一端要不要再收一點。',['不會','有點吵','太吵']],
+      ['最急的時候，腳要踩的低鼓還聽得到嗎？', '這題在看快鼓疊上去之後，有沒有把要踩的那層蓋掉。',['聽得到','要專心才聽得到','被蓋掉了']],
+    ]},
+  { id:'sndradar', layer:4, title:'聲音：衛兵越近，鼓越急（約 15～20 分鐘）',
+    how:'1. 打開下面的試驗場按「開始」，用 W A S D 走、Shift 跑；衛兵來回巡邏、不會抓人。<br>2. 只聽鼓，慢慢靠近再走遠：聽得出他多近嗎？急起來時腳下的低鼓還踩得到嗎？<br>3. 勾掉「雷達開」再走一次對照；太早急、太晚急或退太快就拉滑桿，按「複製目前數字」貼到備註。',
+    links:[['雷達試驗場','http://localhost:8770/troy-prologue/radar-lab.html']],
+    video:['playtest-assets/radar-2026-12-02/radar-lab-2026-12-02.mp4','https://drive.google.com/file/d/18u-WJQKzBaum-rvVFCDX1vKKnwTNn0mF/view','示範錄影（有聲，22 秒，12/2 重錄）：從遠處走到衛兵旁邊再走開，邊聽鼓變急再變慢，邊看面板的急度和每秒鼓聲。'],
+    qs:[
+      ['只靠聽，猜得出衛兵離你多近嗎？', '這題在看鼓的急度能不能當作「危險有多近」的提示。',['猜得出','大概猜得出','猜不出']],
+      ['這個做法要不要放進整關？', '這題在看值不值得把它加進遊戲。放進去的話，鼓的急度會同時跟著「走到哪一段」和「離衛兵多近」變。',['要放','只在某些段放','不要放']],
+      ['急起來時，腳要踩的低鼓還踩得到嗎？', '這題在看靠近衛兵時，快鼓會不會讓人踩不準。',['踩得到','有點難','踩不到']],
+      ['脫險後鼓退回來的速度如何？', '這題在看走開後鼓多快變回原本的急度（現在約 3 秒）。',['剛好','太慢','太快']],
+    ]},
+  { id:'art3', layer:4, title:'陶瓶畫試做：後街和窄巷（約 5 分鐘）',
+    how:'12/2 選的美術方向乙「陶瓶畫」小試做，只在期末地圖的第 6 區「沒有火的後街」和第 5 區「城牆下的窄巷」生效。<br>1. 先開<b>後街</b>：火照不到的地方是全黑，牆和路只剩一圈細描邊；被火照到的地方是分三階的陶土色。衛兵是米白色，在哪裡都一樣亮。<br>2. 畫面下緣是你的雙手：躲在暗處是<b>黑手加淺色描邊</b>，站進衛兵的火把光圈、又不在陰影裡時，整雙手<b>變成陶土色</b>，代表會被看見。<br>3. 畫面上下兩條回紋是節拍條：亮的那格跟著低鼓往前走，下一次最響的一擊落在哪一拍，那格是一朵花。<br>4. 再開<b>窄巷</b>看火把、民房和牆。最後開「加火跟著鼓變急」那個連結，看火焰和火星會不會跟著鼓越來越兇。',
+    links:[['後街（第 6 區）','http://localhost:8770/troy-prologue/index.html?map=final&art=3&startZone=6'],['窄巷（第 5 區，有火）','http://localhost:8770/troy-prologue/index.html?map=final&art=3&startZone=5'],['窄巷＋火跟著鼓變急','http://localhost:8770/troy-prologue/index.html?map=final&art=3&fireDrive=1&startZone=5']],
+    imgs:[['playtest-assets/art3-2026-12-02/guard-near.jpg','衛兵・近 3 公尺'],['playtest-assets/art3-2026-12-02/guard-mid.jpg','衛兵・中 8 公尺'],['playtest-assets/art3-2026-12-02/guard-far.jpg','衛兵・遠 14 公尺'],
+          ['playtest-assets/art3-2026-12-02/alley-north.jpg','後街往北看（沒有火）'],['playtest-assets/art3-2026-12-02/hands-dark.jpg','暗處：黑手加淺描邊'],['playtest-assets/art3-2026-12-02/hands-lit.jpg','火光圈裡：雙手變陶土色']],
+    video:['playtest-assets/art3-2026-12-02/art3-2026-12-02.mp4','https://drive.google.com/file/d/1dhnK6uIfvT-qxSv__69JxbbNoAvbEhG2/view','示範錄影（有聲，25 秒，12/2 晚重錄）：後街往北走、轉頭看巡邏的衛兵、走到衛兵旁邊再退回暗處（這次站的位置剛好在陰影裡，雙手沒有變色，變色看上面的截圖）；最後一段是窄巷的火把和民房，有開「火跟著鼓變急」，結尾衛兵發現你、響起警鐘。'],
+    qs:[
+      ['沒有火的後街，認得出路和牆嗎？', '這題在看全黑只剩描邊時，不靠提示走不走得出後街（第 7 節第 1 項）。',['認得出、走得出去','勉強，要停下來找','認不出、會撞牆']],
+      ['上面三張衛兵圖各看 1 秒，認得出衛兵、看得出他朝哪邊嗎？最好也找沒玩過的人看。', '這題在看米白衛兵加圓盾、頭冠、披風，在近中遠三個距離是不是一眼就認得、分得出面向（第 2 項）。',['三張都認得、分得出面向','認得出衛兵，但分不出面向','遠的那張認不出']],
+      ['低面數、有稜角的樣子，看起來是風格還是沒做完？', '這題在看刻意的稜角加描邊像不像陶瓶畫，還是像半成品（第 5 項）。沒過的話改走夜藍剪影。',['是風格','說不上來','像沒做完']],
+      ['在後街玩一分鐘，暗處找得到自己的手嗎？', '這題在看黑手加淺描邊在暗處會不會跟丟，以及變成陶土色時有沒有讓你知道「現在會被看見」（第 6 項）。',['找得到，變色也看得懂','找得到，但變色沒注意到','暗處會跟丟']],
+      ['回紋節拍條有幫助嗎？', '這題在看上下兩條回紋能不能幫你抓到拍子和最響一擊；腳下的預告圈還在，這只是輔助。',['有幫助','有，但會分心','沒注意到／沒幫助']],
+      ['火跟著鼓變急：火越跳越兇，看得出「越來越急」嗎？', '這題在看第三個連結裡，火焰和火星跟著鼓的急度變兇，眼睛能不能看出這一夜越來越緊張；火光圈大小沒變。',['看得出','到後面才看得出','看不出'],null,'art3-firedrive'],
+    ]},
+  { id:'offline', layer:5, title:'離線也能玩（約 2 分鐘）',
+    how:'伺服器保持開著，拔掉網路線或關掉 Wi-Fi，再重新整理遊戲頁。3D 畫面和中文字都要正常。這一頁本身離線時字體可能變成系統字，不影響作答。',
+    links:[['七段版（離線試）','http://localhost:8770/troy-prologue/index.html?map=final&art=2']],
+    qs:[
+      ['離線時 3D 和字正常嗎？', '這題在看 12/24 現場沒有網路時能不能照常展示。',['都正常','3D 出不來','字變了或缺字']],
+      ['Esc 暫停 → 繼續 → 點畫面，滑鼠恢復轉頭了嗎？', '這題在看剛修好的暫停問題：回到遊戲後點一下畫面，滑鼠能不能再轉頭。',['正常','點了也沒反應','要點好幾次'],null,'offline-esc'],
+    ]},
+  { id:'rec', layer:5, title:'錄這一局（約 3 分鐘）',
+    how:'打開下面的連結（已帶 rec=1），按「開始」時瀏覽器會問要不要分享這個分頁，按「分享」。走一小段，按 Esc 暫停，再按「停止錄影並下載」。打開下載的影片看一下。',
+    links:[['七段版（錄影開啟）','http://localhost:8770/troy-prologue/index.html?map=final&art=2&rec=1']],
+    qs:[
+      ['影片裡看得到提示字和面板，也有遊戲聲音嗎？', '這題在看錄下來的影片能不能直接當報告素材：提示字、面板、聲音都要在。',['都有','沒有提示字（只有 3D 畫面）','沒有聲音','沒下載到檔案']],
+      ['分享的詢問和上方的分享列會不會干擾試玩？', '這題在看找別人試玩時能不能開著錄：如果很礙事，就改成只在你自己試的時候開。',['不會','有點礙事','很干擾']],
+    ]},
+];
+for (const it of ITEMS) { let off = 0; it.qs.forEach((q, k) => { if (q[4]) off++; else if (off) q[5] = it.id + '-' + (k - off); }); }
+const qkey = (it, q, k) => q[4] || q[5] || (it.id + '-' + k);
+// 決定題（使用者 11/28：要使用者決定的事也放進試玩清單、一起複製回來）。依據：docs/design/2026-11-15-final-gdd.md 第 4、11 節、2026-11-27-opening-and-tutorial.md
+// 選項：[名稱, 選了會變成什麼]；第一個是建議
+const DECS = [
+  { id:'dec-bow', ans:'不納入（建議）', ansNote:'12/2 已答：不納入，試驗場留著，寒假復仇那一章再用。', layer:0, title:'弓弦聲要不要放進期末版',
+    what:'弓弦聲是查看試驗場裡試過的機制：按 <kbd>V</kbd> 空彈一下弓弦，落在踩得上的拍上，或最響一擊後的 0.6 秒內，聲音會被鼓蓋住，沒人理你；落在拍外，8 公尺內最近的衛兵會走過來查看，可以拿來把衛兵引開。企劃書預設不納入，因為弓是後面復仇那一章的東西。想先試一下再決定，點下面的連結。',
+    links:[['查看試驗場（按 V 彈弦）','http://localhost:8770/troy-prologue/index.html?lab=check']],
+    opts:[['不納入（建議）','期末版沒有弓弦，試驗場留著，寒假做復仇那一章再用。少一個按鍵要教。'],
+          ['納入','木馬之夜多一招：彈弦把衛兵引開。要補教學、提示和衛兵查看的路線，會擠掉第 2 週的其他工作。']] },
+  { id:'dec-scope', ans:'先各做一個小試做，12/8 前試完再分（建議）', ansNote:'12/2 已在設計席回答：各做小試做，12/8 前再分。', layer:0, title:'期末多出來的力氣，主要放畫面還是玩法',
+    what:'老師說期末延續期中，完成度要比一般高。設計席重排了範圍：七段全留、背刺、教學完整、結尾畫面這些「一定要做」約 6 天；剩下的空檔放不下「美術陶瓶畫全面做（約 9 天）」加「小衝進整關（約 4 天）」，只能一邊拿大份。小衝＝在拍點上點一下往前滑一小段，就是你說的「像音樂遊戲」。完整比較見 docs/design/2026-12-01-scope-raise.md。',
+    opts:[['先各做一個小試做，12/8 前試完再分（建議）','這週做陶瓶畫試做（2 天）和小衝試驗場（1.5 天），兩個你都試，好的那個全面做，另一個留在試做、簡報裡當實驗展示。第 1 週多 3.5 天，決定晚一週。'],
+          ['直接押畫面','美術陶瓶畫全面做（約 9 天），小衝只做試驗場。最終版看起來和期中差最多；手感和現在一樣，「一直按空白鍵」的問題留著。'],
+          ['直接押玩法','小衝進整關加畫風融合第一批（約 6 天），美術只把顏色合成一套。手感改最多；畫面還是現在的方塊模型。'],
+          ['各做一半','小衝進整關，美術只換衛兵、主角、火盆、木馬四樣。兩邊都動到，但畫面新舊混在一起，沒有緩衝。']] },
+  { id:'dec-newplayer', ans:'找 2 個人，12/17 前各玩一次（建議）', ansNote:'12/2 已在設計席回答：找 2 個人，12/17 前，你本人約人和陪玩。', layer:0, title:'要不要找沒玩過的人試玩',
+    what:'11/26 定的是只有你自己試玩。老師要求完成度更高，「沒玩過的人玩得完」是最直接的證據；你對關卡太熟，卡關處和教學漏洞自己看不到。',
+    opts:[['找 2 個人，12/17 前各玩一次（建議）','你要約人、在旁邊看他們玩，各約 30 分鐘；開「錄這一局」留紀錄。換到一份真的卡關清單，改最大的那個。加約 2 天。'],
+          ['不找，維持只有自己試玩','省 2 天；卡關處和教學漏洞要到發表才會發現。'],
+          ['12/24 發表時讓同學現場玩','不另外約人；回饋來得晚，只剩第 5 週能改。']] },
+  { id:'dec-tap', ans:'拍上小衝的試驗場（建議）', ansNote:'12/2 已在設計席回答：拍上小衝，先做試驗場。', layer:0, title:'跟拍的操作要先試哪個改法',
+    what:'你 11/29 說「現在要一直空白鍵操作」，想要像音樂遊戲、每次時機都能小衝刺。設計席理解成「衛兵靠近時要一直按住空白鍵屏息」，如果你指的是別的，寫在備註。現在走路是踩準起步後按住方向鍵就一路走。比較寫在 docs/design/2026-11-29-beat-moves.md。',
+    opts:[['拍上小衝的試驗場（建議）','另外做一個小場地：直街、兩個火盆、一個衛兵。按住方向鍵照舊慢走，在低鼓拍點上點一下空白鍵就往前滑一小段（暫定 1.5 公尺）。畫面顯示離拍幾毫秒。約 1～2 天，整關不動。'],
+          ['小衝加屏息改點拍一起試','屏息也改成每拍點一下，漏一拍衛兵起疑。兩個一起試比較像音遊，但要改掉已經教會的按住屏息，約 2～4 天。'],
+          ['先不動，照現在的版本試完 12/3','不花工；12/3 的結果先當基準，之後再改。']] },
+  { id:'dec-backstab', ans:'甲乙先做（建議）', ansNote:'12/1 選甲乙，已做完；12/2 另選「背後聽得比較近」：衛兵背後方向察覺距離縮短，蹲著能摸進背後區，數字在試驗場量。', layer:0, title:'背刺（從背後放倒衛兵）先試哪個改法',
+    what:'你 12/1 要參考黑魂這類魂系遊戲（《黑暗靈魂》和玩法相近的動作遊戲）重想背刺。現在的規則不動：最響的一擊（所有鼓同時落下那一拍）時，人在衛兵背後按 E 就放倒。設計席提了七個做法，先挑最基本的兩樣：<b>甲 看得見的背後區</b>＝衛兵背後地上有一塊扇形，走進去會亮，代表站對了；<b>乙 定格演出</b>＝成功那 0.6 秒鏡頭拉近、兩人定成一個側面構圖，鼓聲悶一下。<b>丙 連段出手</b>＝連續踩準 3 下小衝貼到背後，不用等最響的一擊就能無聲放倒；丙要先有小衝，所以和上面「跟拍的操作」那題相關，那題選先不動的話丙就不能做。比較寫在 docs/design/2026-12-01-backstab.md。',
+    opts:[['甲乙先做（建議）','約 1.5～2 天，不改規則，只補「看得出站對了」和「放倒有報酬感」；做完錄影放進試玩頁給你看。'],
+          ['只做甲','約半天到 1 天，只加背後扇形；放倒還是現在的聲音加白閃。'],
+          ['甲乙加丙一起','約 2.5～3 天；丙接在小衝試驗場後面，要先做小衝。放倒變容易，衛兵數量之後要重排。'],
+          ['先不動','不花工；背刺照現在的版本試完 12/3 再說。']] },
+  { id:'dec-visual', ans:'火跟著鼓變急（建議）', ansNote:'12/2 已在設計席回答：火先做；「衛兵越近鼓越急」另做試驗場。', layer:0, title:'鼓聲越來越急，要不要讓眼睛也看得到',
+    what:'鼓會隨著走到第幾段越打越急，但現在只有聽得出來。你 11/09 提過速度要和火光或危險程度連起來。先整關聽一次再答比較準。比較寫在 docs/design/2026-11-28-speed-and-gears.md。',
+    opts:[['火跟著鼓變急（建議）','全城火盆跳得越來越兇、火星變多；火光圈大小和規則都不變。約 1 天，排第 2 週，做不完就砍。'],
+          ['維持現狀','速度只在聲音裡。不花工，但吵的發表現場觀眾看不出變急。'],
+          ['衛兵越近鼓越急','危險直接聽得到；但會打斷整關一路往上的累積感，各段要重聽重定，約 2 天以上。'],
+          ['火光圈跟著鼓變','鼓越急衛兵察覺範圍跟著變，是真的改規則；七段難度要重量，3 天以上，12/24 前風險高。']] },
+  { id:'dec-gear', ans:'只在跑的時候綁層', ansNote:'12/2 已在設計席回答：跑的時候綁，先做試驗場；和小衝共用空白鍵，兩個試驗場一起定。', layer:0, title:'蹲、走、跑要不要各踩一層鼓',
+    what:'現在三種移動只差速度、腳步音量和起步判定寬度，腳都踩同一條低鼓。11/11 試過換層（那時還是舊的四層鼓），沒有一直加速的感覺。',
+    opts:[['期末不綁層（建議）','維持現在的做法；寒假用新的六層鼓重試再決定。'],
+          ['只改腳步聲','判定不變，跑的時候腳步聲自動落在快一倍那層鼓上。聽得到、不用自己踩，約 1～2 天。'],
+          ['只在跑的時候綁層','跑要踩快那層才算踩準，用在教跑和追殺。預告圈、教學、難度都要重做，3～4 天。'],
+          ['全面綁層','整關重做難度與教學，5 天以上，12/24 前做不完。']] },
+  { id:'dec-reveal', ans:'只放在第 6 段後街（建議）', ansNote:'12/2 已答：只放後街。', layer:1, title:'最響的一擊照亮場景：只放後街，還是全關',
+    what:'最響的一擊落下時，畫面會短暫亮起來，讓你看清周圍。試驗場的結果是好玩、暗度可以接受；現在要決定只放在第 6 段後街，還是整關都有。',
+    opts:[['只放在第 6 段後街（建議）','後街本來就沒有火光，照亮會變成那一段的主題，其他段維持現狀。整關試玩結果好的話，之後再擴到全關。'],
+          ['全關都有','每一段都會在最響的一擊亮一下，比較看得清楚，但後街就少了自己的特色；閃爍的亮度上限要整關再檢查一次。']] },
+  { id:'dec-map', ans:'不加（建議，前提是剛才沒迷路）', ansNote:'12/2 已答：不加；整關試玩若迷路再提。', layer:2, title:'要不要加地圖或方向指引',
+    what:'11/26 你選了先不做，等這次試玩記下有沒有迷路再決定。一直顯示在角落的小地圖不在選項裡，因為它會搶走耳朵的注意力，也跟提示越來越少的設計衝突。',
+    opts:[['不加（建議，前提是剛才沒迷路）','繼續只靠聲音和街景找路，跟提示越來越少的設計一致。剛才迷路過的話，不建議選這個。'],
+          ['七格進度條加城門火光指方向','畫面上多一條七格進度，城門那邊有火光引路。不搶耳朵，但畫面上多一樣東西。'],
+          ['按 M 叫出地圖','平常看不到，卡住時按 M 才出現。最直接，但玩家會停下來看圖，不再靠聽。']] },
+  { id:'dec-knock', ans:'留在腹中（建議；重試還是不會敲就砍）', ansNote:'12/2 已答：留在腹中，重試還不會敲就砍。', layer:3, title:'敲暗號：留在腹中當儀式，還是砍掉',
+    what:'敲暗號是照著同伴示範的節奏敲木板。第一次試玩時大家不知道怎麼敲，說明改過後還在重試。企劃書預設只留在腹中，當出暗門前的儀式，不做成整關指揮同伴。',
+    opts:[['留在腹中（建議；重試還是不會敲就砍）','放在腹中第 3 步「踩著鼓走到暗門」和第 4 步「開門」之間，照同伴的示範敲一次再開門。教法照企劃書的三條規則：示範前先亮提示、只看第一次敲的結果、敲錯 2 次就淡淡顯示正確敲法 1 秒。'],
+          ['砍掉','腹中四步不變，走到暗門直接開。開場短一點，也少教一件事。']] },
+  { id:'dec-calib', ans:'維持 8 下（建議，前提是剛才不覺得拖）', ansNote:'12/2 已答：維持 8 下。', layer:3, title:'開場跟拍要按 8 下，還是 6 下',
+    what:'腹中第 2 步「跟著他敲」其實是在校準：跟著鼓點按空白鍵，量出這台電腦和耳機的延遲，之後的判定照這個數字修正。現在要按 8 下，這題看剛才玩開場時會不會覺得太久。',
+    opts:[['維持 8 下（建議，前提是剛才不覺得拖）','量延遲的次數多，數字比較穩。'],
+          ['改成 6 下','開場短一點；但量的次數少了兩次，延遲可能量得比較不準。']] },
+  { id:'dec-art2', ans:'陶瓶畫，先做 2 天試做（建議）', ansNote:'12/2 已在設計席回答：陶瓶畫，做 ?art=3 小試做，第一批畫風融合一起試。', layer:4, title:'美術最終樣貌走哪個方向（含模型）',
+    what:'你 11/30 要求發想要看最終樣貌、不只是濾鏡，設計席把模型一起重想了一輪，取代上一輪的三方向。每列兩張：同一條街的最終畫面示意、衛兵／主角／木馬的造型稿。圖是用方塊和圓柱拼的簡單場景，<b>是示意，不是最終模型</b>（主角特別粗）；天數是估計，幀數還沒量。<b>乙 陶瓶畫</b>：低面數（模型只有幾百個三角形，看得出稜角）、火照到的地方顯出分階陶土色、衛兵全畫面唯一米白、暗處靠細描邊認形狀；全用 Three.js 內建功能，不用外部模型檔。<b>丙 夜藍剪影</b>：整條街藍色、輪廓都看得到，但不像希臘。<b>甲 暗色寫實</b>：要在 Blender 建模加貼圖，最費工。完整說明見 docs/design/2026-11-30-art-final-look.md；選陶瓶畫的話，畫風融合機制的第一批做法也會一起試（docs/design/2026-11-30-art-meets-mechanics.md）。',
+    imgs:[['playtest-assets/art-final-2026-11-30/B-scene.jpg','乙 陶瓶・最終畫面示意'],['playtest-assets/art-final-2026-11-30/B-sheet.jpg','乙 陶瓶・造型稿'],
+          ['playtest-assets/art-final-2026-11-30/C-scene.jpg','丙 夜藍・最終畫面示意'],['playtest-assets/art-final-2026-11-30/C-sheet.jpg','丙 夜藍・造型稿'],
+          ['playtest-assets/art-final-2026-11-30/A-scene.jpg','甲 寫實・最終畫面示意'],['playtest-assets/art-final-2026-11-30/A-sheet.jpg','甲 寫實・造型稿']],
+    opts:[['陶瓶畫，先做 2 天試做（建議）','畫面角色開 art=3：照最終做法做衛兵、主角、火盆和地面、一棟民房加一段牆，只在後街和一個有火的區生效。六項檢查（後街認路、衛兵 1 秒認得出和面向、幀數不比現在低、火光不閃、低面數像風格不像沒做完、暗處找得到自己）都過才全面做，合計約 9 天，12/24 發表時整關換好；沒過退回最後一個選項。'],
+          ['夜藍剪影','約 8 天，風險最低、幀數和現在差不多；看不出是希臘，11/28 的陶土選單不用了。'],
+          ['暗色寫實，先做一個衛兵看品質','先花 3 天做一個寫實衛兵；全部做完約 16 天，12/24 發表前換不完，1/8 前勉強。'],
+          ['模型不重做，只合色票','1～1.5 天把顏色對齊陶土選單；最終版還是現在的方塊模型，暗處看不清的問題留著。']] },
+  { id:'dec-litradius', layer:4, title:'🔴 地面亮區要不要等於衛兵察覺範圍',
+    what:'你選了「地面照示意圖調亮」，畫面角色照「亮的地方＝衛兵察覺得到」去做：衛兵火把照亮的圈剛好等於他的察覺半徑。問題是規則裡的察覺半徑很大，第 5 段巡邏中會在 6.6～12 公尺之間跟著節拍變，所以畫出來整條街幾乎都亮成赤陶色（看第三輪），反而失去示意圖那種「一池亮光、四周黑」的對比；第 6 段本來選乙版全黑，也被衛兵火把照成一片亮。每張圖由左到右是示意圖、第二輪、第三輪。',
+    imgs:[['playtest-assets/design-2026-12-03/tri-z5.png','第 5 段窄巷：示意圖／第二輪／第三輪'],['playtest-assets/design-2026-12-03/tri-z6.png','第 6 段後街：示意圖／第二輪／第三輪']],
+    opts:[['亮區只畫衛兵正前方的視野扇形（建議⭐⭐）','⚡中｜↩️可改回。地面亮池變成衛兵面前一塊扇形，背後和兩側是黑的，像示意圖的亮池對黑；「亮＝危險」照樣成立，也能看出衛兵面向哪邊。要配合燈號題一起改，規則不動。'],
+          ['縮小察覺半徑，亮圈跟著變小','🐢費時｜🔒難改回。照示意圖的亮池大小反推規則，整關會變簡單，要重跑難度測試和程式玩家。'],
+          ['亮區和規則脫鉤，只照示意圖畫','⚡快｜↩️可改回。地面只當氣氛，亮暗不代表能不能被看見，靠燈號和聲音判斷；最像示意圖，但「亮＝危險」的直覺沒了。'],
+          ['維持第三輪','⚡快。整條街偏亮，規則和畫面一致。']] },
+  { id:'dec-signal', layer:4, title:'燈號重新設計走哪個方向',
+    what:'「燈號」是畫面上告訴你衛兵狀態和危險的圖形：衛兵頭上的紅燈、腳邊的感知圈、查看和追殺時螢幕邊緣的紅暈、節拍提示，設計席數出約 30 個。問題是改成陶瓶畫三色後顯得突兀：「衛兵起疑」同時有 5 個訊號在講；「可暗殺」和「危險範圍」變成同一個顏色；喊人時紅光一秒閃 4.5 次，超過專案自己訂的上限。看左圖：上半是現況，下半是三個方向。',
+    imgs:[['playtest-assets/design-2026-12-03/01-signals-directions.svg','燈號：現況與三個方向（點開放大）']],
+    opts:[['火把說話＋邊框飾帶（建議）','衛兵的狀態看他手上火把的火焰形狀（平穩、拉長、狂竄），火把照亮的地面就是他察覺得到的範圍；全域警報改成畫面上下的回紋帶變色，取代螢幕邊緣的紅暈。訊號長在世界裡，三色也分得清。'],
+          ['盾徽與盔冠','狀態畫在衛兵的盾牌圖案和頭盔羽冠上。很有陶瓶味，但遠處看不清，背對你時看不到盾。'],
+          ['只用飾帶','衛兵身上不放任何燈號，全靠上下回紋帶。畫面最乾淨，但看不出是哪個衛兵在起疑。']] },
+  { id:'dec-introcam', layer:4, title:'開場鏡頭帶過整座城，怎麼改',
+    what:'開場時鏡頭會先帶過整張地圖。現在是一條約 26 秒不停的曲線，從 12 公尺高往下看，方向是城門飛到木馬，跟玩家要走的路相反；城外就佔 7 秒，窄巷、後街這些關鍵地方各只閃過 2～3 秒。看圖：俯視圖上的線是現在的路線，編號格是建議的定格。',
+    imgs:[['playtest-assets/design-2026-12-03/02-camera-storyboard.svg','開場鏡頭：現在的路線與六個定格（點開放大）']],
+    opts:[['六個定格硬切（建議）','順著玩家要走的路，從木馬到城門切六個畫面，每格停 3 秒左右、教一件事（例如「火光照到的地方，衛兵看得見」），配一行旁白，總長約 20 秒。約 1～1.5 天。'],
+          ['同一條路倒過來走，加三個停點','保留連續飛過去的感覺，只是改成順著玩家的方向，在三個地方停一下。改動小，但教的東西少。'],
+          ['跟著一支火把','鏡頭跟著一名巡邏衛兵的火把走過街道，順便看到他的路線。有臨場感，但衛兵走到哪不好控制。']] },
+  { id:'dec-uitext', layer:4, title:'介面的中文字怎麼擺',
+    what:'現在的字散在畫面各處：左上區名、上方旁白、下方提示、左下屏息條、節拍條、通知，屏息條的字只有 12 號，太小。設計席參考了潛行和節奏遊戲的介面，畫了三個方案。看圖：③是方案甲、④是方案乙、⑥是手機上的樣子。',
+    imgs:[['playtest-assets/design-2026-12-03/03-ui-layout-A-bands-1920.svg','③ 方案甲：上下飾帶'],['playtest-assets/design-2026-12-03/04-ui-layout-B-vertical-1920.svg','④ 方案乙：直排題字'],['playtest-assets/design-2026-12-03/05-ui-mobile.svg','⑥ 手機橫向與直向']],
+    opts:[['甲 上下飾帶（建議）','所有字收進畫面上下兩條黑色回紋帶，中間的遊戲畫面完全不放字；進新區時區名用直排大字出現一下。像陶瓶上下的紋帶，燈號和大廳也能共用這條帶子。'],
+          ['乙 直排題字','旁白和區名直排在畫面左右兩側，像陶瓶上寫在人物旁的字。很有特色，但左右會擋到一些畫面，手機直向放不下。'],
+          ['丙 貼身','字直接出現在衛兵、物件旁邊，跟著它移動。最融入場景，但字會晃、會被擋。']] },
+  { id:'dec-lobby', layer:4, title:'開場大廳和結束畫面怎麼融入場景',
+    what:'大廳是遊戲一開始選「開始、試驗場、設定」的畫面；結束畫面是失敗或過關後選「重來、回到開場」的畫面。現在是一般的網頁按鈕，而且玩家用的和開發用的選項混在一起。看圖：上排三個大廳方向，下排是結束畫面。',
+    imgs:[['playtest-assets/design-2026-12-03/06-lobby-and-end.svg','大廳三個方向與結束畫面（點開放大）']],
+    opts:[['一只陶瓶（建議）','選單畫在一只陶瓶上，每個選項是一格畫面，選中的那格黑紅對調；失敗時是一片碎陶片，過關是把瓶上那一圈畫完。開發用的選項收進一格「工坊」。'],
+          ['木馬腹中就是大廳','選項是腹中的物件和同伴（例如摸劍＝開始）。最沉浸，但要做 3D 互動，成本最高。'],
+          ['城牆下的火把','一排火把各代表一個選項，點燃哪支就選哪個。做法簡單，但和陶瓶風格的連結較弱。']] },
+];
+// 分類：game＝要開遊戲實際玩、listen＝試聽或看頁面、env＝環境（網路、電腦設定）。項目給預設，個別題目可另外指定
+const CAT = { game:'🎮 遊戲內', listen:'🎧 試聽／看頁面', env:'⚙️ 環境' };
+const ITEM_CAT = { core:'game', fail:'game', length:'game', opening:'game', storysound:'listen', cam:'game', ui2:'listen', sndfreeze:'game', snddrive:'listen', sndradar:'listen', offline:'env', rec:'game' };
+const Q_CAT = { 'offline-esc':'game' };
+const catOf = (it, name) => Q_CAT[name] || ITEM_CAT[it.id];
+const pill = c => `<span class="cat ${c}">${CAT[c]}</span>`;
+const SHORT = ['核心手感', '潛行循環', '關卡長度', '開場教學', '包裝', '穩定'];
+const KEY = 'playtest-2026-11-28';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+
+// 配色切換：選了哪一組存在瀏覽器
+const palBtns = document.querySelectorAll('.pal button');
+function setPal(v) {
+  document.documentElement.dataset.pal = v;
+  palBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.pal === v ? 'true' : 'false'));
+  try { localStorage.setItem('playtest-palette', v); } catch (e) {}
+}
+palBtns.forEach(b => b.onclick = () => setPal(b.dataset.pal));
+setPal(document.documentElement.dataset.pal || 'A');
+
+// 每層一個區塊
+const list = document.getElementById('list'), prog = document.getElementById('prog'), prog2 = document.getElementById('prog2');
+const blocks = LAYERS.map((L, li) => {
+  const sec = document.createElement('section'); sec.className = 'layer'; sec.id = 'layer-' + (li + 1);
+  sec.innerHTML = `<h2>${L.t}<span class="lst"></span></h2><p class="why">${L.why}</p>`;
+  list.appendChild(sec);
+  const cell = document.createElement('li');
+  cell.innerHTML = `<button type="button" aria-label="第 ${li + 1} 層 ${SHORT[li]}"><b>${li + 1}</b>${SHORT[li]}</button>`;
+  cell.firstChild.onclick = () => sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  prog.appendChild(cell);
+  const cell2 = cell.cloneNode(true);
+  cell2.firstChild.onclick = () => { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); setFab(false); };
+  prog2.appendChild(cell2);
+  return { sec, btn: cell.firstChild, btn2: cell2.firstChild };
+});
+ITEMS.forEach((it, i) => {
+  const c = document.createElement('article'); c.className = 'card'; c.id = 'c-' + it.id;
+  const cs = [...new Set(it.qs.map((q, k) => catOf(it, qkey(it, q, k))))];
+  c.dataset.cats = cs.join(' ');
+  let h = `<h3><span class="n">${i + 1}.</span><span class="cats">${cs.map(pill).join('')}</span>${it.title}<span class="st"></span></h3><div class="how">${it.how}</div><div class="links">`;
+  it.links.forEach(([t, u]) => { h += `<a href="${u}">${t} ↗</a>`; });
+  h += '</div>';
+  // 錄影（專案規則：新畫面錄成影片放在該項旁邊；雲端另有一份）：video:[本機檔, 雲端連結, 說明]
+  if (it.video) h += `<div class="vid"><video src="${it.video[0]}" controls muted playsinline preload="metadata"></video><div class="qh">${it.video[2] || ''}${it.video[1] ? ` <a href="${it.video[1]}">雲端備份 ↗</a>` : ''}</div></div>`;
+  // 截圖（同 DECS 的 imgs）：imgs:[[路徑, 說明], …]，三欄排
+  if (it.imgs) { h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">'; it.imgs.forEach(([u, t]) => { h += `<a href="${u}" style="display:block;text-decoration:none"><img src="${u}" alt="${t}" loading="lazy" style="width:100%;display:block;border-radius:4px"><span class="qh" style="font-size:12px">${t}</span></a>`; }); h += '</div>'; }
+  it.qs.forEach((q, k) => {
+    const [qt, hint, opts, def] = q; const name = qkey(it, q, k);
+    if (saved[name] === undefined && def) saved[name] = def;
+    h += `<fieldset data-cat="${catOf(it, name)}"><legend>${pill(catOf(it, name))}${qt}</legend><div class="qh">${hint}</div>`;
+    opts.forEach(o => { h += `<label><input type="radio" name="${name}" value="${o}"${saved[name] === o ? ' checked' : ''}>${o}</label>`; });
+    h += '</fieldset>';
+  });
+  if (it.old) h += `<details class="old"><summary>舊版對照（需要時再看）</summary><ul>${it.old.map(([t, u]) => `<li><a href="${u}">${t} ↗</a></li>`).join('')}</ul></details>`;
+  if (it.reset) h += `<p><button type="button" class="ui-btn" data-reset="1">重看鏡頭動畫（清掉「看過」紀錄）</button> <span class="qh" data-reset-msg></span></p>`;
+  h += `<textarea placeholder="備註（選填）：任何感覺、問題、原話" data-note="${it.id}">${saved['note-' + it.id] || ''}</textarea>`;
+  c.innerHTML = h; blocks[it.layer].sec.appendChild(c);
+});
+DECS.forEach((d, i) => {
+  const c = document.createElement('article'); c.className = 'card dec'; c.id = 'c-' + d.id; c.dataset.cats = 'dec';
+  if (d.ans && saved[d.id] === undefined) saved[d.id] = d.ans;
+  let h = `<h3><span class="tag">決定</span>${d.title}<span class="st"></span></h3><div class="what"><b>這題在決定什麼：</b>${d.what}</div>`;
+  if (d.ansNote) h += `<div class="what"><b>✓ ${d.ansNote}</b></div>`;
+  if (d.imgs) { h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">'; d.imgs.forEach(([u, t]) => { h += `<a href="${u}" style="display:block;text-decoration:none"><img src="${u}" alt="${t}" loading="lazy" style="width:100%;display:block;border-radius:4px"><span class="qh" style="font-size:12px">${t}</span></a>`; }); h += '</div>'; }
+  if (d.links) { h += '<div class="links">'; d.links.forEach(([t, u]) => { h += `<a href="${u}">${t} ↗</a>`; }); h += '</div>'; }
+  h += '<div class="opts">';
+  d.opts.forEach(([o, res]) => { h += `<label><input type="radio" name="${d.id}" value="${o}"${saved[d.id] === o ? ' checked' : ''}><span><b>${o}</b><br><span class="res">選了會：${res}</span></span></label>`; });
+  h += '</div>';
+  h += `<textarea placeholder="備註（選填）：選的理由、其他想法" data-note="${d.id}">${saved['note-' + d.id] || ''}</textarea>`;
+  c.innerHTML = h; blocks[d.layer].sec.appendChild(c);
+});
+save();
+
+function markNow() {
+  const cards = [...document.querySelectorAll('#list .card')];
+  const now = cards.find(c => !c.classList.contains('done'));
+  cards.forEach(c => {
+    const isNow = c === now;
+    c.classList.toggle('now', isNow);
+    c.classList.toggle('weak', !isNow);
+    let t = c.querySelector('.nowtag');
+    if (isNow && !t) { t = document.createElement('div'); t.className = 'nowtag'; t.textContent = '▶ 現在測這個'; c.prepend(t); }
+    if (!isNow && t) t.remove();
+  });
+}
+function refresh() {
+  const lt = LAYERS.map(() => [0, 0]);
+  ITEMS.forEach(it => {
+    const n = it.qs.filter((q, k) => saved[qkey(it, q, k)]).length;
+    lt[it.layer][0] += n; lt[it.layer][1] += it.qs.length;
+    const c = document.getElementById('c-' + it.id);
+    c.classList.toggle('done', n === it.qs.length);
+    c.querySelector('.st').textContent = n === it.qs.length ? '✓ 完成' : `${n}／${it.qs.length} 題`;
+  });
+  DECS.forEach(d => {
+    const ok = !!saved[d.id]; lt[d.layer][0] += ok ? 1 : 0; lt[d.layer][1] += 1;
+    const c = document.getElementById('c-' + d.id);
+    c.classList.toggle('done', ok);
+    c.querySelector('.st').textContent = ok ? '✓ 已決定' : '還沒選';
+  });
+  markNow();
+  let allPrevDone = true, cur = -1;
+  blocks.forEach((b, li) => {
+    const [n, tot] = lt[li], done = n === tot;
+    b.sec.classList.toggle('ldone', done);
+    b.sec.classList.toggle('dim', !allPrevDone);   // 上一層沒答完：淡色，但照樣能點、能答
+    b.sec.querySelector('.lst').textContent = done ? '✓ 這層答完' : `${n}／${tot} 題`;
+    b.btn.classList.toggle('done', done); b.btn2.classList.toggle('done', done);
+    b.btn.setAttribute('aria-label', `第 ${li + 1} 層 ${SHORT[li]}：${done ? '答完' : n + '／' + tot + ' 題'}`);
+    if (!done && cur < 0) cur = li;
+    if (!done) allPrevDone = false;
+  });
+  blocks.forEach((b, li) => { b.btn.classList.toggle('cur', li === cur); b.btn2.classList.toggle('cur', li === cur); });
+}
+list.addEventListener('click', e => { if (e.target.dataset.reset) { let ok = true; try { localStorage.removeItem('troy-intro-cam-seen'); } catch (err) { ok = false; } e.target.parentNode.querySelector('[data-reset-msg]').textContent = ok ? '已清掉，現在點連結就會再播一次。' : '清不掉：這個瀏覽器擋住了本機儲存。'; } });
+list.addEventListener('change', e => { if (e.target.type === 'radio') { saved[e.target.name] = e.target.value; save(); refresh(); } });
+list.addEventListener('input', e => { if (e.target.dataset.note) { saved['note-' + e.target.dataset.note] = e.target.value; save(); } });
+refresh();
+
+const filtBtns = document.querySelectorAll('.filt button');
+function setFilter(v) {
+  document.documentElement.dataset.filter = v;
+  filtBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === v ? 'true' : 'false'));
+  try { localStorage.setItem('playtest-filter', v); } catch (e) {}
+}
+filtBtns.forEach(b => b.onclick = () => setFilter(b.dataset.filter));
+let fv = 'all'; try { fv = localStorage.getItem('playtest-filter') || 'all'; } catch (e) {}
+setFilter(['all', 'game', 'other'].includes(fv) ? fv : 'all');
+
+const fab = document.getElementById('fab'), fabpanel = document.getElementById('fabpanel'), fabbtn = document.getElementById('fabbtn');
+function setFab(open) { fabpanel.hidden = !open; fabbtn.setAttribute('aria-expanded', open ? 'true' : 'false'); fabbtn.textContent = open ? '收起 ▾' : '層級 ▴'; }
+fabbtn.onclick = () => setFab(fabpanel.hidden);
+document.getElementById('totop').onclick = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); setFab(false); };
+function onScroll() { const show = window.scrollY > document.querySelector('.top').offsetHeight + 40; fab.hidden = !show; if (!show) setFab(false); }
+window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+// 打開頁面時直接捲到「現在測這個」
+{ const nowCard = document.querySelector('.card.now'); if (nowCard) requestAnimationFrame(() => { nowCard.scrollIntoView({ block: 'start' }); onScroll(); }); }
+
+document.getElementById('copy').onclick = async () => {
+  let out = '週末成果試玩結果（2026-11-28 清單，分層版）\n';
+  let ll = -1;
+  ITEMS.forEach((it, i) => {
+    if (it.layer !== ll) { ll = it.layer; out += `\n【${LAYERS[it.layer].t}】\n`; }
+    out += `\n${i + 1}. ${it.title}\n`;
+    it.qs.forEach((q, k) => { const nm = qkey(it, q, k); out += `- ${CAT[catOf(it, nm)].split(' ')[0]} ${q[0]}：${saved[nm] || '（未答）'}\n`; });
+    (it.legacy || []).forEach(([k, t]) => { if (saved[k]) out += `- ${t}：${saved[k]}\n`; });
+    if (saved['note-' + it.id]) out += `- 備註：${saved['note-' + it.id]}\n`;
+    const next = ITEMS[i + 1];
+    if (!next || next.layer !== it.layer) DECS.filter(d => d.layer === it.layer).forEach(d => {
+      out += `\n【決定】${d.title}：${saved[d.id] || '（未選）'}\n`;
+      if (saved['note-' + d.id]) out += `- 備註：${saved['note-' + d.id]}\n`;
+    });
+  });
+  out += `\n（作答時用的配色：${document.documentElement.dataset.pal}）\n`;
+  const msg = document.getElementById('msg');
+  try { await navigator.clipboard.writeText(out); msg.textContent = '已複製，貼回對話即可。'; }
+  catch (e) { prompt('複製下面文字：', out); }
+};
+document.getElementById('reset').onclick = () => { if (confirm('清除所有答案？')) { saved = {}; save(); location.reload(); } };
+</script>
+</body>
+</html>

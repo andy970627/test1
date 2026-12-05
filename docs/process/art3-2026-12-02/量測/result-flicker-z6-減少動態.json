@@ -1,0 +1,16 @@
+{
+ "mode": "flicker",
+ "qs": "?map=final&art=3&startZone=6",
+ "sw": false,
+ "flicker": {
+  "frames": 350,
+  "seconds": 10,
+  "pixels": 64,
+  "pixChanges": 168,
+  "maxChangesPerSec": 3,
+  "maxFrameStep": 62,
+  "maxRange255": 138,
+  "lit": 54
+ },
+ "errs": []
+}

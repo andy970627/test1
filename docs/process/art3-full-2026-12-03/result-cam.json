@@ -1,0 +1,26 @@
+{"mode":"camshot","qs":"?map=final&art=3&intro=cam&story=1","sw":false,"camOn":true,"mid":{"hidden":true,"region":{"x0":-1,"x1":91,"z0":-1,"z1":31,"full":true,"zones":[0,1,2,3,4,5,6,7]},"inRegion":true,"lit":false,"dLit":null,"vm":false,"vmLit":false,"lightsOff":0,"res":false,"scale":0.6,"gpu":"ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)","bars":null,"stats":{"meshes":680,"hulls":827,"guards":11,"litFlips":0,"merged":{"from":490,"to":33},"palette":31}},"midDbg":{"lights":40,"vis":34,"sumI":19.4,"amb":0.412487076878308,"camAmb":true,"lightsIn":false,"inRegion":true,"camLight":0.9064475490400535},"after":{"hidden":true,"region":{"x0":-1,"x1":91,"z0":-1,"z1":31,"full":true,"zones":[0,1,2,3,4,5,6,7]},"inRegion":true,"lit":false,"dLit":null,"vm":false,"vmLit":false,"lightsOff":34,"res":false,"scale":0.6,"gpu":"ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)","bars":null,"stats":{"meshes":680,"hulls":827,"guards":11,"litFlips":0,"merged":{"from":490,"to":33},"palette":31}},"amb":0,"zone":1,"body":"playing a3","errs":[]}
+
+  "vm": false,
+  "vmLit": false,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": null,
+  "stats": {
+   "meshes": 680,
+   "hulls": 827,
+   "guards": 11,
+   "litFlips": 0,
+   "merged": {
+    "from": 490,
+    "to": 33
+   },
+   "palette": 31
+  }
+ },
+ "amb": 0,
+ "zone": 1,
+ "body": "playing a3",
+ "errs": []
+}

@@ -1,0 +1,25 @@
+{
+ "mode": "fps",
+ "qs": "?map=final&art=2&startZone=3",
+ "sw": true,
+ "fps": 8.4,
+ "state": {
+  "region": null,
+  "inRegion": false,
+  "lit": false,
+  "dLit": null,
+  "vm": false,
+  "vmLit": false,
+  "lightsOff": 0,
+  "res": false,
+  "scale": 0.6,
+  "bars": null,
+  "stats": {
+   "meshes": 0,
+   "hulls": 0,
+   "guards": 0,
+   "litFlips": 0
+  }
+ },
+ "errs": []
+}
