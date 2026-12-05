@@ -1,7 +1,7 @@
 # 《奧吉吉亞：第七年》整部遊戲總綱（GDD 草案）
 
 日期：2026-10-10
-專案：`C:\Users\恩\test1`（Unity 6000.3 LTS、URP Forward+、Input System only）
+專案：`~\test1`（Unity 6000.3 LTS、URP Forward+、Input System only）
 狀態：草案，等使用者確認方向後再拆成可實作的規格
 
 ---

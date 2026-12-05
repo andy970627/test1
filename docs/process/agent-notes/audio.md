@@ -92,7 +92,7 @@
 - 2026-11-10 夜：離線渲染（關音樂層或開音樂層都一樣）會把餘韻高估約 0.3 秒，長度只能拿錄音調。另外，同一套程式的兩段錄音可以差 0.4 秒（0.5 對 0.9），看餘韻要看每次窗的明細，不要只看中位數。
 - 2026-11-10 夜：兩段錄音同時跑，電腦會忙到掉幀（2111 → 660 幀、丟拍 12%），結果不能用。**一次只錄一段**。PowerShell 的工作目錄可能飄到 `out/`，指令前先 `Set-Location` 回 worktree 根目錄。
 - 2026-11-10 夜：警戒輕版的 300～1200 Hz 突出靠的是 700～1200 Hz 的主體（`COVER_ALERT_BODY`），不是各層係數。上半層是手拍、金屬，能量多在 1200 Hz 以上，量不到。
-- 2026-11-09：工作資料夾是 worktree `C:\Users\恩\test1\.claude\worktrees\openrouter-api-key-setup-383957`（分支 `claude/gracious-bardeen-vwo4rr`），不要寫主資料夾 `C:\Users\恩\test1`（會被擋）。
+- 2026-11-09：工作資料夾是 worktree `~\test1\.claude\worktrees\openrouter-api-key-setup-383957`（分支 `claude/gracious-bardeen-vwo4rr`），不要寫主資料夾 `~\test1`（會被擋）。
 
 ## 4. 驗證方式
 

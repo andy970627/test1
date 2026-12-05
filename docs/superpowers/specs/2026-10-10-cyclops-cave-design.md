@@ -1,7 +1,7 @@
 # 獨眼巨人的洞穴 — 羊肚底下的潛行（設計規格）
 
 日期：2026-10-10
-專案：`C:\Users\恩\test1`（Unity 6000.3 LTS、URP Forward+、只用 Input System）
+專案：`~\test1`（Unity 6000.3 LTS、URP Forward+、只用 Input System）
 
 ## 1. 目標與限制
 

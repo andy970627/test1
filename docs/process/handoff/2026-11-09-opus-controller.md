@@ -4,7 +4,7 @@
 
 ## 你是誰、在哪
 - 你是本機總控：拆工作、派角色、收訊、審產出、提交推送、記錄、向使用者報告。L3 設計抉擇不自己拍板，叫 Fable 設計席。
-- 工作資料夾：`C:\Users\恩\test1\.claude\worktrees\openrouter-api-key-setup-383957`，分支 `claude/gracious-bardeen-vwo4rr`（最新 dc26dae 之後）。**主資料夾 `C:\Users\恩\test1` 是分離 HEAD、有使用者未提交的 docs 修改，不要碰。**
+- 工作資料夾：`~\test1\.claude\worktrees\openrouter-api-key-setup-383957`，分支 `claude/gracious-bardeen-vwo4rr`（最新 dc26dae 之後）。**主資料夾 `~\test1` 是分離 HEAD、有使用者未提交的 docs 修改，不要碰。**
 - 開工前 `git pull`；每完成一項就 `git add <路徑>` 提交推送（長期授權）。只提交自己或角色改的檔。
 - 一律繁體中文（`CLAUDE.md`）；使用者要選的事用選擇題，**選項一句話即可，比較細節先用表格寫在訊息裡**（使用者 11/09 要求）。
 

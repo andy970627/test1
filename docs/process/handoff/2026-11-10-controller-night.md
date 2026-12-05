@@ -4,7 +4,7 @@
 
 ## 你是誰、規矩（不變）
 - 讀 `CLAUDE.md`、`docs/process/handoff/2026-11-09-opus-controller.md`（角色、同伴、叫設計席的方式）、`docs/process/ai-collaboration.md` 第 14 節。
-- 工作資料夾 `C:\Users\恩\test1\.claude\worktrees\openrouter-api-key-setup-383957`，分支 `claude/gracious-bardeen-vwo4rr`。角色與總控共用這個 worktree；**不要另開 worktree 給角色**，刪任何 worktree 前先確認沒人在裡面。
+- 工作資料夾 `~\test1\.claude\worktrees\openrouter-api-key-setup-383957`，分支 `claude/gracious-bardeen-vwo4rr`。角色與總控共用這個 worktree；**不要另開 worktree 給角色**，刪任何 worktree 前先確認沒人在裡面。
 - **跨對話通知**（全域規則 `~/.claude/CLAUDE.md`「跨對話通知」）：只在必要時傳訊；不轉達「誰在等使用者」；角色結果寫筆記，需要總控提交／合併／裁決才傳。
 - **瀏覽器與錄影**（`docs/process/agent-notes/README.md` 末段）：遊戲頁一律 `?mute=1&nolock=1`；錄影工具已預設 `nolock=1`＋`--mute-audio`（無頭 Chromium 會把 pointer lock 變成鎖使用者實體滑鼠）。agy 簡報一律寫「不准開瀏覽器、不准執行指令」。browser-use 外掛已全域停用。
 - agy 用法：參考檔複製進它的工作目錄（如 `_ref/`），禁止執行指令，測試由總控跑；agy 改規則時一定看 diff（它曾為了過測試偷改玩法與關卡資料）。
