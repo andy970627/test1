@@ -904,8 +904,9 @@ public partial class BlindGameLoop : MonoBehaviour
         string endTitle = ShoreChoice.Title(action), endSubtitle = ShoreChoice.Subtitle(action, rescued, lost);
         if (action == ShoreAction.Shoot && Flags.ZeusLaw)
             endSubtitle += "\n" + VerseBook.ShoreShoot.Item1;
-        QuickFade(() => EndRun(endTitle, endSubtitle), null);
+        // 先記紀錄再轉場：沒有 LoopFailScreen 時 QuickFade 會同步跑 EndRun，把夜數、同伴數重置掉。
         Log($"Escaped_{action}", Roster.Night, Roster.Remaining);
+        QuickFade(() => EndRun(endTitle, endSubtitle), null);
     }
 
     /// <summary>沒有字幕的快速黑畫面轉場。</summary>

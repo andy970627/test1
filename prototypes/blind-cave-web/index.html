@@ -54,7 +54,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="say" class="say" hidden></div>
+<div id="say" class="say" aria-live="polite" hidden></div>
 <div id="end" class="end" hidden></div>
 <div id="panel" class="panel" hidden></div>
 <div id="specHead" class="spec-head" hidden></div>
@@ -372,7 +372,7 @@
   function drawHist() {
     var el = $('hist'); if (!el) return;
     el.innerHTML = history.length ? history.slice(0, 8).map(function (h) {
-      return (h.result === 'win' ? '過關' : '失敗') + '・' + h.seconds + ' 秒・撞 ' + h.bumps + '・最近 ' + h.minGiant + ' m';
+      return (h.result === 'win' ? '過關' : '失敗') + '・' + Number(h.seconds) + ' 秒・撞 ' + Number(h.bumps) + '・最近 ' + Number(h.minGiant) + ' m';
     }).join('<br>') : '還沒有紀錄';
   }
 
@@ -381,7 +381,7 @@
     var ph = !st ? '等待玩家視窗…' : { ready: '準備中', play: '摸黑前進中', win: '逃出洞穴！', fail: '巨人醒了' }[st.phase];
     var cls = st && st.phase === 'win' ? 'ok' : st && (st.phase === 'fail' || st.stirred) ? 'warn' : '';
     el.innerHTML = '<h1>雙盲洞穴</h1><div class="stat ' + cls + '">' + ph + (st && st.phase === 'play' && st.stirred ? '・巨人翻身了' : '') + '</div>' +
-      (st ? '<div class="stat"><span>秒數</span>' + fmt(st.t) + '</div><div class="stat"><span>撞牆</span>' + st.bumps + '</div><div class="stat"><span>離巨人最近</span>' + fmt(st.minGiant) + ' m</div>' : '');
+      (st ? '<div class="stat"><span>秒數</span>' + fmt(st.t) + '</div><div class="stat"><span>撞牆</span>' + Number(st.bumps) + '</div><div class="stat"><span>離巨人最近</span>' + fmt(st.minGiant) + ' m</div>' : '');
   }
 
   var lastT = performance.now(), frame = 0;

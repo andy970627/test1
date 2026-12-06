@@ -78,7 +78,10 @@ public class LoopFailScreen : MonoBehaviour
     public void ShowMessage(string year, string title, string subtitle, Action onBlackout = null, Action onComplete = null, float speed = 1f)
     {
         if (IsPlaying)
+        {
+            RunCallbacksNow(onBlackout, onComplete);
             return;
+        }
         if (yearText != null) yearText.text = year;
         if (titleText != null) titleText.text = title;
         if (subtitleText != null) subtitleText.text = subtitle;
@@ -89,8 +92,32 @@ public class LoopFailScreen : MonoBehaviour
     public void QuickFade(Action onBlackout = null, Action onComplete = null)
     {
         if (IsPlaying)
+        {
+            RunCallbacksNow(onBlackout, onComplete);
             return;
+        }
         StartCoroutine(Run(false, onBlackout, onComplete, 1f));
+    }
+
+    /// <summary>
+    /// 轉場正在播時又收到新請求：不播第二次畫面，但回呼照樣執行（呼叫端多半靠 onBlackout 重置關卡），
+    /// 不默默丟掉。畫面此時本來就在黑場轉場中。
+    /// </summary>
+    static void RunCallbacksNow(Action onBlackout, Action onComplete)
+    {
+        onBlackout?.Invoke();
+        onComplete?.Invoke();
+    }
+
+    void OnDisable()
+    {
+        // 協程中途被停用時不會跑到結尾：保證遮罩收起、IsPlaying 歸零，之後的轉場不會全被忽略。
+        if (IsPlaying)
+        {
+            StopAllCoroutines();
+            SetHidden();
+            IsPlaying = false;
+        }
     }
 
     IEnumerator Run(bool withText, Action onBlackout, Action onComplete, float speed)
@@ -101,7 +128,15 @@ public class LoopFailScreen : MonoBehaviour
         contentGroup.alpha = 0f;
 
         yield return Fade(screenGroup, 0f, 1f, (withText ? fadeToBlack : quickFade) * k);
-        onBlackout?.Invoke();
+        try
+        {
+            onBlackout?.Invoke();
+        }
+        catch (Exception e)
+        {
+            // 回呼丟例外也要把轉場播完，不然 IsPlaying 一直是 true、畫面卡在全黑。
+            Debug.LogException(e);
+        }
         if (withText)
         {
             yield return Fade(contentGroup, 0f, 1f, textFadeIn * k);

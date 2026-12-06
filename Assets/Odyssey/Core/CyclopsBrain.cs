@@ -390,6 +390,8 @@ namespace Odyssey.Core
         /// <summary>丟完岩石或吃完同伴：原本在守石就繼續守，否則回到聆聽。</summary>
         void ResumeAfterPause()
         {
+            // 衝鋒途中丟岩石或吃同伴，衝鋒就算結束（不然追殺配樂卡住、之後遊走還是 1.3 倍速）。
+            Charging = false;
             if (guarding)
             {
                 Target = holdPoint;
@@ -448,6 +450,7 @@ namespace Odyssey.Core
             targetLoudness = 0f;
             wandering = true;
             TargetIsPlayerSound = false;
+            Charging = false;
             Enter(CyclopsState.Investigate);
         }
 

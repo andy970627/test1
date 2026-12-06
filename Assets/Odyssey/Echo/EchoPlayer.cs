@@ -232,7 +232,7 @@ public class EchoPlayer : MonoBehaviour
         wasLocked = locked;
     }
 
-    /// <summary>E 按下的優先順序：鑽縫 → 撿木樁 → 帶同伴；回傳這一下是否已被用掉（就不算推）。</summary>
+    /// <summary>E 按下的優先順序：鑽縫 → 撿木樁（面向巨石時不撿） → 帶同伴；回傳這一下是否已被用掉（就不算推）。</summary>
     bool HandleInteract(Keyboard keyboard)
     {
         if (!keyboard.eKey.wasPressedThisFrame)
@@ -242,7 +242,8 @@ public class EchoPlayer : MonoBehaviour
             EscapeRequested?.Invoke();
             return true;
         }
-        if (!CarryingStake && Flat(stake.transform.position - transform.position).magnitude <= StakeReach)
+        // 面向巨石時 E 一律當推，不拔木樁（插樁後想推卻先把樁拔掉）；要拿樁先轉開。
+        if (!AtBoulder && !CarryingStake && Flat(stake.transform.position - transform.position).magnitude <= StakeReach)
         {
             if (stake.Planted)
                 slide.RemoveStake();

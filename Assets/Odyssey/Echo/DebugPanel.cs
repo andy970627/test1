@@ -8,8 +8,8 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class DebugPanel : MonoBehaviour
 {
-    [Tooltip("F1 除錯面板是否一開始就顯示；遊戲中仍可按 F1 切換。")]
-    public bool showDebug = true;
+    [Tooltip("F1 除錯面板是否一開始就顯示；預設關閉。只有編輯器或開發版（PlaytestDriver.ManualEnabled）按 F1 才能切換。")]
+    public bool showDebug = false;
 
     const float MapMinX = -16f, MapMaxX = 16f, MapMinZ = -12f, MapMaxZ = 14f;
 
@@ -50,7 +50,9 @@ public class DebugPanel : MonoBehaviour
     void Update()
     {
         var keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.f1Key.wasPressedThisFrame)
+        if (!PlaytestDriver.ManualEnabled)
+            showDebug = false;
+        else if (keyboard != null && keyboard.f1Key.wasPressedThisFrame)
             showDebug = !showDebug;
         Showing = showDebug;
     }

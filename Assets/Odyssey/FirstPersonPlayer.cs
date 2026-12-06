@@ -11,7 +11,19 @@ public class FirstPersonPlayer : MonoBehaviour
     public float walkSpeed = 1.2f;
     public float lookSensitivity = 0.08f;
     public float moveNoise = 0.3f;
-    public bool InputEnabled { get; set; } = true;
+    public bool InputEnabled
+    {
+        get => inputEnabled;
+        set
+        {
+            if (value && !inputEnabled)
+                inputEnabledFrame = Time.frameCount;
+            inputEnabled = value;
+        }
+    }
+    bool inputEnabled = true;
+    // 輸入重新開啟的那一幀（例如按 Esc 關掉暫停選單）：同一下 Esc 已被選單用掉，不再拿來解鎖游標。
+    int inputEnabledFrame = -1;
 
     CharacterController controller;
     Transform cameraTransform;
@@ -71,8 +83,12 @@ public class FirstPersonPlayer : MonoBehaviour
         if (keyboard == null || mouse == null)
             return;
 
+        // 選單剛被 Esc 關掉、輸入在這一幀重新開啟時，Esc 是選單的，不解鎖游標。
         if (keyboard.escapeKey.wasPressedThisFrame)
-            LockCursor(false);
+        {
+            if (inputEnabledFrame != Time.frameCount)
+                LockCursor(false);
+        }
         // 輸入關閉時（選單、過場）點擊不鎖游標，選單才點得到。
         else if (InputEnabled && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
             LockCursor(true);
