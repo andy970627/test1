@@ -39,3 +39,27 @@
 4. **存檔空間（第 18 項）**：要不要在畫面上提示「儲存空間快滿，請先匯出」（讀 `Telemetry.droppedRuns()` 就能做），或改成本機只存精簡版。
 5. **城門區被追殺時仍能推門閂（低嚴重度）**：要跟其他出口一樣「先甩掉追兵」，還是刻意保留。
 6. **需要實機確認**：第 9 項（切分頁會自動暫停）、第 13 項（期末地圖暗區 `[ ]` 鍵有作用）、第 16 項（藍牙耳機校準後起步比較容易合拍）都沒有在瀏覽器實測。
+
+## 第二輪
+**先講結論**：低嚴重度 12 項（含上一輪順手修的 `lag()`）：已修 7 項、不改 5 項；新增測試檔 `prototypes/troy-prologue/round2.test.js`，11 個測試。**沒有跑測試、也沒有提交**：這個環境裡 `node`（連 `git diff`）都要人工核准，自動執行時無法核准；全域規則「測試沒全過不提交」，所以改動留在工作區，請主對話跑下面的指令，全過再提交（建議訊息「第二輪：低嚴重度修正與補測試」）。
+
+要跑的測試：`node --test prototypes/troy-prologue/audio.test.js prototypes/troy-prologue/calibration.test.js prototypes/troy-prologue/risset.test.js prototypes/troy-prologue/round2.test.js prototypes/level-editor/core.test.js tools/telemetry/telemetry.test.js`
+
+- 已修｜a3Proxy 每幀遍歷整個場景：點光源清單快取（world 換了、衛兵數變了或每 0.5 秒才重掃），暫存向量重用（index.html `a3Lights`／`a3Proxy`）
+- 已修｜規則沒給拍點表時每幀重建：記下試過的規則物件與常數（`tabTried`／`tabTriedT`），沒變就不重試；`setIllusion` 回到現行時清掉（audio.js）
+- 已修（部分）｜每幀 DOM 寫入與強制重排：HUD 的區號、區名、屏息字、相位數字沒變就不寫（`setText`）；`labUnder` 只在面板內容（`__ver`）、按鈕列顯示或視窗大小變了才重排。**`shadowBlur` 光暈不改**：換成預畫圖或粗線會改外觀，屬美術決定
+- 已修｜全域按鍵沒排除快問／暫停：腹中試驗場的 L 移到快問檢查之後、暫停時不處理；drive 試驗場的數字鍵、`, . K U` 排除快問與暫停。`[ ]` 暗度上一輪已排除快問，暫停時保留（暫停中調亮度是合理用法）
+- 已修｜拍帶每幀讀 CSS 變數、監聽器不移除：顏色快取 1 秒；`stop()` 移除 resize 與 matchMedia 監聽（beatstrip.js）
+- 已修｜CSV 公式注入：文字欄開頭是 `= + - @`、Tab、換行時前面加 `'`，數字（含負數）照原樣（telemetry.js `csvCell`）。innerHTML 那半**不成立**：index.html 的 msg、hint、failLine 都用 `textContent`／`createElement` 顯示，沒有 innerHTML 帶這些文字
+- 已修｜關卡資料完全不檢查：新增 `validateLevel`（zones／walls／shadows 是陣列、衛兵 route 至少一點、暗門出口的區要有 belly），`createLevel` 開頭呼叫，錯誤訊息寫明哪一欄（risset.js，並匯出）。三張既有地圖都符合
+- 不改｜「減少動態」只套用部分晃動：和第 15 項同一批，使用者 12/05 選「等決定題答完再一起做」
+- 不改｜城門區被追殺仍能推門閂：設計決定（見上一節第 5 點）
+- 上一輪已修｜`lag()` 延遲計時器跨局
+- 不改（上一輪留下）｜第 17 項目前這一局仍整包序列化：要再降得改存檔格式（每局分開 key），屬資料格式變更，沒做
+- 不改（上一輪留下）｜第 18 項存檔快滿的畫面提示：新 UI，作者決定（見上一節第 4 點）
+- 新增測試｜`round2.test.js` 11 個：`validateLevel` 4 個（既有地圖通過、route 空、暗門缺 belly、缺陣列欄位）、起步判定 3 個（第 16 項：沒給 moveAt 照舊、校準偏差 120 毫秒、moveAt 在拍上）、CSV 防注入 1 個、存檔丟局計數 1 個（第 18 項）、定期存檔不再解析整個存檔 1 個（第 17 項）、拍帶顏色快取與移除監聽 1 個
+
+### 第二輪需要作者決定
+1. `shadowBlur` 衛兵光暈要不要換成預畫圖（效能 vs. 外觀）。
+2. 前一節第 1～5 點仍未定案（上傳告知、紅閃頻率、蹲的按鍵、存檔提示、城門被追殺）。
+3. 第二輪所有改動都**沒在瀏覽器實測**，特別是 `?art=3` 的代理光源（快取最多晚 0.5 秒反映新增的火源）與試驗場面板下方按鈕列的位置。

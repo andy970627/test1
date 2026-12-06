@@ -197,7 +197,9 @@
   const CSV_COLS = ['runId', 'proto', 'version', 'device', 'kind', 't', 'gt', 'ci', 'p', 'z', 'name', 'key', 'down', 'actAt', 'state', 'off_bass', 'off_blind', 'off_beat', 'data'];
   function csvCell(v) {
     if (v == null) return '';
-    const s = typeof v === 'string' ? v : (typeof v === 'object' ? JSON.stringify(v) : String(v));
+    let s = typeof v === 'string' ? v : (typeof v === 'object' ? JSON.stringify(v) : String(v));
+    // 防公式注入：文字欄（例如快問 note）開頭是 = + - @ 或 Tab／換行時前面加 '，Excel 才不會當公式執行；數字照原樣
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function toCSV(runs) {

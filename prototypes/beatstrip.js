@@ -17,8 +17,13 @@
   function css(name, fb) {
     try { var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return v || fb; } catch (e) { return fb; }
   }
+  // 顏色快取 1 秒：每幀 4 次 getComputedStyle 會強制樣式計算；換主題最多晚 1 秒跟上
+  var colCache = null, colAt = -1;
   function colors() {
-    return { beat: css('--beat', '#6FB3A6'), parchment: css('--parchment', '#F2ECDD'), stone: css('--stone', '#232838'), muted: css('--beat-muted', 'rgba(242, 236, 221, .45)') };   // 11/28 配色 A 的淺底頁用深色淡點
+    var now = g.performance ? performance.now() : Date.now();
+    if (colCache && now - colAt < 1000) return colCache;
+    colAt = now;
+    return (colCache = { beat: css('--beat', '#6FB3A6'), parchment: css('--parchment', '#F2ECDD'), stone: css('--stone', '#232838'), muted: css('--beat-muted', 'rgba(242, 236, 221, .45)') });   // 11/28 配色 A 的淺底頁用深色淡點
   }
 
   // ---------- 拍點來源 ----------
@@ -109,13 +114,18 @@
       if (!reduced()) raf = g.requestAnimationFrame(loop);
     }
     loop();
+    var mq = null, onChange = function () { frozenAt = null; g.cancelAnimationFrame(raf); loop(); };
     try {   // 中途切換「減少動態效果」：重新開始或停住
-      var mq = g.matchMedia('(prefers-reduced-motion: reduce)');
-      var onChange = function () { frozenAt = null; g.cancelAnimationFrame(raf); loop(); };
+      mq = g.matchMedia('(prefers-reduced-motion: reduce)');
       if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
-    } catch (e) {}
-    g.addEventListener('resize', function () { if (reduced()) frame(); });
-    return { stop: function () { alive = false; g.cancelAnimationFrame(raf); }, draw: frame };
+    } catch (e) { mq = null; }
+    var onResize = function () { if (reduced()) frame(); };
+    g.addEventListener('resize', onResize);
+    return { stop: function () {
+      alive = false; g.cancelAnimationFrame(raf);
+      g.removeEventListener('resize', onResize);   // stop 後移除監聽，多次 mount 不累積
+      try { if (mq) { if (mq.removeEventListener) mq.removeEventListener('change', onChange); else if (mq.removeListener) mq.removeListener(onChange); } } catch (e) {}
+    }, draw: frame };
   }
 
   g.OdysseyBeat = { mount: mount, draw: draw, rulesSource: rulesSource, PAST: PAST, FUT: FUT, LINE: LINE };

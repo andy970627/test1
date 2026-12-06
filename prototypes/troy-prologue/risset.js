@@ -868,6 +868,24 @@
     };
     return conv(data);
   }
+  /**
+   * 第二輪（12/06）：關卡資料最基本的檢查，編輯器存出缺欄位的資料時丟出看得懂的錯誤，不在深處拋 undefined。
+   * 只檢查會讓遊戲直接當掉的欄位：zones／walls／shadows 是陣列、衛兵 route 至少一點、trapdoor 出口的區要有 belly。
+   */
+  function validateLevel(level) {
+    const bad = [];
+    if (!level || typeof level !== 'object') throw new Error('關卡資料錯誤：不是物件');
+    for (const k of ['zones', 'walls', 'shadows']) if (!Array.isArray(level[k])) bad.push(k + ' 要是陣列');
+    if (level.guards != null && !Array.isArray(level.guards)) bad.push('guards 要是陣列');
+    for (const d of Array.isArray(level.guards) ? level.guards : []) {
+      if (!d || !Array.isArray(d.route) || !d.route.length) bad.push('衛兵 ' + (d && d.id) + ' 的 route 至少要一點');
+    }
+    (Array.isArray(level.zones) ? level.zones : []).forEach((z, i) => {
+      if (z && z.exit && z.exit.kind === 'trapdoor' && !z.belly) bad.push('第 ' + i + ' 區是暗門出口，但沒有 belly');
+    });
+    if (bad.length) throw new Error('關卡資料錯誤：' + bad.join('；'));
+    return level;
+  }
   /** 預設關卡：level-troy.js 解析後的結果（每次呼叫都是新的物件，改了不影響下一局）。 */
   function buildLevel() { return resolveLevel(LEVEL_DATA); }
 
@@ -963,7 +981,7 @@
     if (K.MOVES_MODE && oT.STEP_R == null) K.STEP_R = K.MOVES_STEP_R;
     // 加速錯覺第二步（新鼓聲每圈 6 拍）11/15 依設計第 13 節（2440c54）退回：每圈一律 RISSET_M 7（g.T.RISSET_M 仍是實際值，聲音從 state.T 讀）。
     const rng = opts.rng || mulberry32(opts.seed == null ? 1 : opts.seed);
-    let level = opts.level || buildLevel();
+    let level = validateLevel(opts.level || buildLevel());
     if (horseLab) level = Object.assign({}, level, { guards: [] });
     if (K.HORSE_MODE) {
       const hs = horseShadowFor(level);
@@ -2434,7 +2452,7 @@
 
   return {
     T, HINTS, HINT_LADDER, hintsFor, hintLadderFor, ladderText, hintSignals, ZONE_NAMES, CAUSES, causesFor,
-    createLevel, buildLevel, resolveLevel, horseShadowFor,
+    createLevel, buildLevel, resolveLevel, validateLevel, horseShadowFor,
     phaseAt, cycleIndex, inBlind, blindLen, radiusAt, bassBeatNear,
     zoneMul, zoneTier, isGateZone, driveFor, cycleTargetFor, layerBeats, layerCount, beatPhases, layerGain, beatsBetween, alertBlindAt, fireBrightness, dangerOf, blindWindows, coverWindows: blindWindows,
     stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
