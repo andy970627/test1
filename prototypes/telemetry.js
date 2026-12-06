@@ -248,11 +248,17 @@
       if (!storage) return [];
       try { const a = JSON.parse(storage.getItem(STORE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
     }
+    let droppedRuns = 0;   // 存不下而被丟掉的舊局數（累計；頁面可用 api.droppedRuns() 提示先匯出）
+    let others = null;     // 遊玩中定期存檔用：其他局已序列化好的字串（{ runId, json }），不用每 5 秒把整個存檔讀出、解析、再序列化
     function writeRuns(list) {
+      others = null;
       if (!storage) return false;
       list = list.slice(-MAX_RUNS);
       while (list.length) {
-        try { storage.setItem(STORE_KEY, JSON.stringify(list)); return true; } catch (e) { list.shift(); }   // 滿了：丟最舊的一局再試
+        try { storage.setItem(STORE_KEY, JSON.stringify(list)); return list; } catch (e) {   // 滿了：丟最舊的一局再試（成功時回傳實際寫進去的清單）
+          const gone = list.shift(); droppedRuns++;
+          try { if (typeof console !== 'undefined') console.warn('試玩數據：儲存空間不夠，丟掉最舊的一局（請先匯出）', gone && gone.runId); } catch (e2) { /* 略過 */ }
+        }
       }
       return false;
     }
@@ -261,9 +267,17 @@
       lastSave = wall();
       const list = loadRuns().filter((x) => x && x.runId !== r.runId);
       list.push(r);
-      return writeRuns(list);
+      const saved = writeRuns(list);
+      if (saved && r === run && saved[saved.length - 1] === r) others = { runId: r.runId, json: saved.slice(0, -1).map((x) => JSON.stringify(x)) };
+      return !!saved;
     }
-    function maybeSave() { if (run && wall() - lastSave >= SAVE_EVERY_MS) persist(run); }
+    function maybeSave() {
+      if (!run || wall() - lastSave < SAVE_EVERY_MS) return;
+      if (!storage || !others || others.runId !== run.runId) { persist(run); return; }
+      lastSave = wall();
+      // 只序列化目前這一局，其他局沿用上次的字串；寫不進去（滿了）就走完整流程（會丟最舊的一局）
+      try { storage.setItem(STORE_KEY, '[' + others.json.concat(JSON.stringify(run)).join(',') + ']'); } catch (e) { persist(run); }
+    }
     function curZone() { return run && run.zones.length ? run.zones[run.zones.length - 1] : null; }
     function openZone(z, gt) {
       const cz = curZone();
@@ -379,7 +393,9 @@
         return list.map((x) => (run && x.runId === run.runId ? run : x));
       },
       save() { return persist(run || lastRun); },
-      clear() { try { if (storage) storage.removeItem(STORE_KEY); } catch (e) { /* 略過 */ } },
+      clear() { others = null; try { if (storage) storage.removeItem(STORE_KEY); } catch (e) { /* 略過 */ } },
+      /** 存不下而被丟掉的舊局數（這一頁累計）；大於 0 時頁面可提醒先匯出。 */
+      droppedRuns() { return droppedRuns; },
       summary() { const r = run || lastRun; return r ? summarizeRun(r) : null; },
       lastDevice() { try { return (storage && storage.getItem(DEVICE_KEY)) || null; } catch (e) { return null; } },
       rememberDevice(d) { try { if (storage) storage.setItem(DEVICE_KEY, d); } catch (e) { /* 略過 */ } },

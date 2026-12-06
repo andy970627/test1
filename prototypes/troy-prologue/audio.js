@@ -1951,7 +1951,9 @@
         var W = windOf(s, z);
         if (W) setPos(windPan, W.x, W.y, W.z, now, true);
         windGain.gain.setTargetAtTime(W ? W.g : 0, now, 1.2);
-        setPos(murmurPan, 63, 1.5, 15, now, true); setPos(hornPan, 75, 6, 15, now, true);
+        // 人群聲、號角在城門外：位置從關卡的 gate 算（原地圖 gate.x1 = 60、中線 z = 15 → (63, 15)、(75, 15)，結果不變）；沒有 gate 資料時照舊
+        var GT = s.level && s.level.gate, gx = GT && isFinite(GT.x1) ? +GT.x1 : 60, gz = GT && isFinite(GT.z0) && isFinite(GT.z1) ? (+GT.z0 + +GT.z1) / 2 : 15;
+        setPos(murmurPan, gx + 3, 1.5, gz, now, true); setPos(hornPan, gx + 15, 6, gz, now, true);
         if (far && route.nextHorn < now + 4) route.nextHorn = now + 4 + Math.random() * 4;
       }
       var prog = s.gate && s.gate.need ? clamp(s.gate.progress / s.gate.need, 0, 1) : 0;
@@ -3477,7 +3479,12 @@
         stopAlertedDrone(ctx.currentTime);
         persist.forEach(function (n) { try { n.stop(); } catch (e) {} });
         routeLive.forEach(function (n) { try { n.stop(); } catch (e) {} });
+        // 終章的風聲直接接 comp（不經 master），人群聲、逃跑長音也要停；comp 斷開，下一局沿用同一個 actx 時不會殘留疊加
+        var tn = ctx.currentTime;
+        storyStop(story.wind, tn, 0.05); story.wind = null; storyStop(story.crowd, tn, 0.05); story.crowd = null;
+        if (hm.glide) { try { hm.glide.o.stop(); } catch (e) {} hm.glide = null; }
         try { master.disconnect(); } catch (e) {}
+        try { comp.disconnect(); } catch (e) {}
       }
     };
     liveApi = api;

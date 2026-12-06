@@ -1478,6 +1478,7 @@
         breath: !!i.breath, dash: !!i.dash, takedown: !!i.takedown, calm: !!i.calm,
         calmAt: Number.isFinite(i.calmAt) ? i.calmAt : null,
         actAt: Number.isFinite(i.actAt) ? i.actAt : null,   // 按鍵當下的音訊時間（衝刺、暗殺、門閂、安撫用）
+        moveAt: Number.isFinite(i.moveAt) ? i.moveAt : null,   // 方向鍵按下當下的音訊時間（起步那一步的合拍判定用；畫面層給，沒有就用幀時間）
         interact: !!i.interact, start: !!i.start,
         run: !!i.run, crouch: !!i.crouch,   // 搭配動作：Shift、Alt 是否按住（dash 仍是「按下那一刻」）
         // 12/2 節拍鍵：空白鍵剛按下／按下的音訊時間／剛放開、右鍵按著（立刻屏息）。HOP_MODE、RUN_BIND_MODE 都關著時規則不讀
@@ -1599,6 +1600,8 @@
       // 再扣本局校準偏差（inputOffsetMs，11/24）；偏差為 0 時 x − 0 === x，結果和改前逐位元相同。沒有 actAt（幀時間）不扣。
       const offS = inputOffsetSec(g);
       const actT = inp.actAt != null ? Math.min(inp.actAt - offS, t) : t;
+      // 起步那一步（方向鍵）的判定時間：和其他按鍵同一套——按下當下的音訊時間扣校準偏差；沒給 moveAt 時用幀時間扣偏差（偏差 0 時就是 t，和改前相同）
+      const moveT = inp.moveAt != null ? Math.min(inp.moveAt - offS, t) : Math.min(t - offS, t);
       // 12/2 節拍鍵：任一開關開著時，空白鍵按下先當「點」，按住超過 TAP_MAX 才算屏息；右鍵（breathNow）立刻屏息。都關著時 breathIn 就是 inp.breath
       const beatKey = !!(K.HOP_MODE || (K.MOVES_MODE && K.RUN_BIND_MODE && K.RUN_BIND_MODE !== 'off'));
       let breathIn = inp.breath, tapPress = null, tapRelease = null;
@@ -1747,7 +1750,7 @@
             const go = inCircle ? edge : (rested || t >= pl.nextStrideT - 1e-9);
             if (go) {
               const L = K.STRIDE_LEN * (crouching ? K.CROUCH_SPEED_MUL : 1);
-              const judgeT = inCircle ? actT : t;
+              const judgeT = inp.moveAt == null && inCircle ? actT : moveT;   // 新按下方向鍵（圈內、站定起步）都用方向鍵按下的時間
               const start = inCircle || rested;
               const masked = start ? stepMasked(judgeT, g, stepWin) : pl.nextStrideBeat != null;
               strideStepNow = { masked, beatT: masked ? (start ? nearestMaskBeat(judgeT, g, stepWin) : pl.nextStrideBeat) : null, start, manual: inCircle };
@@ -1805,8 +1808,8 @@
         let stepNow = strideMode ? strideStepNow : null;   // {masked, beatT}；走法試驗場的步在上面移動時就決定了
         if (strideMode) { /* 照上面 */ }
         else if (!walking && t - lastStepT >= K.STEP_GAP * K.STEP_GAP_MIN - 1e-9) {
-          const masked = stepMasked(t, g, stepWin);
-          stepNow = { masked, beatT: masked ? nearestMaskBeat(t, g, stepWin) : null, start: true };   // 起步：站定後踏出的第一步
+          const masked = stepMasked(moveT, g, stepWin);   // 起步判定用方向鍵按下的時間並扣校準偏差（和衝刺、暗殺同一套）
+          stepNow = { masked, beatT: masked ? nearestMaskBeat(moveT, g, stepWin) : null, start: true };   // 起步：站定後踏出的第一步
         } else {
           const nx = nextStepAt(lastStepT, g);
           if (t >= nx.t - 1e-9) stepNow = nx.beatT != null ? { masked: true, beatT: nx.beatT } : { masked: stepMasked(t, g, stepWin), beatT: null };

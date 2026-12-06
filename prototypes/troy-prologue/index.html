@@ -1113,8 +1113,22 @@ const tmpTorchCol = new THREE.Color();
 let ghostMesh = null, ghostTimer = 0;
 let slipRing = null, slipTimer = 0, slipScreenTimer = 0;
 const has = (r, word) => r && typeof r.name === 'string' && r.name.includes(word);
+// 換場景、移除衛兵時釋放 GPU 資源（幾何、材質、貼圖）；matCache 共用的材質跳過，下一局還要用
+function disposeTree(root) {
+  if (!root) return;
+  const shared = new Set(Object.values(matCache));
+  root.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    for (const m of ms) {
+      if (shared.has(m)) continue;
+      for (const key of ['map', 'alphaMap', 'emissiveMap']) if (m[key] && m[key].dispose) m[key].dispose();
+      m.dispose();
+    }
+  });
+}
 function build(L) {
-  scene.remove(world); world = new THREE.Group(); scene.add(world);
+  scene.remove(world); disposeTree(world); world = new THREE.Group(); scene.add(world);
   disposeFxMeshes();                             // 舊場景的殘影、白環：釋放幾何與材質（新場景用到時再建）
   S = { guards: new Map(), fires: [], shafts: [], gate: null, horseLight: null, invaders: null, lastP: null, horsePlanks: null, moonSlits: [],
         prints: [], printI: 0, latchRings: null, lastPrint: null };
@@ -2540,7 +2554,7 @@ function telStart() {
 //     聲音：攔下 AudioNode.connect，記住接到喇叭（AudioDestinationNode）的節點，錄影時多接一條到 MediaStreamDestination；不改 audio.js。
 //   檔名 troyrec_troy-prologue_<開始時間>_<局號>.webm，局號和「匯出數據」的 telemetry_troy-prologue_…_<局號>.json 相同；遙測另記一筆 rec 事件（模式、檔名）。
 const REC_Q = URLQ.get('rec') === '1';
-const REC = { stream: null, mode: null, mr: null, chunks: [], runId: null, file: null, dest: null, taps: [], asking: null, own: [], saved: [], endTimer: 0 };
+const REC = { stream: null, mode: null, mr: null, runId: null, file: null, dest: null, taps: [], asking: null, own: [], saved: [], endTimer: 0 };
 (function recTapAudio() {
   const orig = AudioNode.prototype.connect;
   REC.rawConnect = orig;
@@ -2594,15 +2608,15 @@ function recStart() {
   const run = TEL && TEL.active() && TEL.current ? TEL.current() : null;
   REC.runId = (run && run.runId) || ('local' + Date.now().toString(36));
   REC.file = 'troyrec_troy-prologue_' + recStamp(new Date()) + '_' + REC.runId + '.webm';
-  REC.chunks = []; REC.mr = mr;
-  mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); };
+  const chunks = []; mr.__chunks = chunks; REC.mr = mr;   // 每個錄影器用自己的陣列：舊錄影器 stop() 後晚到的資料不會混進新的一局
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   mr.onstop = () => recSave(mr);
   mr.start(1000);
   $('recDot').hidden = false; $('btnRecStop').hidden = false;
   if (TEL && TEL.active()) { try { TEL.event('rec', { mode: REC.mode, file: REC.file }); } catch (e) {} }
 }
 function recSave(mr) {
-  const chunks = REC.chunks; REC.chunks = [];
+  const chunks = mr.__chunks || []; mr.__chunks = [];
   const file = mr.__file || REC.file;
   if (!chunks.length) return;
   const blob = new Blob(chunks, { type: (mr.mimeType || 'video/webm').split(';')[0] });
@@ -3125,8 +3139,11 @@ function introWalk() {
   hintQ.unshift(INTRO_TEXT.walk); nextHint();
   lockPointer();
 }
+// 攔按鍵的畫面（第 1 步聽、校準、字卡、鏡頭動畫）放行 Tab 和功能鍵（F1～F12）：遊戲收不到，但瀏覽器照常處理（移焦點到按鈕、F5、F11）
+function passKey(e) { return e.code === 'Tab' || /^F\d{1,2}$/.test(e.code); }
 window.addEventListener('keydown', e => {                // 第 1 步「聽」：只聽，按鍵不收；Esc 整段跳過
   if (INTRO.step !== 1 || STORY.kind || CAL.open) return;
+  if (passKey(e)) { e.stopImmediatePropagation(); return; }
   e.preventDefault(); e.stopImmediatePropagation();
   if (e.code === 'Escape' && !e.repeat) { CAL.done = true; introWalk(); }
 }, true);
@@ -3276,6 +3293,7 @@ $('calibSkip').addEventListener('click', e => { e.stopPropagation(); calibSkip()
 ['mousedown', 'pointerdown', 'click'].forEach(t => $('calib').addEventListener(t, e => e.stopPropagation()));
 window.addEventListener('keydown', e => {                // 校準開著：先接走按鍵，遊戲收不到
   if (!CAL.open) return;
+  if (passKey(e)) { e.stopImmediatePropagation(); return; }
   e.preventDefault(); e.stopImmediatePropagation();
   if (e.repeat) return;
   if (e.code === 'Escape') { calibSkip(); return; }
@@ -3328,6 +3346,7 @@ $('story').addEventListener('click', e => { e.stopPropagation(); if (e.target.cl
 ['mousedown', 'pointerdown'].forEach(t => $('story').addEventListener(t, e => e.stopPropagation()));
 window.addEventListener('keydown', e => {                // 字卡開著：先接走按鍵，遊戲收不到
   if (!STORY.kind) return;
+  if (passKey(e)) { e.stopImmediatePropagation(); return; }
   e.preventDefault(); e.stopImmediatePropagation();
   if (e.repeat) return;
   if (e.code === 'Escape') { STORY.skipped = true; storyEnd(); } else if (['Space', 'Enter', 'ArrowRight', 'NumpadEnter'].includes(e.code)) storyNext();
@@ -3364,7 +3383,7 @@ function retryZone() {
 // 介面延遲：p>0.8 時刻意慢 0.15 秒（視聽不協調）
 function curP() { return game && game.cycle ? game.cycle.p || 0 : 0; }
 const desync = () => game && game.cycle && (game.cycle.desync != null ? !!game.cycle.desync : curP() > num(K().DESYNC_P, .8));
-function lag(fn) { if (desync()) setTimeout(fn, num(K().DESYNC_LAG, .15) * 1000); else fn(); }
+function lag(fn) { if (desync()) { const g0 = game; setTimeout(() => { if (game === g0) fn(); }, num(K().DESYNC_LAG, .15) * 1000); } else fn(); }   // 延遲期間換局（R 重來、從頭開始）就不顯示舊提示
 
 const KEYNAMES = { 'E': 'E', 'Q': 'Q', 'V': 'V', 'Shift': 'Shift', 'Alt': 'Alt', '空白鍵': '空白鍵', 'W A S D': 'W A S D' };
 const KEY_RE = /(空白鍵|Shift|Alt|W A S D|\bE\b|\bQ\b|\bV\b)/;   // V：彈弓弦（失敗畫面第 3 階）
@@ -3710,7 +3729,7 @@ function readInput() {
     dash: !!pend.dash, takedown: !!pend.takedown, calm: !!pend.calm,
     // 按鍵的那一刻（音訊時鐘，扣掉輸出延遲＝玩家聽到的時間）；規則用 actAt ?? game.time 判定衝刺、暗殺、門閂、安撫
     // calmAt 是舊欄位名，和 actAt 同值，規則還在讀的話照用
-    actAt: pend.actAt, calmAt: pend.calmAt,
+    actAt: pend.actAt, calmAt: pend.calmAt, moveAt: pend.moveAt,
     // 12/2 節拍鍵（docs/design/2026-12-02-beatkey-contract.md 第 5 節）：規則的 HOP_MODE／RUN_BIND_MODE 都關著時不讀，行為不變
     //   beatTap 空白鍵剛按下（只有那一幀）、beatTapAt 按下時間（和 actAt 同算法）、beatUp 空白鍵剛放開、breathNow 右鍵按著（規則立刻屏息，不等 TAP_MAX）
     beatTap: !!pend.beatTap, beatTapAt: pend.beatTapAt, beatUp: !!pend.beatUp, breathNow: !!mouseBreath,
@@ -3729,6 +3748,7 @@ function readInput() {
 
 let lastFrame = performance.now();
 function loop() {
+  requestAnimationFrame(loop);   // 先排下一幀：這一幀中途拋例外也不會讓畫面永久凍結（錯誤照常出現在 console）
   const nowMs = performance.now(), dt = Math.min(.1, (nowMs - lastFrame) / 1000); lastFrame = nowMs;
   const playing = !!(game && !paused && (game.phase === 'play' || game.phase === 'intro'));
   document.body.classList.toggle('playing', playing);
@@ -3759,7 +3779,6 @@ function loop() {
   failDuckFrame();
   if (game && S) { sync(dt, nowMs / 1000); renderer.render(scene, camera); ghostFrame(dt); renderDashFx(dt); if (playing) hud(dt); }
   telHud(nowMs);
-  requestAnimationFrame(loop);
 }
 
 // ---------- 畫面同步 ----------
@@ -3898,7 +3917,7 @@ function sync(dt, now) {
       F.tf.scale.y *= 1 + jump * 1.1; F.tf.scale.x *= 1 + jump * .35; F.tf.scale.z *= 1 + jump * .35;
     }
   });
-  for (const [k, F] of S.guards) if (!seen.has(k)) { world.remove(F.g); world.remove(F.ring); world.remove(F.disc); S.guards.delete(k); }
+  for (const [k, F] of S.guards) if (!seen.has(k)) { world.remove(F.g); world.remove(F.ring); world.remove(F.disc); disposeTree(F.g); disposeTree(F.ring); disposeTree(F.disc); S.guards.delete(k); }
 
   if (A3.on) a3Frame(dt, now, g, fireMul);        // ?art=3：火光抹平、雙手變色、回紋節拍條
   hintStaleFrame(g);                             // 12/3：狀態變了，舊提示撤掉
@@ -5236,16 +5255,19 @@ function flashSetDark(v) {
   try { localStorage.setItem('troy-prologue.flashDark', String(FL.dark)); } catch (e) {}
 }
 (function flashInit() {
-  if (!flashOn()) return;
-  document.querySelectorAll('.revealOnly').forEach(e => { e.hidden = false; });   // 按鍵說明加「[ ] 調整暗度」
+  // 載入時 game 還是 null，darkZoneOn() 一定是 false：存好的暗度、?dark= 與 [ ] 鍵一律先載入／註冊，按鍵當下才檢查 flashOn()（期末地圖走進暗區時也能調）
   let v = .7; try { const sv = parseFloat(localStorage.getItem('troy-prologue.flashDark')); if (Number.isFinite(sv)) v = sv; } catch (e) {}
   const qv = parseFloat(URLQ.get('dark')); if (Number.isFinite(qv)) v = qv;   // ?dark=0.8 可直接指定
   flashSetDark(v);
-  $('flashDarkR').addEventListener('input', e => flashSetDark(+e.target.value));
-  ['mousedown', 'pointerdown', 'click'].forEach(t => $('flashCtl').addEventListener(t, e => e.stopPropagation()));
+  if (flashOn()) {   // 試驗場、?reveal=1：照舊顯示按鍵說明與暗度滑桿
+    document.querySelectorAll('.revealOnly').forEach(e => { e.hidden = false; });   // 按鍵說明加「[ ] 調整暗度」
+    $('flashDarkR').addEventListener('input', e => flashSetDark(+e.target.value));
+    ['mousedown', 'pointerdown', 'click'].forEach(t => $('flashCtl').addEventListener(t, e => e.stopPropagation()));
+  }
   window.addEventListener('keydown', e => {
-    if (e.repeat) return;
+    if (e.repeat || !flashOn()) return;
     if (e.code !== 'BracketLeft' && e.code !== 'BracketRight') return;
+    if (e.target && e.target.closest && e.target.closest('#survey')) return;   // 在快問裡打字不算
     flashSetDark(FL.dark + (e.code === 'BracketLeft' ? -.05 : .05));
     if (LAB !== 'flash') showMsg('暗度 ' + FL.dark.toFixed(2) + '（[ ] 調整，前兩區自動少 ' + REVEAL.EASY + '）');
   });
@@ -5436,7 +5458,7 @@ function hud(dt) {
   $('shade').hidden = !P.hidden;
   // 城門進度（只在城門那一區、開始推之後出現）
   const prog = gateProg(g);
-  $('gateBar').hidden = !(z === 4 && prog > 0);
+  $('gateBar').hidden = !(gateZoneOf(g.level, z) && prog > 0);   // 城門區看關卡資料（exit.kind === 'gate'），不寫死第 4 區
   $('gateFill').style.width = (clamp(prog, 0, 1) * 100) + '%';
   // 警戒：畫面邊緣跟著低音拍脈動
   const alertOn = arr(g.guards).some(G => G.state === 'suspicious');
@@ -5500,6 +5522,7 @@ const CIN = { pending: false, active: false, done: false, cs: null, hitT: null, 
               camA: new THREE.Vector3(), camB: new THREE.Vector3(), look0: new THREE.Vector3(), lookTo: new THREE.Vector3(),
               tmpP: new THREE.Vector3(), tmpL: new THREE.Vector3() };
 function cinReset() {
+  clearTimeout(CIN.safety); CIN.safety = 0;
   if (CIN.light && CIN.light.parent) CIN.light.parent.remove(CIN.light);
   for (const f of CIN.figs) if (f.g.parent) f.g.parent.remove(f.g);
   Object.assign(CIN, { pending: false, active: false, done: false, cs: null, hitT: null, predT: null, sigT: null, tReady: null, figs: [], guards: [], light: null });
@@ -5673,6 +5696,7 @@ $('camSkip').addEventListener('click', e => { e.stopPropagation(); camEnd(); });
 ['mousedown', 'pointerdown'].forEach(t => $('camSkip').addEventListener(t, e => e.stopPropagation()));
 window.addEventListener('keydown', e => {                // 鏡頭動畫：Esc 或空白鍵跳過，其他按鍵不收
   if (!CAMI.active) return;
+  if (passKey(e)) { e.stopImmediatePropagation(); return; }
   e.preventDefault(); e.stopImmediatePropagation();
   if (!e.repeat && (e.code === 'Escape' || e.code === 'Space')) camEnd();
 }, true);
@@ -5752,8 +5776,8 @@ function showOver() {
     if (REC.mr) { clearTimeout(REC.endTimer); REC.endTimer = setTimeout(() => recStop('過關'), 4000); }   // 11/30 錄這一局：過關畫面錄 4 秒再收
     telSurveyShow('win');
     // 先看城門打開、火把湧入，再轉黑畫面
-    // 木馬開關開著：先演回頭看木馬，演完（或任意鍵跳過）才轉黑；保險 20 秒一定轉黑。開關關著照舊 5.5 秒
-    if (cinWanted()) { cinPlan(); setTimeout(cinFinish, 60000); }
+    // 木馬開關開著：先演回頭看木馬，演完（或任意鍵跳過）才轉黑；保險 60 秒一定轉黑（計時器存在 CIN，重開局時 cinReset 清掉，不會跨局打到新的一局）。開關關著照舊 5.5 秒
+    if (cinWanted()) { cinPlan(); clearTimeout(CIN.safety); CIN.safety = setTimeout(cinFinish, 60000); }
     else if (DEMO_ON) setTimeout(() => { if (game && game.phase === 'win') { $('win').classList.add('dark'); demoFocus('btnAgain'); } }, 2500);   // 短展示：看一眼城門打開就出現再玩一次
     else setTimeout(() => { if (game && game.phase === 'win') $('win').classList.add('dark'); }, 5500);
   }
@@ -5846,7 +5870,7 @@ window.addEventListener('keydown', e => {
   const was = keys[e.code]; keys[e.code] = true;
   if (!e.repeat && !was && !MOVE_KEYS.has(e.code)) skipHint();   // 走路鍵一直在按，不拿來換提示
   if (!game) return;
-  if (game.phase === 'win' && CIN.pending && !CIN.done) { cinFinish(true); return; }   // 回頭看木馬：任意鍵跳過
+  if (game.phase === 'win' && CIN.pending && !CIN.done) { if (!e.repeat && !was) cinFinish(true); return; }   // 回頭看木馬：任意鍵跳過（只認新按下的鍵；推門閂、走路按住不放的自動重複不算）
   if (game.phase === 'fail' || game.phase === 'win') { if (e.code === 'KeyR' && game.phase === 'fail') retryZone(); return; }
   if (e.code === 'Escape') { if (paused && startedOnce && !$('pause').hidden) { if (performance.now() - pausedAt > 400) resume(); } else if (!paused) pause(); return; }   // 解除鎖定的同一下 Esc 也送進來時，不要暫停又馬上繼續
   if (paused || e.repeat || was) return;
@@ -5854,6 +5878,7 @@ window.addEventListener('keydown', e => {
   // 按鍵當下的音訊時間（扣掉輸出延遲＝玩家聽到的時間）：衝刺、暗殺、門閂、安撫的時間判定都用它，不用幀時間
   const isAct = e.code === 'KeyE' || e.code === 'KeyQ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight';
   if (isAct && actx) pend.actAt = actx.currentTime - (actx.outputLatency || actx.baseLatency || 0);
+  if (MOVE_KEYS.has(e.code) && actx) pend.moveAt = actx.currentTime - (actx.outputLatency || actx.baseLatency || 0);   // 起步那一步的合拍判定用（規則再扣校準偏差）
   if (e.code === 'KeyE') pend.takedown = true;          // 點一下＝暗殺事件；按住的狀態另外以 interact 送出
   if (e.code === 'KeyQ') { pend.calm = true; pend.calmAt = pend.actAt; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') pend.dash = true;
@@ -5864,6 +5889,11 @@ window.addEventListener('keyup', e => {
   if (keys[e.code]) { telInput(e.code, false); if (e.code === 'Space' && game && !paused) pend.beatUp = true; } keys[e.code] = false;   // 12/2 節拍鍵：空白鍵放開那一幀
 });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+// 分頁切走：畫面停了但音訊時鐘照走，回來時規則時間會一次大跳；遊玩中就自動暫停（pause 會一併停音訊時鐘），回來停在暫停畫面
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !game || paused || !startedOnce || lockBlocked()) return;
+  if (game.phase === 'play' || game.phase === 'intro') pause();
+});
 
 function pause() {
   if (!game || paused) return;
