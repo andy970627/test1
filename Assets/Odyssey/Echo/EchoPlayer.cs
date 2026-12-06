@@ -242,8 +242,8 @@ public class EchoPlayer : MonoBehaviour
             EscapeRequested?.Invoke();
             return true;
         }
-        // 面向巨石時 E 一律當推，不拔木樁（插樁後想推卻先把樁拔掉）；要拿樁先轉開。
-        if (!AtBoulder && !CarryingStake && Flat(stake.transform.position - transform.position).magnitude <= StakeReach)
+        // 面向巨石而且還推得動時 E 一律當推，不拔木樁（插樁後想推卻先把樁拔掉）；要拿樁先轉開。巨石全開時推不動，照常拿樁。
+        if (!(AtBoulder && !slide.IsOpen) && !CarryingStake && Flat(stake.transform.position - transform.position).magnitude <= StakeReach)
         {
             if (stake.Planted)
                 slide.RemoveStake();

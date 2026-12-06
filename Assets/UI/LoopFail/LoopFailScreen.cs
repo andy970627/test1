@@ -79,7 +79,7 @@ public class LoopFailScreen : MonoBehaviour
     {
         if (IsPlaying)
         {
-            RunCallbacksNow(onBlackout, onComplete);
+            Defer(onBlackout, onComplete, () => ShowMessage(year, title, subtitle, onBlackout, onComplete, speed));
             return;
         }
         if (yearText != null) yearText.text = year;
@@ -93,49 +93,89 @@ public class LoopFailScreen : MonoBehaviour
     {
         if (IsPlaying)
         {
-            RunCallbacksNow(onBlackout, onComplete);
+            Defer(onBlackout, onComplete, () => QuickFade(onBlackout, onComplete));
             return;
         }
         StartCoroutine(Run(false, onBlackout, onComplete, 1f));
     }
 
+    enum Stage { Idle, ToBlack, Black, FromBlack }
+    Stage stage = Stage.Idle;
+    Action pendingBlackout, pendingComplete, queuedNext;
+
     /// <summary>
-    /// 轉場正在播時又收到新請求：不播第二次畫面，但回呼照樣執行（呼叫端多半靠 onBlackout 重置關卡），
-    /// 不默默丟掉。畫面此時本來就在黑場轉場中。
+    /// 轉場正在播時又收到新請求：不播第二次畫面，但回呼不默默丟掉（呼叫端多半靠 onBlackout 重置關卡），
+    /// 而且重置一定在畫面全黑時才做：
+    /// 還在淡黑 → 併進這次的黑場一起執行；已經全黑 → onBlackout 立刻執行、onComplete 等這次淡回後；
+    /// 已經在淡回 → 這次播完再完整播一次（文字也保留）。
     /// </summary>
-    static void RunCallbacksNow(Action onBlackout, Action onComplete)
+    void Defer(Action onBlackout, Action onComplete, Action replay)
     {
-        onBlackout?.Invoke();
-        onComplete?.Invoke();
+        switch (stage)
+        {
+            case Stage.ToBlack:
+                pendingBlackout += onBlackout;
+                pendingComplete += onComplete;
+                break;
+            case Stage.Black:
+                SafeInvoke(onBlackout);
+                pendingComplete += onComplete;
+                break;
+            default:
+                queuedNext += replay;
+                break;
+        }
+    }
+
+    /// <summary>逐一呼叫，某個回呼丟例外不影響其他回呼與轉場收尾。</summary>
+    static void SafeInvoke(Action a)
+    {
+        if (a == null)
+            return;
+        foreach (Delegate d in a.GetInvocationList())
+        {
+            try
+            {
+                ((Action)d).Invoke();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+        }
     }
 
     void OnDisable()
     {
         // 協程中途被停用時不會跑到結尾：保證遮罩收起、IsPlaying 歸零，之後的轉場不會全被忽略。
+        // 排隊中的回呼不在這裡補跑：停用多半是換場景或關閉物件，這時重置關卡反而會碰到已銷毀的東西。
         if (IsPlaying)
         {
             StopAllCoroutines();
             SetHidden();
             IsPlaying = false;
         }
+        stage = Stage.Idle;
+        pendingBlackout = pendingComplete = queuedNext = null;
     }
 
     IEnumerator Run(bool withText, Action onBlackout, Action onComplete, float speed)
     {
         float k = 1f / Mathf.Max(0.01f, speed);
         IsPlaying = true;
+        stage = Stage.ToBlack;
         screenGroup.blocksRaycasts = true;
         contentGroup.alpha = 0f;
 
         yield return Fade(screenGroup, 0f, 1f, (withText ? fadeToBlack : quickFade) * k);
-        try
+        stage = Stage.Black;
+        // 回呼丟例外也要把轉場播完，不然 IsPlaying 一直是 true、畫面卡在全黑。
+        SafeInvoke(onBlackout);
+        while (pendingBlackout != null)
         {
-            onBlackout?.Invoke();
-        }
-        catch (Exception e)
-        {
-            // 回呼丟例外也要把轉場播完，不然 IsPlaying 一直是 true、畫面卡在全黑。
-            Debug.LogException(e);
+            Action more = pendingBlackout;
+            pendingBlackout = null;
+            SafeInvoke(more);
         }
         if (withText)
         {
@@ -143,11 +183,17 @@ public class LoopFailScreen : MonoBehaviour
             yield return new WaitForSecondsRealtime(hold * k);
             yield return Fade(contentGroup, 1f, 0f, textFadeOut * k);
         }
+        stage = Stage.FromBlack;
         yield return Fade(screenGroup, 1f, 0f, (withText ? fadeFromBlack : quickFade) * k);
 
         SetHidden();
         IsPlaying = false;
-        onComplete?.Invoke();
+        stage = Stage.Idle;
+        Action done = pendingComplete, next = queuedNext;
+        pendingComplete = queuedNext = null;
+        SafeInvoke(onComplete);
+        SafeInvoke(done);
+        next?.Invoke();
     }
 
     static IEnumerator Fade(CanvasGroup group, float from, float to, float duration)

@@ -52,6 +52,9 @@ namespace Odyssey.Core
         public static readonly HudRect StaminaZone = new(0f, 0.85f, 0.16f, 0.12f);
         /// <summary>石子：右下（BlindGameLoop.DrawStones）。</summary>
         public static readonly HudRect StonesZone = new(0.8f, 0.85f, 0.2f, 0.12f);
+        /// <summary>聲音提示的狀況文字（SoundCueOverlay）：頂端 y 與高度（字級 H/34 × 1.6）。放在必要引導下方、體力與石子上方。</summary>
+        public const float SoundCueLineY = 0.78f;
+        public const float SoundCueLineHeight = 1.6f / 34f;
 
         public static readonly HudRect[] ProtectedZones =
         {

@@ -97,7 +97,7 @@ public class WorldPrompts : MonoBehaviour
         // 木樁
         lines.Clear();
         var stake = loop.Stake;
-        if (!player.AtBoulder && !player.CarryingStake && Flat(stake.transform.position - me).magnitude <= EchoPlayer.StakeReach)
+        if (!(player.AtBoulder && !loop.Slide.IsOpen) && !player.CarryingStake && Flat(stake.transform.position - me).magnitude <= EchoPlayer.StakeReach)
             Add(PromptKind.TakeStake, "E 拿起木樁");
         DrawAt(stake.transform.position + Vector3.up * StakeLift);
 

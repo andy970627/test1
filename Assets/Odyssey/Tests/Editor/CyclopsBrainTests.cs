@@ -726,7 +726,7 @@ namespace Odyssey.Core.Tests
         }
 
         [Test]
-        public void Wander_AfterCharge_UsesNormalSpeed()
+        public void Charge_ClearedAfterEatingThenWandering()
         {
             brain.Charge(new Vector2(9f, 0f));
             brain.Tick(0.01f, Far, new List<Vector2> { new(0.5f, 0f) });
@@ -735,6 +735,25 @@ namespace Odyssey.Core.Tests
             Assert.AreEqual(CyclopsState.Investigate, brain.State);
             Assert.IsFalse(brain.Charging);
             Assert.IsFalse(brain.TargetIsPlayerSound);
+        }
+
+        [Test]
+        public void Wander_AfterChargeInterruptedByPrayer_UsesNormalSpeed()
+        {
+            // 衝鋒途中禱告（TryPray 不清衝鋒旗標）→ 聆聽 → 遊走：只有 Wander() 會清掉旗標，這裡才測得到它。
+            brain.Charge(new Vector2(9f, 0f));
+            Assert.IsTrue(brain.TryPray());
+            Assert.IsTrue(brain.Charging);
+            brain.Tick(CyclopsBrain.PraySeconds + 0.01f, Far, NoCrew);
+            Assert.AreEqual(CyclopsState.Listen, brain.State);
+            brain.Tick(CyclopsBrain.WanderAfter + 0.01f, Far, NoCrew);
+            Assert.AreEqual(CyclopsState.Investigate, brain.State);
+            Assert.IsFalse(brain.Charging);
+            Vector2 before = brain.Position;
+            const float dt = 0.1f;
+            brain.Tick(dt, Far, NoCrew);
+            float expected = CyclopsBrain.WalkSpeed * Difficulty.SpeedMultiplier(brain.Level) * dt;
+            Assert.AreEqual(expected, Vector2.Distance(before, brain.Position), 1e-4f);
         }
     }
 }

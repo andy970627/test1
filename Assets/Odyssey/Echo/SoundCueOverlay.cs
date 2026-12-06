@@ -70,7 +70,7 @@ public class SoundCueOverlay : MonoBehaviour
         style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
         style.fontSize = size;
         // 放在必要引導區（HudZones.EssentialZone，0.63～0.77H）下方、體力與石子區（0.85H 起）上方，避免和引導那一行重疊。
-        var rect = new Rect(0f, Screen.height * 0.78f, Screen.width, size * 1.6f);
+        var rect = new Rect(0f, Screen.height * HudZones.SoundCueLineY, Screen.width, size * 1.6f);
         string line = SoundCues.Line(windBearing, giantBearing, giantDistance);
         style.normal.textColor = OdysseyPalette.TextShadow;
         GUI.Label(new Rect(rect.x + 2f, rect.y + 2f, rect.width, rect.height), line, style);

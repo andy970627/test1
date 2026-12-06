@@ -100,3 +100,24 @@ Unity 端（Echo、Editor、LoopFailScreen、FirstPersonPlayer）依賴 MonoBeha
 2. **`?playtest=` 自動模式**：要擋掉正式版，得先讓 CI 改用開發版建置（`BuildOptions.Development`）或另加編譯旗標，否則畫面測試會壞。
 3. **雷聲音量**：現在只把削波移到最後。想徹底去掉破音，要整段正規化到峰值約 0.9，雷聲會整體變小聲，需要真耳朵試聽。
 4. **鍵盤轉向**：Unity 主線要不要加 Q／E 或方向鍵轉身與靈敏度設定（新功能）。
+
+## Fable 審查後
+（2026-12-06，子代理逐條對原檔確認。驗證：`dotnet test tools/CoreTests`（用本機 NuGet 快取離線還原）332 個全過，含本輪新改的測試；`LoopFailScreen.cs` 以 Roslyn C# 9 對最小 Unity 介面樁編譯通過；`node tools/blind-cave-web-check.mjs` 全部通過。**Unity 執行期整體編譯沒跑**：`unity-compile-check.sh` 需要的 `UnityEngine.Modules` 套件不在本機快取，不能連網下載）
+
+- 不屬實｜1 高 兩處可能編不過：`OnGUI` 刪掉 `style` 後全檔已無任何 `style` 參照；`LooseStone.All` 宣告為 `IReadOnlyList<LooseStone>`，`.Count` 與索引子都合法
+- 屬實已修｜2 中 重疊請求立刻執行回呼、可能不在黑場：改成依目前轉場階段處理——還在淡黑就併進這次黑場；已全黑則 onBlackout 立刻、onComplete 等淡回後；已在淡回就排到這次結束後再完整播一次（文字保留）（LoopFailScreen `Defer`）
+- 部分屬實｜3 中 `OnDisable` 丟掉回呼：排隊中的回呼在停用時清掉、不補跑（停用多半是換場景，補跑重置會碰到已銷毀物件），改成註解寫明；`SetHidden` 本來就有 null 檢查（Unity 物件的 `!= null` 涵蓋已銷毀），該點不屬實；全專案沒有 `enabled = false` 停用這個元件的地方
+- 不屬實｜4 中 岸邊選項顏色變了：迴圈裡每次 `GUI.Label` 前都明確設 `textColor`（陰影色、羊皮紙色），原本的 DebugText 從沒被畫出來，快取也不會殘留
+- 屬實已修｜5 中 面向巨石時拿不了木樁：條件收窄成「面向巨石而且還推得動（巨石沒全開）」才擋，EchoPlayer 與 WorldPrompts 提示同步
+- 不屬實｜6 中 PlaytestDriver 永久凍結：`Resume()` 直接設 `timeScale = 1`，不是還原記下的值；`AudioListener.pause` 全專案只有 BlindGameLoop 的 Pause／Resume 會設
+- 屬實已修｜12 中 回呼丟例外：所有回呼（含 onComplete、排隊的）逐一包 try，一個出錯不影響其他與收尾；onComplete 本來就排在 `IsPlaying = false` 之後，不會卡黑
+- 屬實已修｜21 中 `Wander_AfterCharge_UsesNormalSpeed` 沒測到 Wander：原測試改名為實際測的內容；新增「衝鋒中禱告→聆聽→遊走」路徑（只有 `Wander()` 會清旗標），並斷言移動距離＝普通速度
+- 屬實已修｜22 中 HudZones 測試用自己的數字：位置抽成 `HudZones.SoundCueLineY`／`SoundCueLineHeight`，SoundCueOverlay 與測試共用
+- 報告更正｜11 中 雷聲：只把削波移到最後，**應標「未修」**（破音仍在，見第二輪作者決定第 3 點）
+- 報告更正｜13 中 Esc 解鎖：前提成立（`EchoPlayer.InputEnabled` 同一幀設回 `FirstPersonPlayer.InputEnabled`），但 WebGL 上瀏覽器按 Esc 一定釋放滑鼠鎖定，**WebGL 上應標「部分」**
+- 報告更正｜14 低 `?playtest=` 原問題沒動，**應標「未修」**（見第二輪作者決定第 2 點）
+- 未處理｜28 中 LoopFailScreen、FirstPersonPlayer、EchoPlayer 木樁、PlaytestDriver、BlindGameLoop 沒有自動測試，要在 Unity 實機逐項試；其餘低嚴重度（7–10、15–20、23–27、29–31）未動
+
+### Fable 審查後需要作者決定
+1. 請在 Unity 開專案確認編譯（本機缺 Unity 參考組件），並實機試：死亡與轉場重疊時畫面是否在全黑時才重置、巨石全開時能拿木樁。
+2. 轉場淡回途中又來新請求會「再播一次」黑場，觀感可接受嗎（另一種是直接丟掉，但會漏重置）。

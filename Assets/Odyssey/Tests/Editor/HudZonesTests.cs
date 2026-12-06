@@ -72,8 +72,8 @@ namespace Odyssey.Tests
         [Test]
         public void SoundCueLine_SitsBelowEssentialZone()
         {
-            // 上一輪修正：聲音提示的狀況文字放在 0.78H、高 1.6 × (H/34)，不能再和必要引導重疊。
-            var line = new HudRect(0.25f, 0.78f, 0.5f, 1.6f / 34f);
+            // 上一輪修正：聲音提示的狀況文字不能再和必要引導重疊。位置讀 SoundCueOverlay 實際用的常數。
+            var line = new HudRect(0.25f, HudZones.SoundCueLineY, 0.5f, HudZones.SoundCueLineHeight);
             Assert.IsFalse(line.Intersects(HudZones.EssentialZone));
             Assert.IsFalse(HudZones.IntersectsAny(line, debugVisible: false));
         }
