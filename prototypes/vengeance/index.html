@@ -241,7 +241,8 @@ button:hover { filter: brightness(1.12); }
 // 試玩數據模組：一般從上一層載入；在 claude.ai 試玩頁（沙盒裡沒有上一層）改載同目錄的 telemetry.js
 document.write('<script src="' + (/claude\.ai$|claudeusercontent\.com$/.test(location.hostname) ? '' : '../') + 'telemetry.js"><\/script>');
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../troy-prologue/vendor/three.min.js"></script><!-- Three.js r128 本地檔，離線也能跑；找不到（例如 claude.ai 沙盒）才退回 CDN -->
+<script>if (!window.THREE) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
 <script src="audio.js"></script>
 <script src="vengeance.js"></script>
 <script>

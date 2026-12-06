@@ -36,3 +36,13 @@
 ## 需作者決定
 1. vengeance 標準＋動態的兩次出手間距 < 閃避冷卻（見上表）。
 2. bard-table 音訊中途斷掉時，要「照走＋提示」（現在）還是「暫停等聲音回來」。
+
+## 整份審查後
+
+範圍：兩段各自「期末前最該處理的 3 件事」第 1 件，加上所有「嚴重度：高」（第 1 段第 1 件＝第 1 段唯一的高；第 2 段第 1 件＝第 2 段第一個高）。中、低嚴重度這輪沒動。
+
+- 【高】bow-risset three.js 走 CDN，離線無法開（index.html:208）：屬實已修。改載 repo 內已有的 `../troy-prologue/vendor/three.min.js`（同為 r128，troy-prologue 11/27 起就用它），載不到才用 `document.write` 退回 CDN。
+- 【高】vengeance three.js 走 CDN（index.html:244）：屬實已修，做法同上；保留 CDN 退路是因為 claude.ai 沙盒沒有上一層資料夾（同檔 telemetry.js 已有同樣的考量）。字型仍走 Google Fonts，有系統字備援，沒動。
+- 【高】vengeance 放箭「是否空檔」用按鍵時刻 `at`、「打到誰」卻用幀時間 `t`（vengeance.js:515、520）：屬實已修。`suitorPos`／`traceShot` 是時間的純函式，改成都傳 `at`；事件時間戳仍用 `t`。`at` 沒帶 `shootAt` 時等於 `t`，所以既有測試路徑行為不變。
+- 驗證：**這個環境擋下了 node 指令，`node --check` 與 `node --test prototypes/vengeance/vengeance.test.js` 都沒跑到**；也沒開瀏覽器確認本地 three.js 實際載入。請在本機補跑這兩項，並斷網開 bow-risset、vengeance 各一次。`git add`／`git commit` 同樣被擋，改動留在工作區未提交。
+- 需作者決定：交件包要帶 `troy-prologue/vendor/three.min.js`（bow-risset 本來就依賴 `../troy-prologue/risset.js`，跨資料夾相依已是現況；若要每個原型自給自足，得把檔案複製進各資料夾，屬打包決定）。
