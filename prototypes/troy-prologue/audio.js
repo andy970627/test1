@@ -1391,7 +1391,7 @@
       var nL = baseLayerCount(hunted), sig = (K && K.BELL_SIGMA) || C.BELL_SIGMA;
       return bell((k + p) / nL, sig * baseLayerCount(false) / nL);         // 備援：層距隨層數縮，σ 同比例
     }
-    var tables = [], tabFromRules = false, tabTried = null, tabTriedT = null;   // tabTried：上次試過的規則物件（規則沒給拍點表時不要每幀重試）
+    var tables = [], tabFromRules = false, tabTried = null, tabTriedT = null, tabTriedK = null;   // tabTried：上次試過的規則物件（規則沒給拍點表時不要每幀重試）
     function ownTable(k, M) { var Mk = (M || ruleM()) * Math.pow(2, k), a = []; for (var n = 0; n < Mk; n++) a.push(log2(1 + n / Mk)); return a; }
     function validTab(a) {
       if (!a || a.length < 2) return false;
@@ -3197,7 +3197,8 @@
         lastState = s;
         failUpdate(s, now);   // 被抓：遊戲各層退音；重來：回原音量
         radarStep(now);       // 衛兵越近鼓越急
-        if (!tabFromRules && getRules() && (getRules() !== tabTried || RK() !== tabTriedT)) { tabTried = getRules(); tabTriedT = RK(); refreshTables(); }   // 規則或常數換了才重試
+        var tabK = (ill && ill.u ? 'u' : '') + (ill ? (ill.layers | 0) + (ill.v4 ? 'v4' : '') : '') + ',' + ruleM() + ',' + nLayers();   // 試聽模式、層數、每圈拍數也算進來（規則物件被就地改也看得到）
+        if (!tabFromRules && getRules() && (getRules() !== tabTried || RK() !== tabTriedT || tabK !== tabTriedK)) { tabTried = getRules(); tabTriedT = RK(); tabTriedK = tabK; refreshTables(); }   // 規則、常數或上述狀態換了才重試
         else if (!(ill && ill.u) && tables[0] && tables[0].length !== ruleM()) refreshTables();   // 每圈拍數變了（第二步 7→6）就重建表
         // 規則常數：盲區長度 BLIND_LEN（舊名 BLIND）；警戒時的盲區長度（有專用常數就用，沒有同 BLIND_LEN）
         var K = s.T && typeof s.T === 'object' ? s.T : null;
@@ -3365,7 +3366,7 @@
         o = o || {}; ill.u = !!o.u; ill.timbre = !!o.timbre || ill.u; ill.bell = !!o.bell;
         ill.layers = ill.u ? (o.layers === 8 ? 8 : C.ILL_U_LAYERS) : 0; ill.pitch = ill.u && !!o.pitch; ill.rise = ill.u && !!o.rise; ill.roll = ill.u && !!o.roll;
         var wasV = ill.v; ill.v = ill.u && !!o.v; ill.fake = ill.v && !!o.fake; ill.v3 = ill.v && !!o.v3; ill.v4 = ill.v && !!o.v4; ill.noHit = ill.u && !ill.v && !!o.noHit;
-        if (!ill.u) { tabFromRules = false; tabTried = null; }   // 回到現行：下一次 update 重新讀規則的表
+        tabTried = null; tabFromRules = false;   // 換模式：下一次 update 依目前模式重建表（回到現行時重新讀規則的表）
         if (ill.v && !wasV) vReset(ctx.currentTime);
         var wasF = ill.free; ill.free = !ill.u && !!o.free; if (ill.free && !wasF) fReset();   // 第三步試聽 G2、G3（新鼓聲才有效）
         var sh = !!o.shep; if (sh !== ill.shep) { ill.shep = sh; rampTo(shepBus.gain, layerOn.shepard ? (sh ? 1 : mz.mix.shep) : 0, 0.5); }
@@ -3481,7 +3482,8 @@
         routeLive.forEach(function (n) { try { n.stop(); } catch (e) {} });
         // 終章的風聲直接接 comp（不經 master），人群聲、逃跑長音也要停；comp 斷開，下一局沿用同一個 actx 時不會殘留疊加
         var tn = ctx.currentTime;
-        storyStop(story.wind, tn, 0.05); story.wind = null; storyStop(story.crowd, tn, 0.05); story.crowd = null;
+        try { storyStop(story.wind, tn, 0.05); } catch (e) {} story.wind = null;
+        try { storyStop(story.crowd, tn, 0.05); } catch (e) {} story.crowd = null;
         if (hm.glide) { try { hm.glide.o.stop(); } catch (e) {} hm.glide = null; }
         try { master.disconnect(); } catch (e) {}
         try { comp.disconnect(); } catch (e) {}

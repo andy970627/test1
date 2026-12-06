@@ -66,7 +66,7 @@ function startStep(o) {
   const p = offBeatAfter(h, 0.12);
   assert.ok(p, '找得到拍後 0.12 秒的離拍時間點');
   h.step(p.t0 - DT, {}); h.drain();
-  const inp = { mx: 1 }; if (o.moveAt === 'beat') inp.moveAt = p.beat;
+  const inp = { mx: 1 }; if (o.moveAt === 'beat') inp.moveAt = p.beat; else if (o.moveAt === 't0') inp.moveAt = p.t0;
   h.step(p.t0, inp);
   const ev = h.drain().filter((e) => /^step_/.test(e.a));
   assert.equal(ev.length, 1, '起步那一幀落一步');
@@ -78,8 +78,12 @@ test('第二輪 起步判定：沒給 moveAt、偏差 0 → 照幀時間判（�
   assert.equal(startStep({}), 'step_loud');
 });
 
-test('第二輪 起步判定：校準偏差 120 毫秒 → 判定時間往前扣，拍後 0.12 秒按也算合拍', () => {
-  assert.equal(startStep({ offsetMs: 120 }), 'step_masked');
+test('第二輪 起步判定：校準偏差 120 毫秒 → 方向鍵按下時間往前扣，拍後 0.12 秒按也算合拍', () => {
+  assert.equal(startStep({ offsetMs: 120, moveAt: 't0' }), 'step_masked');
+});
+
+test('Fable 審查後 起步判定：沒給 moveAt 時幀時間不扣校準偏差（和 actT 同一慣例）', () => {
+  assert.equal(startStep({ offsetMs: 120 }), 'step_loud');
 });
 
 test('第二輪 起步判定：方向鍵在拍上按下（moveAt），晚一幀才輪到規則 → 仍算合拍', () => {
@@ -155,6 +159,41 @@ test('第二輪 存檔：遊玩中定期存檔只序列化目前這一局，結�
   assert.deepEqual(saved.map((r) => r.runId), ['old', 'cur']);
   assert.equal(saved[1].events.filter((e) => e.name === 'tick').length, 4, '目前這一局的新事件都存進去了');
   assert.equal(saved[0].result.outcome, 'fail', '其他局原樣保留');
+});
+
+test('Fable 審查後 存檔：遊玩中存檔被別處改過，定期存檔讀回合併、不用舊快照蓋掉', () => {
+  const st = fakeStorage();
+  let now = Date.UTC(2026, 11, 6);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  T.start({ proto: 'troy-prologue', runId: 'old', clock: () => ({ t: 1, ci: 0, p: 0, z: 1 }) }); T.endRun({ outcome: 'fail' });
+  T.start({ proto: 'troy-prologue', runId: 'cur', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+  now += 6000; T.event('tick', { i: 0 });
+  // 另一個分頁寫進一局
+  const list = JSON.parse(st.getItem(T.STORE_KEY)); list.splice(1, 0, JSON.parse(JSON.stringify(list[0]))); list[1].runId = 'other';
+  st.setItem(T.STORE_KEY, JSON.stringify(list));
+  now += 6000; T.event('tick', { i: 1 });
+  const saved = JSON.parse(st.getItem(T.STORE_KEY));
+  assert.deepEqual(saved.map((r) => r.runId).sort(), ['cur', 'old', 'other'], '別處寫進的局沒有被蓋掉');
+  assert.equal(saved.find((r) => r.runId === 'cur').events.filter((e) => e.name === 'tick').length, 2);
+});
+
+test('Fable 審查後 存檔：目前這一局單獨就放不下（全部寫不進去）時，不把沒丟掉的舊局算進 droppedRuns()', () => {
+  const st = fakeStorage();
+  let now = Date.UTC(2026, 11, 6);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  T.start({ proto: 'troy-prologue', runId: 'old', clock: () => ({ t: 1, ci: 0, p: 0, z: 1 }) }); T.endRun({ outcome: 'fail' });
+  const before = st.getItem(T.STORE_KEY);
+  const big = fakeStorage(100);   // 容量比任何一局都小：每次寫入都失敗
+  big._m.set(T.STORE_KEY, before);
+  const T2 = Telemetry.create({ storage: big, wall: () => now });
+  const warn = console.warn; console.warn = () => {};
+  try {
+    T2.start({ proto: 'troy-prologue', runId: 'cur', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+    for (let i = 0; i < 3; i++) { now += 6000; T2.event('tick', { i }); }
+    T2.endRun({ outcome: 'fail' });
+  } finally { console.warn = warn; }
+  assert.equal(big.getItem(T.STORE_KEY), before, '全部寫不進去時存檔不變');
+  assert.equal(T2.droppedRuns(), 0, '舊局其實還在，不算丟掉');
 });
 
 // ---------------- 拍帶：顏色快取、stop() 移除監聽 ----------------

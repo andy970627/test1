@@ -199,7 +199,7 @@
     if (v == null) return '';
     let s = typeof v === 'string' ? v : (typeof v === 'object' ? JSON.stringify(v) : String(v));
     // 防公式注入：文字欄（例如快問 note）開頭是 = + - @ 或 Tab／換行時前面加 '，Excel 才不會當公式執行；數字照原樣
-    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    if (typeof v === 'string' && /^[=+\-@\t\r\n]/.test(s)) s = "'" + s;
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function toCSV(runs) {
@@ -252,16 +252,24 @@
     }
     let droppedRuns = 0;   // 存不下而被丟掉的舊局數（累計；頁面可用 api.droppedRuns() 提示先匯出）
     let others = null;     // 遊玩中定期存檔用：其他局已序列化好的字串（{ runId, json }），不用每 5 秒把整個存檔讀出、解析、再序列化
+    let lastWritten = null; // 上次寫進存檔的整串字串：快取路徑寫入前比對，存檔被別處（其他分頁、其他實例、clear）改過就走完整流程，不蓋掉
     function writeRuns(list) {
-      others = null;
+      others = null; lastWritten = null;
       if (!storage) return false;
       list = list.slice(-MAX_RUNS);
+      let shifted = 0;
       while (list.length) {
-        try { storage.setItem(STORE_KEY, JSON.stringify(list)); return list; } catch (e) {   // 滿了：丟最舊的一局再試（成功時回傳實際寫進去的清單）
-          const gone = list.shift(); droppedRuns++;
-          try { if (typeof console !== 'undefined') console.warn('試玩數據：儲存空間不夠，丟掉最舊的一局（請先匯出）', gone && gone.runId); } catch (e2) { /* 略過 */ }
-        }
+        try {
+          const s = JSON.stringify(list);
+          storage.setItem(STORE_KEY, s); lastWritten = s;
+          if (shifted) {   // 只有真的寫進去了，才把這輪丟掉的局算進計數（全部失敗時存檔沒變，舊局還在）
+            droppedRuns += shifted;
+            try { if (typeof console !== 'undefined') console.warn('試玩數據：儲存空間不夠，丟掉最舊的 ' + shifted + ' 局（請先匯出）'); } catch (e2) { /* 略過 */ }
+          }
+          return list;
+        } catch (e) { list.shift(); shifted++; }   // 滿了：丟最舊的一局再試（成功時回傳實際寫進去的清單）
       }
+      try { if (typeof console !== 'undefined') console.warn('試玩數據：儲存空間不夠，這一局沒有存到（請先匯出）'); } catch (e2) { /* 略過 */ }
       return false;
     }
     function persist(r) {
@@ -276,9 +284,13 @@
     function maybeSave() {
       if (!run || wall() - lastSave < SAVE_EVERY_MS) return;
       if (!storage || !others || others.runId !== run.runId) { persist(run); return; }
+      let cur = null;
+      try { cur = storage.getItem(STORE_KEY); } catch (e) { cur = null; }
+      if (cur !== lastWritten) { persist(run); return; }   // 存檔被別處改過：讀回合併，不用舊快照覆蓋
       lastSave = wall();
       // 只序列化目前這一局，其他局沿用上次的字串；寫不進去（滿了）就走完整流程（會丟最舊的一局）
-      try { storage.setItem(STORE_KEY, '[' + others.json.concat(JSON.stringify(run)).join(',') + ']'); } catch (e) { persist(run); }
+      const s = '[' + others.json.concat(JSON.stringify(run)).join(',') + ']';
+      try { storage.setItem(STORE_KEY, s); lastWritten = s; } catch (e) { persist(run); }
     }
     function curZone() { return run && run.zones.length ? run.zones[run.zones.length - 1] : null; }
     function openZone(z, gt) {
@@ -395,7 +407,7 @@
         return list.map((x) => (run && x.runId === run.runId ? run : x));
       },
       save() { return persist(run || lastRun); },
-      clear() { others = null; try { if (storage) storage.removeItem(STORE_KEY); } catch (e) { /* 略過 */ } },
+      clear() { others = null; lastWritten = null; try { if (storage) storage.removeItem(STORE_KEY); } catch (e) { /* 略過 */ } },
       /** 存不下而被丟掉的舊局數（這一頁累計）；大於 0 時頁面可提醒先匯出。 */
       droppedRuns() { return droppedRuns; },
       summary() { const r = run || lastRun; return r ? summarizeRun(r) : null; },

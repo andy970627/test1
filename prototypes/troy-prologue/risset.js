@@ -1618,8 +1618,8 @@
       // 再扣本局校準偏差（inputOffsetMs，11/24）；偏差為 0 時 x − 0 === x，結果和改前逐位元相同。沒有 actAt（幀時間）不扣。
       const offS = inputOffsetSec(g);
       const actT = inp.actAt != null ? Math.min(inp.actAt - offS, t) : t;
-      // 起步那一步（方向鍵）的判定時間：和其他按鍵同一套——按下當下的音訊時間扣校準偏差；沒給 moveAt 時用幀時間扣偏差（偏差 0 時就是 t，和改前相同）
-      const moveT = inp.moveAt != null ? Math.min(inp.moveAt - offS, t) : Math.min(t - offS, t);
+      // 起步那一步（方向鍵）的判定時間：和其他按鍵同一套——按下當下的音訊時間扣校準偏差；沒給 moveAt 時用幀時間、不扣（和 actT 同一慣例）
+      const moveT = inp.moveAt != null ? Math.min(inp.moveAt - offS, t) : t;
       // 12/2 節拍鍵：任一開關開著時，空白鍵按下先當「點」，按住超過 TAP_MAX 才算屏息；右鍵（breathNow）立刻屏息。都關著時 breathIn 就是 inp.breath
       const beatKey = !!(K.HOP_MODE || (K.MOVES_MODE && K.RUN_BIND_MODE && K.RUN_BIND_MODE !== 'off'));
       let breathIn = inp.breath, tapPress = null, tapRelease = null;
