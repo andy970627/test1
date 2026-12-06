@@ -17,6 +17,8 @@ public class SoundPlayer : MonoBehaviour
 
     readonly AudioSource[] voices = new AudioSource[Voices];
     readonly float[] startedAt = new float[Voices];
+    readonly AudioLowPassFilter[] voiceFilters = new AudioLowPassFilter[Voices];
+    AudioLowPassFilter giantFilter;
     AudioSource giantVoice, local;
     Func<float> openingFraction;
     AudioClip giantStep, giantSweep, chew, footStep, heavyStep, pant, rockImpact;
@@ -81,6 +83,9 @@ public class SoundPlayer : MonoBehaviour
         var giantGo = new GameObject("GiantVoice");
         giantGo.transform.SetParent(cyclops.transform, false);
         giantVoice = NewSource(giantGo, GiantMin, GiantMax);
+        for (int i = 0; i < Voices; i++)
+            voiceFilters[i] = voices[i].GetComponent<AudioLowPassFilter>();
+        giantFilter = giantVoice.GetComponent<AudioLowPassFilter>();
         local = NewSource(new GameObject("LocalVoice"), 1f, 2f);
         local.transform.SetParent(transform, false);
         local.spatialBlend = 0f;
@@ -110,9 +115,10 @@ public class SoundPlayer : MonoBehaviour
     /// <summary>躲起來時外界的 3D 聲音變悶（借《異形：孤立》）；只作用在世界裡的聲音，不影響詩句、琴聲與配樂。</summary>
     public void SetMuffle(float cutoff)
     {
+        // 淡入淡出期間每幀呼叫：濾波器在 Init 時存好，不每幀 GetComponent。
         for (int i = 0; i < Voices; i++)
-            voices[i].GetComponent<AudioLowPassFilter>().cutoffFrequency = cutoff;
-        giantVoice.GetComponent<AudioLowPassFilter>().cutoffFrequency = cutoff;
+            voiceFilters[i].cutoffFrequency = cutoff;
+        giantFilter.cutoffFrequency = cutoff;
     }
 
     /// <summary>巨人的聲音依狀態：走＝腳步、守石（跑）＝較快較重的腳步、掃摸、嚼食；聆聽時只有呼吸（已在他身上循環）。</summary>

@@ -71,6 +71,9 @@ public class PlaytestDriver : MonoBehaviour
         float before = Time.timeScale;
         Time.timeScale = 0f;
         yield return new WaitForSecondsRealtime(MarkHoldSeconds);
+        // 停住期間玩家開了暫停選單（Pause 會把 AudioListener.pause 設成 true）就保持暫停，交給 Resume 還原。
+        if (AudioListener.pause)
+            yield break;
         Time.timeScale = before == 0f ? 1f : before;
     }
 

@@ -11,6 +11,8 @@ public class CheeseRack : MonoBehaviour
     const float Cooldown = 3f;
     const float TopShelfHeight = 1.45f;
     const float ShelfLength = 2f;
+    /// <summary>一夜最多掉幾塊（審查建議值 6；ClearWheels 換夜時歸零）。</summary>
+    public const int MaxWheelsPerNight = 6;
 
     readonly List<GameObject> wheels = new();
     float nextBrush;
@@ -26,8 +28,11 @@ public class CheeseRack : MonoBehaviour
     {
         if (Time.time < nextBrush)
             return;
+        // 架上的乳酪有限：一夜最多掉 MaxWheelsPerNight 塊，掉完就不再掉，剛體不會整夜越堆越多。
+        if (wheels.Count >= MaxWheelsPerNight)
+            return;
         nextBrush = Time.time + Cooldown;
-        int count = Random.Range(1, 3);
+        int count = Mathf.Min(Random.Range(1, 3), MaxWheelsPerNight - wheels.Count);
         for (int i = 0; i < count; i++)
             SpawnWheel();
     }

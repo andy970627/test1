@@ -47,5 +47,31 @@ namespace Odyssey.Core.Tests
             Assert.AreEqual("海風從左邊吹來・巨人在右前方", SoundCues.Line(-90f, 30f, 10f));
             Assert.AreEqual("巨人就在正後方，很近", SoundCues.Line(0f, 179f, 3f));
         }
+
+        [Test]
+        public void Line_CachedWhileNothingChanges_UpdatesWhenItDoes()
+        {
+            // 第二輪：每幀呼叫時，方位與遠近區間沒變就沿用同一個字串；一變就要換句。
+            string a = SoundCues.Line(-90f, 30f, 10f);
+            string b = SoundCues.Line(-92f, 33f, 9f);
+            Assert.AreSame(a, b);
+            Assert.AreEqual("巨人就在右前方，很近", SoundCues.Line(-90f, 30f, 5f));
+            Assert.AreEqual("海風從左邊吹來・巨人在右邊", SoundCues.Line(-90f, 90f, 10f));
+            Assert.AreEqual("海風從右邊吹來・巨人在右邊", SoundCues.Line(90f, 90f, 10f));
+            Assert.AreEqual("海風從右邊吹來", SoundCues.Line(90f, 90f, 30f));
+        }
+
+        [Test]
+        public void DirectionName_CoversAllSectors()
+        {
+            Assert.AreEqual("正前方", SoundCues.DirectionName(0f));
+            Assert.AreEqual("右前方", SoundCues.DirectionName(30f));
+            Assert.AreEqual("左前方", SoundCues.DirectionName(-30f));
+            Assert.AreEqual("右邊", SoundCues.DirectionName(90f));
+            Assert.AreEqual("左邊", SoundCues.DirectionName(-90f));
+            Assert.AreEqual("右後方", SoundCues.DirectionName(140f));
+            Assert.AreEqual("左後方", SoundCues.DirectionName(-140f));
+            Assert.AreEqual("正後方", SoundCues.DirectionName(-175f));
+        }
     }
 }

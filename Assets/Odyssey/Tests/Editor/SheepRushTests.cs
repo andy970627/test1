@@ -41,6 +41,23 @@ namespace Odyssey.Core.Tests
         }
 
         [Test]
+        public void Jostled_ClearedEachTick()
+        {
+            // 第二輪：清單改成每幀重用；上一幀撞過的羊不能留到下一幀。
+            var rush = new SheepRush(2, () => 0.0);
+            int total = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                var t = rush.Tick(0.5f, Full, Dist(1f, 10f), FarAway);
+                Assert.LessOrEqual(t.Jostled.Count, 1);
+                total += t.Jostled.Count;
+            }
+            Assert.Greater(total, 0);
+            var quiet = rush.Tick(0.01f, Full, FarAway, FarAway);
+            Assert.AreEqual(0, quiet.Jostled.Count);
+        }
+
+        [Test]
         public void Activates_OnceAtFullOpen()
         {
             var rush = new SheepRush(2, () => 0.5);

@@ -56,9 +56,12 @@ public static partial class ProceduralAudio
             crack += 0.8f * (noise - crack);
             low += 0.02f * (noise - low);
             float roll = 1f + 0.5f * Mathf.Sin(2f * Mathf.PI * 3f * t) * Mathf.Sin(2f * Mathf.PI * 0.7f * t);
-            data[i] = Mathf.Clamp(0.9f * crack * Mathf.Exp(-14f * t) + 6f * low * roll * Mathf.Clamp01(t / 0.1f) * Mathf.Exp(-1.1f * t), -1f, 1f);
+            data[i] = 0.9f * crack * Mathf.Exp(-14f * t) + 6f * low * roll * Mathf.Clamp01(t / 0.1f) * Mathf.Exp(-1.1f * t);
         }
         AddThump(data, 0.05f, 0.6f, 38f, 2.5f);
+        // 先疊完低頻重擊再統一夾值：原本先夾到 ±1 再疊 0.6，峰值可達約 1.6，播放時被硬切成破音。
+        for (int i = 0; i < data.Length; i++)
+            data[i] = Mathf.Clamp(data[i], -1f, 1f);
         return Make("Thunder", data);
     }
 

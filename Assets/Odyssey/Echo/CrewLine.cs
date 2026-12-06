@@ -126,10 +126,14 @@ public class CrewLine : MonoBehaviour
         m.Kill();
     }
 
-    /// <summary>給巨人大腦用的平面位置，順序與 Members 相同。</summary>
+    // Positions 每幀重用的清單（巨人大腦每幀呼叫一次，當幀用完）。
+    readonly List<NVector2> positionsBuffer = new();
+
+    /// <summary>給巨人大腦用的平面位置，順序與 Members 相同。回傳的清單每次呼叫都會被覆寫，不要留著跨幀用。</summary>
     public List<NVector2> Positions()
     {
-        var list = new List<NVector2>(members.Count);
+        var list = positionsBuffer;
+        list.Clear();
         foreach (var m in members)
             list.Add(new NVector2(m.transform.position.x, m.transform.position.z));
         return list;

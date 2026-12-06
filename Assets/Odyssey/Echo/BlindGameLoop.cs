@@ -947,8 +947,6 @@ public partial class BlindGameLoop : MonoBehaviour
         OdysseyFonts.UseForGui();
         // 字級跟著螢幕高度放大，Game 視窗縮小時也讀得到。
         int fontSize = Mathf.Max(22, Screen.height / 28);
-        var style = new GUIStyle(GUI.skin.label) { fontSize = fontSize, wordWrap = true };
-        style.normal.textColor = OdysseyPalette.DebugText;
         float line = fontSize * 1.4f;
 
         if (State.Phase == LoopPhase.Night)
@@ -959,21 +957,29 @@ public partial class BlindGameLoop : MonoBehaviour
         if (State.Phase == LoopPhase.Night && player.AtBoulder && !Slide.IsOpen)
             DrawPushBar(fontSize);
         if (onShore && shoreChoice == null)
-            DrawShoreChoice(style, fontSize);
+            DrawShoreChoice(fontSize);
     }
 
+    // 岸邊三選一的字型樣式：OnGUI 一幀跑好幾次，快取起來，字級變了才重建（避免每次 new GUIStyle 累積 GC）。
+    GUIStyle shoreCenter, shoreNote;
+    int shoreStyleFont = -1;
+    static readonly string[] ShoreOptions = { "左鍵 拉弓射他", "空白鍵 喊出自己的名字", "不動 默默離開" };
+
     /// <summary>岸邊三選一與剩下的時間（文字加陰影、不加背景）。</summary>
-    void DrawShoreChoice(GUIStyle style, int fontSize)
+    void DrawShoreChoice(int fontSize)
     {
-        var center = new GUIStyle(style) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
+        if (shoreCenter == null || shoreStyleFont != fontSize)
+        {
+            shoreStyleFont = fontSize;
+            shoreCenter = new GUIStyle(GUI.skin.label) { fontSize = fontSize, wordWrap = false, alignment = TextAnchor.MiddleCenter };
+            shoreNote = new GUIStyle(shoreCenter) { fontSize = Mathf.Max(16, fontSize * 2 / 3) };
+            shoreNote.normal.textColor = OdysseyPalette.ParchmentNote;
+        }
+        var center = shoreCenter;
         float lineH = fontSize * 1.5f;
         float y = Screen.height * 0.72f;
-        string[] options = { "左鍵 拉弓射他", "空白鍵 喊出自己的名字", "不動 默默離開" };
-        {
-            var note = new GUIStyle(center) { fontSize = Mathf.Max(16, fontSize * 2 / 3) };
-            note.normal.textColor = OdysseyPalette.ParchmentNote;
-            GUI.Label(new Rect(0, y - lineH, Screen.width, lineH), "洞裡的巨人睡著了", note);
-        }
+        string[] options = ShoreOptions;
+        GUI.Label(new Rect(0, y - lineH, Screen.width, lineH), "洞裡的巨人睡著了", shoreNote);
         for (int i = 0; i < options.Length; i++)
         {
             var r = new Rect(0, y + i * lineH, Screen.width, lineH);

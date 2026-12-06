@@ -16,6 +16,9 @@ public static class OdysseyCiBuild
         OdysseyPlaytestSceneBuilder.BuildScene();
 
         // 只在這次建置設定，不改版控裡的 ProjectSettings：Gzip＋解壓縮備援，itch.io 不必另設回應標頭。
+        // PlayerSettings 會寫進 ProjectSettings.asset，所以建置完（finally）還原原值，本機手動執行也不會留下變更。
+        var savedCompression = PlayerSettings.WebGL.compressionFormat;
+        bool savedFallback = PlayerSettings.WebGL.decompressionFallback;
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
 
@@ -26,7 +29,16 @@ public static class OdysseyCiBuild
             target = BuildTarget.WebGL,
             options = BuildOptions.None,
         };
-        BuildReport report = BuildPipeline.BuildPlayer(options);
+        BuildReport report;
+        try
+        {
+            report = BuildPipeline.BuildPlayer(options);
+        }
+        finally
+        {
+            PlayerSettings.WebGL.compressionFormat = savedCompression;
+            PlayerSettings.WebGL.decompressionFallback = savedFallback;
+        }
         BuildSummary summary = report.summary;
         Debug.Log($"OdysseyCiBuild: {summary.result}，{summary.totalErrors} 個錯誤，{summary.totalSize / (1024 * 1024)} MB → {options.locationPathName}");
         if (summary.result != BuildResult.Succeeded)

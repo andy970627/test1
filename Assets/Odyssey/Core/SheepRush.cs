@@ -46,6 +46,8 @@ namespace Odyssey.Core
         readonly Func<double> roll;
         readonly float[] jostleTimers;
         readonly bool[] gone;
+        // 每幀重用同一個清單（不每幀配置）；RushTick.Jostled 只在下一次 Tick 前有效，呼叫端當幀用完。
+        readonly List<int> jostled = new List<int>();
         float squeezeElapsed;
         float stuckTimer;
 
@@ -83,7 +85,7 @@ namespace Odyssey.Core
         /// <param name="distToGap">每隻羊到縫的距離。</param>
         public RushTick Tick(float dt, float opening, IReadOnlyList<float> distToPushFace, IReadOnlyList<float> distToGap)
         {
-            var jostled = new List<int>();
+            jostled.Clear();
             if (!Active)
             {
                 if (opening < BoulderSlide.FullOpen - 1e-6f)

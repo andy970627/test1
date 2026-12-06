@@ -477,10 +477,14 @@ public class EchoPlayer : MonoBehaviour
             pickedStone = true;
         }
         // 被拔掉、彈出來停在地上的石子也撿得回來。
-        foreach (var s in new List<LooseStone>(LooseStone.All))
+        // 倒序走訪：Take 會把石子移出 LooseStone.All，不必每幀複製一份清單。
+        for (int i = LooseStone.All.Count - 1; i >= 0; i--)
         {
             if (Stones >= MaxStones)
                 break;
+            if (i >= LooseStone.All.Count)
+                continue;
+            var s = LooseStone.All[i];
             if (s == null || !s.Settled || Flat(s.transform.position - transform.position).magnitude > PickupReach)
                 continue;
             s.Take();

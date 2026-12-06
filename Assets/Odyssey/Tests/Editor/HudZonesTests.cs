@@ -70,6 +70,26 @@ namespace Odyssey.Tests
         }
 
         [Test]
+        public void SoundCueLine_SitsBelowEssentialZone()
+        {
+            // 上一輪修正：聲音提示的狀況文字放在 0.78H、高 1.6 × (H/34)，不能再和必要引導重疊。
+            var line = new HudRect(0.25f, 0.78f, 0.5f, 1.6f / 34f);
+            Assert.IsFalse(line.Intersects(HudZones.EssentialZone));
+            Assert.IsFalse(HudZones.IntersectsAny(line, debugVisible: false));
+        }
+
+        [Test]
+        public void PushOut_CanPickSpotAboveOrBelowZone()
+        {
+            // 改寫成不建陣列後，正上方與正下方兩個候選都還要考慮到。
+            var nearTop = new HudRect(0.4f, 0.59f, 0.2f, 0.02f); // 壓在 push bar 上半
+            Assert.Less(HudZones.PushOut(nearTop).Bottom, HudZones.PushBarZone.Top + 1e-4f);
+            var nearBottom = new HudRect(0.4f, 0.605f, 0.2f, 0.02f); // 壓在 push bar 下半
+            var pushed = HudZones.PushOut(nearBottom);
+            Assert.IsFalse(HudZones.IntersectsAny(pushed));
+        }
+
+        [Test]
         public void IntersectsAny_WhenFree_ReturnsFalse()
         {
             var candidate = new HudRect(0.40f, 0.35f, 0.20f, 0.10f);

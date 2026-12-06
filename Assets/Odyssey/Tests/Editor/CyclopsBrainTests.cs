@@ -695,5 +695,46 @@ namespace Odyssey.Core.Tests
             Assert.AreEqual(CyclopsState.Guard, brain.State);
             Assert.IsFalse(brain.Charging);
         }
+
+        // ---------- 第二輪：上一輪修過的衝鋒旗標 ----------
+
+        [Test]
+        public void Charge_ClearedAfterThrowingRock()
+        {
+            // 審查發現：衝鋒中聽到遠處聲音丟岩石，丟完回到聆聽後 Charging 沒清掉，追殺配樂卡住。
+            var b = new CyclopsBrain(Vector2.Zero, new DecoyMemory(), () => 0.0);
+            b.Charge(new Vector2(9f, 0f));
+            b.Hear(Snd(SoundKind.Clap, -9f, 0f)); // 距離 9 m（> 丟石最短距離 8 m），擲骰 0 一定丟
+            Assert.AreEqual(CyclopsState.Throw, b.State);
+            var tick = b.Tick(CyclopsBrain.WindupSeconds + 0.01f, Far, NoCrew);
+            Assert.IsTrue(tick.RockReleased);
+            Assert.AreEqual(CyclopsState.Listen, b.State);
+            Assert.IsFalse(b.Charging);
+        }
+
+        [Test]
+        public void Charge_ClearedAfterEatingCrew()
+        {
+            brain.Charge(new Vector2(9f, 0f));
+            var crew = new List<Vector2> { new(0.5f, 0f) };
+            var tick = brain.Tick(0.01f, Far, crew);
+            Assert.AreEqual(0, tick.EatenCrew);
+            Assert.AreEqual(CyclopsState.Eat, brain.State);
+            brain.Tick(CyclopsBrain.EatSeconds + 0.01f, Far, NoCrew);
+            Assert.AreEqual(CyclopsState.Listen, brain.State);
+            Assert.IsFalse(brain.Charging);
+        }
+
+        [Test]
+        public void Wander_AfterCharge_UsesNormalSpeed()
+        {
+            brain.Charge(new Vector2(9f, 0f));
+            brain.Tick(0.01f, Far, new List<Vector2> { new(0.5f, 0f) });
+            brain.Tick(CyclopsBrain.EatSeconds + 0.01f, Far, NoCrew);
+            brain.Tick(CyclopsBrain.WanderAfter + 0.01f, Far, NoCrew);
+            Assert.AreEqual(CyclopsState.Investigate, brain.State);
+            Assert.IsFalse(brain.Charging);
+            Assert.IsFalse(brain.TargetIsPlayerSound);
+        }
     }
 }

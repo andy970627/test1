@@ -16,7 +16,10 @@ public static class SoundBus
     public static void Emit(SoundKind kind, Vector3 worldPos, float scale = 1f)
     {
         float now = Time.time;
-        recentBleats.RemoveAll(b => now - b.Time > SoundRules.MaskSeconds);
+        // 手寫倒序迴圈：RemoveAll 帶捕捉 now 的 lambda，每次發聲都會配置。
+        for (int i = recentBleats.Count - 1; i >= 0; i--)
+            if (now - recentBleats[i].Time > SoundRules.MaskSeconds)
+                recentBleats.RemoveAt(i);
         var e = SoundRules.Create(kind, new NVector2(worldPos.x, worldPos.z), now, recentBleats, scale);
         if (kind == SoundKind.Bleat)
             recentBleats.Add(e);

@@ -26,6 +26,29 @@ namespace Odyssey.Core.Tests
         }
 
         [Test]
+        public void Line_QuotesFieldsWithCommaQuoteOrNewline()
+        {
+            string line = PlaytestCsv.Line(new DateTime(2026, 10, 10, 12, 0, 0), 3, 10, 72, 2, 1, LoopPhase.Night, "Da\"wn", 12.34f, DifficultyLevel.Familiar, "a=1,b=2\nc");
+            Assert.AreEqual("2026-10-10 12:00:00,3,10,72,2,1,Night,\"Da\"\"wn\",12.3,Familiar,\"a=1,b=2\nc\"", line);
+        }
+
+        [Test]
+        public void Escape_LeavesPlainFieldsAndHandlesNull()
+        {
+            Assert.AreEqual("Shore", PlaytestCsv.Escape("Shore"));
+            Assert.AreEqual("", PlaytestCsv.Escape(null));
+            Assert.AreEqual("\"x\r\"", PlaytestCsv.Escape("x\r"));
+        }
+
+        [Test]
+        public void TryAppend_InvalidPath_ReturnsFalseWithoutThrowing()
+        {
+            // 路徑不合法（ArgumentException 等）也只回報、不丟例外。
+            Assert.IsFalse(PlaytestCsv.TryAppend("", "x", out string error));
+            Assert.IsNotNull(error);
+        }
+
+        [Test]
         public void FileName_IsSeparateFromV1Columns()
         {
             Assert.AreEqual("blind_cave_v4_playtest.csv", PlaytestCsv.FileName);

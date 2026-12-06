@@ -124,8 +124,14 @@ public class EchoField : MonoBehaviour
     void LateUpdate()
     {
         float now = Time.time;
-        pulses.RemoveAll(p => now - p.StartTime > SpreadSeconds + FadeSeconds);
-        heard.RemoveAll(p => now - p.StartTime > SpreadSeconds + FadeSeconds);
+        // 手寫倒序迴圈清掉過期的：RemoveAll 帶捕捉 now 的 lambda，每幀都會配置。
+        float life = SpreadSeconds + FadeSeconds;
+        for (int i = pulses.Count - 1; i >= 0; i--)
+            if (now - pulses[i].StartTime > life)
+                pulses.RemoveAt(i);
+        for (int i = heard.Count - 1; i >= 0; i--)
+            if (now - heard[i].StartTime > life)
+                heard.RemoveAt(i);
         for (int i = 0; i < MaxPulses; i++)
         {
             if (i < pulses.Count)

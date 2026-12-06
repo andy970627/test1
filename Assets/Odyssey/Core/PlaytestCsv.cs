@@ -11,7 +11,9 @@ namespace Odyssey.Core
         public const string FileName = "blind_cave_v4_playtest.csv";
 
         /// <summary>boulder＝這一夜開口最大值（公分）；rescued＝帶出的同伴；lost＝這一夜被吃或砸死的同伴。</summary>
-        public const string Header = "time,night,crew,boulder,rescued,lost,phase,outcome,seconds,difficulty,flags";
+        static readonly char[] NeedsQuote = { ',', '"', '\n', '\r' };
+
+        public const string Header ="time,night,crew,boulder,rescued,lost,phase,outcome,seconds,difficulty,flags";
 
         /// <summary>附加一行；檔案被鎖住（例如在 Excel 開著）時回傳 false，不丟例外，遊戲照常進行。</summary>
         public static bool TryAppend(string path, string line, out string error)
@@ -22,7 +24,8 @@ namespace Odyssey.Core
                 error = null;
                 return true;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            // 路徑不合法（ArgumentException）、平台不支援寫檔（NotSupportedException，WebGL）也一樣只回報不丟出。
+            catch (Exception e)
             {
                 error = e.Message;
                 return false;
@@ -40,10 +43,20 @@ namespace Odyssey.Core
                 rescued.ToString(c),
                 lost.ToString(c),
                 phase.ToString(),
-                outcome,
+                Escape(outcome),
                 seconds.ToString("F1", c),
                 difficulty.ToString(),
-                flags);
+                Escape(flags));
+        }
+
+        /// <summary>文字欄位含逗號、引號或換行時用雙引號包起來（內部引號寫兩次），避免整列欄位錯位；其他照原樣。</summary>
+        public static string Escape(string field)
+        {
+            if (string.IsNullOrEmpty(field))
+                return field ?? "";
+            if (field.IndexOfAny(NeedsQuote) < 0)
+                return field;
+            return "\"" + field.Replace("\"", "\"\"") + "\"";
         }
     }
 }

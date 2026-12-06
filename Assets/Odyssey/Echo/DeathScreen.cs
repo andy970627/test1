@@ -149,12 +149,18 @@ public class DeathScreen : MonoBehaviour
     static void Outline(Rect r, string text, GUIStyle style, float alpha, float width)
     {
         style.normal.textColor = OdysseyPalette.Fade(OdysseyPalette.TextOutline, alpha);
-        foreach (var o in new[] { new Vector2(-width, 0f), new Vector2(width, 0f), new Vector2(0f, -width), new Vector2(0f, width), new Vector2(width, width) })
-        {
-            var shifted = r;
-            shifted.position += o;
-            GUI.Label(shifted, text, style);
-        }
+        // 五個方向直接各畫一次，不每次建陣列（OnGUI 一幀會跑好幾次）。
+        OutlineAt(r, -width, 0f, text, style);
+        OutlineAt(r, width, 0f, text, style);
+        OutlineAt(r, 0f, -width, text, style);
+        OutlineAt(r, 0f, width, text, style);
+        OutlineAt(r, width, width, text, style);
+    }
+
+    static void OutlineAt(Rect r, float dx, float dy, string text, GUIStyle style)
+    {
+        r.position += new Vector2(dx, dy);
+        GUI.Label(r, text, style);
     }
 
     const float MeanderHeight = 10f;

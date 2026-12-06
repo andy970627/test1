@@ -45,3 +45,58 @@
 3. **拿木樁的操作**：現在面向巨石時 E 只能推，拿插在縫口的木樁要先轉開再按 E。如果覺得不直覺，可以改成長按 E 或用 G 拔。
 4. **失敗畫面重疊請求**：目前做法是轉場中收到的新請求直接執行回呼（不再播第二次畫面）。如果希望兩段轉場都完整播出，要改成排隊播放。
 5. **需要在 Unity 實機驗證**：第 1、3、4、7、8 項（F1、木樁、文字位置、失敗畫面、Esc 游標），並跑一次 EditMode 測試（`CyclopsBrainTests`）和 `node tools/blind-cave-web-check.mjs`。
+
+## 第二輪
+
+> **執行狀態**：這個工作階段裡 `dotnet`、`node`、`git add`／`git commit` 都被權限擋下（需要人工核准），所以**新測試沒跑過、改動也還沒提交**。C# 只做了人工檢查。請主對話核准後執行下面的指令，全部通過再依「第二輪提交分組」提交。
+> - `dotnet test tools/CoreTests`（Core 規則＋全部 EditMode 測試，含新增的 11 項）
+> - `bash tools/unity-compile-check.sh`（Echo、Editor 端改動的編譯檢查）
+> - `node tools/blind-cave-web-check.mjs`（網頁原型，本輪沒改，但上一輪也沒跑過）
+
+### 上一輪「沒時間」的低嚴重度項目
+
+| 問題 | 結果 |
+|---|---|
+| OnGUI 每次 `new GUIStyle`（BlindGameLoop） | 已修：岸邊三選一的樣式快取起來，字級變了才重建；選項字串改成靜態陣列 |
+| `CrewLine.Positions()` 每幀新建 List | 已修：重用同一個清單（唯一呼叫端是巨人大腦當幀用完） |
+| `EchoPlayer` 每幀複製 LooseStone 清單 | 已修：改成倒序迴圈（`Take` 會把石子移出清單） |
+| `EchoField`、`SoundBus` 的 RemoveAll lambda | 已修：改成手寫倒序迴圈 |
+| `DeathScreen.Outline` 每次 `new[]` | 已修：五個方向各畫一次 |
+| `SoundPlayer.SetMuffle` 每幀 GetComponent | 已修：Init 時把 17 個 AudioLowPassFilter 存起來 |
+| `SheepRush.Tick` 每次 `new List<int>()` | 已修：重用同一個清單；`RushTick.Jostled` 只在下一次 Tick 前有效（唯一呼叫端當幀走訪完） |
+| `HudZones.PushOut` 每個保護區 `new[]` | 已修：上、下兩個候選直接寫兩次判斷 |
+| `SoundCues.Line` 每次拼新字串 | 已修：`DirectionName` 改回傳常數字串；方位與遠近區間沒變就沿用上一句 |
+| 乳酪架無限掉乳酪 | 已修：一夜最多 6 塊（`CheeseRack.MaxWheelsPerNight`，換夜歸零）。數字是審查建議值，見下方作者決定 |
+| `?playtest=` 網址參數正式版也能用 | 部分修：`Mark` 停住 20 秒結束時，如果玩家正在暫停選單（`AudioListener.pause`）就不還原 timeScale。**自動模式本身不擋**：CI 的畫面測試（`.github/workflows/ci.yml`、`tools/playtest/playtest.js`）就是用正式網頁版加 `?playtest=`，擋掉會讓 CI 失效，列入作者決定 |
+| 雷聲削波破音 | 已修：先疊完低頻重擊再統一夾到 ±1。沒有整段正規化（會讓雷聲整體變小聲，屬於音效調整，列入作者決定） |
+| 實測 CSV 欄位沒跳脫、例外只接兩種 | 已修：`outcome`、`flags` 含逗號、引號、換行時用雙引號包起來（一般欄位照舊，既有 CSV 格式不變）；`TryAppend` 改成攔截所有例外 |
+| CI 建置的 PlayerSettings 存回專案 | 已修：建置前記下壓縮設定，`finally` 還原 |
+| 天亮那一夜多算一名被吃的同伴 | 不改：上一輪已確認是設計刻意（天亮也扣一名同伴） |
+| Unity 主線鍵盤轉向、轉身靈敏度 | 不改：新功能，列入作者決定 |
+
+### 新增測試（全部在 `Assets/Odyssey/Tests/Editor/`，由 `tools/CoreTests` 在命令列跑；**尚未執行**）
+
+| 檔案 | 新增測試 | 數量 |
+|---|---|---|
+| `CyclopsBrainTests.cs` | `Charge_ClearedAfterThrowingRock`、`Charge_ClearedAfterEatingCrew`、`Wander_AfterCharge_UsesNormalSpeed`（上一輪修的衝鋒旗標） | 3 |
+| `PlaytestCsvTests.cs` | `Line_QuotesFieldsWithCommaQuoteOrNewline`、`Escape_LeavesPlainFieldsAndHandlesNull`、`TryAppend_InvalidPath_ReturnsFalseWithoutThrowing` | 3 |
+| `HudZonesTests.cs` | `SoundCueLine_SitsBelowEssentialZone`（上一輪修的文字重疊）、`PushOut_CanPickSpotAboveOrBelowZone` | 2 |
+| `SoundCuesTests.cs` | `Line_CachedWhileNothingChanges_UpdatesWhenItDoes`、`DirectionName_CoversAllSectors` | 2 |
+| `SheepRushTests.cs` | `Jostled_ClearedEachTick` | 1 |
+| 合計 | | **11** |
+
+Unity 端（Echo、Editor、LoopFailScreen、FirstPersonPlayer）依賴 MonoBehaviour，命令列跑不了，沒有補測試。
+
+### 第二輪提交分組（每組一個 commit，訊息「第二輪：…」）
+
+1. `Assets/Odyssey/Core/{PlaytestCsv,HudZones,SheepRush,SoundCues}.cs` ＋ `Assets/Odyssey/Tests/Editor/{CyclopsBrain,PlaytestCsv,HudZones,SoundCues,SheepRush}Tests.cs`：第二輪：Core 規則的 CSV 跳脫、每幀配置，並補 11 項測試
+2. `Assets/Odyssey/Echo/{BlindGameLoop,CrewLine,EchoPlayer,EchoField,SoundBus,DeathScreen,SoundPlayer}.cs`：第二輪：Unity 端每幀配置記憶體的幾處改成重用
+3. `Assets/Odyssey/Echo/{CheeseRack,PlaytestDriver}.cs`、`Assets/Odyssey/ProceduralAudio.Zeus.cs`、`Assets/Odyssey/Editor/OdysseyCiBuild.cs`：第二輪：乳酪上限、實測停格不蓋掉暫停、雷聲削波、CI 設定還原
+4. `FIX-REPORT-1206.md`：第二輪：報告
+
+### 需要作者決定（第二輪新增）
+
+1. **乳酪一夜上限 6 塊**：乳酪也是誘餌聲源，上限會影響玩法。想多一點或少一點，改 `CheeseRack.MaxWheelsPerNight`。
+2. **`?playtest=` 自動模式**：要擋掉正式版，得先讓 CI 改用開發版建置（`BuildOptions.Development`）或另加編譯旗標，否則畫面測試會壞。
+3. **雷聲音量**：現在只把削波移到最後。想徹底去掉破音，要整段正規化到峰值約 0.9，雷聲會整體變小聲，需要真耳朵試聽。
+4. **鍵盤轉向**：Unity 主線要不要加 Q／E 或方向鍵轉身與靈敏度設定（新功能）。

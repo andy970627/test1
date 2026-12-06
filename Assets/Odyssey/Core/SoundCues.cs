@@ -58,9 +58,16 @@ namespace Odyssey.Core
                 return "正前方";
             if (a >= 180f - FacingCone)
                 return "正後方";
-            string side = bearing > 0f ? "右" : "左";
-            return a < 65f ? side + "前方" : a <= 115f ? side + "邊" : side + "後方";
+            // 回傳常數字串，不每幀拼接（Line 用它當快取的鍵）。
+            bool right = bearing > 0f;
+            return a < 65f ? (right ? "右前方" : "左前方")
+                : a <= 115f ? (right ? "右邊" : "左邊")
+                : (right ? "右後方" : "左後方");
         }
+
+        // Line 的快取：方位名稱、遠近區間沒變就沿用上一句，不每幀拼新字串（SoundCueOverlay 每幀呼叫）。
+        static string cacheWind, cacheGiant, cacheLine;
+        static int cacheBand = -1;
 
         public static string WindLine(float bearing) =>
             Math.Abs(bearing) <= FacingCone ? "海風正對著你" : $"海風從{DirectionName(bearing)}吹來";
@@ -77,11 +84,27 @@ namespace Odyssey.Core
         /// <summary>這一刻要顯示哪一句：巨人很近時優先，其他時候海風在前、巨人在後。</summary>
         public static string Line(float windBearing, float giantBearing, float giantDistance)
         {
+            // 區間：0＝太遠不提、1＝標出方向、2＝很近。
+            int band = giantDistance > GiantNotice ? 0 : giantDistance <= GiantClose ? 2 : 1;
+            string windKey = Math.Abs(windBearing) <= FacingCone ? null : DirectionName(windBearing);
+            string giantKey = band == 0 ? null : DirectionName(giantBearing);
+            if (cacheLine != null && band == cacheBand && ReferenceEquals(windKey, cacheWind) && ReferenceEquals(giantKey, cacheGiant))
+                return cacheLine;
+
             string giant = GiantLine(giantBearing, giantDistance);
+            string line;
             if (giant != null && giantDistance <= GiantClose)
-                return giant;
-            string wind = WindLine(windBearing);
-            return giant == null ? wind : wind + "・" + giant;
+                line = giant;
+            else
+            {
+                string wind = WindLine(windBearing);
+                line = giant == null ? wind : wind + "・" + giant;
+            }
+            cacheBand = band;
+            cacheWind = windKey;
+            cacheGiant = giantKey;
+            cacheLine = line;
+            return line;
         }
     }
 }

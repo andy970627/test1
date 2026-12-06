@@ -94,19 +94,23 @@ namespace Odyssey.Core
                 if (!Active(i, debugVisible))
                     continue;
                 HudRect zone = ProtectedZones[i];
-                foreach (float y in new[] { zone.Top - candidate.Height - Margin, zone.Bottom + Margin })
-                {
-                    if (y < 0f || y > maxY)
-                        continue;
-                    float move = Math.Abs(y - candidate.Y);
-                    if (move < bestMove && !IntersectsAny(At(y), debugVisible))
-                    {
-                        bestMove = move;
-                        bestY = y;
-                    }
-                }
+                // 正上方、正下方兩個候選；直接寫兩次，不每幀建陣列（OnGUI 一幀會跑好幾次）。
+                Consider(zone.Top - candidate.Height - Margin, candidate, maxY, debugVisible, ref bestY, ref bestMove);
+                Consider(zone.Bottom + Margin, candidate, maxY, debugVisible, ref bestY, ref bestMove);
             }
             return At(bestY);
+        }
+
+        static void Consider(float y, HudRect candidate, float maxY, bool debugVisible, ref float bestY, ref float bestMove)
+        {
+            if (y < 0f || y > maxY)
+                return;
+            float move = Math.Abs(y - candidate.Y);
+            if (move < bestMove && !IntersectsAny(new HudRect(candidate.X, y, candidate.Width, candidate.Height), debugVisible))
+            {
+                bestMove = move;
+                bestY = y;
+            }
         }
     }
 }
