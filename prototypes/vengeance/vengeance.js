@@ -199,7 +199,8 @@
   }
 
   // ---------- 循環、空檔、低音 ----------
-  /** 時間 t 的循環資訊：{index, p, start, sinceStart, gap}。t < t0 時 index = −1、p = 0。 */
+  /** 時間 t 的循環資訊：{index, p, start, sinceStart, gap}。t < t0 時 index = −1、p = 0。
+   *  固定格版本（t0 + c·CYCLE）：動態模式（越危險越快）不可用，要用 cycleOf(g, t)；gapsBetween、beatsBetween 同理。 */
   function cycleAt(t, t0, K) {
     K = K || T;
     const L = K.CYCLE;
