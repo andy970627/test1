@@ -121,3 +121,16 @@ Unity 端（Echo、Editor、LoopFailScreen、FirstPersonPlayer）依賴 MonoBeha
 ### Fable 審查後需要作者決定
 1. 請在 Unity 開專案確認編譯（本機缺 Unity 參考組件），並實機試：死亡與轉場重疊時畫面是否在全黑時才重置、巨石全開時能拿木樁。
 2. 轉場淡回途中又來新請求會「再播一次」黑場，觀感可接受嗎（另一種是直接丟掉，但會漏重置）。
+
+## 整份審查後
+（2026-12-06，只做三段各自的第 1 件與所有「嚴重度：高」。**測試沒跑**：這個環境不准執行 `node`、`dotnet`（`node tools/blind-cave-web-check.mjs` 被擋），C# 也沒編譯；Unity 未實機驗證。`git commit` 也被擋，改動留在工作區未提交）
+
+- 屬實已修｜第 1 段 高 偷襲後補一下就贖回眷顧：`BlindGameLoop.Zeus.cs` 記下雷鳴定身結束時間（`thunderFrozenUntil` = 偷襲時刻 + `ZeusThunderScene.Duration`），期間打中巨人一律不判定（不贖回、也不再降雷）；ZeusLaw 本身沒改
+- 屬實已修｜第 1 段 高 `ChargeAfterThunder` 不隨換夜取消：保存協程 handle，`ZeusNewNight`（`ResetNight`／`ResetRun` 都會走到）停掉並清定身時間；連續偷襲時先停舊的再開新的
+- 不屬實｜第 2 段 高 必要引導詩句無限重播：`BardVerse.Finished` 只有在 `Complete()` 後淡出完才成立，而 `Complete()` 全專案只在按鍵行消失（`keys == null` 或不顯示詩句）時呼叫；按鍵行還在時詩句不會 Finished，不會每幀重建。只有「按鍵行消失後又以同一組出現」才重播一次，屬正常
+- 屬實已修｜第 3 段 高 網頁版切回視窗鼾聲滴水疊播：`audioTick` 補排程前先把落後的 `nextSnore`／`nextDrip` 拉到現在，一次最多排一聲；`visibilitychange` 暫停沒加（新行為，見下）
+
+### 整份審查後需要作者決定
+1. 雷鳴定身期間的命中目前是「忽略」（審查另一個選項是判偷襲，但會再扣一名同伴、再降一次雷）。要哪種？
+2. 網頁版切走視窗時要不要整個暫停（`visibilitychange`）。
+3. 請在 Unity 編譯並實機試：偷襲後立刻再射一箭不會贖回眷顧；偷襲後馬上死亡重來，新一夜巨人不會衝鋒。網頁版跑 `node tools/blind-cave-web-check.mjs`，切走 40 秒再切回聽是否還爆音。

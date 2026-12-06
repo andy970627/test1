@@ -194,6 +194,9 @@
     var ctx = A.ctx, now = ctx.currentTime;
     setListener();
     if (S.phase === 'play' || S.phase === 'ready') {
+      // 視窗切走再切回時排程會落後很多：先拉到現在，免得落後的每一聲都疊在同一刻播出（耳機爆音）
+      if (A.nextSnore < now) A.nextSnore = now;
+      if (A.nextDrip < now) A.nextDrip = now;
       while (A.nextSnore < now + 0.3) A.nextSnore += snore(Math.max(A.nextSnore, now), S.stirred);
       while (A.nextDrip < now + 0.3) A.nextDrip += drip(Math.max(A.nextDrip, now));
     } else { A.nextSnore = Math.max(A.nextSnore, now + 1.5); A.nextDrip = Math.max(A.nextDrip, now + 1); }

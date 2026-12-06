@@ -24,6 +24,10 @@ public partial class BlindGameLoop
     ZeusThunderScene thunderScene;
     float muffleCutoff = OpenCutoff;
     bool gustPlayed;
+    /// <summary>雷鳴過場後讓巨人衝過來的協程；換夜、重開時停掉，免得新一夜的巨人衝向舊位置。</summary>
+    Coroutine chargeAfterThunder;
+    /// <summary>雷鳴定身到這個時間（Time.time）為止。期間的僵直是雷鳴造成的，不是被正面擊中，命中不再判定。</summary>
+    float thunderFrozenUntil = -1f;
 
     void InitZeus()
     {
@@ -60,6 +64,12 @@ public partial class BlindGameLoop
         Thunder.NewNight();
         Chase.Reset();
         gustPlayed = false;
+        if (chargeAfterThunder != null)
+        {
+            StopCoroutine(chargeAfterThunder);
+            chargeAfterThunder = null;
+        }
+        thunderFrozenUntil = -1f;
         if (player != null)
             player.AimTremble = 0f;
         if (thunderScene != null)
@@ -125,6 +135,10 @@ public partial class BlindGameLoop
     {
         if (State.Phase != LoopPhase.Night || !Cyclops.Active)
             return;
+        // 雷鳴定身中：巨人的僵直是雷鳴造成的。ZeusLaw 會把僵直判成正面出手，
+        // 不擋的話偷襲後馬上補一下就能贖回眷顧，所以這段時間的命中不判定。
+        if (Time.time < thunderFrozenUntil)
+            return;
         CyclopsBrain brain = Cyclops.Brain;
         ZeusVerdict verdict = ZeusLaw.Judge(brain.State, brain.HoldingBoulder, brain.SecondsSinceHeardPlayer, brain.TargetIsPlayerSound, Flags.ZeusLaw);
         Vector3 p = body.transform.position;
@@ -147,7 +161,10 @@ public partial class BlindGameLoop
         // 雷鳴震住所有人：過場（雅典娜轉身、燃燒的木馬）播完之前巨人不動也聽不到，播完才衝過來。
         // 否則他就在附近時，過場還沒播完玩家就被抓了（自動畫面測試抓到的問題）。
         Cyclops.Brain.Stagger(playerAt);
-        StartCoroutine(ChargeAfterThunder(playerAt));
+        thunderFrozenUntil = Time.time + ZeusThunderScene.Duration;
+        if (chargeAfterThunder != null)
+            StopCoroutine(chargeAfterThunder);
+        chargeAfterThunder = StartCoroutine(ChargeAfterThunder(playerAt));
         if (strike.Penalty == ThunderPenalty.KillFollower && Crew.Followers.Count > 0)
         {
             CrewMember struck = Crew.Followers[Crew.Followers.Count - 1];
@@ -166,6 +183,7 @@ public partial class BlindGameLoop
     System.Collections.IEnumerator ChargeAfterThunder(System.Numerics.Vector2 playerAt)
     {
         yield return new WaitForSeconds(ZeusThunderScene.Duration);
+        chargeAfterThunder = null;
         if (State.Phase == LoopPhase.Night && Cyclops.Active)
             Cyclops.Brain.Charge(playerAt);
     }
