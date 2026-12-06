@@ -240,11 +240,15 @@ select { background: var(--wood); color: var(--ash); border: 1px solid var(--lin
   const sfx = new Proxy({}, { get: (_, k) => (...a) => { if (snd && ac.state === 'running') snd.sfx[k](...a); } });
   function setCreak(v) { if (snd) snd.setCreak(v); }
   function setGrind(v) { if (snd) snd.setGrind(v); }
+  let acWasRunning = false;
   function nextClock(dt) {
-    if (ac && ac.state === 'running') {
-      if (offset === null) offset = ac.currentTime - clock;
+    const running = !!(ac && ac.state === 'running');
+    if (running) {
+      // 音訊中途被系統停掉（iOS 來電、藍牙切換）又恢復時，期間規則時鐘走的是備援，重新對齊 offset，聲音才和畫面、判定對得上
+      if (offset === null || !acWasRunning) { offset = ac.currentTime - clock; if (snd) snd.setOffset(offset); }
       clock = Math.max(clock, ac.currentTime - offset);
     } else clock += dt;
+    acWasRunning = running;
     return clock;
   }
   function audioAt(t) { return offset === null ? null : t + offset; }
@@ -779,6 +783,13 @@ select { background: var(--wood); color: var(--ash); border: 1px solid var(--lin
     else if (e.code === 'Space' && !e.repeat && (locked || document.activeElement === document.body || document.activeElement === cv)) { e.preventDefault(); press(); }
   });
   window.addEventListener('keyup', e => { if (e.code === 'Space') release(); });
+  // 按住時切走（alt-tab、切分頁）或在視窗外放開，收不到 mouseup／keyup：一律放開，拉弓中就暫停
+  function onAway() {
+    if (!paused && ui.result.hidden && !pendingEnd) pauseGame(false);
+    else { release(); touch.pressed = false; }
+  }
+  window.addEventListener('blur', onAway);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) onAway(); });
   ui.retry.addEventListener('click', () => { audio(); newRound(false); });
   for (const k in opt) opt[k].addEventListener('change', () => { if (k === 'guide') return; newRound(true); });
 
