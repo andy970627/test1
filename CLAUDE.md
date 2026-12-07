@@ -24,6 +24,12 @@
   - 要使用者決定的事，由提出它的工作串用決定卡問、自己收答案；`docs/process/approvals.md` 只留紀錄。跨角色的事實寫專案記憶。
 - **在自己分支上工作的工作串、側工作階段與 Copilot**（2026-11-08；12-07 加工作串）：交卷後主對話審驗收標準，通過就合併進目前的工作分支並推送（不是 main），然後關 PR、刪分支；結論檔案直接進來，不手動照貼。審查發現要主對話判斷的事先確認再合併。到 main 的合併由使用者按。
 
+## 背景用量
+- 照全域規則 `dispatch-work` 的「專案背景用量系統」；契約 `.claude/burn.json`、佇列 `.claude/burn-queue.json`、背景代理脈絡 `docs/process/project-brief.md`。
+- 測試指令：`node --test prototypes/*/*.test.js prototypes/odyssey-series/*.test.js tools/telemetry/*.test.js`（12/07 共 458 項）。
+- 保護分支：`main`、進度分支 `claude/gracious-bardeen-vwo4rr`；背景產出只進 `thread/burn-<事項>-<MMDD>`，總控審過才併。
+- 一律 C（只列佇列、不讓背景做）：玩法手感與數值（含關卡資料）、美術與閃爍、音效聽感與音量、合併與刪分支、設計方向題。
+
 ## 製作紀錄
 - 和遊戲內容無關的紀錄放 `docs/process/`：製作過程報告（`production-log.md`）、AI 協作分工（`ai-collaboration.md`）、檢討與下次改進（`retrospective.md`）。
 - **每一輪工作結束時順手更新**，寫清楚日期、提交編號、數字；要拿來介紹時以這些為正本再另外做簡報或網頁。
