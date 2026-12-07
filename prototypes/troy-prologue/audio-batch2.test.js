@@ -122,3 +122,17 @@ test('終章三層退聲：字卡關掉（重來）後快鼓、低鼓放回原�
   const back = gains.filter((n) => n.gain.ev.some((x) => x.k === 'linearRampToValueAtTime' && x.t > 20 && (x.v === C.RHYTHM_GAIN || x.v === 1)));
   assert.ok(back.length >= 2, '至少快鼓、低鼓兩個節點要回原值');
 });
+
+// 總輸出柔性限制器（12/07 使用者選加）
+test('限制器：膝點以內和舊曲線逐點相同，輸出絕不超過天花板，單調遞增', () => {
+  const { A, C } = make();
+  const n = 2048, c = A.outCurve(C.OUT_KNEE, C.OUT_CEIL_DB, n), ceil = Math.pow(10, C.OUT_CEIL_DB / 20);
+  let prev = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const x = i / (n - 1) * 2 - 1;
+    if (Math.abs(x) <= C.OUT_KNEE) assert.ok(Math.abs(c[i] - x) < 1e-6, `x=${x}`);
+    assert.ok(Math.abs(c[i]) <= ceil + 1e-6, `x=${x} 超過天花板`);
+    assert.ok(c[i] >= prev - 1e-7, '要單調'); prev = c[i];
+  }
+  assert.ok(C.OUT_CEIL_DB < 0, '天花板要低於 0 dBFS');
+});

@@ -285,6 +285,9 @@
     STORY_END_FADE: 0.25,      // 終：最後一擊之後幾秒內全部靜下來
     STORY_WIND_IN: 3,          // 終：靜下來之後，城外的風聲幾秒淡入
     STORY_WIND_GAIN: 0.12,
+    // 總輸出柔性限制器（12/07 使用者選加）：膝點以內線性，以上用 tanh 壓到天花板；輸入超過 ±1 時 WaveShaper 會夾在曲線兩端，所以輸出絕不超過天花板
+    OUT_KNEE: 0.6,             // 線性區（振幅）：和舊曲線同一點，平常的聲音不受影響
+    OUT_CEIL_DB: -1,           // 天花板（dBFS）：舊曲線是 0 dBFS（最響一擊量到約 −0.6 dB）【假設，要真耳朵聽最響那幾下有沒有被壓得太悶】
     // 終章三層退聲（期末企劃第 6 節第 3 項）：城門那一擊之後依序退掉快鼓、低鼓、衛兵與環境聲，最後只留風聲。
     // 每層 [幾秒後開始退, 退多久]；三層都設 [0, STORY_END_FADE] 就等於舊的一次全靜
     END_FAST: [0, 0.4],        // 快鼓（Risset 各層＋失控層，rhythmOut）【假設】
@@ -576,6 +579,14 @@
 
   var liveApi = null;                    // 最近建立、還沒 dispose 的聲音層：給全域 RissetAudio.calibClicks 用
 
+  // 總輸出柔性限制器的曲線：|x| ≤ knee 線性；以上 knee + (ceil − knee)·tanh((|x| − knee)/(ceil − knee))，斜率在膝點連續（= 1），越來越接近天花板
+  function outCurve(knee, ceilDb, n) {
+    n = n || 2048;
+    var ceil = Math.pow(10, (isFinite(ceilDb) ? +ceilDb : 0) / 20), k = Math.min(isFinite(knee) ? +knee : 0.6, ceil * 0.95), w = ceil - k, c = new Float32Array(n);
+    for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1, ax = Math.abs(x);
+      c[i] = ax <= k ? x : (x > 0 ? 1 : -1) * (k + w * Math.tanh((ax - k) / w)); }
+    return c;
+  }
   function createAudio(ctx, opts) {
     opts = opts || {};
     var T = opts.T || C.T, t0 = (opts.t0 != null) ? opts.t0 : ctx.currentTime;
@@ -609,12 +620,9 @@
     // ---------- 匯流排 ----------
     // 輸出保護用柔性削峰（WaveShaper），不用 DynamicsCompressor：後者內建約 6 ms 前視延遲，會讓拍點整體晚到
     var comp = ctx.createWaveShaper();
-    comp.curve = (function () {          // ±0.6 以內完全線性，以上柔性壓到 1
-      var n = 2048, c = new Float32Array(n);
-      for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1, ax = Math.abs(x);
-        c[i] = ax <= 0.6 ? x : (x > 0 ? 1 : -1) * (0.6 + 0.4 * Math.tanh((ax - 0.6) / 0.4)); }
-      return c;
-    })();
+    // 12/07 使用者選「加柔性限制器」：天花板從 0 dBFS 降到 OUT_CEIL_DB，膝點 OUT_KNEE 以內照舊完全線性（平常的聲音逐樣本不變）。
+    // 仍是零延遲的 WaveShaper（不用有前視延遲的 DynamicsCompressor），拍點時間不動
+    comp.curve = outCurve(C.OUT_KNEE, C.OUT_CEIL_DB);
     comp.connect(ctx.destination);
     var master = ctx.createGain(); master.gain.value = (opts.master != null) ? opts.master : 0.8;
     // 失敗退音（game.phase === 'fail' 時）：平時固定 1（乘 1 不改任何樣本），只有被抓才動
@@ -3237,7 +3245,7 @@
         failUpdate(s, now);   // 被抓：遊戲各層退音；重來：回原音量
         radarStep(now);       // 衛兵越近鼓越急
         var tabK = (ill && ill.u ? 'u' : '') + (ill ? (ill.layers | 0) + (ill.v4 ? 'v4' : '') : '') + ',' + ruleM() + ',' + nLayers();   // 試聽模式、層數、每圈拍數也算進來（規則物件被就地改也看得到）
-        if (!tabFromRules && getRules() && (getRules() !== tabTried || RK() !== tabTriedT || tabK !== tabTriedK)) { tabTried = getRules(); tabTriedT = RK(); tabTriedK = tabK; refreshTables(); }   // 規則、常數或上述狀態換了才重試
+        if (!tabFromRules && getRules() && (getRules() !== tabTried || RK() !== tabTriedT || tabK !== tabTriedK)) { tabTried = getRules(); tabTriedT = RK(); tabTriedK = tabK; refreshTables(); }   // 規則、常數或上面這些狀態換了才重試
         else if (!(ill && ill.u) && tables[0] && tables[0].length !== ruleM()) refreshTables();   // 每圈拍數變了（第二步 7→6）就重建表
         // 規則常數：盲區長度 BLIND_LEN（舊名 BLIND）；警戒時的盲區長度（有專用常數就用，沒有同 BLIND_LEN）
         var K = s.T && typeof s.T === 'object' ? s.T : null;
@@ -3546,5 +3554,5 @@
     });
   }
 
-  return { createAudio: createAudio, calibClicks: calibClicksLive, calibPlan: calibPlan, calibTempo: calibTempo, phaseAt: phaseAt, beatTimes: beatTimes, decode: decode, CONST: C, THEME: THEME, midiHz: midiHz, horseBoomGain: horseBoomGain, newDrumGains: newDrumGains, driveDrumGains: driveDrumGains, radarUrge: radarUrge, radarDrive: radarDrive, STORY_CUES: STORY_CUES, STORY_CUE_ORDER: STORY_CUE_ORDER, zoneSound: zoneSound, ZONE_MIX_NAMES: ZONE_MIX_NAMES, bowTension: bowTension, bowPitch: bowPitch, knockReplyGain: knockReplyGain };
+  return { createAudio: createAudio, outCurve: outCurve, calibClicks: calibClicksLive, calibPlan: calibPlan, calibTempo: calibTempo, phaseAt: phaseAt, beatTimes: beatTimes, decode: decode, CONST: C, THEME: THEME, midiHz: midiHz, horseBoomGain: horseBoomGain, newDrumGains: newDrumGains, driveDrumGains: driveDrumGains, radarUrge: radarUrge, radarDrive: radarDrive, STORY_CUES: STORY_CUES, STORY_CUE_ORDER: STORY_CUE_ORDER, zoneSound: zoneSound, ZONE_MIX_NAMES: ZONE_MIX_NAMES, bowTension: bowTension, bowPitch: bowPitch, knockReplyGain: knockReplyGain };
 });
