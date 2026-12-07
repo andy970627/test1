@@ -1264,8 +1264,20 @@
         b.z = Math.max(r.z0, Math.min(r.z1, b.z + dz));
         return;
       }
-      if (!blocked(b.x + dx, b.z, K.BODY_R)) b.x += dx;
-      if (!blocked(b.x, b.z + dz, K.BODY_R)) b.z += dz;
+      const ex = b === g.player ? huntedExitRect() : null;
+      const stop = (x, z) => blocked(x, z, K.BODY_R) || (ex && circleHitsRect(x, z, K.BODY_R, ex) && !circleHitsRect(b.x, b.z, K.BODY_R, ex));
+      if (!stop(b.x + dx, b.z)) b.x += dx;
+      if (!stop(b.x, b.z + dz)) b.z += dz;
+    }
+    /**
+     * 12/07：被追時，矩形出口（缺口）對玩家像一道牆。
+     * 以前被追時可以穿過缺口躲到下一區，甩掉追兵後區號還停在這一區、下一區的衛兵全不動、下一區的出口也不會觸發（卡死）。
+     * 已經站在出口裡（同一幀才開始被追）時不擋，免得卡在裡面動不了。
+     */
+    function huntedExitRect() {
+      if (!g.hunted || g.phase !== 'play' || (lab && lab !== 'belly')) return null;
+      const Z = level.zones[g.zone];
+      return Z && Z.exit && Z.exit.kind === 'rect' ? Z.exit.rect : null;
     }
     function moveToward(b, tx, tz, speed, dt) {
       const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
@@ -2303,7 +2315,11 @@
           reached = Math.hypot(pl.x - Z.exit.x, pl.z - Z.exit.z) <= K.TRAPDOOR_R;
           if (K.HORSE_MODE && !g.belly.open) reached = false;      // 腹中練習：同伴還沒拉開木栓，暗門不開
           if (pl.x > Z.belly.x0 + 2 && (!K.HORSE_MODE || g.belly.open)) hint('trapdoor');
-        } else if (Z.exit.kind === 'rect') reached = inRect(pl.x, pl.z, Z.exit.rect);
+        } else if (Z.exit.kind === 'rect') {
+          reached = inRect(pl.x, pl.z, Z.exit.rect);
+          // 被追時缺口擋住（見 huntedExitRect）：走到缺口前（半步內，一幀最多走約 0.4 公尺）就提示
+          if (!reached && g.hunted && circleHitsRect(pl.x, pl.z, K.BODY_R + 0.5, Z.exit.rect)) reached = true;
+        }
         if (lab && lab !== 'belly') reached = false;             // 試驗場：自由走，不離開起始區
         if (reached) {
           if (g.hunted) hint('lockedExit');
