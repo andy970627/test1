@@ -47,6 +47,43 @@ test('第二輪 validateLevel：缺 shadows／walls／zones → 錯誤；guards 
   assert.throws(() => R.validateLevel(null), /不是物件/);
 });
 
+test('第二輪 validateLevel：區缺 start（或 x／z 不是數字）→ 指出第幾區', () => {
+  const lv = clone(R.buildLevel()); delete lv.zones[2].start;
+  assert.throws(() => R.validateLevel(lv), /關卡資料錯誤：.*第 2 區缺 start/);
+  const lv2 = clone(R.buildLevel()); lv2.zones[1].start = { x: 5 };
+  assert.throws(() => R.validateLevel(lv2), /第 1 區的 start 要有數字 x、z/);
+});
+
+test('第二輪 validateLevel：exit.to 指向不存在的區 → 錯誤；最後一區 gate 的 to=null 可以', () => {
+  for (const bad of [99, -1, null, undefined]) {
+    const lv = clone(R.buildLevel());
+    const i = lv.zones.findIndex((z) => z.exit && z.exit.kind === 'rect');
+    if (bad === undefined) delete lv.zones[i].exit.to; else lv.zones[i].exit.to = bad;
+    assert.throws(() => R.validateLevel(lv), new RegExp('第 ' + i + ' 區的出口 to 指向不存在的區'), String(bad));
+  }
+  const lv = clone(R.buildLevel());
+  const i = lv.zones.findIndex((z) => z.exit && z.exit.kind === 'trapdoor');
+  lv.zones[i].exit.to = 50;
+  assert.throws(() => R.validateLevel(lv), new RegExp('第 ' + i + ' 區的出口 to 指向不存在的區'));
+  assert.doesNotThrow(() => R.validateLevel(clone(R.buildLevel())), 'gate 出口 to=null 照舊通過');
+});
+
+test('第二輪 validateLevel：矩形出口缺 exit.rect → 錯誤', () => {
+  const lv = clone(R.buildLevel());
+  const i = lv.zones.findIndex((z) => z.exit && z.exit.kind === 'rect');
+  delete lv.zones[i].exit.rect;
+  assert.throws(() => R.validateLevel(lv), new RegExp('關卡資料錯誤：.*第 ' + i + ' 區是矩形出口，但沒有 exit.rect'));
+});
+
+test('第二輪 validateLevel：城門區沒有 gate.latch → 錯誤', () => {
+  const lv = clone(R.buildLevel()); delete lv.gate.latch;
+  assert.throws(() => R.validateLevel(lv), /關卡資料錯誤：.*城門區.*gate\.latch/);
+  const lv2 = clone(R.buildLevel()); delete lv2.gate;
+  assert.throws(() => R.validateLevel(lv2), /關卡資料錯誤：.*城門區.*gate\.latch/);
+  const lv3 = clone(R.buildLevel()); lv3.gate.latch = { x: 1 };
+  assert.throws(() => R.validateLevel(lv3), /gate\.latch/);
+});
+
 // ---------------- 起步合拍判定：校準偏差、方向鍵按下時間 ----------------
 /** 找一個「可聽拍 b」與「b 之後 d 秒（離拍）」的時間點。 */
 function offBeatAfter(h, d) {

@@ -870,7 +870,8 @@
   }
   /**
    * 第二輪（12/06）：關卡資料最基本的檢查，編輯器存出缺欄位的資料時丟出看得懂的錯誤，不在深處拋 undefined。
-   * 只檢查會讓遊戲直接當掉的欄位：zones／walls／shadows 是陣列、衛兵 route 至少一點、trapdoor 出口的區要有 belly。
+   * 只檢查會讓遊戲直接當掉的欄位：zones／walls／shadows 是陣列、衛兵 route 至少一點、trapdoor 出口的區要有 belly、
+   每區 start 有 x／z、trapdoor／rect 出口的 to 指向存在的區、rect 出口有 rect、城門區有 gate.latch。
    */
   function validateLevel(level) {
     const bad = [];
@@ -880,8 +881,25 @@
     for (const d of Array.isArray(level.guards) ? level.guards : []) {
       if (!d || !Array.isArray(d.route) || !d.route.length) bad.push('衛兵 ' + (d && d.id) + ' 的 route 至少要一點');
     }
-    (Array.isArray(level.zones) ? level.zones : []).forEach((z, i) => {
-      if (z && z.exit && z.exit.kind === 'trapdoor' && !z.belly) bad.push('第 ' + i + ' 區是暗門出口，但沒有 belly');
+    const zs = Array.isArray(level.zones) ? level.zones : [];
+    const num = (v) => typeof v === 'number' && Number.isFinite(v);
+    zs.forEach((z, i) => {
+      if (!z || typeof z !== 'object') { bad.push('第 ' + i + ' 區不是物件'); return; }
+      if (z.exit && z.exit.kind === 'trapdoor' && !z.belly) bad.push('第 ' + i + ' 區是暗門出口，但沒有 belly');
+      // makePlayer 讀 zones[z].start.x／.z（開局、重來、trapdoor／place 出口傳送都用）
+      if (!z.start || typeof z.start !== 'object') bad.push('第 ' + i + ' 區缺 start');
+      else if (!num(z.start.x) || !num(z.start.z)) bad.push('第 ' + i + ' 區的 start 要有數字 x、z');
+      const e = z.exit;
+      if (!e) return;
+      // 出口 kind 有 trapdoor／rect／gate；前兩種走到就 enterZone(exit.to)（gate 的 to 是 null，不換區）
+      if (e.kind === 'trapdoor' || e.kind === 'rect') {
+        if (!Number.isInteger(e.to) || e.to < 0 || e.to >= zs.length) bad.push('第 ' + i + ' 區的出口 to 指向不存在的區（to = ' + e.to + '）');
+      }
+      if (e.kind === 'rect' && (!e.rect || typeof e.rect !== 'object')) bad.push('第 ' + i + ' 區是矩形出口，但沒有 exit.rect');
+      // 城門區按門閂讀 level.gate.latch.x／.z
+      if (e.kind === 'gate' && !(level.gate && level.gate.latch && num(level.gate.latch.x) && num(level.gate.latch.z))) {
+        bad.push('第 ' + i + ' 區是城門區，但 level.gate.latch 缺少或沒有數字 x、z');
+      }
     });
     if (bad.length) throw new Error('關卡資料錯誤：' + bad.join('；'));
     return level;
