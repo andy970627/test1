@@ -447,6 +447,10 @@ body.playing.idle{cursor:none}
 .w14full img{width:100%;max-height:620px;object-fit:contain;border-radius:6px;display:block;box-shadow:0 2px 8px rgba(90,50,20,.18);background:#1E1611}
 .w14full figcaption{font-size:28px;color:var(--mute)} .w14full figcaption b{color:var(--parchment);margin-right:16px}
 .w14chk{gap:8px} .w14chk li{font-size:27px} .w14chk li:before{width:36px;height:36px;font-size:22px;line-height:36px} .w14chk li.wip:before{line-height:30px}
+/* 12/07 使用者留言「這種表格一定要對齊」：AI 協作三欄的每一列（AI 說／我判斷／結果）同高對齊 */
+.flows{grid-template-rows:repeat(5,auto);row-gap:6px}
+.flow{display:grid;grid-row:span 5;grid-template-rows:subgrid;gap:6px}
+.flow > i{align-self:center}
 .dec8{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:20px}
 .dec8 div{background:var(--stone);border:1px solid #E3D3B0;border-top:8px solid var(--bronze);border-radius:6px;padding:26px 28px;min-height:250px;display:flex;flex-direction:column;gap:12px;position:relative}
 .dec8 small{font-size:26px;font-weight:700;color:var(--bronze)} .dec8 b{font-size:34px;line-height:1.4}
@@ -504,7 +508,7 @@ body.playing.idle{cursor:none}
 <section class="slide" id="w14d">
   <span class="eyebrow">第 14 週進度｜AI 協作與應用</span>
   <h2>AI 審查和提案，<span class="hl">我查證、我選</span></h2>
-  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>整份程式審查，找出 20 個較嚴重的問題</div><i>↓</i><div class="fb"><small>我判斷</small>每項先查證再修；牽涉玩法的 3 項由我決定</div><i>↓</i><div class="fc"><small>結果</small>修 12 項、5 項查證不成立，245 項測試全過</div></div><div class="flow"><div class="fa"><small>AI 說</small>大廳畫成一只陶瓶，選項畫在瓶上</div><i>↓</i><div class="fb"><small>我判斷</small>我選了沒被推薦的「城牆下的火把」</div><i>↓</i><div class="fc"><small>結果</small>一排火把各代表一個選項</div></div><div class="flow"><div class="fa"><small>AI 說</small>紅光一秒閃 4 次太快，發表前先單獨降下來</div><i>↓</i><div class="fb"><small>我判斷</small>跟燈號重做一起改，但一定要降到每秒 3 次以下</div><i>↓</i><div class="fc"><small>結果</small>燈號重做第一輪一起改好，喊人時改成一次亮起</div></div></div>
+  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>整份程式審查，找出 20 個較嚴重的問題</div><i>↓</i><div class="fb"><small>我判斷</small>每項先查證再修；牽涉玩法的 3 項由我決定</div><i>↓</i><div class="fc"><small>結果</small>修 12 項、5 項查證不成立，245 項測試全過</div></div><div class="flow"><div class="fa"><small>AI 說</small>大廳畫成一只陶瓶，選項畫在瓶上</div><i>↓</i><div class="fb"><small>我判斷</small>火把能直接呈現 3D 場景，又對上「火把＝衛兵燈號」的提示主軸；陶瓶不確定看不看得懂</div><i>↓</i><div class="fc"><small>結果</small>選城牆下的火把；大廳細節以後再做</div></div><div class="flow"><div class="fa"><small>AI 說</small>紅光一秒閃 4 次太快，發表前先單獨降下來</div><i>↓</i><div class="fb"><small>我判斷</small>跟燈號重做一起改，但一定要降到每秒 3 次以下</div><i>↓</i><div class="fc"><small>結果</small>燈號重做第一輪一起改好，喊人時改成一次亮起</div></div></div>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>4 / 6</span></div>
 </section>
 
