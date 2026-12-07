@@ -441,6 +441,16 @@ body.playing.idle{cursor:none}
 #w13d .flows{grid-template-rows:repeat(5,auto);grid-auto-flow:column;column-gap:36px;row-gap:6px}
 #w13d .flow{display:contents}
 #w13d .flow > div{display:flex;flex-direction:column;justify-content:flex-start}
+
+/* 第 14 週進度（12/10 報告，12/07 報告角色加） */
+.w14full{margin:6px 0 0;display:flex;flex-direction:column;gap:12px}
+.w14full img{width:100%;max-height:620px;object-fit:contain;border-radius:6px;display:block;box-shadow:0 2px 8px rgba(90,50,20,.18);background:#1E1611}
+.w14full figcaption{font-size:28px;color:var(--mute)} .w14full figcaption b{color:var(--parchment);margin-right:16px}
+.dec8{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:20px}
+.dec8 div{background:var(--stone);border:1px solid #E3D3B0;border-top:8px solid var(--bronze);border-radius:6px;padding:26px 28px;min-height:250px;display:flex;flex-direction:column;gap:12px;position:relative}
+.dec8 small{font-size:26px;font-weight:700;color:var(--bronze)} .dec8 b{font-size:34px;line-height:1.4}
+.dec8 div.own{border-top-color:var(--blood)} .dec8 div.own small{color:var(--blood)}
+.dec8 em{font-style:normal;font-size:20px;font-weight:700;color:#FFF6E3;background:var(--blood);border-radius:4px;padding:1px 10px;align-self:flex-start}
 </style>
 </head>
 <body>
@@ -453,6 +463,71 @@ body.playing.idle{cursor:none}
   <p class="mute">期末專題提案</p>
   <div class="cover-credit">背景：Adobe Stock（木馬）</div>
   <div class="foot"><span>期末提案</span><span>1 / 8</span></div>
+</section>
+
+<!-- ===== 第 14 週進度（12/10 報告；12/07 報告角色在雲端做） ===== -->
+<section class="slide" id="w14a">
+  <span class="eyebrow">第 14 週進度｜整合：陶瓶畫套到整關</span>
+  <h2>陶瓶畫從兩段擴到<span class="hl">整關七段</span></h2>
+  <figure class="w14full"><img src="proposal-assets/w14-full-1204.jpg" alt="陶瓶畫整關一覽：木馬腹中、七段起點與開場鏡頭"><figcaption><b>整關一覽</b>第 6 段定用乙版（暗處只留描邊）、地板閃爍修好、牆面加上石縫</figcaption></figure>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>1 / 6</span></div>
+</section>
+
+<section class="slide" id="w14c">
+  <span class="eyebrow">第 14 週進度｜本週目標與進度</span>
+  <h2>本週：做完 6 件，3 件延到下週</h2>
+  <p class="wkgoal"><b>本週目標</b>陶瓶畫與節拍鍵試做定案、開場第二批、標題畫面換陶瓶畫、照試玩調難度</p>
+  <div class="prog2">
+    <div class="bignum"><div><b>6</b><span>做完</span></div><div class="w"><b>3</b><span>延到下週</span></div></div>
+    <ul class="chk"><li class="ok">陶瓶畫套到整關，第 6 段定用乙版</li><li class="ok">地板閃爍修好</li><li class="ok">牆面加上石縫</li><li class="ok">整份程式審查：修 12 項，245 項測試全過</li><li class="ok">定下 8 個畫面與操作設計</li><li class="ok">開發換到 Mac，AI 分角色交接</li><li class="wip">節拍鍵：規則做好，還沒接上按鍵</li><li class="wip">開場第二批、標題畫面：方向定了，還沒做</li><li class="wip">照試玩調難度：還沒有新的真人數據</li></ul>
+  </div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>2 / 6</span></div>
+</section>
+
+<section class="slide" id="w14dec">
+  <span class="eyebrow">第 14 週進度｜本週定下的設計</span>
+  <h2>8 個設計問題，這週都定了</h2>
+  <div class="dec8">
+    <div><small>地面亮區</small><b>只畫衛兵正前方的視野扇形</b></div>
+    <div><small>燈號</small><b>看衛兵火把的火焰，加上畫面上下飾帶變色</b></div>
+    <div><small>開場鏡頭</small><b>木馬到城門六個定格，約 20 秒</b></div>
+    <div><small>介面文字</small><b>字收進畫面上下的回紋帶</b></div>
+    <div class="own"><small>大廳與結束畫面</small><b>城牆下一排火把，一支一個選項</b><em>沒照 AI 建議</em></div>
+    <div><small>紅光閃爍</small><b>燈號重做時降到每秒 3 次以下</b></div>
+    <div><small>試玩數據</small><b>開場寫明會上傳到專題資料庫</b></div>
+    <div><small>蹲的按鍵</small><b>維持 Alt</b></div>
+  </div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>3 / 6</span></div>
+</section>
+
+<section class="slide" id="w14d">
+  <span class="eyebrow">第 14 週進度｜AI 協作與應用</span>
+  <h2>AI 審查和提案，<span class="hl">我查證、我選</span></h2>
+  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>整份程式審查，找出 20 個較嚴重的問題</div><i>↓</i><div class="fb"><small>我判斷</small>每項先查證再修；牽涉玩法的 3 項由我決定</div><i>↓</i><div class="fc"><small>結果</small>修 12 項、5 項查證不成立，245 項測試全過</div></div><div class="flow"><div class="fa"><small>AI 說</small>大廳畫成一只陶瓶，選項畫在瓶上</div><i>↓</i><div class="fb"><small>我判斷</small>我選了沒被推薦的「城牆下的火把」</div><i>↓</i><div class="fc"><small>結果</small>一排火把各代表一個選項</div></div><div class="flow"><div class="fa"><small>AI 說</small>紅光一秒閃 4 次太快，發表前先單獨降下來</div><i>↓</i><div class="fb"><small>我判斷</small>跟燈號重做一起改，但一定要降到每秒 3 次以下</div><i>↓</i><div class="fc"><small>結果</small>排進下週燈號重做</div></div></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>4 / 6</span></div>
+</section>
+
+<section class="slide" id="w14p">
+  <span class="eyebrow">第 14 週進度｜遇到的問題與處理</span>
+  <h2>整合後冒出來的問題，和怎麼解</h2>
+  <div class="prh"><span>問題</span><span>怎麼處理</span><span>結果</span></div>
+  <div class="prs"><div class="pr"><b class="p1">陶瓶畫的地板會閃</b><span class="p2">我看影片發現；AI 找出五個原因（色階邊太硬、光源切換、地面疊在一起等），逐項修</span><span class="p3">第 6 段閃動 6.5% → 0.4%</span></div><div class="pr"><b class="p1">整關套用後整條街都亮成一片</b><span class="p2">亮圈照衛兵察覺範圍畫，範圍跟著鼓聲在 6.6～12 公尺間變；我選只畫正前方扇形</span><span class="p3">下週跟燈號一起改</span></div><div class="pr"><b class="p1">自動檢查把硬碟塞滿</b><span class="p2">每次檢查留下瀏覽器暫存，一天留了 66 份；改成結束時先關瀏覽器再刪</span><span class="p3">8 支檢查程式都已套用</span></div></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>5 / 6</span></div>
+</section>
+
+<section class="slide" id="w14n">
+  <span class="eyebrow">第 14 週進度｜下週任務與規劃</span>
+  <h2>下週要做完的事</h2>
+  <div class="plan1">
+    <ol>
+      <li><b>燈號重做</b><span>火把三種火焰、上下飾帶、地面扇形；<span class="hl">紅光每秒不到 3 次</span></span></li>
+      <li><b>介面與開場</b><span>字收進上下飾帶，開場改六個定格</span></li>
+      <li><b>聲音</b><span>木馬腹中的低鼓、暗門打開時鼓聲湧進來</span></li>
+      <li><b>查卡關</b><span>甩掉追兵後可能卡住，先重現再修</span></li>
+    </ol>
+    <div class="span">進行中：節拍鍵接上按鍵、找人試玩調難度</div>
+  </div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>6 / 6</span></div>
 </section>
 
 <!-- ===== 第 13 週進度（12/3 報告；11/26 晚先做骨架） ===== -->
@@ -794,7 +869,7 @@ body.playing.idle{cursor:none}
   function label(sl) {
     var h = sl.querySelector('h1,h2'), e = sl.querySelector('.eyebrow');
     var t = (h ? h.textContent : sl.id).replace(/\s+/g, ' ').trim();
-    var sec = sl.id.indexOf('w13') === 0 ? '第 13 週' : (/^s\d/.test(sl.id) || sl.id === 'end' ? '提案' : '備用');
+    var sec = sl.id.indexOf('w14') === 0 ? '第 14 週' : sl.id.indexOf('w13') === 0 ? '第 13 週' : (/^s\d/.test(sl.id) || sl.id === 'end' ? '提案' : '備用');
     if (sl.id === 's1') sec = '封面';
     return { t: t, sec: sec };
   }
