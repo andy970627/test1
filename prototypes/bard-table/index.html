@@ -165,6 +165,16 @@ function clock() {
   const raw = (usePerf || !AC) ? performance.now() / 1000 - clockBase : AC.currentTime - clockBase - (AC.outputLatency || 0);
   return raw;
 }
+// 時鐘來源跟著音訊狀態換，遊戲時間 t 保持連續：開局時聲音沒開成、後來開了 → 換回音訊時鐘、鼓接上；
+// 局中音訊被系統停掉（iOS 來電、藍牙切換）→ 先換備援時鐘，格子照走不卡住
+function syncClock() {
+  if (!AC || manual || phase !== 'play') return;
+  const running = AC.state === 'running';
+  if (usePerf === !running) return;
+  const t = clock();
+  usePerf = !running;
+  clockBase = usePerf ? performance.now() / 1000 - t : AC.currentTime - (AC.outputLatency || 0) - t;
+}
 
 // ---------- 流程 ----------
 async function begin() {
@@ -247,7 +257,10 @@ function advanceTo(t) {
 function act() {
   if (phase === 'title') begin();
   else if (phase === 'end') { if (performance.now() - endedAt > 900) begin(); }
-  else tap();
+  else {
+    if (AC && AC.state !== 'running') { try { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    tap();
+  }
 }
 addEventListener('keydown', (e) => {
   if (e.code !== 'Space') return;
@@ -423,10 +436,11 @@ function updateDom(pos) {
     else if (cur.line < 6) setHint(`<kbd>${KEY}</kbd> 只敲字，手、食物、酒杯都不敲`);
     else setHint('');
   } else setHint(`<kbd>${KEY}</kbd> 敲字，不敲東西`);
+  if (usePerf && !MUTE && !manual) setHint('聲音沒開：點一下畫面再試，或檢查音量');   // 無聲備援時說清楚，不讓人以為是設計
   if (LAB) updateLab();
 }
 function loop() {
-  if (phase === 'play' && !manual) { const t = clock(); pump(t); advanceTo(t); }
+  if (phase === 'play' && !manual) { syncClock(); const t = clock(); pump(t); advanceTo(t); }
   draw();
   requestAnimationFrame(loop);
 }

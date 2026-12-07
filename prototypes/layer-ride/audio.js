@@ -79,7 +79,19 @@
     // ---------- 主混音線路 ----------
     var master = ctx.createGain();
     master.gain.value = opts.master != null ? opts.master : 0.85;
-    master.connect(ctx.destination);
+    // 保護耳朵的限幅器（遊戲要求戴耳機）：門檻高，平常聽不出差別，只壓住疊音時的尖峰
+    var limiter = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : null;
+    if (limiter) {
+      limiter.threshold.value = -6;
+      limiter.knee.value = 4;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.2;
+      master.connect(limiter);
+      limiter.connect(ctx.destination);
+    } else {
+      master.connect(ctx.destination);
+    }
 
     // 鼓聲節奏匯流排（永不斷音、不壓低）
     var drumBus = ctx.createGain();
@@ -304,6 +316,9 @@
       var targetT = now + lookahead;
 
       if (targetT <= lastScheduledT) return;
+      // 分頁在背景時計時器被降頻、音訊時鐘照走；回前景不補排已經過去的拍，免得幾百個打擊音同時響
+      var CATCHUP_MAX = 0.05;
+      if (lastScheduledT < now - CATCHUP_MAX) lastScheduledT = now - CATCHUP_MAX;
 
       var beats = rules.beatsBetween(lastScheduledT, targetT, currentGame);
       var rideId = currentGame.ride ? currentGame.ride.id : null;
@@ -349,6 +364,7 @@
       }
       try {
         master.disconnect();
+        if (limiter) limiter.disconnect();
       } catch (e) {}
     }
 

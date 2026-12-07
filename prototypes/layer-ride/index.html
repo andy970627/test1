@@ -682,7 +682,15 @@
   press('btnOverlayRestart', function () { restartGame(); });
   document.getElementById('touchBar').addEventListener('touchmove', function (evt) { evt.preventDefault(); }, { passive: false });
   // 切到別的 App 或分頁時放開「前進」，免得回來時人自己一直走
-  document.addEventListener('visibilitychange', function () { if (document.hidden) setWalk(false); });
+  // 同時把音訊時鐘停住（遊戲時間跟著音訊時鐘走），回來時從原處接著玩，聲部不會在背景期間跑掉
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      setWalk(false);
+      if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+    } else if (started && audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  });
   window.addEventListener('blur', function () { setWalk(false); });
 
   // 繪圖核心

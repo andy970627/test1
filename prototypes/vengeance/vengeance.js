@@ -199,7 +199,8 @@
   }
 
   // ---------- 循環、空檔、低音 ----------
-  /** 時間 t 的循環資訊：{index, p, start, sinceStart, gap}。t < t0 時 index = −1、p = 0。 */
+  /** 時間 t 的循環資訊：{index, p, start, sinceStart, gap}。t < t0 時 index = −1、p = 0。
+   *  固定格版本（t0 + c·CYCLE）：動態模式（越危險越快）不可用，要用 cycleOf(g, t)；gapsBetween、beatsBetween 同理。 */
   function cycleAt(t, t0, K) {
     K = K || T;
     const L = K.CYCLE;
@@ -511,12 +512,12 @@
       ay += (g.rng() * 2 - 1) * K.SPREAD_OFF;
       ap += (g.rng() * 2 - 1) * K.PITCH_SPREAD_OFF;
     }
-    const hit = traceShot(g, ay, ap, t);
+    const hit = traceShot(g, ay, ap, at);                  // 打到誰跟「是否空檔」用同一個時間（按鍵時刻 at）
     emit(g, 'shoot', t, { gap: cy.gap, yaw: ay, pitch: ap, arrows: P.arrows, target: hit ? hit.s.id : null, dist: hit ? hit.dist : null });
     if (cy.gap) hintSuccess(g, 'gap', t); else hintFail(g, 'gap', t);
     if (P.arrows === 0) hintFail(g, 'arrows', t);          // 射光了（地上還有箭）
     if (hit) {
-      const s = hit.s, q = suitorPos(g, s, t);
+      const s = hit.s, q = suitorPos(g, s, at);
       g.stats.hits++;
       if (s.hpLeft > 1) {
         s.hpLeft--;
