@@ -1,0 +1,205 @@
+{
+  "_說明": "木馬之夜背景工作佇列。等級：A 只讀（審查、重新確認），隨時能跑；B 有測試把關（先寫會失敗的測試再修），可凌晨跑、只進分支；C 要人判斷，只列不做。status：candidate（盤點出來、總控還沒挑）→ runnable（總控挑過可跑）→ running → review（交卷待總控審）→ adopted／rejected／done。",
+  "inventory": {
+    "date": "2026-12-07",
+    "base": "claude/gracious-bardeen-vwo4rr 926b147",
+    "sources": [
+      "docs/process/agent-notes/controller.md「12/07 交接」與「下一輪第一優先」",
+      "FIX-REPORT-1206.md（作者決定題已由使用者 12/06～07 答完或維持現狀）",
+      "全套測試：458 項全過，沒有失敗測試可抽",
+      "深度審查 claude-config orchestration/api-runs/fable-full-review-1206.md 木馬之夜 4 段（4 高 21 中 26 低）；本次只抽規則與校準相關、能用測試把關或需要先確認的項目"
+    ],
+    "by": "背景用量實測工作串（Opus），人工盤點，未用便宜模型"
+  },
+  "items": [
+    {
+      "id": "exit-gap-stuck",
+      "title": "出口缺口卡死（risset.js 2306–2320）",
+      "goal": "被追時穿過出口缺口、甩掉追兵後區號不換、下一區衛兵變假人的卡死不再發生",
+      "acceptance": "有一條在舊程式會失敗、在現行程式會過的重現測試；全套測試全過",
+      "size": "小", "grade": "B",
+      "why": "純規則邏輯，能用 Node 測試重現與把關；不改數值",
+      "source": "controller.md 下一輪第一優先；fable-full-review 4/4（Fable 高）",
+      "files": ["prototypes/troy-prologue/risset.js", "prototypes/troy-prologue/risset.test.js"],
+      "status": "done",
+      "result": "12/07 已由規則串修好（6869e4b，PR 14 已合進度分支）。本次查證：測試「被追時矩形出口像牆」換回 6869e4b^ 的 risset.js 會失敗（pass 0／fail 1），現行程式通過，沒有回歸。不需再跑。"
+    },
+    {
+      "id": "latch-phase",
+      "title": "門閂按住期間是否一直用按下那一刻的相位判定",
+      "goal": "只讀重新確認：按住 E 推門閂時，安靜與否是用每幀的相位，還是卡在 keydown 當下",
+      "acceptance": "報告寫明 risset.js 與 index.html 的實際資料流（actAt／pend 何時清）與結論（成立／不成立），附行號；不成立就給一條可加的防回歸測試建議",
+      "size": "小", "grade": "A",
+      "why": "只讀程式下結論；FIX-REPORT-1206 第 4 項判不成立，但深度審查又列高，需要第三方確認",
+      "source": "fable-full-review 4/4（Opus 高）；controller.md；FIX-REPORT-1206 第 4 項",
+      "files": [],
+      "status": "runnable", "trial": "12/07 實測 A"
+    },
+    {
+      "id": "validate-level",
+      "title": "validateLevel 補檢查會讓遊戲中途當掉的欄位",
+      "goal": "編輯器存出缺 zones[i].start、exit.to 指錯、rect 出口缺 rect、城門區缺 level.gate.latch 的關卡時，載入就給看得懂的錯誤，不要走到出口或門閂才當",
+      "acceptance": "每種缺欄位各一條測試，先在現行程式失敗（不丟錯或丟 undefined 錯誤）、修後過；預設與三張地圖仍通過；全套測試全過；不改任何玩法數值",
+      "size": "小", "grade": "B",
+      "why": "純檢查函式，輸入輸出明確，測試能完全把關；不影響正常關卡",
+      "source": "fable-full-review 4/4（Opus 中）",
+      "files": ["prototypes/troy-prologue/risset.js", "prototypes/troy-prologue/round2.test.js"],
+      "status": "runnable", "trial": "12/07 實測 B"
+    },
+    {
+      "id": "blindwindows-loop",
+      "title": "blindWindows 警戒分支 while(true) 加上限",
+      "goal": "bass.period ≤ 0 或 b 是 Infinity 時不會無限迴圈卡死整頁",
+      "acceptance": "測試餵 period 0／Infinity 會在限時內回傳或丟錯（現行會卡住，測試要設 timeout）；正常輸入結果逐筆不變；全套全過",
+      "size": "小", "grade": "B",
+      "why": "防呆，不改正常行為，測試可比對前後輸出",
+      "source": "fable-full-review 4/4（低）",
+      "files": ["prototypes/troy-prologue/risset.js", "prototypes/troy-prologue/risset.test.js"],
+      "status": "candidate"
+    },
+    {
+      "id": "calib-outlier",
+      "title": "校準把「穩定但很大的延遲」當離群值丟掉",
+      "goal": "藍牙耳機延遲 > 200 毫秒時校準仍量得到，或明確回報「延遲過大」，不要靜默回 0",
+      "acceptance": "測試：一致 250 毫秒延遲的敲擊 → offset 約 250 或狀態 tooLarge；亂敲仍判失敗；既有 calibration.test.js 全過",
+      "size": "中", "grade": "B",
+      "why": "calibration.js 是純邏輯、有測試；但畫面要不要顯示「延遲過大」提示是畫面工作（C，另列）",
+      "source": "fable-full-review 2/4（Fable 高）",
+      "files": ["prototypes/troy-prologue/calibration.js", "prototypes/troy-prologue/calibration.test.js"],
+      "status": "candidate",
+      "note": "偏移上限（目前 150 毫秒）要不要放寬是手感題，背景代理只修離群判定、上限不動"
+    },
+    {
+      "id": "retry-reset",
+      "title": "重來沒清乾淨的狀態集中成 resetRunState()",
+      "goal": "retry 後 g.freeze、huntKnownAt、huntStartUntil、hop、runBind、belly、fakeWatch、radiusOkT 回到開局值",
+      "acceptance": "測試：製造定格、連擊、追殺後 retry，上述欄位都等於新局的值；完美程式玩家通過率不變（final-map-sim --n 200 對照）；全套全過",
+      "size": "中", "grade": "B",
+      "why": "可用測試比對「retry 後」與「新局」狀態；風險是動到 retry 流程，所以要加跑程式玩家",
+      "source": "fable-full-review 4/4（低）",
+      "files": ["prototypes/troy-prologue/risset.js", "prototypes/troy-prologue/risset.test.js"],
+      "status": "candidate"
+    },
+    {
+      "id": "fail-reason",
+      "title": "失敗畫面「只講一件事」是否講錯原因",
+      "goal": "只讀確認：被看見卻記成 breath、陰影裡被聽到呼吸卻退回 seen 的兩種錯判，在 12/07 的「最早的原因」改版後還在不在",
+      "acceptance": "報告列出每種失敗情境實際顯示的原因與行號；還在的話寫成可交 B 的重現步驟",
+      "size": "小", "grade": "A",
+      "why": "可能已被後來的改版修掉，先只讀確認，避免重工",
+      "source": "fable-full-review 4/4（Fable 截斷前，高）",
+      "files": [],
+      "status": "candidate"
+    },
+    {
+      "id": "clock-backwards",
+      "title": "音訊時間倒退時循環時鐘凍結",
+      "goal": "只讀確認 index.html 會不會在同一個 game 下重建 AudioContext；會的話才升 B",
+      "acceptance": "報告寫明 createAudio／AudioContext 建立點與重來流程，結論成立／不成立",
+      "size": "小", "grade": "A",
+      "why": "要先確認畫面層行為才知道是不是真 bug",
+      "source": "fable-full-review 4/4（中）",
+      "files": [], "status": "candidate"
+    },
+    {
+      "id": "intro-pause",
+      "title": "腹中第 1 步計時器在暫停時照跑（會在暫停畫面底下開校準）",
+      "goal": "只讀確認並寫出重現步驟；修法交畫面角色",
+      "acceptance": "報告附無頭瀏覽器或程式碼路徑的重現步驟、建議修法",
+      "size": "小", "grade": "A",
+      "why": "index.html 由畫面角色依序在改，背景代理不改它；確認可以只讀",
+      "source": "fable-full-review 3/4（Opus 高）",
+      "files": [], "status": "candidate"
+    },
+    {
+      "id": "demo-reset",
+      "title": "短展示換下一位觀眾時，第一次引導不再出現（TRIM.seen 等跨局狀態）",
+      "goal": "只讀確認 12/24 展示模式下第二位觀眾看到的引導；修法交畫面角色",
+      "acceptance": "報告列出跨局沒清的狀態與影響，附建議",
+      "size": "小", "grade": "A",
+      "why": "同上，index.html 只讀；對 12/24 發表影響大，值得先確認",
+      "source": "fable-full-review 3/4（中）",
+      "files": [], "status": "candidate"
+    },
+    {
+      "id": "audio-sched-perf",
+      "title": "聲音排程熱路徑效能（DRIVE 開時 update 最差 11.6 毫秒）",
+      "goal": "只讀＋量測：用 audio-sched-check.mjs 量現況最差值，列出三個根因各自佔多少",
+      "acceptance": "報告附量測數字與重現指令；不改 audio.js",
+      "size": "中", "grade": "A",
+      "why": "量測與分析不改檔；真的要改 audio.js 會動到聽感，屬 C",
+      "source": "fable-full-review 1/4（Fable 高）",
+      "files": [], "status": "candidate"
+    },
+    {
+      "id": "glossary-terms",
+      "title": "術語表補「燈號、飾帶、定格、硬切、黑繪與紅繪、盾徽、工坊」",
+      "goal": "產出建議條目，總控貼進 docs/design/glossary.md",
+      "acceptance": "每條一句白話解釋＋遊戲裡的例子，放 docs/process/burn/",
+      "size": "小", "grade": "A",
+      "why": "只產出建議稿，不直接改設計文件（現行等級沒有「低風險文件修改」這一類，暫列 A）",
+      "source": "controller.md 已知問題（設計席旗標）",
+      "files": [], "status": "candidate"
+    },
+    {
+      "id": "hunted-after-takedown",
+      "title": "放倒最後一名追兵後仍卡在「追殺中」、出口鎖住",
+      "goal": "決定要「禁止暗殺追兵」還是「沒有追兵就自動解除追殺」，再交 B 實作",
+      "acceptance": "使用者或設計席選定做法後，改列 B",
+      "size": "小", "grade": "C",
+      "why": "二選一會改玩法（能不能殺追兵），屬設計方向題；12/07 查證 risset.js 1925–1929 暗殺仍不排除 hunted 衛兵，問題還在",
+      "source": "fable-full-review 4/4（中）",
+      "files": [], "status": "candidate"
+    },
+    {
+      "id": "panic-exit",
+      "title": "舊版（MOVES_MODE 關）起疑中直接走出口可逃過安撫逾時",
+      "goal": "決定警戒中要不要也鎖出口；先確認舊版還有沒有人用",
+      "acceptance": "使用者決定後改列 B 或關閉",
+      "size": "小", "grade": "C",
+      "why": "改玩法規則；舊版可能已不在正式畫面用",
+      "source": "fable-full-review 4/4（中）",
+      "files": [], "status": "candidate"
+    },
+    {
+      "id": "rng-split",
+      "title": "假驟降抽籤與巡邏停頓分開兩個亂數種子",
+      "goal": "改一名衛兵路線不再連帶改變假驟降時機",
+      "acceptance": "總控決定可以重定所有固定種子的測試基準後才做",
+      "size": "小", "grade": "C",
+      "why": "會改所有固定種子的結果，程式玩家通過率與測試基準要重定，等於改玩法的隨機序列",
+      "source": "fable-full-review 4/4（低）",
+      "files": [], "status": "candidate"
+    },
+    {
+      "id": "g6a-route",
+      "title": "期末地圖衛兵 g6a 巡邏路線穿過「倒下的車」",
+      "goal": "路線改到 z≈17 或縮短到 x74",
+      "acceptance": "使用者或量測角色確認難度不變",
+      "size": "小", "grade": "C",
+      "why": "關卡資料＝玩法；會改第 6 段難度",
+      "source": "fable-full-review 3/4（中）",
+      "files": [], "status": "candidate"
+    },
+    {
+      "id": "stone-flicker",
+      "title": "陶瓶畫石縫走動時會不會閃",
+      "goal": "錄走動影片給使用者看",
+      "acceptance": "使用者看過影片判斷",
+      "size": "小", "grade": "C",
+      "why": "畫面閃爍屬美術與光敏判斷，要人看",
+      "source": "controller.md 已知問題（畫面角色 12/07 已錄石縫走動影片，待使用者看）",
+      "files": [], "status": "candidate"
+    },
+    {
+      "id": "release-entry",
+      "title": "交件用參數組合做成預設入口",
+      "goal": "不帶參數打開就是期末版（map=final&art=3 等）",
+      "acceptance": "使用者確認交件版參數",
+      "size": "中", "grade": "C",
+      "why": "定交件版本是使用者的決定，且要改 index.html",
+      "source": "fable-full-review 2/4（中）",
+      "files": [], "status": "candidate"
+    }
+  ]
+}
