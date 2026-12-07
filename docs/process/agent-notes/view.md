@@ -364,3 +364,6 @@ ode_modules`，再設 FFMPEG、FFPROBE。
   - 自寫探針（照拍點時間派送空白鍵）：晚 50 毫秒 → 「已校準 +69 毫秒」（setTimeout 誤差），自動開局 `game.inputOffsetMs = 69`；回字卡再按空白鍵直接開局、偏差仍 69；晚 300 毫秒 → 不 ok、顯示再試一次；Esc 跳過 → 開局、偏差 0。截圖看過校準畫面與小圈版面。
   - 中途聲音角色工作區的 `audio.js` 曾在開局丟例外（`createAudio` 先 `tick()`，`calibQ` 的 var 還沒賦值），當時用暫存複本驗證；聲音角色已加上 `!calibQ ||` 防呆，最後在工作區原檔重跑：小圈檢查 pass、校準晚 50 毫秒 →「已校準 +59 毫秒」、再玩一次沿用 59，主控台 0 例外。
 - 沒做：觸控敲擊（展示用鍵盤）；校準結果沒進遙測（`telStart` 在校準之後，要的話可在 `collectEnv` 加 `inputOffsetMs`）；預備拍與鼓點的音量、間距是聲音層的事。
+
+- 12/6 外部生圖：Gamma 出了 4 張陶瓶畫參考圖，放在 `docs/process/art-ref-2026-12-06/`（含三色版、`quant3.py`），之後拿它取代 Three.js 示意圖當對照基準；Vercel AI Gateway 回 401，用不了。還沒提交，等總控處理。
+- 12/6 牆面石縫：a3Toon 對 C_WALL 直立面加世界座標錯縫線（A3.STONE，?a3=nostone 關），亮黑暗淡赤陶；靜止截圖過，走動閃爍未驗。改 HTML 時 Python 字串裡的 \n 要用 chr(92)+"n"，heredoc 會被吃成真換行。
