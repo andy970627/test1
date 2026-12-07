@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>木馬之夜 12/10 講稿</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<style>
+/* 版面：手機直向一欄，頂端計時列黏住，每張投影片一張講稿卡 */
+:root{--bg:#F4E9CF;--card:#FFFBF0;--fg:#2B1A12;--mute:#6A5A48;--accent:#9A4A1C;--line:#E3D3B0;--onaccent:#FFF6E3;
+  --sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1C1410;--card:#2A1F18;--fg:#F3E6D2;--mute:#BFAE97;--accent:#E0874F;--line:#3E3026;--onaccent:#1C1410;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1C1410;--card:#2A1F18;--fg:#F3E6D2;--mute:#BFAE97;--accent:#E0874F;--line:#3E3026;--onaccent:#1C1410;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:12px 0 10px;border-bottom:2px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar h1{font-size:20px;font-weight:900;flex:1;min-width:0}
+.clock{font-variant-numeric:tabular-nums;font-weight:900;font-size:26px;color:var(--accent)}
+.clock small{font-size:15px;color:var(--mute);font-weight:500}
+button{font:700 16px var(--sans);border-radius:8px;border:2px solid var(--accent);background:transparent;color:var(--accent);padding:6px 14px;cursor:pointer}
+button.on{background:var(--accent);color:var(--onaccent)}
+button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.note{font-size:15px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;scroll-margin-top:84px}
+.card header{display:flex;align-items:baseline;gap:10px}
+.no{font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums;min-width:1.2em}
+.card h2{font-size:21px;font-weight:900;flex:1}
+.sec{font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.card ul{margin:8px 0 0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px}
+.point{margin-top:10px;font-size:15px;color:var(--mute);display:flex;gap:8px}
+.point b{color:var(--accent);white-space:nowrap}
+.card.cur{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.big .card li{font-size:22px}
+
+/* 12/2 使用者：預設都收起、整體做小 */
+.bar{padding:6px 0;gap:8px}
+.bar h1{font-size:14px}
+.clock{font-size:17px}
+.clock small{font-size:12px}
+button{font-size:13px;padding:4px 10px;border-width:1.5px;border-radius:6px}
+.bar.collapsed .opt{display:none}
+.note{font-size:13px}
+.card{padding:8px 12px;cursor:pointer}
+.card h2{font-size:16px}
+.sec,.point{font-size:13px}
+.card ul,.card .point{display:none}
+.card.open ul{display:flex}
+.card.open .point{display:flex}
+.card ul{gap:4px}
+.big .card li{font-size:19px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<div class="wrap">
+  <div class="bar collapsed" id="bar">
+    <h1 class="opt">12/10 第 14 週進度</h1>
+    <span class="clock" id="clock">0:00 <small>/ 建議 3:50</small></span>
+    <button type="button" id="go">開始計時</button>
+    <button type="button" id="next" class="opt">下一張</button>
+    <button type="button" id="big" class="opt">字放大</button>
+    <button type="button" id="more">展開工具</button>
+  </div>
+  <p class="note opt-note" hidden>開場直接從第 14 週講，第 13 週和提案頁跳過。秒數是建議，六張加起來約 3 分 50 秒。按「下一張」會跳到並框起下一張。</p>
+  <article class="card open" id="p1"><header><span class="no">1</span><h2>整合：陶瓶畫套到整關</h2><span class="sec">30 秒</span></header><ul><li>這週是整合週。上週陶瓶畫只有第 5、6 段，這週套到整關七段，開場也接上了。</li><li>第 6 段後街定用乙版：暗處只留描邊。另外修好地板閃爍，牆面加上石縫。</li></ul><p class="point"><b>指哪裡</b>整關一覽由左上往右下掃一遍</p></article><article class="card open" id="p2"><header><span class="no">2</span><h2>本週進度</h2><span class="sec">45 秒</span></header><ul><li>這週做完 9 件，3 件延到下週。</li><li>畫面：陶瓶畫整關、地板閃爍、石縫，還有燈號重做第一輪：衛兵狀態改看火把的火焰，畫面上下的飾帶會變紋樣；喊人時的紅光從一秒閃 4 次改成一次亮起，設定裡加了「減少動態」。</li><li>玩法和聲音：修好甩掉追兵後卡關；腹中只剩低鼓，結尾三層聲音慢慢退掉。</li><li>其他：整份程式審查修了 12 項；8 個設計問題都定了；開發換到 Mac，AI 分角色交接。</li><li>延後的三件：節拍鍵還沒接上按鍵；開場六定格、介面飾帶、標題畫面還沒做；也還沒有新的真人試玩數據。</li></ul><p class="point"><b>指哪裡</b>左邊兩個大數字，右邊清單由上往下，最後三行是延後的</p></article><article class="card open" id="p3"><header><span class="no">3</span><h2>本週定下的設計</h2><span class="sec">35 秒</span></header><ul><li>這週把 8 個畫面與操作的問題一次定完。</li><li>重點講三個：燈號看火把的火焰加上下飾帶；開場改成木馬到城門六個定格，約 20 秒；字收進畫面上下的回紋帶。</li><li>紅框那張是大廳：AI 建議畫成一只陶瓶，我選了城牆下的一排火把。</li><li>蹲鍵維持 Alt；試玩數據會上傳，開場會寫清楚。</li></ul><p class="point"><b>指哪裡</b>先掃上排，再指紅框的大廳</p></article><article class="card open" id="p4"><header><span class="no">4</span><h2>AI 協作</h2><span class="sec">40 秒</span></header><ul><li>這週的原則是：AI 審查和提案，我查證、我選。</li><li>第一個：AI 整份審查找出 20 個較嚴重的問題，每項先查證再修，牽涉玩法的 3 項我自己決定，最後修 12 項、5 項查證不成立。</li><li>第二個：大廳 AI 推薦陶瓶，我選城牆下的火把。</li><li>第三個：紅光一秒閃 4 次，AI 建議先單獨降；我決定跟燈號重做一起改，但一定要降到每秒 3 次以下，這週已經改好。</li></ul><p class="point"><b>指哪裡</b>三欄由上往下：AI 說、我判斷、結果</p></article><article class="card open" id="p5"><header><span class="no">5</span><h2>遇到的問題</h2><span class="sec">40 秒</span></header><ul><li>這頁是整合時冒出來的四件事。</li><li>陶瓶畫地板會閃：我看影片發現，AI 找出五個原因逐項修，第 6 段閃動從 6.5% 降到 0.4%。</li><li>整關套用後整條街都亮成一片：亮圈照衛兵察覺範圍畫，範圍很大；我選只畫正前方扇形，排在下週。</li><li>自動檢查把硬碟塞滿：改成結束時先關瀏覽器再刪暫存。</li><li>甩掉追兵後卡在原地：AI 深度審查找到，被追時出口缺口改成像牆，加了測試，過關率不變。</li></ul><p class="point"><b>指哪裡</b>一列一列講，結果看右欄</p></article><article class="card open" id="p6"><header><span class="no">6</span><h2>下週任務</h2><span class="sec">20 秒</span></header><ul><li>下週要做完四件：地面只亮衛兵正前方的扇形、介面字收進飾帶和開場六定格、城牆火把的開始選單、找人試玩調難度。</li><li>斜線條是正在做的：節拍鍵接上按鍵，腹中換步的提示聲。</li></ul><p class="point"><b>指哪裡</b>四格由左上到右下，最後指斜線條</p></article>
+</div>
+<script>
+(function(){
+  var t0=null, acc=0, tick=null, cur=0, n=6;
+  var clock=document.getElementById('clock'), go=document.getElementById('go');
+  var goal='<small>/ 建議 3:50</small>';
+  function fmt(s){s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+  function show(){var s=acc+(t0?(Date.now()-t0)/1000:0);clock.innerHTML=fmt(s)+' '+goal;}
+  go.addEventListener('click',function(){
+    if(t0){acc+=(Date.now()-t0)/1000;t0=null;clearInterval(tick);go.textContent='繼續';go.classList.remove('on');}
+    else{t0=Date.now();tick=setInterval(show,500);go.textContent='暫停';go.classList.add('on');if(!cur)mark(1);}
+    show();
+  });
+  function mark(i){cur=i;document.querySelectorAll('.card').forEach(function(c){c.classList.toggle('cur',c.id==='p'+i);if(c.id==='p'+i)c.classList.add('open');});
+    var el=document.getElementById('p'+i);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+  document.getElementById('next').addEventListener('click',function(){mark(cur>=n?1:cur+1);});
+  document.querySelectorAll('.card').forEach(function(c,i){c.addEventListener('click',function(){if(c.classList.contains('open')&&cur===i+1){c.classList.remove('open');}else{mark(i+1);}});});
+  var bar=document.getElementById('bar'),more=document.getElementById('more'),note=document.querySelector('.opt-note');
+  more.addEventListener('click',function(){var c=bar.classList.toggle('collapsed');more.textContent=c?'展開工具':'收起';note.hidden=c;});
+  var bigBtn=document.getElementById('big');
+  function setBig(v){document.body.classList.toggle('big',v);bigBtn.classList.toggle('on',v);try{localStorage.setItem('w13big',v?'1':'0');}catch(e){}}
+  try{if(localStorage.getItem('w13big')==='1')setBig(true);}catch(e){}
+  bigBtn.addEventListener('click',function(){setBig(!document.body.classList.contains('big'));});
+})();
+</script>
