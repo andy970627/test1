@@ -60,7 +60,30 @@ export default {
           const src0 = mq === 'final' ? window.TroyLevelFinal : mq === 'demo' ? window.TroyLevelDemo : null;
           const lv = src0 && RR.resolveLevel ? RR.resolveLevel(src0) : null;
           if (lv) Object.assign(opts, new Function('return (' + flSrc + ')')()(lv));
-          return new Function('R', 'return (' + src + ')')(window.RissetRules)(opts);
+          const inner = new Function('R', 'return (' + src + ')')(window.RissetRules)(opts);
+          // 12/07 腹中練習（HORSE_MODE，11/28 起預設開）：makeBot 不會做，走到暗門就停著等。這裡代打：站定、預估按鍵延遲 lag 之後（±10 毫秒）都 stepMasked 才起步；瀏覽器按鍵晚一兩幀才進規則，延遲隨畫面輕重而變（陶瓶畫 art=3 較重），
+          //   所以每一步看亮格有沒有增加，沒有就把 lag 往後挪 12 毫秒自己校正；
+          //   走 0.3 秒停 0.5 秒、在 7～9.5 公尺間來回，起步踩準亮一格；亮滿（belly.ready）就交回 makeBot 走到暗門。
+          const RR2 = window.RissetRules, B = { mode: 'wait', until: 0, dir: 1, lag: 1 / 30, n0: 0, ok: 0, miss: 0 };
+          return function (g) {
+            const pl = g.player, t = g.time;
+            if (g.T.HORSE_MODE && pl.inBelly && g.belly && !g.belly.ready && g.phase === 'play') {
+              if (B.mode === 'walk' && t < B.until) return { mx: B.dir, mz: 0 };
+              if (B.mode === 'walk') {
+                // 這一步算不算數：亮格數有增加＝踩準；沒有就把預估的按鍵延遲往後挪 12 毫秒（超過 0.12 秒繞回 0）再試
+                if (g.belly.n > B.n0) B.ok++; else { B.miss++; B.lag = B.lag + 0.012 > 0.12 ? 0 : B.lag + 0.012; }
+                B.mode = 'rest'; B.until = t + 0.5;
+              }
+              if (B.mode === 'rest' && t < B.until) return { mx: 0, mz: 0 };
+              B.mode = 'wait';
+              if ([-0.01, 0, 0.01].every((d) => RR2.stepMasked(t + B.lag + d, g))) {
+                B.dir = pl.x > 9.5 ? -1 : pl.x < 7 ? 1 : B.dir;
+                B.n0 = g.belly.n; B.mode = 'walk'; B.until = t + 0.3; return { mx: B.dir, mz: 0 };
+              }
+              return { mx: 0, mz: 0 };
+            }
+            return inner(g);
+          };
         };
       }, { src, human, flSrc });
     }
@@ -301,6 +324,14 @@ export default {
     if (window.__recPlayMake && storyEl && !storyEl.hidden) {
       api.releaseAll();
       if (!st.storyTap || s.wall - st.storyTap > 800) { st.storyTap = s.wall; api.press('Space'); api.log('story_space'); }
+      return;
+    }
+    // 12/07 腹中校準面板（「跟著他敲」）：程式玩家不會跟拍，面板停 4 秒讓影片看得到，再按 Esc 跳過校準
+    const calEl = document.getElementById('calib');
+    if (window.__recPlayMake && calEl && !calEl.hidden) {
+      api.releaseAll();
+      if (!st.calAt) st.calAt = s.wall;
+      if (s.wall - st.calAt > 4000 && !st.calEsc) { st.calEsc = true; api.press('Escape'); api.log('calib_esc'); }
       return;
     }
     if (g.phase !== 'play') { api.releaseAll(); return; }
