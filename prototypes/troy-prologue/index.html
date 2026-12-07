@@ -499,6 +499,7 @@ body.a3 #breath i b { background: #e6dcc4; }
   <label><input type="checkbox" id="oPhase"> 顯示相位條（除錯用）</label>
   <label><input type="checkbox" id="oTel"> 顯示試玩數據摘要（試驗場、錄影用）</label>
   <label><input type="checkbox" id="oRec"> 錄這一局（畫面和聲音存成影片，結束時自動下載）</label>   <!-- 11/30；?rec=1 也能開 -->
+  <label>減少動態 <select id="oMotion"><option value="auto">跟系統設定</option><option value="on">開（不閃、不起伏）</option><option value="off">關</option></select></label>
   <label>視覺輔助 <select id="oAid"><option value="auto">自動（第 2 區減半、之後關閉）</option><option value="on">全開</option><option value="off">全關</option></select></label>
   <label>難度（一個加速循環） <select id="oT"><option value="10">10 秒</option><option value="12">12 秒（較寬鬆）</option></select></label>
   <!-- 核心方向甲（docs/design/2026-11-10-core-direction-illusion.md 第 1 節）：設定規則的 T.COVER_MODE；規則檔還沒有這個常數時停用 -->
@@ -1913,6 +1914,9 @@ function a3Guard(F) {                              // 米白衛兵：低面數�
   shield.rotation.z = Math.PI / 2; shield.position.set(-.1, -.32, .06); F.armL.add(shield); a3Hull(shield, A3.C_LINE_G, .02);
   // 披風（背後，暗紅，衛兵的前方是 +z，背後是 −z）
   const cloak = new THREE.Mesh(new THREE.PlaneGeometry(.5, 1.05), red); cloak.position.set(0, 1.08, -.3); cloak.rotation.x = .12; F.up.add(cloak);
+  // 12/07 燈號：披風改成以上緣為軸（掀起時下襬往後翻），背面加一片米白襯裡，平常藏著
+  cloak.geometry.translate(0, -.525, 0); cloak.position.y = 1.6; F.cloak = cloak;
+  const lining = new THREE.Mesh(new THREE.PlaneGeometry(.46, .6), cream); lining.geometry.translate(0, -.75, 0); lining.position.z = -.01; lining.rotation.y = Math.PI; lining.visible = false; cloak.add(lining); F.lining = lining;
   if (F.rim) F.rim.material.color.setHex(A3.C_WALL);   // 第二輪：可暗殺冷光、背後扇形改成同一套赤陶色（不用藍白）
   if (F.fan) F.fan.material.color.setHex(A3.C_WALL);
   // 12/3 調色盤外洩：腳邊的感知圈原本是柔邊加法混色的橘光，改成硬邊的赤陶平面（一般混色）；邊緣就是規則的感知範圍 r
@@ -2072,6 +2076,81 @@ function a3Frame(dt, now, g, fireMul) {
   if (A3.vm.g.visible) A3.vm.g.position.set(0, Math.sin(V.bob) * .012 - .02 * num(V.crouch, 0), Math.cos(V.bob * .5) * .006);
   a3Bars(g, show);
 }
+// ============================================================
+// 12/07 燈號重做（使用者 12/06～07 第 2 題：火把說話＋上下飾帶；第 6 題：紅閃降到每秒 3 次以下＋減少動態）
+//   設計：docs/process/design-ideation-2026-12-03-ui-scene.md 1.3 節方向甲＋丙。陶瓶畫（?art=3）預設開；?sig=old 回舊燈號、?sig=new 在其他美術也開
+//   個體：衛兵狀態只看火把——巡邏小火米白、起疑或查看火焰拉高赤陶（查看時火舌倒向他要去的點）、追殺大火暗紅加四道火舌；頭上光球、腳邊圓片拿掉
+//   可下手：背後扇形不畫，改成披風掀起一角、露出米白襯裡
+//   全域：上下回紋帶換紋樣——平常回紋；有人起疑或全城警覺換波浪紋、靠近那名衛兵的一側加亮；追殺換鋸齒火舌紋、底色暗紅
+//         螢幕邊緣柔邊色暈（橘邊、橘暈、紅暈、踩歪暖光、暗殺白閃）不畫；踩歪＝亮格打叉、放倒衛兵＝花填滿
+//   光影安全：火把階與飾帶紋樣換一次至少停 DWELL 秒（每秒最多 3 次）
+// ============================================================
+const SIG = {
+  on: URLQ.get('sig') === 'old' ? false : URLQ.get('sig') === 'new' || A3.on,
+  DWELL: .34, COL: [0xe6dcc4, 0xb8643a, 0x8a1e14],          // 火把三階：米白、赤陶、暗紅
+  SCALE: [[.8, .8], [.85, 1.55], [1.35, 1.9]],              // [寬, 高]
+  bandLv: 0, bandAt: -1e9, bandSide: 0, slipT: 0, killT: 0, stats: { lvChanges: 0, bandChanges: 0 },
+};
+/** 衛兵的燈號階：0 巡邏、1 起疑或查看、2 追殺（含喊人空檔） */
+function sigLevelOf(G, shouting) {
+  if (G.state === 'hunted' || shouting) return 2;
+  if (G.state === 'suspicious' || G.state === 'checking' || G.state === 'alerted') return 1;
+  return 0;
+}
+function sigTorch(F, G, lv, dt) {                  // 每幀：火把階（留 DWELL）、硬切顏色、形狀
+  const now = performance.now() / 1000;
+  if (F.sigLv == null) { F.sigLv = lv; F.sigAt = now; }
+  if (lv !== F.sigLv && now - F.sigAt >= SIG.DWELL) { F.sigLv = lv; F.sigAt = now; SIG.stats.lvChanges++; }
+  const L = F.sigLv, col = SIG.COL[L], sc = SIG.SCALE[L];
+  if (!F.sigHull && A3.on) { F.tf.children.forEach(m => { if (m.isMesh) a3Hull(m, 0x0a0705, .025); }); F.sigHull = true; }   // 黑描邊：火焰在亮赤陶牆前也分得出來
+  if (F.torchMats) F.torchMats.forEach((tm, i) => tm.mat.color.setHex(i === 2 ? (L === 0 ? SIG.COL[1] : SIG.COL[0]) : col));   // 外兩層＝階色，火心對比色
+  F.light.color.setHex(L === 0 ? 0xffc070 : L === 1 ? 0xff8a40 : 0xd8402a);
+  F.tf.scale.x *= sc[0]; F.tf.scale.z *= sc[0]; F.tf.scale.y *= sc[1];
+  if (F.glow) F.glow.visible = false; if (F.halo) F.halo.visible = false;
+  // 查看：火舌倒向要去的點（規則的 q.lookAt 或 q.target；沒有就不倒）
+  let lean = 0;
+  if (L === 1 && G.state === 'checking') {
+    const tg = G.lookAt || G.target;
+    if (tg && Number.isFinite(tg.x) && Number.isFinite(tg.z)) {
+      const yaw = num(G.yaw, 0) + Math.PI, dx = tg.x - G.x, dz = tg.z - G.z;
+      const lx = Math.cos(yaw) * dx - Math.sin(yaw) * dz;   // 轉到衛兵本地座標的左右
+      lean = clamp(-lx * .25, -.6, .6);
+    }
+  }
+  F.sigLean = (F.sigLean || 0) + (lean - (F.sigLean || 0)) * Math.min(1, dt * 4);
+  F.tf.rotation.z += F.sigLean;
+  // 追殺：四道火舌（硬邊錐體，第一次用到才建）
+  if (L === 2 && !F.sigSpikes) {
+    const m = new THREE.MeshBasicMaterial({ color: SIG.COL[2] }), grp = new THREE.Group();
+    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.05, .32, 4), m); if (A3.on) a3Hull(c, 0x0a0705, .02); const a = i * Math.PI / 2 + .4; c.position.set(Math.cos(a) * .09, .5, Math.sin(a) * .09); c.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); grp.add(c); }
+    F.tf.parent.add(grp); grp.position.copy(F.tf.position); F.sigSpikes = grp;
+  }
+  if (F.sigSpikes) { F.sigSpikes.visible = L === 2; if (L === 2 && !REDUCED_MOTION) F.sigSpikes.rotation.y += dt * 1.2; }
+}
+function sigCloak(F, lv, dt) {                     // 可下手：披風掀起一角、露出米白襯裡（lv＝背後扇形的階，0 不在、1 在範圍、2 在範圍又逢最響一擊）
+  if (!F.cloak) return;
+  const tgt = lv > 0 ? (lv === 2 ? 1 : .6) : 0;
+  F.cloakV = (F.cloakV || 0) + (tgt - (F.cloakV || 0)) * Math.min(1, dt * 8);
+  F.cloak.rotation.x = .12 + F.cloakV * .9;
+  if (F.lining) F.lining.visible = F.cloakV > .05;
+}
+function sigBandState(g) {                         // 全域：0 平常、1 起疑或警覺、2 追殺；側邊＝最近一名起疑衛兵在左（−1）或右（1）
+  const P = g.player; let lv = 0, best = Infinity, side = 0;
+  if (g.hunted || huntShouting()) lv = 2;
+  for (const G of arr(g.guards)) {
+    if (G.active === false || G.state === 'down') continue;
+    if (G.state === 'suspicious' || G.state === 'checking' || G.state === 'alerted') {
+      if (lv < 1) lv = 1;
+      const d = Math.hypot(G.x - P.x, G.z - P.z);
+      if (d < best) { best = d; const yaw = num(P.yaw, 0), dx = G.x - P.x, dz = G.z - P.z; side = Math.sign(Math.cos(yaw) * dx - Math.sin(yaw) * dz) || 0; }
+    }
+  }
+  if (lv < 1 && g.alerted === true) lv = 1;
+  const now = performance.now() / 1000;
+  if (lv !== SIG.bandLv && now - SIG.bandAt >= SIG.DWELL) { SIG.bandLv = lv; SIG.bandAt = now; SIG.stats.bandChanges++; }
+  SIG.bandSide = lv === 1 ? side : 0;
+  return SIG.bandLv;
+}
 function a3Bars(g, show) {                         // 做法 2：回紋節拍條
   const B = A3.bars; if (!B) return;
   B.top.style.display = B.bot.style.display = show ? 'block' : 'none';
@@ -2090,10 +2169,18 @@ function a3Bars(g, show) {                         // 做法 2：回紋節拍條
       rose = (kb + j) % N; roseOn = tn >= w.from && tn < w.to; break;
     }
   } catch (e) {}
-  B.info = { N, lit, rose, roseOn, kb, frac };
+  const bl = SIG.on ? sigBandState(g) : 0, dtB = Math.min(.1, Math.max(0, tn - (B.tPrev || tn))); B.tPrev = tn;
+  SIG.slipT = Math.max(0, SIG.slipT - dtB); SIG.killT = Math.max(0, SIG.killT - dtB);
+  if (SIG.on && SIG.killT > 0) { rose = lit; roseOn = true; }    // 放倒衛兵：這一拍整朵花填滿
+  B.info = { N, lit, rose, roseOn, kb, frac, band: bl, side: SIG.bandSide };
   for (const [cv, flip] of [[B.top, false], [B.bot, true]]) {
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-    x.fillStyle = 'rgba(10,6,4,.6)'; x.fillRect(0, 0, W, H);
+    x.fillStyle = bl === 2 ? 'rgba(96,18,12,.82)' : bl === 1 ? 'rgba(40,16,8,.72)' : 'rgba(10,6,4,.6)'; x.fillRect(0, 0, W, H);
+    if (bl === 1 && SIG.bandSide) {                // 起疑的衛兵在哪一側，那一半加亮
+      const gr = x.createLinearGradient(0, 0, W, 0), a = 'rgba(184,100,58,.38)', z = 'rgba(184,100,58,0)';
+      if (SIG.bandSide < 0) { gr.addColorStop(0, a); gr.addColorStop(.5, z); } else { gr.addColorStop(.5, z); gr.addColorStop(1, a); }
+      x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    }
     for (let i = 0; i < N; i++) {
       const cx = ox + i * cw, isLit = i === lit, isRose = i === rose;
       if (isLit) { x.fillStyle = 'rgba(230,220,196,' + (.32 * (1 - frac * .55)).toFixed(3) + ')'; x.fillRect(cx + 1, 1, cw - 2, H - 2); }
@@ -2104,11 +2191,24 @@ function a3Bars(g, show) {                         // 做法 2：回紋節拍條
         if (roseOn) { x.fillStyle = 'rgba(236,226,204,.9)'; }
         for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; x.beginPath(); x.ellipse(mx + Math.cos(a) * r * .55, my + Math.sin(a) * r * .55, r * .42, r * .2, a, 0, Math.PI * 2); roseOn ? x.fill() : x.stroke(); }
         x.beginPath(); x.arc(mx, my, r * .2, 0, Math.PI * 2); x.fill();
+      } else if (bl === 2) {                     // 追殺：鋸齒火舌紋
+        const sx = cw / 4, sy = H - 4, pt = (a, b) => [a * sx, 2 + b * sy];
+        x.beginPath(); x.moveTo(...pt(0, 1)); x.lineTo(...pt(1, .1)); x.lineTo(...pt(2, 1)); x.lineTo(...pt(3, .1)); x.lineTo(...pt(4, 1)); x.stroke();
+        x.beginPath(); x.moveTo(...pt(0, 1)); x.lineTo(...pt(4, 1)); x.stroke();
+      } else if (bl === 1) {                     // 起疑：波浪紋（連續的捲浪）
+        const my = H / 2, r = (H - 4) * .32;
+        x.beginPath(); x.moveTo(0, my + r);
+        x.bezierCurveTo(cw * .25, my + r, cw * .2, my - r, cw * .5, my - r); x.bezierCurveTo(cw * .8, my - r, cw * .75, my + r, cw, my + r); x.stroke();
+        x.beginPath(); x.arc(cw * .5, my - r * .1, r * .35, 0, Math.PI * 1.5); x.stroke();
       } else {                                   // 一折回紋
         const sx = cw / 5, sy = (H - 4) / 4, pt = (a, b) => [a * sx, 2 + b * sy];
         const pts = [[0, 4], [0, .4], [3.6, .4], [3.6, 3], [1.4, 3], [1.4, 1.7], [2.5, 1.7]].map(([a, b]) => pt(a, b));
         x.beginPath(); x.moveTo(...pts[0]); for (const q of pts.slice(1)) x.lineTo(...q); x.stroke();
         x.beginPath(); x.moveTo(...pt(0, 4)); x.lineTo(...pt(5, 4)); x.stroke();
+      }
+      if (SIG.on && isLit && SIG.slipT > 0) {      // 這一步被聽到：亮格打一個叉
+        x.strokeStyle = 'rgba(138,30,20,.95)'; x.lineWidth = Math.max(2, H / 6);
+        x.beginPath(); x.moveTo(cw * .2, 2); x.lineTo(cw * .8, H - 2); x.moveTo(cw * .8, 2); x.lineTo(cw * .2, H - 2); x.stroke();
       }
       x.restore();
     }
@@ -2984,7 +3084,7 @@ function setPanel(el, lines) {
 const PREFS = (() => {
   const KEY = 'troy-prologue.prefs.v1';
   const fields = [                                // [存檔名, 元素 id, 型別]
-    ['phase', 'oPhase', 'bool'], ['tel', 'oTel', 'bool'], ['aid', 'oAid', 'sel'], ['T', 'oT', 'sel'], ['cover', 'oCover', 'sel'],
+    ['phase', 'oPhase', 'bool'], ['tel', 'oTel', 'bool'], ['aid', 'oAid', 'sel'], ['motion', 'oMotion', 'sel'], ['T', 'oT', 'sel'], ['cover', 'oCover', 'sel'],
     ['synthVol', 'oSynthVol', 'num'], ['trackVol', 'oTrackVol', 'num'],
   ];
   const read = el => (el.type === 'checkbox' ? el.checked : el.value);
@@ -2993,7 +3093,7 @@ const PREFS = (() => {
   let saved = {};
   try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') saved = o; } } catch (e) { saved = {}; }
   // 網址參數優先：目前和選項重疊的只有 ?telemetry（摘要本來就是「勾選或有參數」都顯示），之後新增的參數在這裡排除
-  const urlOwns = { tel: URLQ.has('telemetry') };
+  const urlOwns = { tel: URLQ.has('telemetry'), motion: URLQ.has('motion') };
   function setField(k, id, type, v) {
     const el = $(id);
     if (el.disabled && type === 'sel') return false;   // 例如鼓聲：規則檔不支援時固定舊版
@@ -3733,7 +3833,7 @@ function drain() {
     if (e.type === 'sfx' && e.a === 'horse_signal') cinSignal();           // 木馬第 3 批：同伴落地的時機
     if (e.type === 'sfx' && horseOn()) bellyEvent(e);                     // 木馬第 1 批：腹中練習的畫面
     if (e.type === 'sfx' && INTRO.step >= 3 && !INTRO.walkGo && (e.a === 'trapdoor_open' || (game.player && game.player.inBelly && ['step_masked', 'step_loud', 'belly_hush'].includes(e.a)))) introWalkGo();   // 11/28 開始踩或暗門開了
-    if (e.type === 'sfx' && (e.a === 'step_loud' || (e.a && e.a.name === 'step_loud'))) { VIS.stepFlash = 1; tiltGuards(e.x, e.z); }   // 這一步被聽到了
+    if (e.type === 'sfx' && (e.a === 'step_loud' || (e.a && e.a.name === 'step_loud'))) { VIS.stepFlash = 1; SIG.slipT = .5; tiltGuards(e.x, e.z); }   // 這一步被聽到了
     if (e.type === 'sfx' && e.a === 'step_masked') spawnPrint(e.x, e.z);
     if (e.type === 'sfx' && movesOn()) movesEvent(e);                               // 搭配動作：跑步波紋、試驗場計數                // 合拍：腳印發亮
     if (e.type === 'sfx' && e.a === 'hunt_step') upgradeLatestPrint(num(e.index, 1));     // 合拍甩追兵：每步腳印亮一階
@@ -3741,7 +3841,7 @@ function drain() {
     if (e.type === 'sfx' && (e.a === 'dash' || (e.a && e.a.name === 'dash'))) triggerDash(!!e.hunt); // 衝刺／追殺衝刺
     if (e.type === 'sfx') {
       audio.cue(e.a, e);
-      if (e.a === 'takedown') lag(() => triggerWhiteFlash());                           // 暗殺：畫面邊緣短白閃
+      if (e.a === 'takedown') { lag(() => triggerWhiteFlash()); SIG.killT = .6; }                           // 暗殺：畫面邊緣短白閃
       else if (e.a === 'down') lag(() => flash(.25));
     }
     else if (e.type === 'hint' && INTRO_NEW && e.key === 'belly') { /* 11/28 新開場：腹中進區提示換成第 3 步「踩著它走到暗門。」（introWalk） */ }
@@ -3823,7 +3923,27 @@ function loopFrame() {
 function guardColor(state) { return state === 'hunted' ? 0xd23a2a : 0xe0b04a; }
 const DISP_TAU = .045, DISP_SNAP = 8;            // 鏡頭追規則位置的時間常數（0.15 秒追上約 96%）、超過這麼遠直接對齊
 const CROUCH_EYE = .62, RUN_LEAN = .07;          // 蹲：眼睛 1.62 → 約 1.0 公尺；跑：前傾約 4°
-const REDUCED_MOTION = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+// 減少動態（12/07 燈號重做第 6 題）：設定「減少動態」auto＝跟系統 prefers-reduced-motion；?motion=reduce／?motion=full 優先
+//   開啟時：畫面邊緣不跟拍起伏、追殺紅暈不呼吸、火光不隨機抖動、喊人時只亮起不竄動
+const SYS_REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function calcReducedMotion() {
+  const q = String(URLQ.get('motion') || '');
+  if (q === 'reduce') return true; if (q === 'full') return false;
+  const el = $('oMotion'), v = el ? el.value : 'auto';
+  return v === 'on' ? true : v === 'off' ? false : SYS_REDUCED;
+}
+let REDUCED_MOTION = calcReducedMotion();
+if ($('oMotion')) {
+  if (URLQ.has('motion')) $('oMotion').value = URLQ.get('motion') === 'reduce' ? 'on' : URLQ.get('motion') === 'full' ? 'off' : 'auto';
+  $('oMotion').addEventListener('change', () => { REDUCED_MOTION = calcReducedMotion(); });
+}
+/** 喊人空檔的進度 0～1（g.huntStartUntil 往回推 HUNT_START_DELAY）；不在喊人時回 −1 */
+function shoutProg() {
+  if (!huntShouting()) return -1;
+  const g = game, d = num(K().HUNT_START_DELAY, .8);
+  if ('huntStartUntil' in g && g.huntStartUntil != null) return clamp(1 - (g.huntStartUntil - num(g.time, audio ? audio.now() : 0)) / d, 0, 1);
+  return HV.shout ? clamp(1 - (HV.shout.until - performance.now()) / (d * 1000), 0, 1) : 0;
+}
 function sync(dt, now) {
   const g = game, P = g.player, L = g.level;
   const p = curP(), blind = g.cycle && g.cycle.blind;
@@ -3856,7 +3976,7 @@ function sync(dt, now) {
   // 視覺輔助：凝結（火焰停住）、拍點（火焰縮放）、月亮
   const playingNow = g.phase === 'play' && !paused;
   const fz = visFrame(dt, inHorse ? fy : 0, playingNow);
-  const motion = 1 - fz, jitter = motion * (1 + p * VIS.aid * .8);          // 拍子越快整體越躁動
+  const motion = 1 - fz, jitter = REDUCED_MOTION ? 0 : motion * (1 + p * VIS.aid * .8);          // 拍子越快整體越躁動
   const bp = VIS.pulse * .45, bw = 1 + bp * .5;
   // 火光亮度（規格 M4，11/10 改成跟實際速度走）：優先讀規則每步算好的 game.fire；
   // 沒有就呼叫規則的 fireBrightness(game)（新版參數是 game，舊版傳 game 會得到非數字而略過）；都沒有就維持 1
@@ -3918,9 +4038,11 @@ function sync(dt, now) {
     if (!on && G.susp > 0) { F.glow.material.color.setHex(0xe0b04a); F.glow.material.opacity = Math.max(F.glow.material.opacity, clamp(G.susp, 0, 1) * .35); }
     // 第 13 節：查看中（checking）火把與頭上微光變橘；轉向由規則的 q.yaw（朝 lookAt）帶。報告版沒有這個狀態
     const shouting = huntShouting() && HV.shout && HV.shout.id === G.id && !down;   // 第 17 節：喊了、還沒開始追（g.huntStartUntil）
-    if (shouting) {                                    // 喊一聲到開始追之間：火把全紅、頭上的光一閃一閃
-      F.glow.material.color.copy(CHECK_RED); F.glow.material.opacity = .6 + .4 * Math.abs(Math.sin(performance.now() / 70));
-      F.light.color.copy(CHECK_RED); F.light.intensity *= 1.6;
+    if (shouting) {                                    // 喊一聲到開始追之間：火把全紅、火焰一次竄高再落下（12/07 改：不再每秒閃 4 次以上）
+      const sk = Math.max(0, shoutProg()), hump = REDUCED_MOTION ? Math.min(1, sk * 4) : Math.sin(sk * Math.PI);
+      F.glow.material.color.copy(CHECK_RED); F.glow.material.opacity = .6 + .4 * hump;
+      F.light.color.copy(CHECK_RED); F.light.intensity *= 1 + .6 * hump;
+      if (!REDUCED_MOTION) { F.tf.scale.y *= 1 + 1.2 * hump; F.tf.scale.x *= 1 + .3 * hump; F.tf.scale.z *= 1 + .3 * hump; }
       if (F.torchMats) F.torchMats.forEach(tm => { tm.mat.color.copy(CHECK_RED); });
     } else if (G.state === 'checking' && !down) {
       // 第 15 節：疑心慢慢滿 → 火把由橘（剛開始查看）轉紅（快要追殺）；疑心照規則的 q.susp（0～1）
@@ -3945,6 +4067,10 @@ function sync(dt, now) {
     F.rim.material.opacity += (rimT - F.rim.material.opacity) * Math.min(1, dt * 12);
     F.rim.visible = F.rim.material.opacity > .005;
     bsFan(F, G, sg, down, hunted, blind, dt);                // 12/1 背刺做法甲：背後扇形
+    if (SIG.on) {                                            // 12/07 燈號重做：扇形與腳邊圓片不畫，改看披風與火把
+      F.fan.visible = false; F.disc.visible = false;
+      sigCloak(F, down ? 0 : F.fanLv, dt);
+    }
     // 不合拍的腳步被聽到：衛兵側頭
     F.tilt = Math.max(0, F.tilt - dt * 1.1);
     F.head.rotation.z = Math.sin(Math.min(1, F.tilt) * Math.PI) * .5 * aid;
@@ -3954,6 +4080,7 @@ function sync(dt, now) {
       const jump = Math.exp(-Math.max(0, since) * 7) * aid;
       F.tf.scale.y *= 1 + jump * 1.1; F.tf.scale.x *= 1 + jump * .35; F.tf.scale.z *= 1 + jump * .35;
     }
+    if (SIG.on && !down) sigTorch(F, G, sigLevelOf(G, shouting), dt);
   });
   for (const [k, F] of S.guards) if (!seen.has(k)) { world.remove(F.g); world.remove(F.ring); world.remove(F.disc); disposeTree(F.g); disposeTree(F.ring); disposeTree(F.disc); S.guards.delete(k); }
 
@@ -4204,7 +4331,7 @@ function visFrame(dt, floorY, playing) {
   // 木板輕震
   if (S && S.horsePlanks) { const a = VIS.pulse * .014, ts = performance.now() / 1000; S.horsePlanks.position.set(Math.sin(ts * 73) * a, Math.sin(ts * 91 + 1) * a * .6, Math.sin(ts * 67 + 2) * a); }
   VIS.stepFlash = Math.max(0, VIS.stepFlash - dt * 3);
-  $('stepEdge').style.opacity = (VIS.stepFlash * .16 * aid).toFixed(3);
+  $('stepEdge').style.opacity = SIG.on ? '0' : (VIS.stepFlash * .16 * aid).toFixed(3);
   return fz;
 }
 
@@ -5427,7 +5554,7 @@ function hintVisuals(dt) {
   // 刀刃反光：盲區時有可暗殺的衛兵（或已經貼在背後）
   const kill = s && s.guards.some(q => q.killable && (blind || q.ready));
   HW.blade += ((kill ? 1 : 0) - HW.blade) * Math.min(1, dt * (kill ? 14 : 5));
-  const tw = .75 + .25 * Math.sin(performance.now() / 70);
+  const tw = REDUCED_MOTION ? .9 : .75 + .25 * Math.sin(performance.now() / 70);   // 約每秒 2.3 次，低於 3 次
   $('blade').style.opacity = (HW.blade * tw * aid).toFixed(3);
   // 木板縫的火光：衛兵從木馬下走過時，從下方掃過他所在位置的縫
   if (S && S.shafts.length) {
@@ -5508,24 +5635,26 @@ function hud(dt) {
   const alarm = clamp(num(g.alarm, alertOn ? .6 : 0), 0, 1);
   let beat = 0;
   if (g.bass && Number.isFinite(g.bass.nextBeat)) beat = 1 - clamp((g.bass.nextBeat - audio.now()) / (g.bass.period || 2.4), 0, 1);
-  const edge = (alertOn || alarm > .05) && !g.hunted ? Math.max(alarm, .4) * (.25 + .75 * Math.exp(-beat * 7)) : 0;
-  const setEdge = () => { $('edge').style.opacity = edge.toFixed(3); };
+  const edge = (alertOn || alarm > .05) && !g.hunted ? Math.max(alarm, .4) * (REDUCED_MOTION ? .45 : .25 + .75 * Math.exp(-beat * 7)) : 0;
+  const setEdge = () => { $('edge').style.opacity = SIG.on ? '0' : edge.toFixed(3); };
   lag(setEdge);
   // 高度警覺邊緣暈（規格 M8，紅色留給追殺）：讀規則的 game.alerted，沒有這個欄位時看有沒有衛兵 state === 'alerted'；緩慢呼吸
   const isAlerted = (g.alerted === true || arr(g.guards).some(G => G.active !== false && G.state === 'alerted')) && !g.hunted && g.phase === 'play';
-  const breathe = .32 + .18 * Math.sin(performance.now() / 420);
-  const targetAlerted = isAlerted ? breathe : 0;
+  const breathe = REDUCED_MOTION ? .32 : .32 + .18 * Math.sin(performance.now() / 420);   // 週期約 2.6 秒
+  const targetAlerted = isAlerted && !SIG.on ? breathe : 0;
   alertedEdgeV += (targetAlerted - alertedEdgeV) * Math.min(1, dt * 4.5);
   const aEl = $('alertedEdge');
   if (aEl) aEl.style.opacity = alertedEdgeV > .002 ? alertedEdgeV.toFixed(3) : '0';
   // 追殺：紅色暈影
   // 追殺：紅色暈影；第 17 節喊了還沒追的那 0.8 秒（g.huntStartUntil）邊緣快速閃紅
-  $('red').style.opacity = huntShouting() ? (.45 + .55 * Math.abs(Math.sin(performance.now() / 75))).toFixed(2) : g.hunted ? (.75 + Math.sin(performance.now() / 160) * .15).toFixed(2) : flashV.toFixed(2);
+  //   12/07 改：喊人那 0.8 秒原本 |sin(t/75ms)| 每秒約 4.2 次明暗（超過光敏建議的 3 次），改成一次平滑亮起；追殺中呼吸週期約 1 秒、減少動態時不呼吸
+  const sp = shoutProg(), ease = x => x * x * (3 - 2 * x);
+  $('red').style.opacity = SIG.on ? '0' : sp >= 0 ? (.45 + .3 * ease(sp)).toFixed(2) : g.hunted ? (REDUCED_MOTION ? .78 : .75 + Math.sin(performance.now() / 160) * .15).toFixed(2) : flashV.toFixed(2);
   flashV = Math.max(0, flashV - dt * 1.5);
   // 暗殺：邊緣短白閃，WHITE_DUR 秒內淡完
   if (whiteFlashV > 0) {
     // 先顯示再衰減：幀率低時（dt 0.1 秒）也至少有一幀是全亮，不會一閃就沒
-    const wf = $('whiteFlash'); if (wf) wf.style.opacity = whiteFlashV.toFixed(3);
+    const wf = $('whiteFlash'); if (wf) wf.style.opacity = SIG.on ? '0' : whiteFlashV.toFixed(3);
     whiteFlashV = Math.max(0, whiteFlashV - dt / WHITE_DUR);
   } else {
     const wf = $('whiteFlash'); if (wf && wf.style.opacity !== '0') wf.style.opacity = '0';
@@ -6026,7 +6155,7 @@ if (DEMO_ON) {
   }, true);
   $('intro').hidden = true; demoCard();
 }
-window.TroyDebug = { backToIntro, get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
+window.TroyDebug = { backToIntro, get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
 })();
 </script>
