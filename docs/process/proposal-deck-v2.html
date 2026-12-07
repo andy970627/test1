@@ -447,6 +447,10 @@ body.playing.idle{cursor:none}
 .w14full img{width:100%;max-height:620px;object-fit:contain;border-radius:6px;display:block;box-shadow:0 2px 8px rgba(90,50,20,.18);background:#1E1611}
 .w14full figcaption{font-size:28px;color:var(--mute)} .w14full figcaption b{color:var(--parchment);margin-right:16px}
 .w14chk{gap:8px} .w14chk li{font-size:27px} .w14chk li:before{width:36px;height:36px;font-size:22px;line-height:36px} .w14chk li.wip:before{line-height:30px}
+/* 12/07 使用者留言「這種表格一定要對齊」：AI 協作三欄的每一列（AI 說／我判斷／結果）同高對齊 */
+.flows{grid-template-rows:repeat(5,auto);row-gap:6px}
+.flow{display:grid;grid-row:span 5;grid-template-rows:subgrid;gap:6px}
+.flow > i{align-self:center}
 .dec8{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:20px}
 .dec8 div{background:var(--stone);border:1px solid #E3D3B0;border-top:8px solid var(--bronze);border-radius:6px;padding:26px 28px;min-height:250px;display:flex;flex-direction:column;gap:12px;position:relative}
 .dec8 small{font-size:26px;font-weight:700;color:var(--bronze)} .dec8 b{font-size:34px;line-height:1.4}
