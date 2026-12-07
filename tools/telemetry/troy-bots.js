@@ -202,6 +202,8 @@ function makeBot(opts = {}) {
     }
     return inp;
   };
+  // 12/07：常數放在函式內——錄影設定檔把 makeBot.toString() 送進頁面，模組層常數在頁面裡找不到（ReferenceError，程式玩家停住）
+  const BREATH_MIN_HOLD = 0.25;
   let breathPrev = false, breathOnAt = -1e9;
   return function (g) {
     const out = inner(g);
@@ -222,8 +224,6 @@ function makeBot(opts = {}) {
     return out;
   };
 }
-/** 屏息鍵最短按住秒數：一秒最多切約 4 次。 */
-const BREATH_MIN_HOLD = 0.25;
 
 function activeNow(g, ruler = 'own') {
   const K = g.T, pl = g.player, p = g.cycle.p;
