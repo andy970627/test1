@@ -285,6 +285,12 @@
     STORY_END_FADE: 0.25,      // 終：最後一擊之後幾秒內全部靜下來
     STORY_WIND_IN: 3,          // 終：靜下來之後，城外的風聲幾秒淡入
     STORY_WIND_GAIN: 0.12,
+    // 終章三層退聲（期末企劃第 6 節第 3 項）：城門那一擊之後依序退掉快鼓、低鼓、衛兵與環境聲，最後只留風聲。
+    // 每層 [幾秒後開始退, 退多久]；三層都設 [0, STORY_END_FADE] 就等於舊的一次全靜
+    END_FAST: [0, 0.4],        // 快鼓（Risset 各層＋失控層，rhythmOut）【假設】
+    END_BASS: [0.9, 0.8],      // 低鼓（慢低音 bassBus）【假設】
+    END_REST: [1.9, 1.1],      // 衛兵、提示音、音樂與其他環境聲（整個 master）；到 3.0 秒全靜【假設】
+    END_WIND_AT: 1.9,          // 風聲幾秒後開始淡入（淡入長度 STORY_WIND_IN）【假設】
     // 序：黑底一次一句、每句一段聲音（開場與教學分析 2026-11-27 第 3 節做法甲；只有畫面呼叫 storyCue 才響，不帶序時輸出不變）
     STORY_CUE_GAIN: 0.9,       // 四段聲音的整體音量（走自己的匯流排，直接到輸出，不受序字卡的「隔著木板」低通影響）【假設】
     STORY_FEAST_LP: 520,       // 祭典的鼓隔著木板：只留這以下
@@ -335,6 +341,11 @@
     // 木馬（規則 T.HORSE_MODE 開時才用；docs/design/2026-11-11-trojan-horse-directions.md 方向 A、C2）
     BELLY_LOWPASS_HZ: 1200,    // 腹中隔著木板聽鼓：節奏線只留這以下（框鼓、木框敲擊都還在，筆電喇叭聽得到）【假設】
     BELLY_OPEN_SEC: 0.6,       // 暗門打開時低通掃開的時間（秒），和畫面掀開同步
+    // 第二批「只剩低鼓」（開場與教學分析 2026-11-27 第 5 節）：腹中導覽第 1、2 步（聽、跟著同伴敲）低通再壓低，只剩低鼓；
+    // 第 3 步（踩著走）放回 BELLY_LOWPASS_HZ，暗門打開照舊湧進來。畫面呼叫 api.setIntroStep(n) 才有，沒呼叫時輸出不變
+    BELLY_DEEP_HZ: 300,        // 只剩低鼓時的截止頻率：低鼓（96→48 Hz、152 Hz）留著，框鼓的「啪」與手拍、金屬都擋掉【假設，要真耳朵聽；筆電喇叭 150 Hz 以下幾乎出不來】
+    BELLY_DEEP_IN: 0.15,       // 進「只剩低鼓」：截止頻率幾秒內壓下去
+    BELLY_DEEP_RELAX: 1.2,     // 第 3 步開始：從只剩低鼓放回 BELLY_LOWPASS_HZ 的時間（秒）【假設】
     BELLY_STEP_VEL: 0.12,      // 腹中起步踩準時里拉琴音的音量
     BELLY_STEP_NOTES: [62, 64, 67, 69],   // 第 1～4 格的里拉琴音（往上，最後落在主題第二個音 A4）
     HORSE_BOOM_R: 25,          // 木馬共鳴：離木馬中心這麼多公尺外聽不到【假設】
@@ -659,6 +670,17 @@
       return { src: src, amp: amp, lfo: lfo, g: g };
     }
     function storyStop(n, now, fade) { if (!n) return; n.amp.gain.cancelScheduledValues(now); n.amp.gain.setTargetAtTime(0, now, fade / 3); try { n.src.stop(now + fade * 2); n.lfo.stop(now + fade * 2); } catch (e) {} }
+    function endStage(a) { var at = a && isFinite(a[0]) ? Math.max(0, +a[0]) : 0, d = a && isFinite(a[1]) ? Math.max(0.01, +a[1]) : C.STORY_END_FADE; return [at, d]; }
+    function fadeOut(p, now, L) { p.cancelScheduledValues(now); p.setValueAtTime(p.value, now); p.setValueAtTime(p.value, now + L[0]); p.linearRampToValueAtTime(0, now + L[0] + L[1]); }
+    function fadeIn(p, now, v, d) { p.cancelScheduledValues(now); p.setValueAtTime(p.value, now); p.linearRampToValueAtTime(v, now + d); }
+    // 低鼓的終章退聲節點：第一次進終章才插在 bassGain 和 master 之間（沒進過終章的遊戲路徑和以前一模一樣）
+    var endBass = null;
+    function endBassNode() {
+      if (endBass) return endBass;
+      endBass = ctx.createGain(); endBass.gain.value = 1;
+      bassGain.disconnect(master); bassGain.connect(endBass); endBass.connect(master);
+      return endBass;
+    }
     function storyUpdate(s, now) {
       var sv = s && s.story, want = sv === 'intro' ? 'pro' : sv === 'outro' ? 'end' : 'none';   // 畫面設 game.story：'intro' 序字卡、'outro' 終字卡、null 沒有
       if (want === story.mode) return;
@@ -672,11 +694,17 @@
         storyStop(story.wind, now, 0.5); story.wind = null;
         if (!story.crowd) { story.crowd = storyLoop(master, 600, 0.6, C.STORY_CROWD, 0.23, now); story.crowd.amp.gain.linearRampToValueAtTime(C.STORY_CROWD, now + 1); }
       } else if (want === 'end') {
-        g.linearRampToValueAtTime(0, now + C.STORY_END_FADE);
+        // 三層依序退：快鼓（rhythmOut）→ 低鼓（endBass）→ 其餘（story.g，整個 master）；風聲不經 master，END_WIND_AT 起淡入
+        var Lf = endStage(C.END_FAST), Lb = endStage(C.END_BASS), Lr = endStage(C.END_REST);
+        fadeOut(rhythmOut.gain, now, Lf); fadeOut(endBassNode().gain, now, Lb);
+        g.setValueAtTime(g.value, now + Lr[0]); g.linearRampToValueAtTime(0, now + Lr[0] + Lr[1]);
         storyStop(story.crowd, now, 0.2); story.crowd = null;
-        if (!story.wind) { story.wind = storyLoop(comp, 420, 0.5, C.STORY_WIND_GAIN, 0.11, now); story.wind.amp.gain.setValueAtTime(0, now + C.STORY_END_FADE); story.wind.amp.gain.linearRampToValueAtTime(C.STORY_WIND_GAIN, now + C.STORY_END_FADE + C.STORY_WIND_IN); }
+        var wAt = isFinite(C.END_WIND_AT) ? Math.max(0, +C.END_WIND_AT) : C.STORY_END_FADE;
+        if (!story.wind) { story.wind = storyLoop(comp, 420, 0.5, C.STORY_WIND_GAIN, 0.11, now); story.wind.amp.gain.setValueAtTime(0, now + wAt); story.wind.amp.gain.linearRampToValueAtTime(C.STORY_WIND_GAIN, now + wAt + C.STORY_WIND_IN); }
+        if (log) log.push({ type: 'endLayers', t: now, fast: Lf, bass: Lb, rest: Lr, wind: wAt });
       } else {   // 翻完進腹中（或終的字卡關掉、重來）：STORY_OPEN 秒內打開
         f.exponentialRampToValueAtTime(20000, now + C.STORY_OPEN); g.linearRampToValueAtTime(1, now + C.STORY_OPEN);
+        if (was === 'end') { fadeIn(rhythmOut.gain, now, C.RHYTHM_GAIN, C.STORY_OPEN); if (endBass) fadeIn(endBass.gain, now, 1, C.STORY_OPEN); }   // 終章退掉的快鼓、低鼓放回
         storyStop(story.crowd, now, C.STORY_OPEN); story.crowd = null; storyStop(story.wind, now, C.STORY_OPEN); story.wind = null;
       }
       if (log) log.push({ type: 'story', t: now, mode: want, from: was });
@@ -1541,7 +1569,7 @@
     function introGain() { return Math.pow(10, (+C.INTRO_BOOST_DB || 0) / 20); }
     // ---------- 木馬（HORSE_MODE）：腹中低通、木馬共鳴 ----------
     function horseOn() { var K = RK(); return !!(K && K.HORSE_MODE === true); }
-    var horse = { inBelly: false, dist: Infinity, lp: 'off', lpForce: null, lastBoom: null, posSet: false };
+    var horse = { inBelly: false, dist: Infinity, lp: 'off', lpForce: null, lastBoom: null, posSet: false, deep: false, introStep: 0 };
     var horseBus = ctx.createGain(); horseBus.gain.value = 1;
     var horsePan = ctx.createPanner(); horsePan.panningModel = 'HRTF'; horsePan.distanceModel = 'linear'; horsePan.rolloffFactor = 0;   // 只管方向，距離衰減由 horseBoomGain 算
     horseBus.connect(horsePan); horsePan.connect(master);   // 接 master（經總輸出壓縮器，防爆音；試過繞過壓縮器，量起來沒差）
@@ -1571,10 +1599,20 @@
       tone(sigBus, t, 'sine', 130, 80, 0.08, 0.2 * k, 0.002, 0.16);
       noise(sigBus, t + 0.03, 'bandpass', 2200, 1.5, 0.05 * k, 0.002, 0.05);
     }
+    function bellyCut() { return horse.deep ? C.BELLY_DEEP_HZ : C.BELLY_LOWPASS_HZ; }   // 目前該用的腹中截止頻率（只剩低鼓／隔著木板）
+    function bellyDeep(on, now) {         // 腹中導覽第 1、2 步：只剩低鼓；第 3 步起放回隔著木板的 1200 Hz
+      on = !!on; if (on === horse.deep) return;
+      horse.deep = on;
+      if (horse.lp === 'on') {
+        var d = on ? C.BELLY_DEEP_IN : C.BELLY_DEEP_RELAX;
+        [bellyLP.frequency, bellyLP2.frequency].forEach(function (f) { f.cancelScheduledValues(now); f.setValueAtTime(f.value, now); f.exponentialRampToValueAtTime(bellyCut(), now + d); });
+      }
+      if (log) log.push({ type: 'bellyDeep', t: now, on: on });
+    }
     function bellyLPOn(now) {
       if (horse.lp === 'on') return;
       horse.lp = 'on';
-      [bellyLP.frequency, bellyLP2.frequency].forEach(function (f) { f.cancelScheduledValues(now); f.setValueAtTime(C.BELLY_LOWPASS_HZ, now); });
+      [bellyLP.frequency, bellyLP2.frequency].forEach(function (f) { f.cancelScheduledValues(now); f.setValueAtTime(bellyCut(), now); });
       rhythmDry.gain.cancelScheduledValues(now); rhythmDry.gain.setTargetAtTime(0, now, 0.02);
       bellyWet.gain.cancelScheduledValues(now); bellyWet.gain.setTargetAtTime(1, now, 0.02);
     }
@@ -1582,7 +1620,8 @@
       if (horse.lp !== 'on') return;
       horse.lp = 'off';
       var now = ctx.currentTime, t0 = Math.max(now, t || now), te = t0 + C.BELLY_OPEN_SEC;
-      [bellyLP.frequency, bellyLP2.frequency].forEach(function (f) { f.cancelScheduledValues(now); f.setValueAtTime(C.BELLY_LOWPASS_HZ, t0); f.exponentialRampToValueAtTime(18000, te); });
+      var from = bellyCut(); horse.deep = false;   // 從目前的截止頻率打開（第 1、2 步就被打開時從只剩低鼓直接湧進來）
+      [bellyLP.frequency, bellyLP2.frequency].forEach(function (f) { f.cancelScheduledValues(now); f.setValueAtTime(from, now); f.setValueAtTime(from, t0); f.exponentialRampToValueAtTime(18000, te); });
       rhythmDry.gain.cancelScheduledValues(now); rhythmDry.gain.setValueAtTime(rhythmDry.gain.value, now); rhythmDry.gain.setValueAtTime(0, te); rhythmDry.gain.linearRampToValueAtTime(1, te + 0.05);
       bellyWet.gain.cancelScheduledValues(now); bellyWet.gain.setValueAtTime(bellyWet.gain.value, now); bellyWet.gain.setValueAtTime(1, te); bellyWet.gain.linearRampToValueAtTime(0, te + 0.05);
       if (log) log.push({ type: 'bellyOpen', t: t0 });
@@ -3374,9 +3413,11 @@
       },
       illusionInfo: illusionInfo,
       stopHorseSignal: stopHorseSignal,   // C3 結尾演出被跳過（畫面 cinFinish）時呼叫：0.3 秒內收掉共鳴、落地、主題
+      // 腹中導覽第幾步（畫面的 INTRO.step：0 沒有、1 聽、2 跟著同伴敲、3 踩著走、4 暗門開）：1、2 只剩低鼓，其他放回
+      setIntroStep: function (n) { n = isFinite(+n) ? +n | 0 : 0; horse.introStep = n; if (!dead) bellyDeep(n === 1 || n === 2, ctx.currentTime); },
       setBellyLowpass: function (v) { horse.lpForce = (v == null) ? null : !!v; if (lastState) horseUpdate(lastState, ctx.currentTime); },
       horseInfo: function () {
-        return { on: horseOn(), inBelly: horse.inBelly, lowpass: horse.lp === 'on', lowpassHz: C.BELLY_LOWPASS_HZ, lowpassForce: horse.lpForce,
+        return { on: horseOn(), inBelly: horse.inBelly, lowpass: horse.lp === 'on', lowpassHz: bellyCut(), deep: horse.deep, introStep: horse.introStep, lowpassForce: horse.lpForce,
           dist: isFinite(horse.dist) ? +horse.dist.toFixed(2) : null, boomGain: +horseBoomGain(horse.dist).toFixed(3), boomR: C.HORSE_BOOM_R, lastBoom: horse.lastBoom };
       },
       // cue(name[, when])、cue(name, data)、cue(event)：data／event 可帶 index（calm_ok、calm_bad、latch_step）與 x、z（step_loud）。

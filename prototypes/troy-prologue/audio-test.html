@@ -118,8 +118,15 @@ input[type=range] { flex:1; }
     <label><input id="horse" type="checkbox"> 開木馬</label>
     <label><input id="belly" type="checkbox"> 在腹中</label>
     <label>腹中低通 <select id="bellylp"><option value="auto" selected>照規則（在腹中就開）</option><option value="on">強制開</option><option value="off">強制關</option></select></label>
+    <label>腹中導覽第幾步 <select id="introstep"><option value="0" selected>0 沒有導覽</option><option value="1">1 聽（只剩低鼓）</option><option value="2">2 跟著同伴敲（只剩低鼓）</option><option value="3">3 踩著走（隔著木板）</option><option value="4">4 暗門開</option></select></label>
+    <label>只剩低鼓截止 <input id="deephz" type="range" min="120" max="1200" step="10" value="300"> <span id="deephzv">300</span> Hz（第二批試聽：先勾「開木馬」「在腹中」，選第 1 步聽，再選第 3 步、最後把腹中低通切「強制關」聽湧進來）</label>
     <label>離木馬 <input id="hdist" type="range" min="0" max="40" step="0.5" value="3"> <span id="hdistv">3</span> 公尺（共鳴只在殘響掩護的一般窗那一擊響）</label>
     <div class="note" id="horseinfo">—</div>
+  </section>
+  <section>
+    <b>終章三層退聲（第二批，期末企劃第 6 節第 3 項）</b>
+    <button id="outroGo">城門那一擊：開始退聲</button> <button id="outroBack">回到遊戲（放回）</button>
+    <div class="note" id="outroNote">依序退掉快鼓、低鼓、衛兵與環境聲，最後只留風聲。</div>
   </section>
   <section id="cues"></section>
 </main>
@@ -162,6 +169,7 @@ if (window.OdysseyBeat) OdysseyBeat.mount(document.getElementById('strip'), { ru
       ST.player = { x: HX + (+$('hdist').value), z: HZ, inBelly: $('belly').checked };
       ST.level = { horse: HORSE }; ST.belly = { open: false };
     } else { delete ST.player; delete ST.level; delete ST.belly; }
+    if (outroOn) ST.story = 'outro'; else delete ST.story;   // 終章三層退聲：遊戲裡是終字卡出現時 game.story = 'outro'
     return ST;
   }
   // 加速感試聽：版本 → 聲音層 setIllusion；循環長度換了就重建聲音層（試聽頁的循環固定，不跟規則）
@@ -250,6 +258,15 @@ if (window.OdysseyBeat) OdysseyBeat.mount(document.getElementById('strip'), { ru
   var MUTE = new URLSearchParams(location.search).get('mute') === '1';
   $('vol').oninput = function () { if (audio) audio.setMaster(MUTE ? 0 : +this.value); };
   $('hdist').oninput = function () { $('hdistv').textContent = this.value; };
+  var outroOn = false;
+  $('introstep').onchange = function () { if (audio && audio.setIntroStep) audio.setIntroStep(+this.value); };
+  $('deephz').oninput = function () { $('deephzv').textContent = this.value; if (audio) { audio.CONST.BELLY_DEEP_HZ = +this.value; var n = +$('introstep').value; if (audio.setIntroStep && (n === 1 || n === 2)) { audio.setIntroStep(0); audio.setIntroStep(n); } } };
+  $('outroGo').onclick = function () {
+    if (!ctx) $('start').onclick();
+    outroOn = true; var K = audio && audio.CONST;
+    if (K && K.END_FAST) $('outroNote').textContent = '快鼓 ' + K.END_FAST[0] + ' 秒起退 ' + K.END_FAST[1] + ' 秒・低鼓 ' + K.END_BASS[0] + ' 秒起退 ' + K.END_BASS[1] + ' 秒・其餘 ' + K.END_REST[0] + ' 秒起退 ' + K.END_REST[1] + ' 秒・風聲 ' + K.END_WIND_AT + ' 秒起淡入';
+  };
+  $('outroBack').onclick = function () { outroOn = false; };
   $('bellylp').onchange = function () { if (audio) audio.setBellyLowpass(this.value === 'auto' ? null : this.value === 'on'); };
   $('introdb').oninput = function () { $('introdbv').textContent = this.value; if (audio) audio.CONST.INTRO_BOOST_DB = +this.value; };
   $('bright').oninput = function () { $('brightv').textContent = this.value; if (audio) audio.CONST.COVER_BRIGHT_DB = +this.value; };
