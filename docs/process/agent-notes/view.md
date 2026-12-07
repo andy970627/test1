@@ -1,5 +1,9 @@
 # 角色筆記：畫面
 
+## 12/07 字體補字（雲端工作串）
+- 進度分支的「字體涵蓋」測試失敗：遊戲文字新增的 7 個字（拋凍洗冊述監醒）不在 `vendor/fonts` 子集裡。重跑 `python -I prototypes/troy-prologue/vendor/make-fonts.py` 重切全部 28 個 woff2 與兩個 css（共 1432 字、約 2.2 MB），449 項網頁測試全過。
+- 之後只要改了遊戲文字（index.html、規則檔、關卡檔等 make-fonts.py 的 SRC），就要重跑一次；雲端容器可連 Google Fonts，能直接跑。
+
 ## 12/07 交接（專案改到 Mac＋Claude 專案工作串，Windows 這個畫面角色對話之後停用）
 - **分支與提交**：成果在 `art/view-stone-handoff-1207`（從 `claude/gracious-bardeen-vwo4rr` 的 d04a2a6 分出）。石縫與參考圖總控已在 6c02754 提交；這條分支只多了本交接段和 12/2 兩支高畫質 mp4，交總控審後合併。
 - **目前進度**：木馬之夜「陶瓶畫」美術（A3 分階材質）持續調整中。
