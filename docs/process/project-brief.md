@@ -35,3 +35,7 @@
 
 ## 延伸閱讀
 規則角色筆記 `docs/process/agent-notes/rules.md`；跨角色做法 `docs/process/shared-howto.md`；分工 `docs/process/ai-collaboration.md` 第 17 節。
+
+## 已知陷阱
+- **字體涵蓋測試**（`tools/telemetry/troy-offline.test.js`）會掃 `risset.js` 等檔的中文字，註解和錯誤訊息裡出現字體子集沒有的字就會紅。新寫中文盡量用常用字；真要用新字得重跑 make-fonts.py（畫面角色）。12/07 背景代理寫了「贏」字就紅過一次。
+- `index.html` 11/28 起預設開 `HORSE_MODE`（約 3172 行），不能只看 `risset.js` 的 `K` 預設值判斷開關。
