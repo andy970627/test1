@@ -448,3 +448,14 @@
 - 修法：共用收尾 `tools/chrome-prof.mjs` 的 `autoCleanup(chrome, prof)`。正常結束、`process.exit`、出錯、Ctrl+C 都會先 `taskkill /T /F` 結束整個 Chrome 程序樹，再刪資料夾，重試約 2 秒。已套到 8 支 `*-check.mjs` 和 `intro-time.mjs`。
 - **新腳本照這個模板**：建好 prof、spawn Chrome 之後，下一行就呼叫 `autoCleanup(chrome, prof)`。
 - record.mjs 沒用暫存設定資料夾，不受影響。
+
+## 12/07 雲端錄整關示範影片（Claude 專案工作串，量測角色）
+- **成品**：專案資料夾 `demo-1207/木馬之夜-整關示範-陶瓶畫-c25e2d2.mp4`（2 分 14 秒、1280×720、有聲，版本 c25e2d2）。影片不進 repo。
+- **指令**（雲端 4 核，約 40～90 fps）：從 git archive 匯出 `prototypes` 到暫存資料夾，再
+  `node tools/playtest-recorder/record.mjs --profile troy-prologue --dir <匯出>/prototypes/troy-prologue --page "index.html?map=final&art=3" --play-through --sigma 0.12 --seed 3 --human-cam --aid on --no-phase-bar --width 1280 --height 720 --duration 170 --no-analyze`
+  - 沒帶 `--play-through` 程式玩家完全不動。設定檔預設 960×540，美術片要加 `--width 1280 --height 720`。
+  - 陶瓶畫要帶 `art=3`（整關套用，燈號重做 SIG 跟著開）；使用者 12/07 看到沒帶的版本說「還不是陶瓶畫美術版」。
+- **修了兩件事**：
+  1. `troy-bots.js`：6869e4b 加的 `BREATH_MIN_HOLD` 原本是模組層常數；設定檔把 `makeBot.toString()` 送進頁面時找不到，第一次放開屏息就 ReferenceError、程式玩家停住（Node 模擬不受影響，所以測試全綠沒抓到）。已搬進 makeBot 內。**照搬或改 makeBot 時，函式外的東西頁面裡都看不到。**
+  2. `profiles/troy-prologue.mjs`：腹中練習（HORSE_MODE，11/28 起預設開）makeBot 不會做，走到暗門就停著等。設定檔代打：站定、預估按鍵延遲 lag 後 ±10 毫秒都 stepMasked 才起步，走 0.3 秒停 0.5 秒來回；亮格沒增加就把 lag 往後挪 12 毫秒自己校正。一般版與陶瓶畫版都約 20 秒亮滿（固定用 makeBot 的 1/144～1/30 秒時踩歪約七成，陶瓶畫版 230 秒都沒亮滿）。校準面板「跟著他敲」停 4 秒後按 Esc 跳過。
+- **限制**：程式玩家不會跟拍，校準一律跳過；HORSE_MODE 的腹中代打只在錄影設定檔，Node 批次（final-map-sim 等）仍是規則預設的關著。
