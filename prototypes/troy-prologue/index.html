@@ -3230,6 +3230,11 @@ function storyCueStop() {   // 跳過序：0.3 秒內收掉還在響的序聲音
 // 腹中四步（做法丙）：1 聽（只聽，按鍵不收）→ 2 跟著他敲（校準，玩家只覺得在跟拍）→ 3 踩著它走到暗門（預告圈出現）→ 4 暗門開（規則）。
 //   規則的進區提示 'belly' 在新開場換成第 3 步的字。Esc：第 1 步整段跳過（連校準），第 2 步跳過校準。只在第一次出現。
 const INTRO = { seen: false, step: 0, timer: 0, marks: {} };
+/** 腹中四步換步：同時告訴聲音層（12/07 聲音第 2 批 PR 15：第 1、2 步只剩低鼓，第 3 步放回；暗門開由規則的 trapdoor_open 收）。聲音關著或舊版聲音沒有這個介面時只改步數 */
+function setIntroStep(n) {
+  INTRO.step = n;
+  try { const a = audio && audio.raw; if (a && typeof a.setIntroStep === 'function') a.setIntroStep(n); } catch (e) {}
+}
 const INTRO_LISTEN_MS = 4000;
 const INTRO_TEXT = { listen: '聽。', tap: '跟著他敲。', walk: '踩著它走到暗門。' };
 // 11/28 使用者回報「腹中四步的字切換太快，看不完」：腹中每段字（提示列、校準面板的標題與說明、他點點頭、沒跟上、暗門的字）照同一套節奏。
@@ -3250,22 +3255,22 @@ function introWalkGo() {   // 玩家開始踩或暗門打開：「踩著它走�
 function introMark(k) { INTRO.marks[k] = performance.now(); }
 function introAfterPrologue() {
   clearTimeout(INTRO.timer);
-  if (!game || game.phase !== 'play' || game.zone !== bellyZoneOf(game.level)) { INTRO.step = 0; return; }
+  if (!game || game.phase !== 'play' || game.zone !== bellyZoneOf(game.level)) { setIntroStep(0); return; }
   introMark('belly');
   if (CAL.done) return introWalk();
-  INTRO.step = 1; introMark('listen'); clearHints(); showHint(INTRO_TEXT.listen);
+  setIntroStep(1); introMark('listen'); clearHints(); showHint(INTRO_TEXT.listen);
   INTRO.timer = setTimeout(introTap, INTRO_LISTEN_MS);
 }
 function introTap() {
   clearTimeout(INTRO.timer);
   if (!game || INTRO.step !== 1) return;
   if (CAL.done || CAL_OFF || MUTE || !calibEstimator() || !calibClickFn()) { CAL.done = true; return introWalk(); }
-  INTRO.step = 2; introMark('tap');
+  setIntroStep(2); introMark('tap');
   hintFadeOut(() => { hintCur = null; paceOff(hintPace); $('hint').textContent = ''; if (game && INTRO.step === 2) calibShowBelly(); });   // 只收掉「聽。」，排隊中的規則提示留著   // 「聽。」淡出，再淡入校準面板
 }
 function introWalk() {
   clearTimeout(INTRO.timer);
-  INTRO.step = 3; INTRO.walkGo = false; introMark('walk');
+  setIntroStep(3); INTRO.walkGo = false; introMark('walk');
   const held = hintQ.filter(t => t !== INTRO_TEXT.walk); clearHints(); hintQ.push(...held);   // 第 1、2 步排隊的規則提示接在第 3 步的字後面
   hintQ.unshift(INTRO_TEXT.walk); nextHint();
   lockPointer();
