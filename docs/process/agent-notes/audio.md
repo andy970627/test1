@@ -653,3 +653,8 @@ node tools/playtest-recorder/record.mjs --profile troy-prologue --duration 90 --
 - 節拍鍵示範片峰值頂到 0 dB 的那一聲：第 9.0 秒與 19.0 秒，都是循環交界「所有鼓同時落下的最響一擊」（畫面相位 0.98→0.02、字幕同時出現），能量集中在 80～500 Hz；不是踩歪。遊戲原始訊號沒破 0 dBFS（錄音工具量的浮點峰值約 -0.6～-0.9 dB），是 AAC 壓縮後過衝到 +0.8 dB。判斷：不改 audio.js；在錄影合成時留 1～1.5 dB 餘量即可（試做把音軌降 1.5 dB，解碼峰值 -0.9 dB）。母線限制器之後要做的話算聲音架構改動，先問。
 - 錄影放哪（總控 12/02 指定）：專案內 `prototypes/playtest-assets/<名稱-日期>/`；雲端一份放「數位設計原理／木馬之夜錄影」https://drive.google.com/drive/folders/1M4vkC9qbyFZNBhIExC3GBZi-yYshU9OW 。雷達這支：https://drive.google.com/file/d/1_i0tTFJPnhsxX4xSiH7B4n3ktCJLIYPb/view
 - 試玩清單頁 `playtest-2026-11-28.html` 的項目可加 `video:[本機檔, 雲端連結, 說明]`，會在連結下面顯示播放器（12/02 加的欄位）。
+
+## 12/07 試聽對照短音檔（工作串「聲音｜試聽對照短音檔」）
+- 腳本 `tools/listen/render-listen.mjs`：無頭 Chromium＋OfflineAudioContext，真的規則每 1/60 秒推一步、照 index.html loopFrame 的順序餵聲音層，輸出 48 kHz WAV（不正規化）。用法 `NODE_PATH=/opt/node22/lib/node_modules node tools/listen/render-listen.mjs <資料夾> [檔名片段]`，18 檔約 3 分鐘。
+- 追殺時慢低音的 0.6 只在腳本記憶體裡換成 `C.HUNT_BASS_GAIN`（audio.js 沒改）；若使用者選「只降低音層」，再把這個常數正式加進 audio.js。
+- 成品放專案檔案 `listen-1207/`，說明 `試聽說明.md`。量到：腹中 450／600 Hz 比 300 Hz 在 300～1000 Hz 只多 2～3 dB；限制器峰值 −1.35／−2.07／−0.87 dB；追殺試驗場只有約 0.3% 樣本超過膝點（和上面「36%」不同場景，要再對時以實際關卡為準）；背刺 takedown 約 −4 dB，不是最響的。
