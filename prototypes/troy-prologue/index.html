@@ -1638,7 +1638,8 @@ const A3 = {
   DUSK_AMB: .5, camAmb: false, uiIn: null, flashT: 0, wasBlind: false, skyIn: null, sky0: null,   // 第 6 段兩版：a 遠處街口火光投出硬邊光帶、b 整段黑底只靠米白描邊和最響一擊照亮
   STONE: { h: .42, l: .9, px: 1.4, dark: .38 },
   RES_SCALE: .6, RES_PROBE: 3, RES_FPS: 24, resOn: null, resApplied: false, soft: null,
-  FM_K: .5, SPARE: 1, snapIn: false, PAD: .055, POS_K: 1.5, TORCH_Y: 1.9, REACH: 10, KEEP: 4, NL: +((String(URLQ.get('a3') || '').match(/nl(\d)/) || [])[1] || 5), FADE: .9, pool: [], lightsIn: null, lightsOff: 0, FIRE_K: 2.2, DWELL: .34, BAR_H: 16, BAR_CELL: 2.6,
+  FM_K: .5, SPARE: 1, snapIn: false, PAD: .055, POS_K: 1.5, TORCH_Y: 1.9, REACH: 10, KEEP: 4, NL: +((String(URLQ.get('a3') || '').match(/nl(\d)/) || [])[1] || (URLQ.get('lit') === 'circle' ? 5 : 3)),   // 12/07 扇形：衛兵火把移到自己的聚光燈池（NG），火盆這池從 5 降到 3，總燈數 8（舊 6），軟體算圖第 5 區約 16 幀（舊 18）
+  FADE: .9, pool: [], gpool: [], NG: +((String(URLQ.get('a3') || '').match(/ng(\d)/) || [])[1] || 3), FAN: URLQ.get('lit') !== 'circle', FAN_BACK: .5, FAN_PAD: .06, lightsIn: null, lightsOff: 0, FIRE_K: 2.2, DWELL: .34, BAR_H: 16, BAR_CELL: 2.6,
   region: null, inRegion: false, lit: false, litAt: -1e9, mats: {}, hullMats: {}, grad: null, vm: null, bars: null, msgShown: false,
   stats: { meshes: 0, hulls: 0, guards: 0, litFlips: 0 },
 };
@@ -1941,6 +1942,9 @@ function a3Init() {                                // 只做一次：第一人�
   }
   A3.vm = { g: vm, parts, dark, lit, hullD, hullL };
   for (let i = 0; i < A3.NL + A3.SPARE; i++) { const l = new THREE.PointLight(0xff9040, 0, 14, 2); l.visible = false; scene.add(l); A3.pool.push({ l, src: null, w: 0, out: false }); }   // 12/3 閃爍第 2 項：多一個空燈位，新舊燈交叉淡換
+  // 12/07 地面只畫衛兵視野扇形（使用者 8 題第 1 題）：衛兵火把另用一池聚光燈，光錐半角＝規則的視野半角 FOV、朝衛兵面向水平照出去；
+  //   地上亮的只剩衛兵正前方一塊扇形，背後和兩側是黑的（規則不動：看見本來就只在前方 FOV 內；耳朵照舊四周都聽得到）。?lit=circle 回舊的全圓光圈
+  if (A3.FAN) for (let i = 0; i < A3.NG + A3.SPARE; i++) { const l = new THREE.SpotLight(0xff9040, 0, 14, a3FanAng(), 0, 2); l.visible = false; scene.add(l); scene.add(l.target); A3.gpool.push({ l, src: null, w: 0, out: false }); }
   const mk = top => { const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;right:0;width:100%;pointer-events:none;z-index:4;display:none;' + (top ? 'top:0;' : 'bottom:0;'); document.body.appendChild(cv); return cv; };
   A3.bars = { top: mk(true), bot: mk(false), w: 0, h: 0, info: null };
 }
@@ -1973,28 +1977,39 @@ function a3Lights(dt) {
   if (A3L.world !== world || A3L.n !== S.guards.size || A3L.t <= 0) { A3L.world = world; A3L.n = S.guards.size; A3L.t = .5; A3L.list = []; world.traverse(o => { if (o.isPointLight) A3L.list.push(o); }); }
   return A3L.list;
 }
+function a3FanAng() { const K0 = (typeof K === 'function' && K()) || {}; return Math.min(Math.PI / 2 - .01, num(K0.FOV, Math.PI / 3) + A3.FAN_PAD); }   // 光錐半角：規則視野半角＋一點點（近處光錐和地面的交線會往內收）
 function a3Proxy(dt) {                          // 代理光源：挑最近的 NL 個火源，換的時候淡出淡入
   if (!A3L.cp) { A3L.cp = new THREE.Vector3(); A3L.wp = new THREE.Vector3(); }
-  const P = game && game.player, cp = P ? A3L.cp.set(P.x, 1.6, P.z) : camera.getWorldPosition(A3L.cp), wp = A3L.wp, cand = [];   // 12/3：排名用玩家位置（鏡頭晃不換燈）
+  const P = game && game.player, cp = P ? A3L.cp.set(P.x, 1.6, P.z) : camera.getWorldPosition(A3L.cp), wp = A3L.wp, cand = [], gcand = [];   // 12/3：排名用玩家位置（鏡頭晃不換燈）
   const gOf = new Map(); for (const F of S.guards.values()) gOf.set(F.light, F.g);   // 衛兵火把：照衛兵身體的位置（固定高度），不跟著手臂和走路晃
   for (const o of a3Lights(dt)) { if (!o.parent || !o.userData.a3vis || !(o.intensity > .01)) continue; const gg = gOf.get(o); if (gg) wp.set(gg.position.x, A3.TORCH_Y, gg.position.z); else o.getWorldPosition(wp); if (!a3In(wp.x) && Math.min(Math.abs(wp.x - A3.region.x0), Math.abs(wp.x - A3.region.x1)) > 6) continue;
     const dd = wp.distanceTo(cp); if (dd > o.distance + A3.REACH) continue;   // 照不到鏡頭附近的不挑
-    const held = A3.pool.some(q => q.src === o && !q.out);
-    cand.push({ o, x: wp.x, y: wp.y, z: wp.z, guard: !!gg, s: dd - o.distance * .5 - (held ? A3.KEEP * (gg ? 2 : 1) : 0) }); }   // 已經在用的加分（KEEP 公尺），排名差一點不換，免得來回換燈
-  cand.sort((a, b) => a.s - b.s);
-  const want = new Set(cand.slice(0, A3.NL).map(c => c.o)), byO = new Map(cand.map(c => [c.o, c]));
-  for (const q of A3.pool) { if (q.src && (!want.has(q.src) || !byO.has(q.src))) q.out = true; }
-  for (const c of cand.slice(0, A3.NL)) {
-    const has = A3.pool.find(q => q.src === c.o); if (has) { has.out = false; continue; }
-    const f = A3.pool.find(q => !q.src); if (f) { f.src = c.o; f.w = A3.snapIn ? 1 : 0; f.out = false; f.si = null; }   // 切換（例：開場演完）時直接全亮接手，不從黑淡入
-  }
+    const fan = !!gg && A3.FAN && !o.userData.a3down, pool = fan ? A3.gpool : A3.pool;
+    const held = pool.some(q => q.src === o && !q.out);
+    (fan ? gcand : cand).push({ o, x: wp.x, y: wp.y, z: wp.z, guard: !!gg, ry: gg ? gg.rotation.y : 0, s: dd - o.distance * .5 - (held ? A3.KEEP * (gg ? 2 : 1) : 0) }); }   // 已經在用的加分（KEEP 公尺），排名差一點不換，免得來回換燈
+  a3Pool(A3.pool, cand, A3.NL, dt, false);
+  if (A3.FAN) a3Pool(A3.gpool, gcand, A3.NG, dt, true);
   A3.snapIn = false;
-  for (const q of A3.pool) {
+}
+function a3Pool(pool, cand, n, dt, fan) {
+  cand.sort((a, b) => a.s - b.s);
+  const want = new Set(cand.slice(0, n).map(c => c.o)), byO = new Map(cand.map(c => [c.o, c]));
+  for (const q of pool) { if (q.src && (!want.has(q.src) || !byO.has(q.src))) q.out = true; }
+  for (const c of cand.slice(0, n)) {
+    const has = pool.find(q => q.src === c.o); if (has) { has.out = false; continue; }
+    const f = pool.find(q => !q.src); if (f) { f.src = c.o; f.w = A3.snapIn ? 1 : 0; f.out = false; f.si = null; }   // 切換（例：開場演完）時直接全亮接手，不從黑淡入
+  }
+  for (const q of pool) {
     if (!q.src) { q.l.intensity = 0; continue; }
     q.w = clamp(q.w + (q.out ? -1 : 1) * dt / A3.FADE, 0, 1);
     const c = byO.get(q.src);
     // 衛兵火把（12/3）：照身體位置不抹平，光圈的邊才跟 r 對得上
     if (c) { if (q.si == null || q.w === 0 || c.guard) q.l.position.set(c.x, c.y, c.z); else { const kp = Math.min(1, dt * A3.POS_K); q.l.position.x += (c.x - q.l.position.x) * kp; q.l.position.y += (c.y - q.l.position.y) * kp; q.l.position.z += (c.z - q.l.position.z) * kp; }   // 位置也抹平：衛兵火把跟著手臂晃，光圈邊界會來回跳
+      if (fan) {                                   // 12/07 扇形：光源退到衛兵身後 FAN_BACK 公尺，腳邊那一角才補得滿；水平朝衛兵面向照
+        const fx = Math.sin(c.ry), fz = Math.cos(c.ry);
+        q.l.position.x -= fx * A3.FAN_BACK; q.l.position.z -= fz * A3.FAN_BACK;
+        q.l.target.position.set(q.l.position.x + fx * 10, q.l.position.y, q.l.position.z + fz * 10); q.l.target.updateMatrixWorld();
+      }
       q.l.distance = q.src.distance; q.l.decay = q.src.decay; q.l.color.copy(q.src.color); }
     const si = c ? q.src.intensity : 0; q.si = q.si == null || q.w === 0 || (c && c.guard) ? si : q.si + (si - q.si) * Math.min(1, dt * A3.FIRE_K);   // 每盞代理光源自己再抹平（區外的火、衛兵火把原本每幀亂跳）
     q.l.intensity = q.si * q.w;
@@ -2019,13 +2034,15 @@ function a3Frame(dt, now, g, fireMul) {
     // 12/3 使用者定「亮的地方＝危險區」：地上全亮圈的邊對齊規則的感知半徑 r。點光源在地上的照度 ≈ I ×(1 − d/D)² × h/d（d＝到火把的直線距離、h＝火把高），
     //   反推 I 讓 d＝√(r²+h²) 時剛好等於地面的全亮門檻 TF[1]；D 跟著 r 放大（至少 GUARD_DMIN）。盲區 r 縮小，光圈就跟著縮（不抹平，免得光圈和 r 對不上）
     const G = arr(g.guards).find((q, i) => (q.id != null ? q.id : i) === key), sg = G && HW.sigBy && HW.sigBy[G.id], r = sg && Number.isFinite(sg.r) ? sg.r : null;
+    if (F.light) F.light.userData.a3down = !!(G && G.state === 'down');
     if (!G || G.state === 'down' || r == null) { const tgt = (G && G.state === 'down' ? .5 : 1.6) * fireMul; F.a3I = F.a3I == null ? tgt : F.a3I + (tgt - F.a3I) * Math.min(1, dt * A3.FIRE_K); F.light.intensity = F.a3I; F.light.distance = A3.GUARD_DMIN; continue; }
     // 規則的 r 每拍都在縮放（設計席第 6 項，等燈號重新設計），直接跟會讓整片光池每拍大跳：改用「峰值保持」——r 變大立刻跟上，變小每秒只退 R_DECAY 公尺。
     //   光圈只會比實際的 r 大（保守：亮處一定危險，邊上一點點的暗處也不保證安全；雙手變色仍照實際的 r）
     const tn = performance.now() / 1000;
     if (F.a3R == null || r >= F.a3R) { F.a3R = r; F.a3Rt = tn; } else if (tn - F.a3Rt > A3.R_HOLD) F.a3R = Math.max(r, F.a3R - A3.R_DECAY * dt);   // 保持 R_HOLD 秒（蓋過每拍的縮放），之後每秒退 R_DECAY 公尺
     // 照射距離只比 r 大一點（D＝max(1.3r, r＋1.5)）：亮的範圍收在危險區附近，牆不會整條街都被照全亮
-    const rr = F.a3R, h = A3.TORCH_Y, d = Math.hypot(Math.max(rr, .05), h), D = Math.max(d * A3.GUARD_D, d + A3.GUARD_DPAD), fall = Math.pow(Math.max(.002, 1 - d / D), 2) * h / d;
+    const rr = F.a3R, h = A3.TORCH_Y, d = Math.hypot(Math.max(rr, .05) + (A3.FAN ? A3.FAN_BACK : 0), h),   // 12/07 扇形：光源退到身後 FAN_BACK，正前方 r 處的距離要算進去
+      D = Math.max(d * A3.GUARD_D, d + A3.GUARD_DPAD), fall = Math.pow(Math.max(.002, 1 - d / D), 2) * h / d;
     F.light.distance = D; F.light.intensity = F.a3I = rr > .05 ? Math.min(A3.GUARD_IMAX, A3.TF[1] / fall) : 0;
   }
   A3.inRegion = !!P && a3In(P.x);                 // 12/3：腹中也算（整關模式），天空、介面配色一致；雙手在腹中不顯示（只跟衛兵有關）
@@ -2054,7 +2071,7 @@ function a3Frame(dt, now, g, fireMul) {
   if (proxyOn !== A3.lightsIn) {
     A3.lightsIn = proxyOn; let off = 0;
     world.traverse(o => { if (!o.isPointLight) return; if (o.userData.a3vis == null) o.userData.a3vis = o.visible; o.visible = proxyOn ? false : o.userData.a3vis; if (proxyOn) off++; });
-    for (const q of A3.pool) { q.l.visible = proxyOn; q.src = null; q.w = 0; q.l.intensity = 0; }
+    for (const q of A3.pool.concat(A3.gpool)) { q.l.visible = proxyOn; q.src = null; q.w = 0; q.l.intensity = 0; }
     A3.lightsOff = off; A3.snapIn = proxyOn;
   }
   if (proxyOn) a3Proxy(dt);
@@ -2065,6 +2082,11 @@ function a3Frame(dt, now, g, fireMul) {
   for (const G of arr(g.guards)) {
     if (G.state === 'down') continue;
     const q = HW.sigBy && HW.sigBy[G.id]; const rr = q && Number.isFinite(q.r) ? q.r : 0; if (!(rr > 0)) continue;
+    if (A3.FAN) {                                  // 12/07 扇形：只有站進衛兵正前方的視野扇形才算被照到（背後、兩側是黑的）
+      const fw = Rules.forward ? Rules.forward(num(G.yaw, 0)) : { x: -Math.sin(num(G.yaw, 0)), z: -Math.cos(num(G.yaw, 0)) }, dx = P.x - G.x, dz = P.z - G.z, dd = Math.hypot(dx, dz);
+      const cosA = dd < 1e-6 ? 1 : (dx * fw.x + dz * fw.z) / dd, fov = num(K().FOV, Math.PI / 3);
+      if (cosA < Math.cos(fov)) continue;
+    }
     dMin = Math.min(dMin, Math.hypot(G.x - P.x, G.z - P.z) - rr);
   }
   A3.dLit = dMin;
@@ -6160,7 +6182,7 @@ if (DEMO_ON) {
   }, true);
   $('intro').hidden = true; demoCard();
 }
-window.TroyDebug = { backToIntro, get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
+window.TroyDebug = { backToIntro, get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, renderer, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
 })();
 </script>
