@@ -1,0 +1,251 @@
+{
+ "mode": "shots",
+ "qs": "?map=final&art=3&startZone=6",
+ "sw": false,
+ "start": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": -0.97,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": {
+   "N": 30,
+   "lit": 1,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 1,
+   "frac": 0.21970899470899474
+  },
+  "stats": {
+   "meshes": 244,
+   "hulls": 221,
+   "guards": 4,
+   "litFlips": 0,
+   "merged": {
+    "from": 244,
+    "to": 19
+   }
+  }
+ },
+ "atStart": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": -3.13,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": {
+   "N": 30,
+   "lit": 1,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 1,
+   "frac": 0.5909863945578231
+  },
+  "stats": {
+   "meshes": 244,
+   "hulls": 221,
+   "guards": 4,
+   "litFlips": 0,
+   "merged": {
+    "from": 244,
+    "to": 19
+   }
+  }
+ },
+ "northLook": {
+  "hidden": false,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": true,
+  "dLit": -6.97,
+  "vm": true,
+  "vmLit": true,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": {
+   "N": 30,
+   "lit": 1,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 1,
+   "frac": 0.9949168556311414
+  },
+  "stats": {
+   "meshes": 244,
+   "hulls": 221,
+   "guards": 4,
+   "litFlips": 1,
+   "merged": {
+    "from": 244,
+    "to": 19
+   }
+  }
+ },
+ "guards": [
+  {
+   "id": "g6a",
+   "x": 73.87,
+   "z": 16,
+   "yaw": -1.57,
+   "state": "patrol"
+  },
+  {
+   "id": "g6b",
+   "x": 73,
+   "z": 22.54,
+   "yaw": 0.38,
+   "state": "checking"
+  }
+ ],
+ "dark": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": -0.7,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": {
+   "N": 30,
+   "lit": 3,
+   "rose": 4,
+   "roseOn": false,
+   "kb": 3,
+   "frac": 0.38690476190476186
+  },
+  "stats": {
+   "meshes": 244,
+   "hulls": 221,
+   "guards": 4,
+   "litFlips": 2,
+   "merged": {
+    "from": 244,
+    "to": 19
+   }
+  }
+ },
+ "litR": 8.418932072286664,
+ "litState": {
+  "hidden": false,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": true,
+  "dLit": -8.3,
+  "vm": true,
+  "vmLit": true,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": {
+   "N": 30,
+   "lit": 3,
+   "rose": 4,
+   "roseOn": false,
+   "kb": 3,
+   "frac": 0.759391534391535
+  },
+  "stats": {
+   "meshes": 244,
+   "hulls": 221,
+   "guards": 4,
+   "litFlips": 3,
+   "merged": {
+    "from": 244,
+    "to": 19
+   }
+  }
+ },
+ "litAfter": {
+  "hidden": false,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": true,
+  "dLit": -8.9,
+  "vm": true,
+  "vmLit": true,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": {
+   "N": 30,
+   "lit": 3,
+   "rose": 4,
+   "roseOn": false,
+   "kb": 3,
+   "frac": 0.821069538926682
+  },
+  "stats": {
+   "meshes": 244,
+   "hulls": 221,
+   "guards": 4,
+   "litFlips": 3,
+   "merged": {
+    "from": 244,
+    "to": 19
+   }
+  }
+ },
+ "errs": []
+}

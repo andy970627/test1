@@ -1,4 +1,4 @@
-/* playtest-recorder 設定檔：序章《特洛伊的迴響》木馬之夜（prototypes/troy-prologue/）
+﻿/* playtest-recorder 設定檔：序章《特洛伊的迴響》木馬之夜（prototypes/troy-prologue/）
  *
  * 設定檔介面（其他原型照抄這個形狀即可）：
  *   dir / page        要服務的資料夾（相對本檔）與入口頁
@@ -42,7 +42,148 @@ export default {
   async prepare(page, o) {
     await page.waitForFunction(() => window.TroyDebug && window.RissetRules && window.RissetAudio, null, { timeout: 30000 });
     const cycle = o.cycle ? +o.cycle : null;
-    await page.evaluate(({ cycle, phaseBar }) => {
+    // 鼓聲模式（核心方向甲，11/10）：--cover cover｜gap 設定開場選單 #oCover（規則 T.COVER_MODE）；不給就用頁面預設（cover）
+    const cover = o.cover === 'gap' || o.cover === 'false' ? 'gap' : (o.cover === 'cover' || o.cover === true || o.cover === 'true') ? 'cover' : null;
+    // --play-through（11/11，全流程影片）：把整夜驗證的「完美踩拍」玩家（tools/telemetry/troy-bots.js 的 makeBot，原樣）送進頁面，從開場玩到通關
+    if (o.playThrough) {
+      const { createRequire } = await import('node:module');
+      const src = createRequire(import.meta.url)('../../telemetry/troy-bots.js').makeBot.toString();
+      // --sigma <秒>／--seed <整數>（11/12，模仿真人）：起步誤差，和 makeBot 的 opts.sigma／opts.seed 同義；不給就是完美踩拍
+      const human = { sigma: o.sigma ? +o.sigma : 0, seed: o.seed ? +o.seed : 1 };
+      // 11/18：七段地圖（?map=final）要用地圖自己的 botRoute（forBotLevel），否則程式玩家照預設地圖的路線走、卡在第 2 區
+      const flSrc = createRequire(import.meta.url)('../../telemetry/troy-bots.js').forBotLevel.toString();
+      await page.evaluate(({ src, human, flSrc }) => {
+        window.__recPlayMake = () => {
+          const opts = Object.assign({ cover: window.TroyDebug.game.T.COVER_MODE === true }, human.sigma ? human : {});
+          // 11/24：短展示版（?map=demo）同理，用 TroyLevelDemo 的 botRoute
+          const mq = new URLSearchParams(location.search).get('map'), RR = window.RissetRules;
+          const src0 = mq === 'final' ? window.TroyLevelFinal : mq === 'demo' ? window.TroyLevelDemo : null;
+          const lv = src0 && RR.resolveLevel ? RR.resolveLevel(src0) : null;
+          if (lv) Object.assign(opts, new Function('return (' + flSrc + ')')()(lv));
+          const inner = new Function('R', 'return (' + src + ')')(window.RissetRules)(opts);
+          // 12/07 腹中練習（HORSE_MODE，11/28 起預設開）：makeBot 不會做，走到暗門就停著等。這裡代打：站定、預估按鍵延遲 lag 之後（±10 毫秒）都 stepMasked 才起步；瀏覽器按鍵晚一兩幀才進規則，延遲隨畫面輕重而變（陶瓶畫 art=3 較重），
+          //   所以每一步看亮格有沒有增加，沒有就把 lag 往後挪 12 毫秒自己校正；
+          //   走 0.3 秒停 0.5 秒、在 7～9.5 公尺間來回，起步踩準亮一格；亮滿（belly.ready）就交回 makeBot 走到暗門。
+          const RR2 = window.RissetRules, B = { mode: 'wait', until: 0, dir: 1, lag: 1 / 30, n0: 0, ok: 0, miss: 0 };
+          return function (g) {
+            const pl = g.player, t = g.time;
+            if (g.T.HORSE_MODE && pl.inBelly && g.belly && !g.belly.ready && g.phase === 'play') {
+              if (B.mode === 'walk' && t < B.until) return { mx: B.dir, mz: 0 };
+              if (B.mode === 'walk') {
+                // 這一步算不算數：亮格數有增加＝踩準；沒有就把預估的按鍵延遲往後挪 12 毫秒（超過 0.12 秒繞回 0）再試
+                if (g.belly.n > B.n0) B.ok++; else { B.miss++; B.lag = B.lag + 0.012 > 0.12 ? 0 : B.lag + 0.012; }
+                B.mode = 'rest'; B.until = t + 0.5;
+              }
+              if (B.mode === 'rest' && t < B.until) return { mx: 0, mz: 0 };
+              B.mode = 'wait';
+              if ([-0.01, 0, 0.01].every((d) => RR2.stepMasked(t + B.lag + d, g))) {
+                B.dir = pl.x > 9.5 ? -1 : pl.x < 7 ? 1 : B.dir;
+                B.n0 = g.belly.n; B.mode = 'walk'; B.until = t + 0.3; return { mx: B.dir, mz: 0 };
+              }
+              return { mx: 0, mz: 0 };
+            }
+            return inner(g);
+          };
+        };
+      }, { src, human, flSrc });
+    }
+    // --human-cam（11/12，報告影片）：只換「畫出來的視角」，模仿真人轉頭。遊戲邏輯照舊讀 V.yaw（程式玩家要走的方向），
+    // 畫圖那一刻才換成平滑、會落後、會東張西望的視角，畫完換回；所以路線、判定、數字和沒開時一樣。
+    // 規則：移動時視角用彈簧追移動方向（約 0.25 秒跟上、每秒最多轉 4.5 弧度），每 3～6 秒瞄一下旁邊或附近衛兵；
+    // 停下或躲著時看向最近的衛兵；加一點手持晃動。重來、結尾動畫時不介入。
+    if (o.humanCam) await page.evaluate((seed) => {
+      let r = (Math.abs(seed | 0) * 7919 + 17) % 233280 || 1;
+      const rnd = () => { r = (r * 9301 + 49297) % 233280; return r / 233280; };
+      const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+      const lookYaw = (pl, x, z) => Math.atan2(-(x - pl.x), -(z - pl.z));   // 前方 (−sin yaw, −cos yaw)
+      const H = window.__humanCam = { yaw: null, pitch: 0, vy: 0, vp: 0, last: 0, px: 0, pz: 0, gUntil: 0, gOff: 0, gGuard: false, next: 2 + rnd() * 3, ph: [0, 1, 2, 3].map(() => rnd() * 6.283) };
+      // three r128 的 render 是渲染器物件自己的方法（攔原型攔不到），改用場景的 onBeforeRender：
+      // 它在鏡頭矩陣更新之後、真正畫之前呼叫，所以改完角度要自己 updateMatrixWorld。下一幀遊戲會重設鏡頭角度，不必換回。
+      const scene = window.TroyDebug.scene;
+      const prev = scene.onBeforeRender;
+      scene.onBeforeRender = function (ren, sc, cam) {
+        if (prev) prev.apply(this, arguments);
+        const D = window.TroyDebug, g = D && D.game, V = D && D.V;
+        if (!g || !V || !cam || !cam.isPerspectiveCamera || g.phase !== 'play' || !g.player) { H.yaw = null; return; }
+        H.frames = (H.frames || 0) + 1;
+        const now = performance.now() / 1000, pl = g.player;
+        if (H.yaw == null || Math.hypot(pl.x - H.px, pl.z - H.pz) > 2) { H.yaw = V.yaw; H.pitch = V.pitch; H.vy = H.vp = 0; H.last = now; H.px = pl.x; H.pz = pl.z; H.t0 = now; }
+        const dt = Math.min(0.1, Math.max(0.001, now - H.last)); H.last = now;
+        const moving = Math.hypot(pl.x - H.px, pl.z - H.pz) / dt > 0.3; H.px = pl.x; H.pz = pl.z;
+        let q = null, qd = 14;
+        for (const o of g.guards || []) if (o.active) { const d = Math.hypot(o.x - pl.x, o.z - pl.z); if (d < qd) { qd = d; q = o; } }
+        const t = now - H.t0;
+        let ty = V.yaw, tp = V.pitch;
+        if (moving) {
+          if (now > H.next && now > H.gUntil) {   // 走路時偶爾瞄一眼：附近有衛兵就瞄衛兵，不然往左右看一下
+            H.gGuard = !!q && qd < 10 && Math.abs(wrap(lookYaw(pl, q.x, q.z) - V.yaw)) < 1.7;
+            H.gOff = (rnd() < 0.5 ? -1 : 1) * (0.3 + rnd() * 0.3);
+            H.gUntil = now + 0.5 + rnd() * 0.5; H.next = H.gUntil + 3 + rnd() * 3;
+          }
+          if (now < H.gUntil) ty = H.gGuard && q ? lookYaw(pl, q.x, q.z) : V.yaw + H.gOff;
+          if (g.hunted && q && now < H.gUntil) ty = lookYaw(pl, q.x, q.z);
+        } else if (q) { ty = lookYaw(pl, q.x, q.z) + 0.08 * Math.sin(t * 0.5 + H.ph[0]); tp = V.pitch + 0.05; }
+        else ty = V.yaw + 0.3 * Math.sin(t * 0.9 + H.ph[1]);
+        // 彈簧（臨界阻尼）追目標，限制轉速；再疊手持晃動
+        const k = 60, c = 2 * Math.sqrt(k);
+        H.vy += (k * wrap(ty - H.yaw) - c * H.vy) * dt; H.vy = Math.max(-4.5, Math.min(4.5, H.vy)); H.yaw = wrap(H.yaw + H.vy * dt);
+        H.vp += (k * (tp - H.pitch) - c * H.vp) * dt; H.pitch += H.vp * dt;
+        const jy = 0.012 * Math.sin(t * 0.7 + H.ph[2]) + 0.006 * Math.sin(t * 1.9 + H.ph[3]);
+        const jp = 0.02 * Math.sin(t * 0.43 + H.ph[3]) + 0.006 * Math.sin(t * 1.3 + H.ph[0]);
+        cam.rotation.x = cam.rotation.x - V.pitch + H.pitch + jp;   // 保留遊戲自己的跑步前傾
+        cam.rotation.y = H.yaw + jy;
+        cam.updateMatrixWorld();
+        // 統計（錄影報告用）：一幀轉超過 0.3 弧度（約 17 度）的硬轉次數，原本視角對人類視角
+        const S = H.stat || (H.stat = { n: 0, rawJumps: 0, camJumps: 0, lastV: V.yaw, lastC: cam.rotation.y });
+        S.n++; if (Math.abs(wrap(V.yaw - S.lastV)) > 0.3) S.rawJumps++; if (Math.abs(wrap(cam.rotation.y - S.lastC)) > 0.3) S.camJumps++;
+        S.lastV = V.yaw; S.lastC = cam.rotation.y;
+      };
+    }, o.seed ? +o.seed : 1);
+    // --listen-test（11/11，屏息聽 C1）：頁面用 ?lab=listen 開。聲音層建立前掛分接點，量衛兵線（guardListen）與一般鼓拍線（beatBus）進出的音量差與左右，
+    // 不受「衛兵聲在總輸出裡太小」影響。找法：衛兵 PannerNode 接上、而且往下 guardOut → master 都是 GainNode 的那條＝guardListen；guardOut 之後建立的第一個 GainNode＝beatBus。
+    if (o.listenTest || o.labBot) await page.evaluate(() => {
+      const AP = AudioNode.prototype, oc = AP.connect, BC = BaseAudioContext.prototype, ocg = BC.createGain;
+      const M = window.__recListen = { gains: [], ok: false };
+      BC.createGain = function () { const g = ocg.apply(this, arguments); if (!M.ok && M.gains.length < 5000) M.gains.push(g); return g; };
+      const an = (ctx) => { const a = ctx.createAnalyser(); a.fftSize = 2048; return a; };
+      const stereo = (ctx, src) => { const sp = ctx.createChannelSplitter(2), L = an(ctx), R = an(ctx); oc.call(src, sp); oc.call(sp, L, 0); oc.call(sp, R, 1); return [L, R]; };
+      function setup(gl) {
+        const ctx = gl.context, bb = M.gains[M.gains.indexOf(M.first.get(gl)) + 1];
+        M.ok = true; M.gl = gl; M.bb = bb;
+        M.gIn = ocg.call(ctx); M.bIn = ocg.call(ctx);
+        M.aGI = stereo(ctx, M.gIn); M.aGO = stereo(ctx, gl);
+        M.aBI = an(ctx); M.aBO = an(ctx); oc.call(M.bIn, M.aBI); oc.call(bb, M.aBO);
+        // 11/11 查看／追殺：衛兵總線 guardOut（過盲區閘門後）、總音量 master、慢低音 bassGain 候選（建立後馬上被前一個 GainNode 接上、自己接 master）
+        M.gOut = M.first.get(gl); M.master = M.gOut && M.first.get(M.gOut);
+        if (M.gOut) { M.aGT = an(ctx); oc.call(M.gOut, M.aGT); }
+        if (M.master) { M.aM = an(ctx); oc.call(M.master, M.aM); }
+        M.bass = [];
+        for (let j = 1; j < M.gains.length; j++) { const x = M.gains[j]; if (x !== M.gOut && M.first.get(x) === M.master && M.first.get(M.gains[j - 1]) === x) { const a = an(ctx); oc.call(x, a); M.bass.push({ j, a }); } }
+      }
+      M.first = new Map();
+      AP.connect = function (dest) {
+        const r = oc.apply(this, arguments);
+        if (!M.ok && !M.first.has(this)) M.first.set(this, dest);
+        // 11/11 晚（聲音層在 beatBus 與 guardListen 之間加了「躲」的節點，舊的建立順序規則失效）：
+        // 衛兵 PannerNode 接上的 GainNode X，若 X → guardOut → master 三層都是 GainNode，X＝guardListen；beatBus＝guardOut 之後建立的第一個 GainNode。
+        if (!M.ok && this instanceof PannerNode && dest instanceof GainNode) {
+          const G = M.first.get(dest), Mm = G && M.first.get(G);
+          const gi = M.gains.indexOf(G), B = M.gains[gi + 1];
+          // 提示聲的 PannerNode 也會先接到三層 GainNode；guardOut 的特徵：下一個建立的 GainNode（beatBus）第一條線接它自己的下一個（hideSplit）
+          if (G instanceof GainNode && Mm instanceof GainNode && B && M.first.get(B) === M.gains[gi + 2]) setup(dest);
+        }
+        if (M.ok && dest === M.gl && this !== M.gIn) oc.call(this, M.gIn);
+        if (M.ok && dest === M.bb && this !== M.bIn) oc.call(this, M.bIn);
+        return r;
+      };
+    });
+    await page.evaluate(({ cycle, phaseBar, cover, aid, tel, stepTest, horse, listenT, labBot }) => {
+      window.__recListenTest = listenT; window.__recLabBot = labBot;
+      window.__recStepTest = !!stepTest;   // --step-test：第 1 區改成離拍起步累積腳步樣本（不喘氣引起注意）
+      // --horse-test（11/11，木馬共鳴 C2）：頁面要用 ?lab=horse 開（record.mjs 的 --page）；前半段站在木馬旁、後半段站到 30 公尺外
+      window.__recHorse = horse;
+      const cv = document.getElementById('oCover');
+      if (cover && cv && !cv.disabled) { cv.value = cover; cv.dispatchEvent(new Event('change', { bubbles: true })); }
       const sel = document.getElementById('oT');
       if (cycle && sel) {               // 放慢循環：在難度選單加一個選項（遊戲本身把它同時交給規則與聲音）
         if (![...sel.options].some(x => +x.value === cycle)) {
@@ -50,10 +191,18 @@ export default {
         }
         sel.value = String(cycle);
       }
+      // --aid on|off|auto（11/12，提示全開版影片）：視覺輔助（預設自動：第 2 區減半、之後關）；--tel：畫面顯示試玩數據摘要
+      const aidSel = document.getElementById('oAid');
+      if (aid && aidSel) { aidSel.value = aid; aidSel.dispatchEvent(new Event('change', { bubbles: true })); }
+      const telBox = document.getElementById('oTel');
+      if (tel && telBox) { telBox.checked = true; telBox.dispatchEvent(new Event('change', { bubbles: true })); }
       const ph = document.getElementById('oPhase');
       if (ph && phaseBar) { ph.checked = true; ph.dispatchEvent(new Event('change', { bubbles: true })); }
-    }, { cycle, phaseBar: o.phaseBar !== false });
-    await page.click('#btnStart');
+    }, { cycle, phaseBar: o.phaseBar !== false, cover, aid: ['on', 'off', 'auto'].includes(o.aid) ? o.aid : null, tel: !!o.tel, stepTest: !!o.stepTest,
+      labBot: o.labBot || null, listenT: o.listenTest ? { period: +(o.listenPeriod || 2.5) } : null, horse: o.horseTest ? { half: (+o.duration || 80) / 2, near: { x: 8.5, z: 17.5 }, far: { x: 38.5, z: 26.5 } } : null });
+    // 11/24：短展示版（?map=demo）沒有開始按鈕，開場是字卡（#story），按空白鍵開始
+    if (await page.evaluate(() => { const b = document.getElementById('btnStart'); return !!b && b.offsetParent !== null; })) await page.click('#btnStart');
+    else await page.keyboard.press('Space');
     await page.waitForFunction(() => window.TroyDebug.game && window.TroyDebug.audio && window.TroyDebug.game.time != null, null, { timeout: 15000 });
     return page.evaluate(() => {
       const C = window.RissetAudio.CONST || {};
@@ -61,8 +210,9 @@ export default {
       const T = g.T;
       // audioConst 只留聲音層自己的行為參數（低音餘音長度：巡邏時聲音刻意不排會拖進盲區的低音拍）；
       // 拍點公式與音量常數不再從聲音層拿，期望拍由規則檔產生。rulesT＝遊戲實際用的整份規則常數（含選單覆寫）
-      const rulesT = {}; for (const k in T) if (typeof T[k] === 'number' || typeof T[k] === 'boolean') rulesT[k] = T[k];
-      return { audioConst: { BASS_TAIL: C.BASS_TAIL }, rulesT,
+      const rulesT = {}; for (const k in T) if (typeof T[k] === 'number' || typeof T[k] === 'boolean' || typeof T[k] === 'string') rulesT[k] = T[k];
+      // coverMode：遊戲實際用的鼓聲模式（rulesT.COVER_MODE 也有；規則檔沒有這個常數時為 false＝舊盲區版）
+      return { audioConst: { BASS_TAIL: C.BASS_TAIL }, rulesT, coverMode: T.COVER_MODE === true,
         rules: { CYCLE: T.CYCLE, DYNAMIC: T.DYNAMIC, BLIND: T.BLIND_LEN != null ? T.BLIND_LEN : T.BLIND, BASS_PERIOD: T.BASS_PERIOD, BASS_WIN: T.BASS_WIN,
           CYCLE_FAR: T.CYCLE_FAR, CYCLE_NEAR: T.CYCLE_NEAR, CYCLE_ALERT: T.CYCLE_ALERT, CYCLE_HUNT: T.CYCLE_HUNT, DIST_FAR: T.DIST_FAR, DIST_NEAR: T.DIST_NEAR,
           ZONE_MUL: T.ZONE_MUL, FAKE_FROM_ZONE: T.FAKE_FROM_ZONE, FAKE_EVERY: T.FAKE_EVERY } };
@@ -110,6 +260,26 @@ export default {
       cs: +(g.cycle.start != null ? g.cycle.start : g.cycle.t0).toFixed(5),
       bf: g.cycle.blindFrom != null ? +g.cycle.blindFrom.toFixed(5) : null, bt: g.cycle.blindTo != null ? +g.cycle.blindTo.toFixed(5) : null,
       bid: g.cycle.blindId || null, ab: !!g.cycle.alertBlind, fake: !!g.cycle.fake, nfake: !!g.cycle.nextFake,
+      // 火光與危險度（11/10 甲：fire 跟 danger＝實際速度走，給 fireSync 檢查）；舊規則檔沒有就是 null
+      fire: Number.isFinite(g.fire) ? +g.fire.toFixed(4) : null, dg: Number.isFinite(g.danger) ? +g.danger.toFixed(4) : null,
+      // 木馬共鳴（HORSE_MODE）：聲音層算的離木馬中心距離；沒開就是 null
+      // horseInfo 在 TroyDebug.audio.raw 上（畫面層包了一層）；兩處都找
+      // lg（--listen-test）：衛兵線、鼓拍線進出的 RMS 功率（線性，取樣當下 2048 點）；ls＝聲音層 listenInfo().on
+      lg: (() => { const M = window.__recListen; if (!M || !M.ok) return null; const buf = new Float32Array(2048);
+        const pw = (x) => { x.getFloatTimeDomainData(buf); let q = 0; for (let k = 0; k < buf.length; k++) q += buf[k] * buf[k]; return +(q / buf.length).toExponential(3); };
+        const pk = (x) => { x.getFloatTimeDomainData(buf); let m = 0; for (let k = 0; k < buf.length; k++) { const v = Math.abs(buf[k]); if (v > m) m = v; } return m; };
+        const mg = M.master ? M.master.gain.value : 1, dB = (v) => (v > 1e-7 ? +(20 * Math.log10(v)).toFixed(1) : -140);
+        // gp／mp／bp：衛兵總線、總輸出、慢低音候選的取樣峰值（dBFS，衛兵與低音乘上 master 音量＝在總輸出裡的大小）
+        return { iL: pw(M.aGI[0]), iR: pw(M.aGI[1]), oL: pw(M.aGO[0]), oR: pw(M.aGO[1]), bi: pw(M.aBI), bo: pw(M.aBO),
+          gp: M.aGT ? dB(pk(M.aGT) * mg) : null, mp: M.aM ? dB(pk(M.aM)) : null, bp: (M.bass || []).map(b => dB(pk(b.a) * mg)), bg: (M.bass || []).map(b => +M.gains[b.j].gain.value.toFixed(3)) }; })(),
+      ls: (() => { try { const r = a.raw && a.raw.listenInfo ? a.raw : a; return r.listenInfo ? !!r.listenInfo().on : null; } catch (e) { return null; } })(),
+      // hm（第 18 節，11/11）：追殺聲音模式，照 audio.js huntUpdate 的判法自己算：沒被追＝none、被追而且有人在搜影子、你躲在暗處＝hide、其他＝escape
+      hm: (() => { if (!g.hunted) return 'none'; const sr = (g.guards || []).some(q => q && q.active !== false && q.search && !q.search.done); return sr && g.player && g.player.hidden ? 'hide' : 'escape'; })(),
+      // sm：這一刻起步踩不踩得上鼓點（規則 stepMasked）
+      sm: (() => { try { const R = window.RissetRules; return R && R.stepMasked ? !!R.stepMasked(g.time, g) : null; } catch (e) { return null; } })(),
+      // va：視覺輔助強度（殘響掩護版的木魚預告音量也乘它；第 4 區自動模式為 0，見設計 7.9）
+      va: (() => { try { const R = window.RissetRules; return R && R.visualAidFor ? R.visualAidFor(g.zone, g.visualAidMode, g.T) : null; } catch (e) { return null; } })(),
+      hd: (() => { const r = (a.raw && a.raw.horseInfo) ? a.raw : a; try { const h = r.horseInfo && r.horseInfo(); return h && isFinite(h.dist) ? +h.dist.toFixed(2) : null; } catch (e) { return null; } })(),
       events: evs
     };
   },
@@ -123,6 +293,19 @@ export default {
   bot: function (api, s, st) {
     const D = window.TroyDebug, g = D.game;
     if (!g) return;
+    // --horse-test：不玩，只把玩家擺到固定位置（試驗場沒有衛兵）。前半段 near、後半段 far；面向木馬。
+    // 直接設定位置是量測用的擺放，不是遊戲操作；?lab=horse 不會因為走到出口而換區。
+    if (window.__recHorse) {
+      const H = window.__recHorse;
+      api.releaseAll();
+      if (g.phase !== 'play') return;
+      if (st.h0 == null) st.h0 = s.t;
+      const far = s.t - st.h0 > H.half, pos = far ? H.far : H.near;
+      if (st.hFar !== far) { st.hFar = far; api.log('horse_pos', { far, x: pos.x, z: pos.z }); }
+      g.player.x = pos.x; g.player.z = pos.z;
+      D.V.yaw = Math.atan2(8.5 - pos.x, 15 - pos.z);
+      return;
+    }
     const t = s.t, p = s.p, P = g.player;
     const fdt = Math.min(0.12, Math.max(0.008, (s.fdt || 16) / 1000));
     st.fd = st.fd ? st.fd * 0.8 + fdt * 0.2 : fdt;     // 平滑後的幀間隔，預測「下一幀」的音訊時間
@@ -131,11 +314,80 @@ export default {
       if (!st.failAt) { st.failAt = s.wall; api.log('fail', g.failReason); }
       if (s.wall - st.failAt > 1500) {   // 失敗畫面停 1.5 秒後按 R；程式玩家狀態歸零（重新引起注意、重新安撫）
         for (const k of Object.keys(st)) delete st[k];
+        window.__recPlay = null;
         api.press('KeyR'); api.log('retry');
       }
       return;
     }
+    // 11/24：短展示版開場與「再玩一次」是字卡（#story），程式玩家按空白鍵進入遊玩（每 0.8 秒最多一次）
+    const storyEl = document.getElementById('story');
+    if (window.__recPlayMake && storyEl && !storyEl.hidden) {
+      api.releaseAll();
+      if (!st.storyTap || s.wall - st.storyTap > 800) { st.storyTap = s.wall; api.press('Space'); api.log('story_space'); }
+      return;
+    }
+    // 12/07 腹中校準面板（「跟著他敲」）：程式玩家不會跟拍，面板停 4 秒讓影片看得到，再按 Esc 跳過校準
+    const calEl = document.getElementById('calib');
+    if (window.__recPlayMake && calEl && !calEl.hidden) {
+      api.releaseAll();
+      if (!st.calAt) st.calAt = s.wall;
+      if (s.wall - st.calAt > 4000 && !st.calEsc) { st.calEsc = true; api.press('Escape'); api.log('calib_esc'); }
+      return;
+    }
     if (g.phase !== 'play') { api.releaseAll(); return; }
+    // --lab-bot check｜hunt（11/11）：查看試驗場站著、每 14 秒按 N 在自己位置製造聲響，衛兵查看中且 4 公尺內就屏息；
+    // 追殺試驗場往北（+z）跑進影子（z 23.5～27），進去後停下，衛兵 4 公尺內屏息。
+    if (window.__recLabBot) {
+      const kind = window.__recLabBot, gs = g.guards.filter(q => q.active !== false && q.state !== 'down');
+      const near = gs.reduce((m, q) => Math.min(m, Math.hypot(q.x - P.x, q.z - P.z)), 1e9);
+      const busy = gs.some(q => q.state === 'checking' || q.state === 'hunted' || q.search);
+      const canB = !P.breathLock && P.breathT < g.T.BREATH_MAX - 0.4;
+      if (kind === 'check') {
+        api.set('ShiftLeft', false);
+        if (st.nAt == null) st.nAt = t + 3;
+        // 單號那次製造聲響後躲進北邊影子（量查看的疑問聲、走近的腳步、慢低音），雙號那次站著不動（被發現：量喊人、追殺）
+        if (t >= st.nAt) { st.nAt = t + 14; st.nN = (st.nN || 0) + 1; st.hide = st.nN % 2 === 1; api.press('KeyN'); api.log('lab_noise', { hide: st.hide }); }
+        const go = st.hide && P.z < 24.8;
+        D.V.yaw = Math.PI; D.V.pitch = -0.1;
+        api.set('KeyW', go);
+        api.set('Space', !go && busy && near < 4 && canB);
+      } else {
+        D.V.yaw = Math.PI; D.V.pitch = -0.1;
+        // 第 18 節（11/11）：甩掉追兵後試驗場不會再追；沒被追 3 秒就用規則的 g.retry()（和失敗後按 R 同一個函式）重擺場景，多錄幾次逃與躲
+        if (g.hunted) st.huntSeen = true;
+        if (st.huntSeen && !g.hunted) { if (st.calmAt == null) st.calmAt = t; else if (t - st.calmAt > 3 && typeof g.retry === 'function') { g.retry(); st.huntSeen = false; st.calmAt = null; api.log('lab_rehunt'); return; } }
+        else st.calmAt = null;
+        const inShadow = P.z >= 24.5;
+        api.set('KeyW', !inShadow); api.set('ShiftLeft', !inShadow);
+        api.set('Space', inShadow && near < 4 && canB);
+      }
+      return;
+    }
+    // --listen-test：站著不動，每 period 秒換一次屏息／平常（試驗場第 3 區）
+    if (window.__recListenTest) {
+      const L = window.__recListenTest; api.set('KeyW', false); api.set('KeyS', false);
+      // 掩護窗前 2 秒到窗後 1 秒（p > 0.8 或 p < 0.1）：單號窗屏息、雙號窗平常，才量得到「最響一擊」兩種狀態；其他時間每 period 秒切換
+      const near = p > 0.8 || p < 0.1, wcyc = p > 0.8 ? (s.cyc || 0) + 1 : (s.cyc || 0);
+      const on = (near ? wcyc % 2 === 1 : Math.floor(t / L.period) % 2 === 1) && !P.breathLock;
+      if (st.lsOn !== on) { st.lsOn = on; api.log('listen_bot', { on }); }
+      api.set('Space', on);
+      return;
+    }
+    // --play-through：完美踩拍玩家的輸出轉成按鍵（移動方向→視角＋W；屏息→空白；安撫→Q；衝刺→Shift；暗殺→點 E；城門→按住 E）
+    if (window.__recPlayMake) {
+      if (!window.__recPlay) window.__recPlay = window.__recPlayMake();
+      const inp = window.__recPlay(g) || {};
+      const mv = !!(inp.mx || inp.mz);
+      if (mv) D.V.yaw = Math.atan2(-inp.mx, -inp.mz);
+      D.V.pitch = g.zone === 1 ? -0.35 : -0.12;
+      api.set('KeyW', mv); api.set('KeyS', false);
+      api.set('Space', !!inp.breath && !mv);
+      if (inp.calm) { api.press('KeyQ'); api.log('calm_press', {}); }
+      if (inp.dash) { if (!st.dashT || t - st.dashT > 0.5) { st.dashT = t; api.press('ShiftLeft'); } }
+      if (inp.takedown) { if (!st.tdT || t - st.tdT > 0.3) { st.tdT = t; api.press('KeyE'); api.log('takedown_press'); } }
+      else api.set('KeyE', !!inp.interact);
+      return;
+    }
     D.V.yaw = -Math.PI / 2; D.V.pitch = g.zone === 1 ? -0.35 : -0.12;   // 面向東：W＝往城門方向
 
     let fwd = 0, breath = false;
@@ -164,10 +416,33 @@ export default {
         if (!highP && p > 0.08 && q) {
           const tx = Math.max(5.7, Math.min(10.0, q.x));
           if (tx > P.x + 0.3) fwd = 1; else if (tx < P.x - 0.3) fwd = -1;
+          else if (window.__recStepTest) {
+            // --step-test（11/11）：腳步檢查要樣本。挑「不在可聽拍上」的時候起步、走 0.12 秒就停，每次起步都是離拍的出聲腳步（step_loud）；
+            // 走近的路上連續走的腳步是合拍的（step_masked）。木馬腹中離衛兵遠，出聲腳步不會引起注意，所以這段錄不到警戒。
+            const R = window.RissetRules;
+            if (st.burstUntil != null && t < st.burstUntil) fwd = st.burstDir;
+            else if (st.burstUntil != null && t < st.burstUntil + 0.45) fwd = 0;          // 停一下，下一步才算新的起步
+            else if (R && R.stepMasked && !R.stepMasked(t + st.fd, g)) {
+              st.burstDir = st.burstDir === 1 ? -1 : 1; st.burstUntil = t + 0.12; fwd = st.burstDir;
+            }
+          }
+          else if (g.T.COVER_MODE) st.provokeGasp = true;     // 已在正上方：殘響掩護版改用喘氣引起注意（見下）
           else fwd = (Math.floor(t * 4) % 2) ? 1 : -1;      // 已在正上方：小幅來回挪動
           if (P.x > 9.9 && fwd > 0) fwd = -1;
         }
         breath = holdWrap;
+        // 殘響掩護版（11/11）：踩拍走的腳步聽不見；離拍腳步只在 STEP_R（2.5 m，含高度）內聽得到，木馬腹中離地面衛兵太遠。
+        // 改成在衛兵正上方一直屏息、故意喘氣（loud，LOUD_R 8 m）。喘氣要落在 p ≤ HIGH_P 才會「起疑」（進警戒、要安撫），
+        // p 高時只會進高度警覺：快到上限（BREATH_MAX − 0.3）時相位偏高就先放開，換氣後下一輪再試。
+        if (st.provokeGasp && g.T.COVER_MODE) {
+          fwd = 0;
+          const near = P.breathT >= g.T.BREATH_MAX - 0.3;
+          if (P.breathLock) breath = false;
+          else if (near && p > 0.45 && p < 0.97) { breath = false; st.gaspRetry = true; }
+          else if (st.gaspRetry && P.breathT > 0.5) breath = false;          // 換完氣再重來
+          else { st.gaspRetry = false; breath = true; }
+          if (near && breath && !st.gaspLogged) { st.gaspLogged = true; api.log('provoke_gasp', { p: +p.toFixed(3) }); }
+        }
       } else {                          // 安撫完：下一個盲區衝刺到暗門
         if (s.blind) {
           fwd = 1;

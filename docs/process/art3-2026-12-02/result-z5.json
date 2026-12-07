@@ -1,0 +1,130 @@
+{
+ "mode": "shots",
+ "qs": "?map=final&art=3&startZone=5",
+ "sw": false,
+ "start": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": 1.35,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "bars": {
+   "N": 30,
+   "lit": 1,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 1,
+   "frac": 0.22944444444444456
+  },
+  "stats": {
+   "meshes": 243,
+   "hulls": 220,
+   "guards": 4,
+   "litFlips": 0
+  }
+ },
+ "atStart": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": -0.67,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "bars": {
+   "N": 30,
+   "lit": 1,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 1,
+   "frac": 0.633888888888889
+  },
+  "stats": {
+   "meshes": 243,
+   "hulls": 220,
+   "guards": 4,
+   "litFlips": 0
+  }
+ },
+ "alley": {
+  "hidden": false,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": true,
+  "dLit": -6.81,
+  "vm": true,
+  "vmLit": true,
+  "lightsOff": 34,
+  "bars": {
+   "N": 30,
+   "lit": 2,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 2,
+   "frac": 0.07611111111111146
+  },
+  "stats": {
+   "meshes": 243,
+   "hulls": 220,
+   "guards": 4,
+   "litFlips": 1
+  }
+ },
+ "alleyEast": {
+  "hidden": false,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": null,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "bars": {
+   "N": 30,
+   "lit": 2,
+   "rose": 2,
+   "roseOn": true,
+   "kb": 2,
+   "frac": 0.5294444444444446
+  },
+  "stats": {
+   "meshes": 243,
+   "hulls": 220,
+   "guards": 4,
+   "litFlips": 2
+  }
+ },
+ "errs": []
+}

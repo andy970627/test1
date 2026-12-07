@@ -27,7 +27,7 @@ copy_tree() {  # copy_tree <來源資料夾> <目的資料夾>
       cp "$from/$f" "$to/$f"
     done
 }
-PROTOS=(troy-prologue bow-risset vengeance bow-contest beggar-hall odyssey-series)
+PROTOS=(troy-prologue bow-risset vengeance bow-contest beggar-hall odyssey-series level-editor)
 for f in index.html nav.js; do
   [ -f "$SRC/$f" ] || { echo "錯誤：缺少 prototypes/$f" >&2; exit 1; }
 done
@@ -42,6 +42,11 @@ for d in "$SRC"/*/; do
   [ -d "$OUT/$p" ] && continue
   echo "提醒：prototypes/$p/ 不在原型清單裡，照樣打包；記得加進總首頁"
   copy_tree "$SRC/$p" "$OUT/$p"
+done
+
+# 地圖資料由 index.html 依網址動態載入：缺了就停，免得 ?map=demo、?map=final 打包後才發現開不了
+for f in level-troy.js level-troy-final.js level-troy-demo.js; do
+  [ -s "$OUT/troy-prologue/$f" ] || { echo "錯誤：打包缺少 troy-prologue/$f" >&2; exit 1; }
 done
 
 # 2. three.js r128 本地一份（快取後可離線重跑）

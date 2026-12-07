@@ -42,6 +42,28 @@ const TH = Object.assign({
   dropRate: 0.1,          // 丟拍比例上限（±40 ms 內找不到起音）
   silenceSec: 0.75,       // 低於 −60 dBFS 連續多久算「完全無聲」
   clipSamples: 0,         // 允許的削峰樣本數
+  // 殘響掩護版（COVER_MODE = true，11/10 核心方向甲）第 1 項改量重合擊與殘響；門檻依 11/10 兩模式各 60 秒實錄定（見 report 說明）
+  coverBand: [300, 1200], // 重合擊的厚擊頻帶（聲音層實作 420～1100 Hz，留邊）
+  coverRiseMedianDb: 12,  // 重合擊突出中位下限（設計席 7.5）；11/10 第一次實錄 +12.6
+  coverRiseMinDb: 6,      // 每一次下限（錄音檢查一貫的「有訊號」門檻）
+  coverTailMinSec: 0.5,   // 餘韻中位：0.5～0.8 秒（設計席 7.5：聽到的長度要等於判定的長度，窗 0.6 秒）
+  coverTailMaxSec: 0.8,
+  coverTailBase: 'median', // 餘韻的背景：'median'＝窗前包絡中位數（11/10 第一版量法；設計席 7.5 的 1.3 秒與 0.5～0.8 秒門檻就是用它量的）｜'mean'＝窗前平均（設計文字的字面定義）
+  coverAlertRiseDb: 8,    // 警戒時的輕版重擊突出中位下限（設計席 7.5）
+  coverLouderDb: -3,      // 窗內整體音量比前後：中位下限（掩護版 −0.5、舊版 −24.9 dB）——窗內不能變安靜
+  coverTailAboveDb: 3,
+  fireTol: 0.02,          // fireSync：game.fire 與 FIRE_BASE + FIRE_P_GAIN × danger 的容許誤差
+  stepMinN: 3,            // stepBand：不合拍、合拍腳步各至少幾步才判定
+  horseBand: [300, 1200], // 木馬共鳴（C2）量的頻帶
+  horseNearM: 6,          // 貼近：離木馬中心幾公尺內
+  horseFarM: 25,          // 遠處：幾公尺外（聲音層 HORSE_BOOM_R 25 m 外共鳴為 0）
+  horseDiffDb: 3,         // 貼近比遠處厚幾 dB（設計 C2）
+  horseBoomOverHitDb: 0,
+  listenDuckDb: 6,        // 屏息聽：規則沒有 LISTEN_DUCK_DB 時用這個
+  listenTolDb: 1,         // 屏息聽：增益差容許誤差
+  listenWidenFrac: 0.65,  // 屏息聽：成對比裡屏息較寬的切換至少占幾成
+  listenHitTolDb: 1.5,    // 屏息聽：最響一擊屏息時最多比平常低幾 dB  // 貼近時共鳴峰值最多比重合擊峰值高幾 dB（0＝不能比重擊響）
+  fireDrop: 0.05,         // fireSync：相鄰兩幀 fire 掉超過這個量、而 danger 沒掉（< 0.01）＝「火光掉回」
   // 玩家自己的動作音（走提示音匯流排，盲區不壓）：盲區內有這些 cue 時，那次盲區照列但不計入盲區檢查
   blindConfoundCues: '^(dash|trapdoor|checkpoint|step_loud|gasp|takedown|takedown_fail|latch|latch_step|calm_ok|calm_bad|calm_done|alert|caught|hunt|escape|gate_open)$'
 }, (profile && profile.analysis && profile.analysis.thresholds) || {});
@@ -228,7 +250,65 @@ for (const [a, b] of list) {
 }
 return dips;
 }
-{
+// 鼓聲模式：規則 T.COVER_MODE（profile 的 prepare 記在 meta.prepared.coverMode／rulesT）；沒有就當舊盲區版
+const PREP = meta.prepared || {};
+const RULE_COVER = PREP.coverMode != null ? !!PREP.coverMode : !!((PREP.rulesT || {}).COVER_MODE);   // 規則實際用的模式（fireSync 一律看這個）
+// 環境變數 ANALYZE_COVER=1｜0 可強制第 1 項用某一種量法（對照用：拿舊盲區版錄音跑掩護量法，看門檻分不分得開）
+const COVER = process.env.ANALYZE_COVER != null ? process.env.ANALYZE_COVER === '1' : RULE_COVER;
+// 1'. 殘響掩護版：掩護窗開頭的重合擊在 coverBand 比窗前突出多少、殘響尾巴多長；並列整體音量比前後「響」多少（只列不判）
+const coverRows = [], coverSub = [];
+if (COVER) {
+  const band = TH.coverBand, CS = bandSeries([band]), arr = CS.p[0];
+  const fI = (t) => Math.round((t - CS.t[0]) / CS.hop);
+  const gapAt = (f) => gapMask[Math.min(wav.n - 1, Math.max(0, Math.round((CS.t[f] - T0) * SR)))];
+  const meanP = (a, b) => { let s = 0, n = 0; for (let f = Math.max(0, fI(a)); f <= Math.min(arr.length - 1, fI(b)); f++) { if (gapAt(f)) continue; s += arr[f]; n++; } return n ? s / n : null; };
+  for (const [a, b] of IV.blind) {
+    if (a - 1.0 < T0 || b + 1.0 > T0 + DUR || gapFrac(a - 1.0, b + 1.0) > 0.2) continue;
+    const base = meanP(a - 1.0, a - 0.15);
+    let pk = 0, pkF = -1;
+    for (let f = Math.max(0, fI(a - 0.01)); f <= Math.min(arr.length - 1, fI(a + 0.15)); f++) if (!gapAt(f) && arr[f] > pk) { pk = arr[f]; pkF = f; }
+    if (base == null || pkF < 0) continue;
+    // 餘韻（設計席 7.5）：重合擊後，全頻 50 ms RMS 包絡落回「窗前背景 + coverTailAboveDb」以內的時間，自窗開始算。
+    // 窗前 1 秒取 [−1.0, −0.15] 秒（和突出的背景同一段，避開窗前 0.15 秒的「變亮」與預告）。
+    // 背景預設取窗前包絡的中位數（TH.coverTailBase；拍與拍之間的底）。另一種背景（平均，會被窗前鼓點拉高、餘韻量得短）列在 tailAltSec 對照。
+    const pre = env.filter(e => e.t >= a - 1.0 && e.t <= a - 0.15).map(e => e.db);
+    const before = powerIn(a - 1.0, a - 0.15), envMean = before != null ? db(before) : null, envMed = median(pre);
+    const tPk = CS.t[pkF];
+    const tailTo = (bdb) => { if (bdb == null) return null; for (const e of env) { if (e.t <= tPk + 0.025) continue; if (e.t > a + 1.5) break; if (e.db <= bdb + TH.coverTailAboveDb) return e.t - a; } return 1.5; };
+    const tailMean = tailTo(envMean), tailMed = tailTo(envMed);   // 1.5 秒內沒回到背景：記 1.5（上限）
+    const tail = TH.coverTailBase === 'mean' ? tailMean : tailMed, tailAlt = TH.coverTailBase === 'mean' ? tailMed : tailMean;
+    const alertWin = IV.normalBlind ? !IV.normalBlind.some(([x]) => Math.abs(x - a) < 1e-3) : false;   // 警戒時低音拍之間的窗（聲音層只打較輕的重合擊）
+    const inside = powerIn(a + 0.02, b - 0.03), after = powerIn(b + 0.25, b + 1.0);
+    const conf = EV.filter(e => e.type === 'cue' && (e.at || e.t) >= a - 0.05 && (e.at || e.t) < b && new RegExp(TH.blindConfoundCues, 'i').test(e.name)).map(e => e.name);
+    coverRows.push({ t: +a.toFixed(3), len: +(b - a).toFixed(3), alertWin, confound: conf, envMeanDb: r1(envMean), envMedDb: r1(envMed), baseDb: r1(db(base)), peakDb: r1(db(pk)), riseDb: r1(db(pk) - db(base)), peakAt: +(CS.t[pkF] - a).toFixed(3),
+      tailSec: tail == null ? null : +tail.toFixed(3), tailAltSec: tailAlt == null ? null : +tailAlt.toFixed(3), louderDb: inside != null && before != null && after != null ? r1(db(inside) - (db(before) + db(after)) / 2) : null });
+  }
+  const clean = coverRows.filter(x => !x.confound.length && !x.alertWin), conf = coverRows.filter(x => x.confound.length), aw = coverRows.filter(x => x.alertWin && !x.confound.length);
+  const rs = clean.map(x => x.riseDb), ts = clean.map(x => x.tailSec).filter(v => v != null), tsM = clean.map(x => x.tailAltSec).filter(v => v != null), ld = clean.map(x => x.louderDb).filter(v => v != null);
+  const mdR = median(rs), mnR = rs.length ? Math.min(...rs) : null, mdT = median(ts), mdL = median(ld);
+  const awR = median(aw.map(x => x.riseDb));
+  const okRise = rs.length ? mdR >= TH.coverRiseMedianDb && mnR >= TH.coverRiseMinDb : null;
+  const okTail = mdT == null ? null : mdT >= TH.coverTailMinSec && mdT <= TH.coverTailMaxSec;
+  const okLoud = mdL == null ? null : mdL >= TH.coverLouderDb;
+  const okAlert = aw.length ? awR >= TH.coverAlertRiseDb : null;   // 這次錄製沒有警戒窗：不判
+  coverSub.push({ key: 'rise', ok: okRise }, { key: 'tail', ok: okTail }, { key: 'louder', ok: okLoud }, { key: 'alert', ok: okAlert });
+  const parts = [okRise, okTail, okLoud, okAlert].filter(v => v != null);
+  const mk = (v) => v == null ? '（無資料）' : v ? '（過）' : '（不過）';
+  add('blind', `掩護窗：重合擊在 ${band[0]}～${band[1]} Hz 突出、餘韻長度、警戒輕版（殘響掩護版）`,
+    rs.length ? parts.every(Boolean) : null,
+    (rs.length ? `突出：中位 +${mdR} dB、最小 +${mnR} dB${mk(okRise)}；餘韻：中位 ${r1(mdT)} 秒（${r1(Math.min(...ts))}～${r1(Math.max(...ts))}）${mk(okTail)}，背景改用${TH.coverTailBase === 'mean' ? '中位數' : '平均'}時 ${r1(median(tsM))} 秒；` +
+      `整體比前後：中位 ${mdL >= 0 ? '+' : ''}${mdL} dB${mk(okLoud)}（${rs.length} 次一般窗）` : '沒有可量的一般掩護窗') +
+    (aw.length ? `；警戒輕版 ${aw.length} 次：突出中位 ${awR >= 0 ? '+' : ''}${awR} dB${mk(okAlert)}` : '；這次沒有警戒窗（輕版不判）') +
+    (conf.length ? `；另 ${conf.length} 次窗內有玩家自己的動作音，照列不計` : ''),
+    `模式：規則 T.COVER_MODE = true（鼓聲不停）。門檻（設計席 docs/design/2026-11-10-core-direction-illusion.md 第 7.5 節）：` +
+    `重合擊突出中位 ≥ ${TH.coverRiseMedianDb} dB（每次 ≥ ${TH.coverRiseMinDb} dB）；餘韻中位在 ${TH.coverTailMinSec}～${TH.coverTailMaxSec} 秒；警戒時的輕版重擊突出中位 ≥ ${TH.coverAlertRiseDb} dB；` +
+    `另加本工具的防呆：窗內整體音量比前後的中位 ≥ ${TH.coverLouderDb} dB（窗內不能變安靜，舊盲區版約 −25 dB）。` +
+    `突出＝窗開頭 [−0.01, +0.15] 秒內 ${band[0]}～${band[1]} Hz 頻帶（短時 FFT 1024 點）的峰值，減去窗前 1.0～0.15 秒的平均。` +
+    `餘韻＝重合擊後全頻 50 ms RMS 包絡落回「窗前 1.0～0.15 秒包絡的${TH.coverTailBase === 'mean' ? '平均' : '中位數'} + ${TH.coverTailAboveDb} dB」以內的時間，自窗開始算（1.5 秒內沒回到記 1.5）。` +
+    `設計文字寫「窗前 1 秒平均」，但 7.5 的 1.3 秒與門檻是用中位數背景量的（11/10 聲音角色），所以預設用中位數；平均背景的數字一起列出，請設計席確認用哪一把尺。` +
+    `一般窗與警戒窗分開判：警戒窗落在兩個低音拍正中間，聲音層打的是輕版重擊。` +
+    `11/10 第一次實錄（聲音層讀不到掩護窗、重合擊沒排上的版本）：突出中位 +12.6 dB、餘韻（中位數背景）0.18 秒、警戒輕版 −0.8 dB。`);
+} else {
   const clean = dips.filter(x => !x.confound.length), conf = dips.filter(x => x.confound.length);
   const d = clean.map(x => x.dipDb), md = median(d), mn = d.length ? Math.min(...d) : null;
   add('blind', '盲區時整體音量比前後低', d.length ? md >= TH.blindDipMedianDb && mn >= TH.blindDipMinDb : null,
@@ -236,6 +316,136 @@ return dips;
     (conf.length ? `；另 ${conf.length} 次盲區內有玩家自己的動作音（${conf.map(x => x.t + ' 秒：' + [...new Set(x.confound)].join('、')).join('；')}），照列不計` : ''),
     `門檻：中位 ≥ ${TH.blindDipMedianDb} dB 且每次 ≥ ${TH.blindDipMinDb} dB。盲區內取 [+0.10, 結束−0.03] 秒，前後取盲區前 1.0～0.15 秒與結束後 0.25～1.0 秒的平均。` +
     `區段以規則時間軸記錄的實際盲區為準。玩家自己的動作音（衝刺、暗門、檢查點、不合拍腳步、安撫哼唱等）走提示音匯流排、盲區本來就不壓，盲區內有這些 cue 的那幾次列在表裡但不計入。`);
+}
+
+// 1b. fireSync：火光 game.fire 跟 game.danger（實際速度）走，不能每循環掉回一次（11/10 甲；核心方向文件第 2 節 fireBrightness 改讀 danger）
+const fireInfo = {};
+{
+  const KT = PREP.rulesT || {};
+  const fr = TL.filter(s => s.phase === 'play' && s.fire != null && s.dg != null);
+  if (!fr.length) add('fireSync', '火光跟著實際速度（danger）走、不每循環掉回', null, '時間軸沒有 fire／danger（舊規則檔或舊錄製）', '設定檔 probe 要記 game.fire 與 game.danger。');
+  else {
+    const hasK = Number.isFinite(KT.FIRE_BASE) && Number.isFinite(KT.FIRE_P_GAIN);
+    const oldBlind = (s) => !RULE_COVER && s.blind && Number.isFinite(KT.FIRE_BLIND);   // 舊模式盲區照設計壓暗
+    const expect = (s) => oldBlind(s) ? KT.FIRE_BLIND : Math.min(1, Math.max(0, KT.FIRE_BASE + KT.FIRE_P_GAIN * s.dg));
+    const off = hasK ? fr.filter(s => Math.abs(s.fire - expect(s)) > TH.fireTol) : [];
+    const drops = [];
+    for (let i = 1; i < fr.length; i++) {
+      const A = fr[i - 1], B = fr[i];
+      if (B.t - A.t > 0.5 || oldBlind(A) || oldBlind(B)) continue;
+      if (A.fire - B.fire > TH.fireDrop && A.dg - B.dg < 0.01) drops.push({ t: +B.t.toFixed(3), from: A.fire, to: B.fire, p: B.p });
+    }
+    const corr = (xs, ys) => { const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { const dx = xs[i] - mx, dy = ys[i] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; } return sxx && syy ? +(sxy / Math.sqrt(sxx * syy)).toFixed(3) : null; };
+    const nb = fr.filter(s => !oldBlind(s));
+    Object.assign(fireInfo, { frames: fr.length, offFrames: off.length, drops: drops.slice(0, 20), dropCount: drops.length, corrDanger: corr(nb.map(s => s.fire), nb.map(s => s.dg)), corrP: corr(nb.map(s => s.fire), nb.map(s => s.p)),
+      fireRange: [Math.min(...fr.map(s => s.fire)), Math.max(...fr.map(s => s.fire))], dangerRange: [Math.min(...fr.map(s => s.dg)), Math.max(...fr.map(s => s.dg))] });
+    const okOff = !hasK || off.length / fr.length <= 0.01;
+    add('fireSync', '火光跟著實際速度（danger）走、不每循環掉回', okOff && drops.length === 0,
+      `${fr.length} 幀：${hasK ? `和 FIRE_BASE + FIRE_P_GAIN × danger 差 > ${TH.fireTol} 的 ${off.length} 幀；` : '（規則常數缺，只看掉回）'}掉回 ${drops.length} 次${drops.length ? '（' + drops.slice(0, 5).map(d => d.t + ' 秒 p=' + d.p).join('、') + '）' : ''}；` +
+      `相關係數 fire×danger ${fireInfo.corrDanger ?? '—'}、fire×p ${fireInfo.corrP ?? '—'}；fire ${fireInfo.fireRange.map(v => v.toFixed(2)).join('～')}、danger ${fireInfo.dangerRange.map(v => v.toFixed(2)).join('～')}`,
+      `門檻：誤差 > ${TH.fireTol} 的幀 ≤ 1%，且沒有「相鄰兩幀 fire 掉超過 ${TH.fireDrop}、danger 卻沒掉（< 0.01）」的掉回。舊模式（COVER_MODE = false）盲區幀照設計壓到 FIRE_BLIND，不算掉回。` +
+      `fire×p 的相關係數是對照：火光若跟著循環相位走，等於用眼睛把交接點指出來（核心方向文件第 2 節）。danger 在錄製中變化小時兩個相關係數都可能不穩，只看前兩條。`);
+  }
+}
+
+// 1d. 屏息聽（C1，MOVES_MODE；docs/design/2026-11-11-companion-mechanics.md 第 7 節）：時間軸有 lg（--listen-test 的分接點）才跑。
+// 量法：衛兵線（guardListen）與一般鼓拍線（beatBus）每幀「出口功率／入口功率」＝那條線當下的增益，和總輸出裡衛兵聲多小無關。
+// 屏息（ls＝listenInfo().on）與平常各取中位；狀態切換後 0.4 秒內不算（攻擊 0.08、回復 0.06 秒的過渡）。
+// 左右：衛兵線入口（panner 之後）左右聲道功率差 |ILD| 的中位，屏息要比平常大。最響一擊：一般掩護窗 [−0.01, +0.05] 秒 300～1200 Hz 峰值，屏息與平常的中位差。
+const listenInfo = {};
+{
+  const fr = TL.filter(s => s.lg && s.ls != null && s.phase === 'play');
+  if (fr.length) {
+    const sw = []; let prev = null; for (const s of TL) { if (s.ls != null && prev != null && s.ls !== prev) sw.push(s.t); if (s.ls != null) prev = s.ls; }
+    const settled = (t) => !sw.some(x => t >= x && t < x + 0.4);
+    const dbr = (a, b) => 10 * Math.log10(a / b);
+    const pick = (on, f) => fr.filter(s => s.ls === on && settled(s.t)).map(f).filter(v => v != null && isFinite(v));
+    const gG = (s) => (s.lg.iL + s.lg.iR > 1e-10 ? dbr(s.lg.oL + s.lg.oR, s.lg.iL + s.lg.iR) : null);
+    const gB = (s) => (s.lg.bi > 1e-10 ? dbr(s.lg.bo, s.lg.bi) : null);
+    const ild = (s) => (s.lg.iL > 1e-10 && s.lg.iR > 1e-10 ? Math.abs(dbr(s.lg.iL, s.lg.iR)) : null);
+    const gOn = median(pick(true, gG)), gOff = median(pick(false, gG)), bOn = median(pick(true, gB)), bOff = median(pick(false, gB));
+    const iOn = median(pick(true, ild)), iOff = median(pick(false, ild));
+    // 衛兵一直在走，前後時段位置不同；改成每次切換「前 1 秒 vs 後 0.4～1.4 秒」成對比，換成「屏息減平常」
+    const pairs = [];
+    for (const t of sw) {
+      const on = (fr.find(s => s.t >= t) || {}).ls; if (on == null) continue;
+      const pre = median(fr.filter(s => s.t > t - 1 && s.t < t).map(ild).filter(v => v != null)), post = median(fr.filter(s => s.t > t + 0.4 && s.t < t + 1.4).map(ild).filter(v => v != null));
+      if (pre != null && post != null) pairs.push(on ? post - pre : pre - post);
+    }
+    const pMed = median(pairs), pPos = pairs.filter(v => v > 0).length;
+    // 最響一擊（重合擊）不退
+    const HS = bandSeries([[300, 1200]]), arr = HS.p[0], fI = (t) => Math.round((t - HS.t[0]) / HS.hop);
+    const lsAt = (t) => { let b = null; for (const s of TL) { if (s.t > t) break; if (s.ls != null) b = s; } return b && settled(b.t) && settled(t) ? b.ls : null; };
+    const hit = { on: [], off: [] };
+    for (const [a] of (IV.normalBlind && IV.normalBlind.length ? IV.normalBlind : IV.blind)) {
+      if (a - 0.1 < T0 || a + 0.1 > T0 + DUR) continue;
+      const st = lsAt(a - 0.02); if (st == null || lsAt(a + 0.05) !== st) continue;
+      let m = 0; for (let f = Math.max(0, fI(a - 0.01)); f <= Math.min(arr.length - 1, fI(a + 0.05)); f++) if (arr[f] > m) m = arr[f];
+      if (m > 0) hit[st ? 'on' : 'off'].push(db(m));
+    }
+    const hOn = median(hit.on), hOff = median(hit.off);
+    const want = (PREP.rulesT && isFinite(PREP.rulesT.LISTEN_DUCK_DB)) ? PREP.rulesT.LISTEN_DUCK_DB : TH.listenDuckDb;
+    const okG = gOn != null && gOff != null && Math.abs((gOn - gOff) - want) <= TH.listenTolDb;
+    const okB = bOn != null && bOff != null && Math.abs((bOn - bOff) + want) <= TH.listenTolDb;
+    const okI = pairs.length >= 6 && pMed > 0 && pPos / pairs.length >= TH.listenWidenFrac;
+    const okH = hit.on.length && hit.off.length ? hOn - hOff >= -TH.listenHitTolDb : null;
+    Object.assign(listenInfo, { guardOnDb: r1(gOn), guardOffDb: r1(gOff), beatOnDb: r1(bOn), beatOffDb: r1(bOff), ildOnDb: r1(iOn), ildOffDb: r1(iOff), ildPairs: pairs.length, ildPairPos: pPos, ildPairMedDb: r1(pMed), hitOn: hit.on.length, hitOff: hit.off.length, hitDiffDb: okH == null ? null : r1(hOn - hOff) });
+    const sg = (v) => (v >= 0 ? '+' : '') + r1(v);
+    add('listenC1', `屏息聽：衛兵聲 +${want} dB、左右拉開，一般鼓拍 −${want} dB，最響一擊不退`,
+      okG && okB && okI && okH !== false,
+      `衛兵線增益 屏息 ${sg(gOn)}／平常 ${sg(gOff)} dB（差 ${sg(gOn - gOff)}）；鼓拍線 屏息 ${sg(bOn)}／平常 ${sg(bOff)} dB（差 ${sg(bOn - bOff)}）；衛兵左右差 |ILD|：切換前後成對比 ${pairs.length} 次、屏息較寬 ${pPos} 次、中位 ${sg(pMed)} dB（整段中位 屏息 ${r1(iOn)}／平常 ${r1(iOff)} dB）；` +
+      (okH == null ? '最響一擊：屏息或平常沒有可量的掩護窗（不判）' : `最響一擊 300～1200 Hz 峰值 屏息 ${hit.on.length} 窗比平常 ${hit.off.length} 窗 ${sg(hOn - hOff)} dB`),
+      `門檻：衛兵線差 ${want} ± ${TH.listenTolDb} dB、鼓拍線差 −${want} ± ${TH.listenTolDb} dB（${want} 取規則 LISTEN_DUCK_DB）；|ILD| 每次切換前 1 秒與後 0.4～1.4 秒成對比，中位 > 0 且 ≥ ${Math.round(TH.listenWidenFrac * 100)}% 的切換是屏息較寬（LISTEN_WIDEN 放大側向距離；衛兵在正前後方時本來拉不開）；最響一擊屏息時不低於平常 ${TH.listenHitTolDb} dB 以上。切換後 0.4 秒內的幀不算。分接點在 --listen-test 錄製時掛上（profiles/troy-prologue.mjs）。`);
+  }
+}
+
+// 1e. 衛兵聲在總輸出裡多大（查看／追殺，11/11；guard-mix.mjs）：時間軸有 lg.gp 才跑。只列數字、不判（門檻等聲音角色定）。
+{
+  const { guardMix } = await import('./guard-mix.mjs');
+  const gm = TL.some(s => s.lg && s.lg.gp != null) ? guardMix(TL, EV, { bassBase: (PREP.audioConst || {}).BASS_BASE }) : null;
+  if (gm) {
+    const f = (o) => Object.entries(o).map(([k, v]) => `${k} ${v.medDb}（比鼓 ${v.vsDrumDb >= 0 ? '+' : ''}${v.vsDrumDb}，${v.n}）`).join('、') || '無';
+    add('guardMix', '衛兵腳步、人聲、慢低音在總輸出裡的大小（只列不判）', null,
+      `鼓峰值 ${gm.drumPeakDb} dBFS；腳步 ${f(gm.steps)}；人聲 ${f(gm.voice)}；慢低音（查看中衛兵距離）${Object.entries(gm.bass).map(([k, v]) => `${k} 增益 ${v.gain}`).join('、') || '無'}`,
+      '量法見 tools/playtest-recorder/guard-mix.mjs：分接點在聲音層 master 之後、輸出限制之前，所以鼓峰值可能 > 0 dBFS；比較看「比鼓」的相對值。');
+  }
+}
+
+// 1c. 木馬共鳴（C2，HORSE_MODE；docs/design/2026-11-11-trojan-horse-directions.md 第 3 節）：時間軸有 hd（離木馬中心距離）而且貼近、遠處都有掩護窗才跑。
+// 量法：每個一般掩護窗，那一擊後 [+0.05, +0.55] 秒 300～1200 Hz 的平均能量，減去窗前 1.0～0.15 秒同頻帶平均（不用峰值：峰值永遠是重合擊本身）。
+// 貼近（hd ≤ horseNearM）與遠處（hd ≥ horseFarM）各取中位，差 ≥ horseDiffDb 才過。剛換位置的那個窗（窗前 1 秒內換過位置）不算。
+const horseInfo = {};
+{
+  const hasHd = TL.some(s => s.hd != null);
+  if (hasHd) {
+    const band = TH.horseBand, HS = bandSeries([band]), arr = HS.p[0];
+    const fI = (t) => Math.round((t - HS.t[0]) / HS.hop);
+    const meanP = (a, b) => { let s = 0, n = 0; for (let f = Math.max(0, fI(a)); f <= Math.min(arr.length - 1, fI(b)); f++) { if (gapMask[Math.min(wav.n - 1, Math.max(0, Math.round((HS.t[f] - T0) * SR)))]) continue; s += arr[f]; n++; } return n ? s / n : null; };
+    const hdAt = (t) => { let best = null; for (const s of TL) { if (s.t > t) break; best = s; } return best ? best.hd : null; };
+    const rows = [];
+    for (const [a] of (IV.normalBlind && IV.normalBlind.length ? IV.normalBlind : IV.blind)) {
+      if (a - 1.0 < T0 || a + 0.6 > T0 + DUR) continue;
+      const d0 = hdAt(a - 1.0), d1 = hdAt(a + 0.55);
+      if (d0 == null || d1 == null || Math.abs(d0 - d1) > 0.5) continue;   // 窗前到窗後位置要一樣
+      const pre = meanP(a - 1.0, a - 0.15), post = meanP(a + 0.05, a + 0.55);
+      if (pre == null || post == null) continue;
+      // 共鳴不能比重擊還響（聲音角色 11/11 的設計約束）：重合擊峰值取 [−0.01, +0.05] 秒，共鳴峰值取 [+0.05, +0.25] 秒（共鳴晚 HORSE_BOOM_DELAY 0.07 秒）
+      const pk = (x, y) => { let m = 0; for (let f = Math.max(0, fI(x)); f <= Math.min(arr.length - 1, fI(y)); f++) if (arr[f] > m) m = arr[f]; return m; };
+      const hitPk = pk(a - 0.01, a + 0.05), boomPk = pk(a + 0.05, a + 0.25);
+      rows.push({ t: +a.toFixed(3), dist: d1, postDb: r1(db(post)), preDb: r1(db(pre)), riseDb: r1(db(post) - db(pre)), hitPeakDb: r1(db(hitPk)), boomPeakDb: r1(db(boomPk)), boomOverHitDb: r1(db(boomPk) - db(hitPk)) });
+    }
+    const near = rows.filter(r => r.dist <= TH.horseNearM), far = rows.filter(r => r.dist >= TH.horseFarM);
+    const mN = median(near.map(r => r.riseDb)), mF = median(far.map(r => r.riseDb));
+    const aN = median(near.map(r => r.postDb)), aF = median(far.map(r => r.postDb));
+    const overN = median(near.map(r => r.boomOverHitDb));
+    Object.assign(horseInfo, { rows, near: near.length, far: far.length, nearRiseDb: mN, farRiseDb: mF, diffDb: mN != null && mF != null ? r1(mN - mF) : null, nearPostDb: aN, farPostDb: aF, nearBoomOverHitDb: overN });
+    add('horseBoom', `木馬共鳴：貼近比 ${TH.horseFarM} 公尺外，那一擊後 0.5 秒 ${band[0]}～${band[1]} Hz 厚 ≥ ${TH.horseDiffDb} dB，且共鳴不比重擊響`,
+      near.length && far.length ? mN - mF >= TH.horseDiffDb && overN <= TH.horseBoomOverHitDb : null,
+      near.length && far.length ? `貼近（≤ ${TH.horseNearM} m，${near.length} 窗）相對窗前中位 ${mN >= 0 ? '+' : ''}${mN} dB；遠處（≥ ${TH.horseFarM} m，${far.length} 窗）${mF >= 0 ? '+' : ''}${mF} dB；差 ${r1(mN - mF)} dB（絕對能量差 ${r1(aN - aF)} dB）；貼近時共鳴峰值比重合擊峰值 ${overN >= 0 ? '高' : '低'} ${r1(Math.abs(overN))} dB（上限：高 ${TH.horseBoomOverHitDb} dB）`
+        : `貼近 ${near.length} 窗、遠處 ${far.length} 窗，兩邊都要有才判（錄音要用 --horse-test 與 --page "index.html?lab=horse"）`,
+      `量法：每個一般掩護窗，那一擊後 [+0.05, +0.55] 秒 ${band[0]}～${band[1]} Hz 平均能量減去窗前 1.0～0.15 秒同頻帶平均（不用峰值：峰值永遠是重合擊本身，聲音角色 11/11）。` +
+      `距離用聲音層 horseInfo().dist（離木馬中心）。貼近 ≤ ${TH.horseNearM} m、遠處 ≥ ${TH.horseFarM} m 各取中位，差 ≥ ${TH.horseDiffDb} dB（設計 C2），而且貼近時共鳴峰值（[+0.05, +0.25] 秒）不比重合擊峰值（[−0.01, +0.05] 秒）高超過 ${TH.horseBoomOverHitDb} dB（共鳴比重擊還響就違反設計，聲音角色 11/11）才過。窗前到窗後位置有變的窗不算。`);
+  }
 }
 
 // 2. 起音與規則拍點
@@ -369,7 +579,12 @@ if (SPKC) {
       if (pk == null || bg == null) return null;
       return { t: +a.toFixed(3), peakDb: r1(pk), baseDb: r1(bg), riseDb: r1(pk - bg) };
     };
-    for (const [a] of normal) { const m = measure(a); if (m) rows.push(m); }
+    // 11/11：殘響掩護版的木魚預告音量乘視覺輔助強度（設計 7.9），強度 0 的盲區本來就沒有預告音，另列不判。
+    // 時間軸有 va 就照 va；舊錄音沒有 va 時，殘響掩護版的第 4 區當作 0。
+    const vaAt = (a) => { let st = null; for (const s of TL) { if (s.t > a) break; st = s; } if (!st) return null;
+      if (st.va != null) return st.va; return (RULE_COVER && st.zone >= 4) ? 0 : null; };
+    const skipped = [];
+    for (const [a] of normal) { const m = measure(a); if (!m) continue; const va = vaAt(a - lead); if (va === 0) skipped.push(m); else rows.push(m); }
     for (const [a] of IV.fake || []) { const m = measure(a); if (m) fakeRows.push(m); }
     const rises = rows.map(r => r.riseDb), md = median(rises), mn = rises.length ? Math.min(...rises) : null;
     const okN = rises.filter(v => v >= need).length;
@@ -377,9 +592,10 @@ if (SPKC) {
     const fakeOk = fakeRows.every(r => r.riseDb < need);
     add('preBlindMid', `盲區前 ${lead} 秒的預告音在 ${cfg.band[0] / 1000}～${cfg.band[1] / 1000} kHz 聽得出來`, pass == null ? null : pass && fakeOk,
       (rises.length ? `相對前 1 秒平均：中位 +${md} dB、最小 ${mn >= 0 ? '+' : ''}${mn} dB、≥ +${need} dB 的 ${okN}／${rises.length} 次（${fmtList(rises)}）` : '沒有可量的一般盲區') +
+      (skipped.length ? `；視覺輔助強度 0 的盲區 ${skipped.length} 次另列不判（${fmtList(skipped.map(r => r.riseDb))}）` : '') +
       (fakeRows.length ? `；假驟降前（不該有）：${fmtList(fakeRows.map(r => r.riseDb))} dB${fakeOk ? '' : '（**有加強，不對**）'}` : ''),
       `門檻：每次一般盲區，盲區前 [${lead + 0.05}, 0.01] 秒內 ${cfg.band[0]}～${cfg.band[1]} Hz 頻帶的峰值，比再往前 1 秒的平均高 ≥ ${need} dB；中位 ≥ ${need} 且八成以上達標才通過。假驟降前量到的必須 < ${need} dB（沒有預告音才是假的）。短時 FFT 1024 點、hop ${(BS.hop * 1000).toFixed(1)} ms。`);
-    speaker.preBlind = { rows, fakeRows, medianDb: md, minDb: mn };
+    speaker.preBlind = { rows, fakeRows, skipped, medianDb: md, minDb: mn };
   }
   // 7. 警戒時低音拍在 200～600 Hz 是否可辨：拍點附近的峰值相對背景 ≥ +6 dB
   if (SPKC.bassMid) {
@@ -418,8 +634,9 @@ if (SPKC) {
     // 判定用「相對前 0.3 秒的上升量」的差：合拍腳步照設計落在鼓點上，絕對峰值量到的是那一下鼓，
     // 玩家聽到的差別其實是「突然冒出一聲」對「什麼都沒多出來」，所以比上升量才對
     const riseDiff = rL != null && rM != null ? r1(rL - rM) : null;
-    add('stepBand', `不合拍腳步比合拍腳步在 ${cfg.band[0] / 1000}～${cfg.band[1] / 1000} kHz 突出 ≥ ${need} dB`, riseDiff == null ? null : riseDiff >= need,
-      riseDiff == null ? `樣本不夠（${cfg.loud} ${loud.length} 步、${cfg.masked} ${masked.length} 步）` :
+    const fewSteps = loud.length < TH.stepMinN || masked.length < TH.stepMinN;   // 11/11：1 步就判會被單一樣本左右，兩種各要 ≥ stepMinN 步
+    add('stepBand', `不合拍腳步比合拍腳步在 ${cfg.band[0] / 1000}～${cfg.band[1] / 1000} kHz 突出 ≥ ${need} dB`, riseDiff == null || fewSteps ? null : riseDiff >= need,
+      riseDiff == null || fewSteps ? `樣本不夠（每種要 ≥ ${TH.stepMinN} 步；${cfg.loud} ${loud.length} 步、${cfg.masked} ${masked.length} 步${riseDiff != null ? '，差 ' + riseDiff + ' dB 只列' : ''}）` :
         `相對前 0.3 秒的上升中位：${cfg.loud} ${rL} dB（${loud.length} 步）、${cfg.masked} ${rM} dB（${masked.length} 步），差 ${riseDiff} dB；絕對峰值 ${mdL} 對 ${mdM} dB（差 ${diff} dB）` +
         (maskedClean.length ? `；合拍腳步中附近沒有顯著鼓點的 ${maskedClean.length} 步峰值中位 ${median(maskedClean.map(x => x.peakDb))} dB` : ''),
       `門檻：每個 cue 後 [−0.005, +0.12] 秒內 ${cfg.band[0]}～${cfg.band[1]} Hz 頻帶的峰值減去前 0.3 秒的平均（＝這一步讓聲音突然多出多少），兩種腳步各取中位，差 ≥ ${need} dB。合拍腳步照設計落在鼓點上，絕對峰值含那一下鼓，所以只列出來對照、不拿來判定。`);
@@ -497,7 +714,7 @@ let SUM = null;
 if (profile && profile.summary) { try { SUM = profile.summary(TL, meta, EV, IV); } catch (e) { log('summary 失敗', e.message); } }
 
 // ---------- 輸出 ----------
-const analysis = { speakerSim: SPK ? { highpassHz: SPEAKER_HP, wav: path.basename(wavFile) } : null, speaker, summary: SUM ? SUM.data : null, fakeDips, thresholds: TH, durationSec: DUR, startAudioTime: T0, onsets: onsets.length, expectedBeats: expected.length,
+const analysis = { speakerSim: SPK ? { highpassHz: SPEAKER_HP, wav: path.basename(wavFile) } : null, speaker, summary: SUM ? SUM.data : null, coverMode: COVER, coverRows, coverSub, fire: fireInfo, horse: horseInfo, fakeDips, thresholds: TH, durationSec: DUR, startAudioTime: T0, onsets: onsets.length, expectedBeats: expected.length,
   intervals: { blind: IV.blind.length, blindList: IV.blind.map(x => x.map(v => +v.toFixed(3))), fake: (IV.fake || []).map(x => x.map(v => +v.toFixed(3))), alert: IV.alert.map(x => x.map(v => +v.toFixed(2))), hunted: IV.hunted.map(x => x.map(v => +v.toFixed(2))) },
   checks, dips, beatStats, silences, cueCount, fails, gaps: meta.audio.gapList, frames: meta.frames };
 fs.writeFileSync(path.join(dir, SPK ? 'analysis-speaker.json' : 'analysis.json'), JSON.stringify(analysis, null, 2));
@@ -538,11 +755,17 @@ const spkOf = (id) => SPEAK ? SPEAK.checks.find(x => x.id === id) : null;
 L.push('## 自動檢查', '', `| 檢查 | 原始 | 喇叭模擬（${SPEAKER_HP} Hz 高通） | 數字（原始） |`, '|---|---|---|---|');
 for (const c of checks) { const sc = spkOf(c.id); L.push(`| ${c.name} | ${mark(c.pass)} | ${sc ? mark(sc.pass) : '—'} | ${c.value} |`); }
 L.push('');
-L.push(`- 前 5 項是原本的檢查；後面 3 項（預告音、低音拍中頻、腳步頻帶差）是「喇叭可聽度」檢查（11/08 加）。「喇叭模擬」欄＝把錄音先過兩級 ${SPEAKER_HP} Hz 高通（24 dB/oct，近似筆電喇叭聽不到的低頻）再跑同一套檢查；「警戒時低頻最突出」在高通後本來就會不通過，看的是其他項在喇叭上還成不成立。`, '');
+L.push(`- 鼓聲模式：**${COVER ? '不中斷（殘響掩護，COVER_MODE = true）：第 1 項改量重合擊與殘響' : '留空檔（舊盲區版，COVER_MODE = false）：第 1 項量盲區壓低'}**；fireSync（火光跟實際速度走）11/10 加。`);
+L.push(`- 第 1～6 項是基本檢查；後面 3 項（預告音、低音拍中頻、腳步頻帶差）是「喇叭可聽度」檢查（11/08 加）。「喇叭模擬」欄＝把錄音先過兩級 ${SPEAKER_HP} Hz 高通（24 dB/oct，近似筆電喇叭聽不到的低頻）再跑同一套檢查；「警戒時低頻最突出」在高通後本來就會不通過，看的是其他項在喇叭上還成不成立。`, '');
 for (const c of checks) L.push(`- **${c.name}**：${c.detail}`);
 L.push('');
 if (beatStats.scheduled) L.push(`- 通用對照：偵測到的 ${beatStats.scheduled.onsets} 個起音中，${beatStats.scheduled.within20ms} 個在某個 \`start(when)\` 排程時間 ±20 ms 內（中位 |誤差| ${beatStats.scheduled.medianAbsMs} ms，帶正負號 ${beatStats.scheduled.medianSignedMs} ms）。`, '');
-if (dips.length) {
+if (COVER && coverRows.length) {
+  L.push('### 每次掩護窗（殘響掩護版）', '', `| 窗開始（音訊秒） | 種類 | 窗前 ${TH.coverBand[0]}～${TH.coverBand[1]} Hz dB | 峰值 dB | 突出 dB | 峰值在窗開始後（秒） | 殘響（秒） | 整體比前後 dB | 玩家動作音（不計） |`, '|---|---|---|---|---|---|---|---|---|');
+  for (const d of coverRows) L.push(`| ${d.t} | ${d.alertWin ? '警戒（只列）' : '一般'} | ${d.baseDb} | ${d.peakDb} | ${d.riseDb} | ${d.peakAt} | ${d.tailSec} | ${d.louderDb ?? '—'} | ${d.confound.join('、') || '—'} |`);
+  L.push('');
+}
+if (dips.length && !COVER) {
   L.push('### 每次盲區', '', '| 盲區開始（音訊秒） | 長度（秒） | 前 dB | 盲區內 dB | 後 dB | 壓低 dB | 盲區內（含前 0.3 秒）還在響的 |', '|---|---|---|---|---|---|---|');
   for (const d of dips) L.push(`| ${d.t} | ${d.len} | ${d.beforeDb} | ${d.insideDb} | ${d.afterDb} | ${d.dipDb} | ${d.sounding.join('、') || '—'} |`);
   const withBass = dips.filter(d => d.sounding.some(x => x.startsWith('低音拍'))), noBass = dips.filter(d => !d.sounding.some(x => x.startsWith('低音拍')));

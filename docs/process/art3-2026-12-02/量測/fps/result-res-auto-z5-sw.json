@@ -1,0 +1,45 @@
+{
+ "mode": "fps",
+ "qs": "?map=final&art=3&startZone=5",
+ "sw": true,
+ "fps": 16.3,
+ "state": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": -2.95,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "res": true,
+  "scale": 0.6,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "bars": {
+   "N": 30,
+   "lit": 4,
+   "rose": 5,
+   "roseOn": false,
+   "kb": 4,
+   "frac": 0.39722222222222303
+  },
+  "stats": {
+   "meshes": 235,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 0,
+   "merged": {
+    "from": 235,
+    "to": 15
+   }
+  }
+ },
+ "errs": []
+}
