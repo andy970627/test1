@@ -3,6 +3,23 @@
 負責：`tools/playtest-recorder/`、`tools/telemetry/`、`tools/build-itch.*`、`.github/workflows/`。
 別人的檔（`prototypes/*` 的規則、聲音、畫面、`telemetry.js`）要改時回訊主對話，不自己改。
 
+## 12/07 交接（專案改到 Mac＋Claude 專案工作串，本工作階段停用）
+- **目前進度**：所有成果都已提交並推送在 `claude/gracious-bardeen-vwo4rr`，沒有未提交的改動。
+  - 試玩報告頁 `tools/telemetry/playtest-report.mjs`：f0b6942。被抓位置先用玩家座標、沒有才退回衛兵近似。
+  - record.mjs 加 `--no-audio`：6166d42。有聲驗收片：a98b10c。合成留 1.5 dB 餘量 `--headroom`：2dd044a。
+- **做到一半的事**：程式玩家走完整關（七段）的影片（12/1 派工，給 12/3 報告第 5 張用）。兩次都因為剩餘記憶體不到 1.5 GB 沒有錄。
+  - 要錄時：網址不能帶 `mute=1`，要用 `--profile troy-prologue`，並從已提交的版本匯出到另一個埠錄。
+- **已知問題**：
+  - 驗收片有約 0.12 秒的缺塊，可能有一兩下短暫斷音，還沒用耳朵確認。
+  - `--headroom` 的程式碼本身還沒在實際錄影裡跑過，當時是用同一組 ffmpeg 指令手動驗證。
+  - 10 秒驗收片沒重現 +0.8 dB 的爆音。
+  - record.mjs 預設的 ffmpeg 路徑是 Linux 寫法（`/usr/bin`），找不到時才用 PATH 裡的；在 Mac 上要確認 ffmpeg 和 Playwright 的路徑。
+- **下一步建議**：
+  1. 在 Mac 上用一支 10 秒片確認錄影工具能跑，`meta.json` 裡要出現 `mp4MaxVolumeDb`。
+  2. 錄整關影片，接著跑 `playtest-report.mjs --who BOT --video`。
+- **沒提交的檔**：`docs/process/rec-2026-12-02-audio/` 的 `audio.wav`、`video.webm`、`timeline.json` 是合成用的中間檔（約 4 MB），刻意不進 repo。
+
+
 ## 1. 檔案結構與入口
 
 ### 錄音工具 `tools/playtest-recorder/`

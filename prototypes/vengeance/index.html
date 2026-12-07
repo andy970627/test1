@@ -241,7 +241,8 @@ button:hover { filter: brightness(1.12); }
 // 試玩數據模組：一般從上一層載入；在 claude.ai 試玩頁（沙盒裡沒有上一層）改載同目錄的 telemetry.js
 document.write('<script src="' + (/claude\.ai$|claudeusercontent\.com$/.test(location.hostname) ? '' : '../') + 'telemetry.js"><\/script>');
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../troy-prologue/vendor/three.min.js"></script><!-- Three.js r128 本地檔，離線也能跑；找不到（例如 claude.ai 沙盒）才退回 CDN -->
+<script>if (!window.THREE) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
 <script src="audio.js"></script>
 <script src="vengeance.js"></script>
 <script>
@@ -621,7 +622,7 @@ function onHint(e) {
 function landSound(x, z, t) {
   if (!audio) return;
   let at = t + .32;
-  const cy = Rules.cycleAt(at, game.t0, game.T);
+  const cy = Rules.cycleOf(game, at);   // 照規則的循環表（動態模式循環長度會變，不能用固定格 cycleAt）
   if (cy.gap) at = cy.start + game.T.GAP_LEN + .04;
   const P = game.player;
   laterCues.push({ name: 'arrow_land', at, data: { pan: panOf(x, z), dist: Math.hypot(x - P.x, z - P.z) } });   // 到時候才交給聲音層
@@ -665,7 +666,7 @@ function flySpear(A) {
   transient.push({ mesh: m, from, to, t0: performance.now(), dur: 360, kind: 'spear', ttl: 1600 });
   if (f.spear) f.spear.visible = false;
   if (audio) {                             // 破風聲從出手那一側；萬一落在空檔就延到空檔後
-    let at = actx.currentTime; const cy = Rules.cycleAt(at, game.t0, game.T);
+    let at = actx.currentTime; const cy = Rules.cycleOf(game, at);
     if (cy.gap) at = cy.start + game.T.GAP_LEN + .01;
     laterCues.push({ name: 'spear_fly', at, data: { pan: panOf(from.x, from.z) } });
   }
@@ -947,7 +948,9 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyF') shootNow();          // 備用放箭鍵（觸控板）
 });
 window.addEventListener('keyup', e => { if (keys[e.code]) telInput(e.code, false); keys[e.code] = false; });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; pause(false); });
+// 切分頁、切 App 時也暫停：規則用絕對時間結算攻擊，不停的話回來那一幀所有逾期的攻擊會一次扣血
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(false); });
 
 // ============================================================
 // 暫停／回到開場／回總首頁
