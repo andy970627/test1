@@ -4178,6 +4178,8 @@ test('11/12 第 18.7 節：新鼓聲時，逃（追殺中、不在影子裡）�
     while (t < 12) {
       t += DT; g.huntKnownAt = t;
       if (inShadow && (g.player.x > 27.4 || g.player.x < 18.6)) dir = g.player.x > 27.4 ? -1 : 1;   // 在 x 18～28、z 8～10.5 那塊影子裡來回
+      // 12/07：被追時出口缺口（x 30 起）會擋住，逃的路線改成在 x 14～28.5 的空地來回（以前會直接穿過缺口走進第 3 區）
+      if (!inShadow && (g.player.x > 28.5 || g.player.x < 14)) dir = g.player.x > 28.5 ? -1 : 1;
       g.step(t, { mx: dir });
       for (const e of g.drain()) if (e.a === 'step_masked' || e.a === 'step_loud') steps.push({ a: e.a, blind: g.cycle.blind, hidden: g.player.hidden, start: e.start === true });
     }
@@ -5228,4 +5230,29 @@ test('12/2 節拍鍵 7：鼓聲最急（DRIVE 1）和最慢時，beatGrid 的拍
   assert.equal(R.tapJudge(b0 + 0.13, lo, 1, 0.12).ok, false);
   assert.ok(near(R.tapJudge(b0 + 1.2 - 0.04, lo, 2, 0.1).beatT, b0 + 1.2, 1e-9), 'div 2 對到 1.2 秒那拍');
   assert.equal(R.tapJudge(b0 - 0.05, lo, 1, 0.12).beatT, R.tapJudge(b0 + 0.05, lo, 1, 0.12).beatT, '拍點前後按，beatT 完全相同（同一拍只算一次靠它）');
+});
+
+// ---------------- 12/07 出口缺口：被追時不能穿過去 ----------------
+
+test('被追時矩形出口像牆：走不過缺口、會提示；甩掉之後照常進下一區（修「穿過缺口甩掉追兵後卡死」）', () => {
+  for (const z of [2, 3]) {
+    const g = R.createLevel({ startZone: z, seed: 1 });
+    const ex = g.level ? g.level.zones[z].exit.rect : R.buildLevel().zones[z].exit.rect;
+    let t = run(g, 0, 0.2);
+    const zc = (ex.z0 + ex.z1) / 2;
+    place(g, ex.x0 - 1.5, zc);
+    for (const q of g.guards) { q.state = 'down'; q.active = false; }
+    const q = g.guards.find((o) => o.zone === z);
+    q.state = 'hunted'; q.active = true; q.x = ex.x0 - 12; q.z = zc; q.lastKnown = { x: q.x, z: q.z };
+    g.hunted = true; g.huntKnownAt = t;
+    g.drain();
+    const texts = [];
+    while (t < 2.5) { t += DT; g.step(t, { mx: 1 }); for (const e of g.drain()) texts.push(String(e.a)); }
+    assert.equal(g.zone, z, '被追時不換區');
+    assert.ok(g.player.x < ex.x0, `區 ${z}：被追時停在缺口西邊（x=${g.player.x.toFixed(2)}）`);
+    assert.ok(texts.some((s) => s.includes('甩掉追兵')), '有「先甩掉追兵」提示');
+    q.state = 'patrol'; q.active = false; g.hunted = false;
+    t = run(g, t, t + 2, () => ({ mx: 1 }));
+    assert.equal(g.zone, z + 1, `區 ${z}：甩掉後走進缺口就進下一區`);
+  }
 });
