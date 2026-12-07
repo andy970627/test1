@@ -2,6 +2,22 @@
 
 最終報告用繁體中文。接手先讀本檔。
 
+## 12/07 交接（專案改到 Mac＋Claude 專案工作串，這個工作階段之後停用）
+- **目前進度**：期末提案簡報第 13 週定稿，使用者 12/3 確認可交，已在 7fa73f9 提交。發布版：簡報 https://claude.ai/artifact/LwY7aj7t7p13stFkqJmU9Z （第 27 版）、隨身講稿 https://claude.ai/artifact/9pHmLZzdHPY3uvAY19onKF （第 15 版）。功能頁影片是 1920 全高清，地板閃爍已解（見下方 12/3 16:55）。檔案：`docs/process/proposal-deck-v2.html`、`w13-speaker-notes.html`、`proposal-assets/w13-*`。
+- **做到一半**：
+  1. 第 14 週進度頁（12/10 報告）還沒做。要更新四件事：陶瓶畫擴到哪幾段（`?a3=full` 現況）、第 6 段甲乙兩版選哪個、節拍鍵等三個試驗場的結果、Esc 後滑鼠修正的實機確認。
+  2. 試玩報告頁還是程式玩家示範資料，要換 12/3 之後的真人試玩數據、拿掉示範標籤，再出 PDF（`layout-templates` 的 `render_edge.py`）。
+  3. 後街截圖 `w13-v2-alley.png` 還是 1280 寬，要換成亮一點的 1920 畫面。
+- **已知問題**：
+  - `record.mjs` 預設軟體算圖加半解析度，錄出來的地板會閃。全高清要用顯卡算圖：暫時複製一份 record.mjs，啟動參數換成 `--use-angle=d3d11 --enable-gpu --ignore-gpu-blocklist`；建議工具角色做成正式選項。Mac 上的參數要另外試。
+  - Artifact 網址綁在 claude.ai 帳號，換到 Mac 照樣能開；但改版要從 repo 裡的 HTML 重新發布到同一網址。
+- **下一步建議**：先做第 14 週進度頁（照老師指南每週四項逐項對照，指南在 `~/Downloads/Unity × AI｜期末專題任務指南.pdf`），再換試玩數據並出 PDF。
+- **沒收尾、等使用者**：
+  - 12/4 使用者問「對外宣傳用的名稱、介紹切入點（例：無限層對應無限城）這類主線外的發想該在哪裡做」，睡前只記進 Vault 任務收件匣，還沒分析回答。
+  - 12/2 說要做的 Claude mod（App 側邊跳頁面板）沒做。
+  - 「視覺成品標準｜簡報與白板」新對話的簡報已寫好，放在 side-session-notes/local_075a1ba9…/視覺成品標準-開對話簡報.md，還沒開。
+- **相關分支與 commit**：`claude/gracious-bardeen-vwo4rr`。報告角色的提交依序是 3822b27、a5c7371、eb5c47b、f6eec27、512af0e、ac1265b、7fa73f9（定稿），以及本段交接。
+
 ## 2026-11-18 第 12 週提案：操作影片初剪完成
 - 影片：`tools/playtest-recorder/out/proposal-1118-cut/木馬之夜-提案操作影片-初剪.mp4`（60 秒、1280×720、有聲，`out/` 不入庫）。
 - 素材：七段地圖 `?map=final`。主體是 `out/proposal-1118-e`（程式玩家、人類視角、視覺輔助全開，約 163 秒通關，中位 52.6 fps）；追殺那段取自 `out/proposal-1118-c`（σ0.12、種子 2、34.5 fps，約 75 秒被發現、約 85 秒躲進影子甩掉）。兩份是同一版本、同一地圖，不同局。
