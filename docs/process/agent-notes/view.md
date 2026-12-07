@@ -1,7 +1,7 @@
 # 角色筆記：畫面
 
 ## 12/07 交接（專案改到 Mac＋Claude 專案工作串，Windows 這個畫面角色對話之後停用）
-- **分支與提交**：成果在 `art/view-stone-handoff-1207`（從 `claude/gracious-bardeen-vwo4rr` 的 3361259 分出；提交編號見該分支最新一筆）。還沒合併進工作分支，交總控審後合併。
+- **分支與提交**：成果在 `art/view-stone-handoff-1207`（從 `claude/gracious-bardeen-vwo4rr` 的 d04a2a6 分出）。石縫與參考圖總控已在 6c02754 提交；這條分支只多了本交接段和 12/2 兩支高畫質 mp4，交總控審後合併。
 - **目前進度**：木馬之夜「陶瓶畫」美術（A3 分階材質）持續調整中。
   - 12/6 用 Gamma 生了 4 張陶瓶畫參考圖：`docs/process/art-ref-2026-12-06/`，含三色量化版、`quant3.py`、和遊戲並排的對照圖、README。原圖（2752×1536）在 Windows 的 `E:	est1-封存rt-ref-2026-12-06\`，Mac 上沒有。
   - 12/6 牆面石縫已做進 `prototypes/troy-prologue/index.html`：`A3.STONE`、`A3_STONE_V`、`a3StoneGlsl()`，`a3Toon` 對 `C_WALL` 直立面加錯縫線；亮處黑線、暗處淡赤陶線，遠處自動淡掉；`?a3=nostone` 可關。
