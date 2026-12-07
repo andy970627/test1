@@ -1,5 +1,25 @@
 # 角色筆記：畫面
 
+## 12/07 交接（專案改到 Mac＋Claude 專案工作串，Windows 這個畫面角色對話之後停用）
+- **分支與提交**：成果在 `art/view-stone-handoff-1207`（從 `claude/gracious-bardeen-vwo4rr` 的 d04a2a6 分出）。石縫與參考圖總控已在 6c02754 提交；這條分支只多了本交接段和 12/2 兩支高畫質 mp4，交總控審後合併。
+- **目前進度**：木馬之夜「陶瓶畫」美術（A3 分階材質）持續調整中。
+  - 12/6 用 Gamma 生了 4 張陶瓶畫參考圖：`docs/process/art-ref-2026-12-06/`，含三色量化版、`quant3.py`、和遊戲並排的對照圖、README。原圖（2752×1536）在 Windows 的 `E:	est1-封存rt-ref-2026-12-06\`，Mac 上沒有。
+  - 12/6 牆面石縫已做進 `prototypes/troy-prologue/index.html`：`A3.STONE`、`A3_STONE_V`、`a3StoneGlsl()`，`a3Toon` 對 `C_WALL` 直立面加錯縫線；亮處黑線、暗處淡赤陶線，遠處自動淡掉；`?a3=nostone` 可關。
+  - 12/2 第二輪高畫質錄影兩支（`art3-v2-2026-12-02/` 的 mp4）一併提交。
+- **做到一半的事**：參考圖對照列出的改動只做了第 1 項（石縫），下面幾項都還沒動：
+  1. 衛兵從「米白身體加紅盾」改成黑繪剪影。前提是衛兵附近要夠亮，不然黑會融進黑。
+  2. 火把加米白圓盤光暈。
+  3. 整條街偏亮：遊戲黑的比例 15～19%，參考圖 39～61%。這跟試玩清單頁「地面亮區要不要等於察覺範圍」是同一件事，要等使用者決定。
+  4. 開場六個定格的生圖還沒做（Gamma 每張扣 70 點）。
+- **已知問題**：
+  - 石縫只驗了第 6 段的靜止截圖（7 張、頁面沒錯誤）。**走動時會不會閃、出現波紋還沒驗**，要錄一段走動影片看。
+  - 兩塊牆的接縫處，石縫線偶爾斷一小段。
+  - Vercel AI Gateway 生圖回 401，不能用；能用的是 Gamma `generate_image`（非同步，要輪詢狀態）。
+  - Windows 的坑：用 Python 改 HTML 時，heredoc 會把 `
+` 吃成真換行，要改用 `chr(92)+"n"`（Mac 上的 bash 一樣要小心）。
+- **下一步建議**：先錄一段第 5、6 段走動影片確認石縫不閃 → 請使用者在「衛兵黑剪影／火把光暈」裡選下一項 → 街道亮度等試玩清單那題答完再調。
+- **不是我的、沒提交**：`docs/process/rec-2026-12-02-audio/` 的 audio.wav、timeline.json、video.webm 是量測（tools）角色的錄音原料，留給它處理。
+
 負責：`prototypes/*/index.html`（含 11/10 新增的 `layer-ride/`）、`prototypes/nav.js`、`prototypes/telemetry.js`。
 規則檔（`risset.js`／`rules.js`／`vengeance.js` 與測試）、`audio.js`、`tools/` 都不是我的；要改就回訊主對話。
 
