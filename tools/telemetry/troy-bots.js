@@ -202,14 +202,28 @@ function makeBot(opts = {}) {
     }
     return inp;
   };
+  let breathPrev = false, breathOnAt = -1e9;
   return function (g) {
     const out = inner(g);
+    // 12/07（本檔自己的部分，不是照搬）：屏息鍵最短按住時間，免得 breath_in／breath_out 一秒切二十幾次、聲音層統計失真。
+    // 實測主因：走到衛兵視野邊緣時「走一幀→下一步會被看到→停下屏息→又看不到→再走」每幀交替（seed 8 第 3 區）。
+    // 規則：按下屏息後至少按住 BREATH_MIN_HOLD 秒（這段時間照屏息規則站著不動），快到上限（剩 0.2 秒）就照常放開。
+    // 追殺中、要暗殺或推門閂時不硬按（那時候動作比較要緊）。
+    const t = g.time, pl = g.player;
+    if (breathPrev && !out.breath && !g.hunted && !out.takedown && !out.interact &&
+      t - breathOnAt < BREATH_MIN_HOLD && pl.breathT < g.T.BREATH_MAX - 0.2) {
+      out.breath = true; out.mx = 0; out.mz = 0; out.dash = false; out.run = false;
+    }
+    if (out.breath && !breathPrev) breathOnAt = t;
+    breathPrev = !!out.breath;
     const moving = !!(out.mx || out.mz);
     if (moving && !walkingPrev && opts.sigma) curErr = gauss() * opts.sigma;   // 起步了：下一次起步重新抽誤差
     walkingPrev = moving;
     return out;
   };
 }
+/** 屏息鍵最短按住秒數：一秒最多切約 4 次。 */
+const BREATH_MIN_HOLD = 0.25;
 
 function activeNow(g, ruler = 'own') {
   const K = g.T, pl = g.player, p = g.cycle.p;
