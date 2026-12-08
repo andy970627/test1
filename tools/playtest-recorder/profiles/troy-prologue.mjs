@@ -23,7 +23,7 @@ export default {
   title: '木馬之夜',
   dir: '../../../prototypes/troy-prologue',
   page: 'index.html',
-  viewport: { width: 960, height: 540 },
+  viewport: { width: 1920, height: 1080 },   // 12/08 使用者：錄影一律 1080p（原 960×540）
   renderScale: 0.5,                     // 無 GPU 的雲端：三維場景以半解析度算圖，幀率約 2 倍
   defaults: { duration: 80 },
   /* 喇叭可聽度檢查（analyze.mjs 第 6～8 項；11/08 加，回應 11/07 喇叭試玩）：
