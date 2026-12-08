@@ -116,8 +116,8 @@
   },
   "top_traps": [
     "字體涵蓋：新字不在 vendor/fonts 子集就讓測試紅（font-coverage）",
-    "期末地圖過關率 36/40 剛好卡門檻，碰關卡或速度就停、列 C（balance-threshold）",
-    "Mac 沒有 Unity、Electron，Unity 驗證回恩PC 或手動 CI（mac-no-unity）"
+    "期末地圖實際過關率 84.9%（2000 局），40 局門檻 36 是幸運種子；碰關卡或速度就停、列 C（balance-threshold）",
+    "測試結果不可用 grep 或管線過濾後再決定提交，一律 && 串接或檢查退出碼（test-exit-code）"
   ],
   "_top_traps_說明": "tools/burn/burn-status.mjs 在對話開始的摘要列出這 3 條；可寫短句或 environment.knowledge 的 id（寫 id 就印該條的主題與第一句）。沒有這欄就取 knowledge 前 3 條。",
   "updated": "2026-12-08",
@@ -210,8 +210,8 @@
       {
         "id": "balance-threshold",
         "topic": "期末地圖過關率貼著測試門檻",
-        "fact": "risset.test.js 的期末地圖程式玩家測試（40 局，門檻 36）在 12/08 修 g6a 後剛好 36 局（200 局約 89%），測試註解寫「掉到 90% 以下代表整關明顯變難」。是確定性種子，不會時過時不過，但任何碰到關卡、衛兵路線、玩家速度的改動都可能把它推紅。碰到就停，列 C，不要為了讓測試過而調數值或放寬門檻。",
-        "source": "FIX-REPORT-1208.md #11、review-1208-batch2.md"
+        "fact": "risset.test.js 的期末地圖程式玩家測試（40 局，門檻 36）在 12/08 修 g6a 後剛好 36 局；12/08 晚用 2000 局重量，實際整關通過率 84.9%（1697/2000，95% 信賴區間 83.2～86.4%），已低於 90% 那條線，測試用的 40 局與 200 局（89%）都是比較幸運的種子。測試是確定性種子，同一份程式不會忽紅忽綠，但換一組 40 局有約 78% 機率低於 36。任何碰到關卡、衛兵路線、玩家速度的改動都可能把它推紅。碰到就停，列 C，不要為了讓測試過而調數值；第 6 區要不要調由作者決定。",
+        "source": "FIX-REPORT-1208.md #11、review-1208-batch2.md；docs/reviews/troy-zone6-1208.md（api/troy-1208 ea5fb1e）"
       },
       {
         "id": "phase-values",
@@ -248,6 +248,12 @@
         "topic": "語言",
         "fact": "提交訊息、報告、程式註解一律繁體中文，只有識別名稱與專有技術名稱保留英文；給別人看的文字（遊戲內文案）定稿前要過 humanizer-zh（.claude/skills/humanizer-zh）。.claude/hooks/zh-check.py 會檢查，不要動。",
         "source": "CLAUDE.md"
+      },
+      {
+        "id": "test-exit-code",
+        "topic": "測試結果判斷",
+        "fact": "測試結果不可用 grep 或管線過濾後再決定提交（管線的退出碼是最後一個指令的，測試失敗也會照樣提交；11/11 兩次照樣提交）。一律用 && 串接，或另外檢查 node --test 的退出碼，非 0 就停。",
+        "source": "全域規則 Git 雲端同步「測試沒全過不提交」、使用者 12/08"
       }
     ]
   },

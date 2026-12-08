@@ -1,5 +1,5 @@
 {
-  "_說明": "木馬之夜背景工作佇列。等級：A 只讀（審查、重新確認），隨時能跑；B 有測試把關（先寫會失敗的測試再修），可凌晨跑、只進分支；C 要人判斷，只列不做。status：candidate（盤點出來、總控還沒挑）→ runnable（總控挑過可跑）→ running → review（交卷待總控審）→ adopted／rejected／done。 12/08 更新：每項加 machine（mac／pc／any，對照 burn.json 的 machines）與 report（來源報告）；依 12/08 修正與審查結果更新既有項目狀態，並新增 12/08 沒做的、待作者判斷的、小問題。待作者判斷的一律 C，代理只列不做。 ｜ 12/08 晚加 model、effort（依 dispatch-work「思考程度與模型應變」起始配置：A 整理 Sonnet/low、A 審查 Sonnet/medium、B Opus/medium、B 牽涉資料遺失或跨檔重構 Opus/high、C 準備數據 Opus/high）；缺欄位時用 burn.json 的 defaults。認領時寫 claimed_by、claimed_at（ISO 時間），超過 2 小時沒推視為放棄。",
+  "_說明": "木馬之夜背景工作佇列。等級：A 只讀（審查、重新確認），隨時能跑；B 有測試把關（先寫會失敗的測試再修），可凌晨跑、只進分支；C 要人判斷，只列不做。status：candidate（盤點出來、總控還沒挑）→ runnable（總控挑過可跑）→ running → review（交卷待總控審）→ adopted／rejected／done。 12/08 更新：每項加 machine（mac／pc／any，對照 burn.json 的 machines）與 report（來源報告）；依 12/08 修正與審查結果更新既有項目狀態，並新增 12/08 沒做的、待作者判斷的、小問題。待作者判斷的一律 C，代理只列不做。 ｜ 12/08 晚加 model、effort（依 dispatch-work「思考程度與模型應變」起始配置：A 整理 Sonnet/low、A 審查 Sonnet/medium、B Opus/medium、B 牽涉資料遺失或跨檔重構 Opus/high、C 準備數據 Opus/high）；缺欄位時用 burn.json 的 defaults。認領時寫 claimed_by、claimed_at（ISO 時間），超過 2 小時沒推視為放棄。 ｜ 12/08 夜試跑（使用者同意）：mac／any 的 A、B 中，不依賴作者決定、B 有測試把關的 18 項標 runnable；cave-compile-ci（花 Actions 額度要先問）與 telemetry-crash-time-doc（只改說明、沒有測試把關）維持 candidate，C 一律不動。",
   "inventory": {
     "date": "2026-12-07",
     "base": "claude/gracious-bardeen-vwo4rr 926b147",
@@ -85,7 +85,7 @@
         "prototypes/troy-prologue/risset.js",
         "prototypes/troy-prologue/round2.test.js"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "machine": "any",
       "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
       "model": "Opus",
@@ -119,7 +119,7 @@
       "files": [
         "prototypes/troy-prologue/risset.test.js"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "machine": "any",
       "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
       "model": "Opus",
@@ -138,7 +138,7 @@
         "prototypes/troy-prologue/risset.js",
         "prototypes/troy-prologue/risset.test.js"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "machine": "any",
       "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
       "model": "Opus",
@@ -178,7 +178,7 @@
         "prototypes/troy-prologue/risset.js",
         "prototypes/troy-prologue/risset.test.js"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "machine": "any",
       "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
       "model": "Opus",
@@ -211,7 +211,7 @@
       "why": "要先確認畫面層行為才知道是不是真 bug",
       "source": "fable-full-review 4/4（中）",
       "files": [],
-      "status": "candidate",
+      "status": "runnable",
       "machine": "any",
       "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
       "model": "Sonnet",
@@ -227,7 +227,7 @@
       "why": "index.html 由畫面角色依序在改，背景代理不改它；確認可以只讀",
       "source": "fable-full-review 3/4（Opus 高）",
       "files": [],
-      "status": "candidate",
+      "status": "runnable",
       "machine": "any",
       "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
       "model": "Sonnet",
@@ -243,7 +243,7 @@
       "why": "同上，index.html 只讀；對 12/24 發表影響大，值得先確認",
       "source": "fable-full-review 3/4（中）",
       "files": [],
-      "status": "candidate",
+      "status": "runnable",
       "machine": "any",
       "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
       "model": "Sonnet",
@@ -259,7 +259,7 @@
       "why": "量測與分析不改檔；真的要改 audio.js 會動到聽感，屬 C",
       "source": "fable-full-review 1/4（Fable 高）",
       "files": [],
-      "status": "candidate",
+      "status": "runnable",
       "machine": "any",
       "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
       "model": "Sonnet",
@@ -275,7 +275,7 @@
       "why": "只產出建議稿，不直接改設計文件（現行等級沒有「低風險文件修改」這一類，暫列 A）",
       "source": "controller.md 已知問題（設計席旗標）",
       "files": [],
-      "status": "candidate",
+      "status": "runnable",
       "machine": "any",
       "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
       "model": "Sonnet",
@@ -437,7 +437,7 @@
         "prototypes/troy-prologue/risset.js",
         "prototypes/troy-prologue/round2.test.js"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "model": "Opus",
       "effort": "medium"
     },
@@ -499,7 +499,7 @@
       "files": [
         "prototypes/odyssey-series/*.test.js"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "model": "Opus",
       "effort": "high"
     },
@@ -517,7 +517,7 @@
         "tools/telemetry/playtest-report.mjs",
         "tools/telemetry/playtest-report.test.js"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "model": "Opus",
       "effort": "high"
     },
@@ -583,7 +583,7 @@
         "prototypes/layer-ride/audio.js",
         "prototypes/layer-ride/*.test.js"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "model": "Opus",
       "effort": "medium"
     },
@@ -601,7 +601,7 @@
         "prototypes/layer-ride/audio.js",
         "prototypes/layer-ride/*.test.js"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "model": "Opus",
       "effort": "medium"
     },
@@ -616,7 +616,7 @@
       "machine": "any",
       "report": "FIX-REPORT-1208-proto.md #20 限制",
       "files": [],
-      "status": "candidate",
+      "status": "runnable",
       "model": "Sonnet",
       "effort": "low"
     },
@@ -634,7 +634,7 @@
         "tools/build-itch.mjs",
         "tools/build-itch.sh"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "model": "Opus",
       "effort": "medium"
     },
@@ -651,7 +651,7 @@
       "files": [
         "tools/CoreTestsShim/"
       ],
-      "status": "candidate",
+      "status": "runnable",
       "branch": "api/cave-1208",
       "model": "Opus",
       "effort": "medium"
@@ -848,7 +848,7 @@
       "machine": "any",
       "report": "review-1208-batch2.md #5 小問題",
       "files": [],
-      "status": "candidate",
+      "status": "runnable",
       "branch": "api/cave-1208",
       "model": "Sonnet",
       "effort": "medium"

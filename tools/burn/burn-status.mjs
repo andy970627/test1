@@ -103,7 +103,7 @@ export function buildSummary({ contract, queue, env, snapshot = null, now = Date
     traps = know.slice(0, 3).map((k) => `${k.topic}：${firstSentence(k.fact)}`);
   }
   traps = traps.filter(Boolean);
-  if (traps.length) lines.push('陷阱：' + traps.map((t, n) => `${n + 1}) ${cut(t, 70)}`).join(' '));
+  if (traps.length) lines.push('陷阱：' + traps.map((t, n) => `${n + 1}) ${cut(t, 80)}`).join(' '));
   const s = snapshotLine(snapshot, now);
   if (s) lines.push(s);
   return lines.slice(0, 6).map((l) => cut(l, LINE_MAX));
