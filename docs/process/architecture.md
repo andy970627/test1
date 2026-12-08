@@ -67,6 +67,7 @@ flowchart LR
 | 🟡 程式玩家 | `tools/telemetry/troy-bots.js`（326）＋`risset.test.js` 裡一份 | 量測（照搬規則角色那份） | 直接 `require` 規則檔，不開瀏覽器跑幾百局；錄影工具也把它送進頁面 | 路線點寫在關卡資料的 `botRoute` |
 | 🟢 錄影與分析 | `tools/playtest-recorder/`（`record.mjs`、`analyze.mjs` 等） | 量測 | 用無頭瀏覽器開遊戲頁、錄下遊戲實際送出的聲音與畫面；期望拍由規則檔算，不抄公式 | 錄影參數（如合成留 1.5 dB 餘量） |
 | 🟢 自動檢查與打包 | `.github/workflows/ci.yml`、`tools/build-itch.*`、`tools/smoke-full.mjs` | 量測 | 每次推送跑網頁測試（`node --test`）、打包 itch.io 版、冒煙測試 | — |
+| 🟢 新功能檔 | `troy-prologue/feat-*.js`（大廳、飾帶、六定格，12/08 起空殼） | 畫面 | 主檔載入後叫 `init(host)`，之後叫 `start`／`frame`／`event`／`menu`；不直接碰規則與聲音（第 6 節） | 各檔內常數 |
 | ⚪ 共用小元件 | `prototypes/nav.js`、`beatstrip.js`（拍帶）、`ui-tokens.css` | 畫面 | 各原型頁共用 | — |
 
 > [!NOTE]
@@ -104,3 +105,86 @@ flowchart LR
 - 關卡編輯器 `level-editor/` 由哪個角色負責：角色表沒列，量測筆記說編輯器頁的競態問題「屬畫面角色」，待確認。
 - `beatstrip.js`（拍帶）的負責角色：畫面筆記有記錄，但角色表沒列，暫歸畫面。
 - 試玩數據 `telemetry.js` 在角色表歸畫面，實際維護多由量測做，待你或協調者確認。
+
+---
+
+## 6. 新功能檔怎麼接主檔（12/08 約定，畫面角色）
+
+起因：使用者 12/08 決定第 4.1 點選 A（12/24 前不大拆 `index.html`，新功能各開新檔）。這節定「新檔怎麼接」，讓城牆火把大廳、介面飾帶、開場六定格三條串能同時做、互不衝突。
+**規則與聲音的介面完全沒改**：新檔不直接碰它們，一律經過主檔提供的 `host`，主檔仍是總機（第 3 節）。
+
+### 6.1 一句話
+
+新功能寫在 `troy-prologue/feat-<名稱>.js`，檔裡只登記 `TroyFeatures.<名稱> = { init(host) { … return 鉤子 } }`；主檔在固定時機叫鉤子。**各串只改自己的 feat 檔，不改 `index.html`。**
+
+### 6.2 檔名、載入、開關
+
+| 項目 | 約定 |
+|---|---|
+| 放哪 | `prototypes/troy-prologue/`，和 `index.html` 同層（claude.ai 試玩頁載不到上一層的檔） |
+| 檔名 | `feat-<名稱>.js`，名稱全小寫英數、一個字：`lobby`（城牆火把大廳）、`frieze`（介面飾帶）、`stills`（開場六定格）。三個空殼檔已建好並接上 |
+| 載入 | `index.html` 在 `risset.js` 之後、主程式之前用 `<script src="feat-….js">` 載入（已有三行）。之後要加第四個功能，才在那段加一行 |
+| 全域名稱 | 只准用 `window.TroyFeatures.<名稱>`；其餘變數包在檔內的 `(function(){ 'use strict'; … })()` |
+| 開關 | `?<名稱>=0` 只關這一個（對照用）；`?feat=lobby,stills` 只開這幾個；`?feat=0` 全關 |
+| 樣式 | 檔內自己插 `<style>`，選擇器一律以 `.feat-<名稱>` 開頭；顏色、字體用 `ui-tokens.css` 的變數，不另訂色 |
+| 文字 | 字體工具 `make-fonts.py` 自動掃 `feat-*.js`；改了文字照舊重跑 |
+| 打包 | itch.io 打包會複製整個資料夾，不用改；**claude.ai 試玩頁重新發布時 `files` 要多帶 feat 檔**（沒帶：瀏覽器報 404，該功能不出現，遊戲照玩） |
+
+### 6.3 新檔能用的東西（`host`，第 1 版）
+
+| 名稱 | 作用 | 限制 |
+|---|---|---|
+| `host.game()` | 目前這局的規則狀態（沒開局時 `null`） | **只讀**：不改欄位、不呼叫 `step` |
+| `host.rules` | 規則的純函式與常數 `T`（例如 `beatsBetween` 拍點表） | 只讀 |
+| `host.view()` | `{ THREE, scene, camera, renderer }` | 自己的 3D 物件掛 `host.group`；不碰 `world`（換局會整個重建） |
+| `host.group` | 這個功能專屬的 3D 群組（第一次用到才建，掛在 `scene`） | 換局不會被清；自己的東西自己收 |
+| `host.layer` | 這個功能專屬、疊在畫面上的 `<div>`（`#featLayer .feat-<名稱>`） | 預設不吃滑鼠，要點的元素自己設 `pointer-events:auto` |
+| `host.$(id)` | 讀主檔既有元素 | 要把東西放進主檔的面板，先在 6.5 登記接點 |
+| `host.query` | 網址參數（`URLSearchParams`） | 只讀 |
+| `host.art3()`／`host.reduced()` | 陶瓶畫美術開著嗎／「減少動態」開著嗎 | 減少動態開時，不做跟拍晃動、閃爍 |
+| `host.now()` | 音訊時鐘（秒），和規則同一個時鐘 | 沒開局時 `null` |
+| `host.cue(名稱, 資料)` | 播聲音已有的事件聲（經主檔包裝） | 只能用聲音已有的名稱；要新聲音找聲音角色加 |
+| `host.storyCue(名稱, 秒)` | 序的聲音（聲音角色 `storyCue` 的包裝） | 沒有就略過 |
+| `host.msg(文字)` | 畫面中間的短訊息 | — |
+| `host.warn(…)` | console 警告，前面自動標 `[feat:名稱]` | — |
+
+### 6.4 主檔什麼時候叫鉤子
+
+`init(host)` 回傳一個物件，下面四個鉤子都可以省略：
+
+| 鉤子 | 時機 |
+|---|---|
+| `start(game)` | 開新局、重來（`newGame()` 最後） |
+| `frame({ dt, nowMs, playing })` | 每幀，在算圖之前；開場選單沒開局時也叫 |
+| `event(e)` | 規則每個事件（`sfx`／`hint`／`msg`／`freeze`），主檔處理完才給；唯讀 |
+| `menu()` | 回到開場（`backToIntro()`） |
+
+**出錯不拖垮遊戲**：任何鉤子丟例外，console 印一次、停掉那個功能，遊戲照跑。`TroyDebug.feats()` 列出目前開著的功能（自動驗證用）。
+
+### 6.5 碰到規則或聲音時
+
+- **新檔要規則多給一個狀態或事件**：找規則角色加（加在 `game` 或 `game.out`），新檔再用 `host.game()`／`event` 讀。新檔不自己算玩法。
+- **新檔要新聲音**：找聲音角色在 `audio.js` 加 cue 名稱，新檔用 `host.cue` 叫。
+- **新檔要的東西 host 沒有**：由畫面角色在主檔的 `FEAT` 區塊加一項，把 `host.version` 加 1，並更新 6.3 的表。一次只由一條串改主檔（同角色同時一條）。
+- **主檔面板接點登記**：要把元素放進主檔既有面板（例如開場選單）時，在這裡列出元素 id 與誰在用。目前沒有。
+
+### 6.6 範本
+
+```js
+(function () {
+  'use strict';
+  const TF = window.TroyFeatures = window.TroyFeatures || {};
+  TF.lobby = {
+    init(host) {
+      const { THREE } = host.view();
+      const torch = new THREE.PointLight(0xffaa55, 1, 6);   // 示意
+      host.group.add(torch);
+      return {
+        frame({ dt }) { if (!host.reduced()) torch.intensity = 1 + Math.random() * .1; },
+        start() { host.group.visible = false; },   // 開局後藏起來
+        menu() { host.group.visible = true; },
+      };
+    },
+  };
+})();
+```
