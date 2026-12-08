@@ -112,5 +112,5 @@
 - 修後：Core 全部測試＋NightSim 測試在 NUnit 替身下 **366 過、0 失敗**（`cave-1208-check/post-fix-5.log`，專案 `cave-1208-check/sim/check-sim.csproj`）。`dotnet build tools/NightSim` 0 錯誤。
 
 **沒做的**：
-- `sim-report.md` 的數字沒有重跑：宙斯法則（偷襲後多了 2.5 秒定身）與帶人推石（喘氣聲變多）的數字都會變，報告要用的話要重跑模擬器。
+- ~~`sim-report.md` 的數字沒有重跑~~ → 已於 46d7cef 重跑（`dotnet run -c Release --project tools/NightSim`，200 場、種子 1，兩次結果相同），見 `docs/playtest/sim-report.md` 開頭的新舊對照。勝率幾乎不變；正面出手的失敗死因從「摸到」大量轉成「撞上」，偷襲次數約增 50%。
 - NUnit 版 `dotnet test tools/NightSimTests` 沒在 Mac 跑（NuGet 快取沒有 NUnit，照規則不下載）。
