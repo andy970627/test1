@@ -96,3 +96,21 @@
 - `3464826` 修正 #3
 - `c066e83` 修正 #4
 - 本段報告另一個提交（見 `git log`）
+
+## #5 NightSim 與遊戲規則落差（`d63db36`）
+
+核對（`verify-1208-cave-town-garden.md`）成立的兩點已修；「DecoyMemory 每夜重建」不成立（遊戲端 `ResetNight` 也每夜 `Decoys.Reset()`），沒動。
+
+**改法**（`tools/NightSim/Sim/Night.cs`）：
+- 偷襲：原本 `Brain.Charge(Player)` 直接衝刺，改成 `Brain.ThunderStun(Player)`，跟本分支 #2 改過的遊戲端一致：定身 2.5 秒、聽不到；結束時不歸零聽見計時、直接衝向偷襲時的位置；定身與衝刺期間 `ThunderDriven`。命中判定改用 `ZeusLaw.Judge(Brain, true)`，雷鳴驅動中一律判偷襲。
+- 雷鳴過場中（偷襲後 2.5 秒）打中巨人不判定，對齊遊戲端 `thunderFrozenUntil`；石子落在巨人腳邊。
+- 喘氣：原本 `helperPant += dt / helpers` 共用一個計時（4 人約 2.08 倍速）、只在玩家旁發一聲；改成 `SimCrew.PantTimer` 每人各自計時，滿 2 秒在自己的位置喘一聲（`CrewLine.cs:170-177`），4 人＝每 2 秒 4 聲。離開助推不歸零，跟遊戲一樣。
+- 新增 `Night.Emitted` 事件，測試用來數聲音。
+
+**測試**：`tools/NightSimTests/NightRuleParityTests.cs` 4 項（偷襲先定身、定身中不動、結束後衝刺仍是雷鳴驅動且不算聽見；過場中命中不判定；4 位助推者 2 秒各喘一聲且位置各自不同；1 位助推者每 2 秒一聲）。
+- 修前：3 項失敗（巨人直接 Investigate 衝刺；過場中補打又判一次偷襲；4 人 2 秒只喘 2 聲）。`cave-1208-check/pre-fix-5.log`
+- 修後：Core 全部測試＋NightSim 測試在 NUnit 替身下 **366 過、0 失敗**（`cave-1208-check/post-fix-5.log`，專案 `cave-1208-check/sim/check-sim.csproj`）。`dotnet build tools/NightSim` 0 錯誤。
+
+**沒做的**：
+- `sim-report.md` 的數字沒有重跑：宙斯法則（偷襲後多了 2.5 秒定身）與帶人推石（喘氣聲變多）的數字都會變，報告要用的話要重跑模擬器。
+- NUnit 版 `dotnet test tools/NightSimTests` 沒在 Mac 跑（NuGet 快取沒有 NUnit，照規則不下載）。
