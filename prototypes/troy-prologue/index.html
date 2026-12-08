@@ -5418,7 +5418,7 @@ function flashFrame(dt) {
     return;
   }
   dk.hidden = true;                               // 舊的黑幕不用了（火光也會被蓋暗，規格要火光照舊）
-  ctl.hidden = !(LAB === 'flash' && game && game.phase !== 'over');
+  ctl.hidden = !(LAB === 'flash' && game && game.phase !== 'fail' && game.phase !== 'win');   // 被抓、過關就收起來（以前比 'over'，規則沒有這個值）
   if (!game) return;
   const lift = revealEnv(0) * REVEAL.LIFT;
   revealLights(lift);

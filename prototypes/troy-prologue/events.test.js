@@ -125,3 +125,30 @@ test('選用介面：頁面對規則的每個 typeof 檢查都列在 RULES_OPT_A
   const notInRules = list.filter((n) => typeof R[n] !== 'function').sort();
   assert.deepEqual(notInRules, [], 'RULES_OPT_API 列了但 risset.js 沒匯出：' + notInRules.join('、'));
 });
+
+// ---- 12/08：試驗場 ?lab=flash 的控制列（同 #13 的錯）。規則的 phase 只有 intro／play／fail／win，以前比 'over'，被抓或過關後控制列也不會收起來 ----
+const PHASES = new Set(['intro', ...[...RULES.matchAll(/\bg\.phase = '(\w+)'/g)].map((m) => m[1])]);
+test('12/08 phase 約定：index.html 比對的 game.phase 都是規則真的會設的值', () => {
+  assert.ok(PHASES.has('play') && PHASES.has('fail') && PHASES.has('win'), '前提：規則有 play／fail／win：' + [...PHASES]);
+  const used = [...PAGE.matchAll(/\bgame\.phase\s*[!=]==\s*'(\w+)'/g)].map((m) => m[1]);
+  const bad = [...new Set(used.filter((p) => !PHASES.has(p)))].sort();
+  assert.deepEqual(bad, [], 'index.html 比對了規則不會設的 phase：' + bad.join('、'));
+});
+test('12/08 試驗場 flash 控制列：遊戲中顯示；被抓（fail）或過關（win）收起來', () => {
+  const start = PAGE.indexOf('function flashFrame(');
+  const end = PAGE.indexOf('function flashSetDark(', start);
+  assert.ok(start > 0 && end > start, 'index.html 找不到 flashFrame');
+  const run = (phase) => {
+    const el = { flashDark: { hidden: false }, flashCtl: { hidden: false },
+      flashFx: { hidden: false, clientWidth: 10, clientHeight: 10, width: 0, height: 0, getContext: () => ({ setTransform() {}, clearRect() {} }) } };
+    const ctx = { $: (id) => el[id], flashOn: () => true, LAB: 'flash', game: { phase },
+      revealEnv: () => 0, revealLights() {}, REVEAL: { LIFT: 0, SWEEP: 1, HOLD: 1, FADE: 1 }, RV: {},
+      FL: { at: -1e9 }, performance: { now: () => 0 }, window: { devicePixelRatio: 1 }, Math };
+    require('node:vm').runInNewContext(PAGE.slice(start, end) + '\nflashFrame(0);', ctx);
+    return el.flashCtl.hidden;
+  };
+  assert.equal(run('play'), false, '遊戲中要顯示');
+  assert.equal(run('intro'), false, '開場要顯示（先調暗度）');
+  assert.equal(run('fail'), true, '被抓要收起來');
+  assert.equal(run('win'), true, '過關要收起來');
+});
