@@ -5012,3 +5012,42 @@ test('被追時矩形出口像牆：走不過缺口、會提示；甩掉之後�
     assert.equal(g.zone, z + 1, `區 ${z}：甩掉後走進缺口就進下一區`);
   }
 });
+
+// ---------- 12/08 #9：巡邏時起疑的原因要照實際觸發來源記（被看見 → seen；只被聽到呼吸 → breath） ----------
+// 之前 `if (!pl.breathing && p > HIGH_P) why = 'breath'` 不管有沒有被看見：快的時候被看見記成呼吸（失敗畫面教你屏息，教錯）；
+// 慢的時候只被聽到呼吸卻退回 'seen'。
+/** 把循環跑到 p 落在 [lo, hi) 之間（玩家先放在衛兵察覺不到的地方）。 */
+function runToP(g, tRef, lo, hi) {
+  for (let k = 0; k < 4000 && !(g.cycle.p >= lo && g.cycle.p < hi); k++) { tRef.t += DT; g.step(tRef.t, {}); g.drain(); }
+  assert.ok(g.cycle.p >= lo && g.cycle.p < hi, 'p 跑不到 ' + lo + '～' + hi + '：' + g.cycle.p);
+}
+test('12/08 #9：鼓聲快（p > HIGH_P）時站在衛兵正前方被看見，失敗原因是「被看見」，不是「沒屏息」', () => {
+  const g = R.createLevel({ startZone: 2, T: { DYNAMIC: false } });
+  const tr = { t: 1 }; g.step(tr.t, {}); g.drain();
+  const q = solo(g, 'g2b', 20, 20, 0);
+  place(g, 20, 40);   // 遠在背後，看不到也聽不到
+  runToP(g, tr, K.HIGH_P + 0.02, K.HIGH_P + 0.05);
+  const f = R.forward(q.yaw);
+  place(g, q.x + f.x * 1.5, q.z + f.z * 1.5);   // 正前方 1.5 公尺，站著不屏息
+  let n = 0;
+  while (g.phase === 'play' && n < 4000) { tr.t += DT; g.step(tr.t, {}); g.drain(); n++; }
+  assert.equal(g.phase, 'fail');
+  assert.equal(g.failCause, 'seen', '被看見卻記成 ' + g.failCause);
+  assert.equal(g.failLine, R.failLineFor('seen', K));
+});
+test('12/08 #9：鼓聲慢（p ≤ HIGH_P）時躲在衛兵背後沒屏息、只被聽到呼吸，失敗原因是「沒屏息」，不是「被看見」', () => {
+  const g = R.createLevel({ startZone: 2, T: { DYNAMIC: false } });
+  const tr = { t: 1 }; g.step(tr.t, {}); g.drain();
+  const q = solo(g, 'g2b', 20, 20, 0);
+  place(g, 20, 40);
+  runToP(g, tr, 0.02, 0.1);
+  const f = R.forward(q.yaw);
+  place(g, q.x - f.x * 1.2, q.z - f.z * 1.2);   // 正後方 1.2 公尺：視野外，呼吸聽得到
+  const r = R.radiusAt(g.cycle.p, false, K);
+  assert.ok(1.2 < r * K.BREATH_HEAR, '前提：呼吸範圍 ' + (r * K.BREATH_HEAR).toFixed(2) + ' 公尺要大於 1.2');
+  let n = 0;
+  while (g.phase === 'play' && n < 6000) { tr.t += DT; g.step(tr.t, {}); g.drain(); n++; }
+  assert.equal(g.phase, 'fail');
+  assert.equal(g.failCause, 'breath', '只被聽到呼吸卻記成 ' + g.failCause);
+  assert.equal(g.failLine, R.failLineFor('breath', K));
+});

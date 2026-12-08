@@ -2169,7 +2169,9 @@
           if (q.state === 'suspicious') q.lookAt = { x: pl.x, z: pl.z };
         } else if (seen || heardBreath) {
           if (q.grace <= 0) q.susp += (p > K.HIGH_P ? K.SUSP_SEEN_HIGH : K.SUSP_SEEN_LOW) * dt;
-          if (!pl.breathing && p > K.HIGH_P) why = 'breath';
+          // 12/08 #9：照實際觸發來源記。被看見就是 seen（屏息也沒用，不能教玩家屏息）；只被聽到呼吸才是 breath（不分快慢）。
+          // 之前快的時候被看見會記成 breath，慢的時候只被聽到呼吸反而退回 seen。腳步（step）照舊優先。
+          if (!why) why = seen ? 'seen' : 'breath';
         } else if (q.state === 'patrol') {
           q.susp = Math.max(0, q.susp - K.SUSP_DECAY * dt);
         }
