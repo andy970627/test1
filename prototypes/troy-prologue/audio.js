@@ -144,6 +144,9 @@
     LATCH_VEL: 0.17,           // 門閂的里拉琴音量
     STEP_MASKED_GAIN: 0.05,    // 被鼓聲蓋過的腳步
     STEP_LOUD_GAIN: 0.55,      // 清楚的腳步
+    // 衝刺沒成立（規則 dash_miss，12/08 審查第 2 項）：一聲短悶腳步，比 step_loud 小、沒有碎石喀嚓、不驚動衛兵。
+    // 試聽三版 A 0.12／B 0.25／C 0.5（listen-1208，每版約差 6 dB），使用者選之前用最小那版【假設】
+    DASH_MISS_GAIN: 0.12,
     ALERTED_DRONE_GAIN: 0.04,  // 高度警覺嗡鳴峰值（11/10 從草稿的 0.18 降下來：0.18 時整體比鼓聲還響約 10 dB）
     // 搭配動作（規則 T.MOVES_MODE 開時才用；docs/design/2026-11-11-companion-mechanics.md 第 7.3、7.4 節）
     LISTEN_DUCK_DB: 6,         // C1 屏息聽：鼓聲退後幾 dB、衛兵聲提高同樣的量（規則有 T.LISTEN_DUCK_DB 就用規則的）
@@ -306,6 +309,10 @@
     FAIL_BACK: 0.3,            // 離開失敗（按 R 重來）後回到原音量的時間（秒）
     FAIL_CUE_GAIN: 0.32,       // 被抓那一聲的音量（原本約 1；0.32 ≈ −10 dB）
     FAIL_LIMIT_DB: -12,        // 被抓那一聲的限制器門檻（dBFS）
+    // 重來時聲音演一次（使用者 12/07 選最小版）：按 R 離開失敗後，用聲音把剛才怎麼被發現的演一次，只分「被聽到」「被看到」兩種。
+    // 走自己的匯流排直接到輸出（不經 master，不受 failG 回升影響）。都是【假設】，要真耳朵聽過再定
+    REPLAY_DELAY: 0.35,        // 重來後幾秒開始演（等 failG 回到原音量 FAIL_BACK 之後）
+    REPLAY_GAIN: 0.5,          // 演的那幾聲整體音量（比原本的聲音小）
     // 背刺定格（docs/design/2026-12-01-backstab.md 做法乙）：放倒成功時鼓聲悶一下再回來；只動濾波與增益，不停鼓、不動時鐘。都是【假設】
     KILL_LP: 450,              // 悶的時候只留這以下（Hz）
     KILL_DB: -8,               // 悶的時候再壓低多少（dB）
@@ -446,7 +453,7 @@
     calmok: 'calmOk', calmbad: 'calmBad', calmdone: 'calmDone',
     stepmasked: 'stepMasked', steploud: 'stepLoud', latchstep: 'latchStep',
     huntstep: 'huntStep', huntslip: 'huntSlip',
-    checkpoint: 'checkpoint', dash: 'dash', escape: 'escape', trapdoor: 'trapdoor',
+    checkpoint: 'checkpoint', dash: 'dash', dashmiss: 'dashMiss', escape: 'escape', trapdoor: 'trapdoor',
     gravel: 'gravel', companiongasp: 'companionGasp', whispernow: 'whisperNow', growl: 'growl', latchclick: 'latchClick',
     blind: 'blind', gap: 'blind',
     preblind: 'preBlind', blindsoon: 'preBlind', preblindcue: 'preBlind',
@@ -458,6 +465,15 @@
   };
   // risset.js 的 game.out sfx 名稱：alert alerted alert_over breath_in breath_out calm_ok calm_bad calm_done caught checkpoint
   //   dash escape gasp gate_open hunt hunt_step hunt_slip latch takedown takedown_fail trapdoor（底線、大小寫都忽略）
+
+  // 重來時演哪一種：規則給 failKind（'heard'／'seen'）就照用；沒給就從 failCause（risset.js 的失敗原因代號）推。
+  // 被看到＝seen、radius（在火光裡被察覺）；其他有聲音的原因都算被聽到；沒有原因（null）就不演。純函式，測試直接呼叫
+  var REPLAY_SEEN = { seen: 1, radius: 1, sight: 1 };
+  function failKindOf(cause, kind) {
+    if (kind === 'heard' || kind === 'seen') return kind;
+    if (cause == null || cause === '') return null;
+    return REPLAY_SEEN[String(cause)] ? 'seen' : 'heard';
+  }
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function frac(v) { return v - Math.floor(v); }
@@ -645,11 +661,36 @@
       tdBus = ctx.createGain(); tdBus.gain.value = C.TAKEDOWN_GAIN; tdBus.connect(lim); lim.connect(cueBus);
       return tdBus;
     }
-    var failOn = false;
+    var failOn = false, failKind = null, replayB = null;
+    function replayBus() {   // 重來演一次的匯流排（第一次演才建，直接到輸出）
+      if (replayB) return replayB;
+      replayB = ctx.createGain(); replayB.gain.value = C.REPLAY_GAIN; replayB.connect(comp);
+      return replayB;
+    }
+    // 演一次：被聽到＝一聲離拍腳步（碎石喀嚓）＋衛兵短促吸氣；被看到＝衛兵猛然轉身的青銅刮擦（不帶低鼓一擊）
+    function failReplay(kind, t) {
+      var b = replayBus();
+      if (kind === 'heard') {
+        stepSound(b, t, C.STEP_LOUD_GAIN / 0.45);
+        var cg = C.STEP_CRUNCH_GAIN;
+        noise(b, t + 0.004, 'bandpass', 1800, 0.8, cg * 2.2, 0.001, 0.05);
+        noise(b, t + 0.012, 'bandpass', 2800, 1.0, cg * 1.8, 0.001, 0.07);
+        var f = noise(b, t + 0.3, 'bandpass', 700, 1.6, 0.16, 0.05, 0.14); f.frequency.exponentialRampToValueAtTime(1600, t + 0.48);
+        tone(b, t + 0.32, 'sawtooth', 110, 125, 0.15, 0.012, 0.03, 0.12);
+      } else {
+        var fs = noise(b, t, 'bandpass', 2400, 6, 0.35, 0.01, 0.35); fs.frequency.exponentialRampToValueAtTime(3600, t + 0.3);
+        tone(b, t + 0.02, 'sine', 990, 1180, 0.3, 0.05, 0.01, 0.4);
+        tone(b, t + 0.02, 'sine', 1050, 1240, 0.3, 0.04, 0.01, 0.4);
+      }
+      if (log) log.push({ type: 'replay', t: t, kind: kind });
+    }
     function failUpdate(s, now) {
       var on = !!(s && s.phase === 'fail');
+      if (on) failKind = failKindOf(s.failCause, s.failKind);   // 失敗畫面停留期間都讀（規則重來時會先清掉原因，所以要先記下）
       if (on === failOn) return;
       failOn = on;
+      if (!on && failKind && s && s.phase === 'play') failReplay(failKind, now + C.REPLAY_DELAY);
+      if (!on) failKind = null;
       var g = failG.gain, cur = g.value;
       g.cancelScheduledValues(now); g.setValueAtTime(cur, now);
       if (on) {
@@ -2929,6 +2970,12 @@
         }
         CUES.step(t + 0.05); CUES.step(t + 0.2);
       },
+      dashMiss: function (t) {            // 衝刺沒成立（不在最響一擊）：一聲短悶腳步，只有低頻、沒有碎石喀嚓，不驚動衛兵
+        var g = C.DASH_MISS_GAIN;
+        noise(cueBus, t, 'lowpass', 260 + Math.random() * 40, 0.8, g, 0.004, 0.09);
+        tone(cueBus, t, 'sine', 110, 70, 0.08, g * 0.5, 0.004, 0.1);
+        noise(cueBus, t + 0.003, 'bandpass', 520, 1.2, g * 0.6, 0.003, 0.05);   // 一點 500 Hz 的布鞋擦地：筆電喇叭出不來 150 Hz 以下，靠這層聽得到
+      },
       escape: function (t) {              // 甩掉追兵：喘一口氣，節奏退去後的空
         stopAlertedDrone(t);
         var f = noise(cueBus, t, 'bandpass', 1200, 0.8, 0.3, 0.1, 0.8); f.frequency.exponentialRampToValueAtTime(450, t + 0.9);
@@ -3449,7 +3496,7 @@
         return true;
       },
       cueNames: ['breathIn', 'breathOut', 'gasp', 'step', 'stepMasked', 'stepLoud', 'latch', 'latchStep', 'down', 'bell', 'preBlind', 'blind', 'win',
-                 'alert', 'alerted', 'alertOver', 'caught', 'takedown', 'takedownFail', 'calmOk', 'calmBad', 'calmDone', 'checkpoint', 'dash', 'escape', 'trapdoor',
+                 'alert', 'alerted', 'alertOver', 'caught', 'takedown', 'takedownFail', 'calmOk', 'calmBad', 'calmDone', 'checkpoint', 'dash', 'dashMiss', 'escape', 'trapdoor',
                  'huntStep', 'huntSlip', 'bellyHush', 'bellyReady', 'trapdoorOpen', 'horseSignal', 'runStart', 'runStep', 'runStop', 'crouchOn', 'crouchOff',
                  'checkStart', 'checkArrive', 'checkOver', 'huntCall', 'searchStart', 'searchDone', 'huntHeard', 'pantStart', 'pantEnd', 'checkRetarget',
                  'gravel', 'companionGasp', 'whisperNow', 'growl', 'latchClick'],
@@ -3554,5 +3601,5 @@
     });
   }
 
-  return { createAudio: createAudio, outCurve: outCurve, calibClicks: calibClicksLive, calibPlan: calibPlan, calibTempo: calibTempo, phaseAt: phaseAt, beatTimes: beatTimes, decode: decode, CONST: C, THEME: THEME, midiHz: midiHz, horseBoomGain: horseBoomGain, newDrumGains: newDrumGains, driveDrumGains: driveDrumGains, radarUrge: radarUrge, radarDrive: radarDrive, STORY_CUES: STORY_CUES, STORY_CUE_ORDER: STORY_CUE_ORDER, zoneSound: zoneSound, ZONE_MIX_NAMES: ZONE_MIX_NAMES, bowTension: bowTension, bowPitch: bowPitch, knockReplyGain: knockReplyGain };
+  return { createAudio: createAudio, outCurve: outCurve, calibClicks: calibClicksLive, calibPlan: calibPlan, calibTempo: calibTempo, phaseAt: phaseAt, beatTimes: beatTimes, decode: decode, CONST: C, THEME: THEME, midiHz: midiHz, horseBoomGain: horseBoomGain, newDrumGains: newDrumGains, driveDrumGains: driveDrumGains, radarUrge: radarUrge, radarDrive: radarDrive, STORY_CUES: STORY_CUES, STORY_CUE_ORDER: STORY_CUE_ORDER, zoneSound: zoneSound, ZONE_MIX_NAMES: ZONE_MIX_NAMES, bowTension: bowTension, bowPitch: bowPitch, knockReplyGain: knockReplyGain, failKindOf: failKindOf };
 });

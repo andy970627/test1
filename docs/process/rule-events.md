@@ -34,6 +34,7 @@
 | `crouch_on` | `crouchOn` | 蹲下 |
 | `crouch_off` | `crouchOff` | 站起 |
 | `dash` | `dash` | 衝刺 |
+| `dash_miss` | `dashMiss` | 最響一擊外點一下 Shift（衝刺沒成立），帶 `x, z, hunt`；一聲短悶腳步（比 `step_loud` 小、不驚動衛兵）。搭配動作版放開 Shift 時才丟（按滿 `RUN_HOLD` 0.2 秒算要跑、不丟），報告版按下當下丟。畫面上飾帶輕暗一下待畫面串接 |
 | `escape` | `escape` | 甩掉追兵 |
 | `gasp` | `gasp` | 屏息到上限，大口喘 |
 | `gate_open` | `win` | 城門打開 |

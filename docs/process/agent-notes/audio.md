@@ -658,3 +658,10 @@ node tools/playtest-recorder/record.mjs --profile troy-prologue --duration 90 --
 - 腳本 `tools/listen/render-listen.mjs`：無頭 Chromium＋OfflineAudioContext，真的規則每 1/60 秒推一步、照 index.html loopFrame 的順序餵聲音層，輸出 48 kHz WAV（不正規化）。用法 `NODE_PATH=/opt/node22/lib/node_modules node tools/listen/render-listen.mjs <資料夾> [檔名片段]`，18 檔約 3 分鐘。
 - 追殺時慢低音的 0.6 只在腳本記憶體裡換成 `C.HUNT_BASS_GAIN`（audio.js 沒改）；若使用者選「只降低音層」，再把這個常數正式加進 audio.js。
 - 成品放專案檔案 `listen-1207/`，說明 `試聽說明.md`。量到：腹中 450／600 Hz 比 300 Hz 在 300～1000 Hz 只多 2～3 dB；限制器峰值 −1.35／−2.07／−0.87 dB；追殺試驗場只有約 0.3% 樣本超過膝點（和上面「36%」不同場景，要再對時以實際關卡為準）；背刺 takedown 約 −4 dB，不是最響的。
+
+## 12/08 衝刺沒踩拍的悶聲、重來時聲音演一次（分支 thread/dash-miss-sound-1208）
+- **dash_miss**（審查建議第 2 項；規則串 thread/dash-miss-1208 丟事件）：`CUES.dashMiss`、別名 `dashmiss`。260 Hz 低通雜訊＋110→70 Hz 正弦＋一點 520 Hz 帶通（筆電喇叭靠這層），沒有 1 kHz 以上、不呼叫 `guardStartle`。常數 `DASH_MISS_GAIN` 0.12【假設，等使用者選】；試聽 A 0.12／B 0.25／C 0.5，單獨峰值 −27／−19／−13 dB（step_loud −4 dB）。
+- **重來演一次**（使用者 12/07 選最小版）：`failUpdate` 在失敗期間記下 `failKindOf(s.failCause, s.failKind)`，離開失敗且回到 `play` 時，在 `REPLAY_DELAY` 0.35 秒後演：被聽到＝離拍腳步＋碎石＋衛兵吸氣；被看到＝青銅刮擦。走 `replayBus`（`REPLAY_GAIN` 0.5，直接接 comp，不受 failG 回升影響）。規則給 `g.failKind`（'heard'／'seen'）就照用；沒給時 seen、radius 算被看到，其他原因算被聽到。log 記 `{type:'replay', t, kind}`。
+- 測試 `audio-replay.test.js` 6 項；`events.test.js` 的 SILENT 拿掉 dash_miss，rule-events.md 搬到有聲音的表。
+- 試聽腳本 `tools/listen/render-dash-miss.mjs <資料夾>`；檔案在專案共用 listen-1208/。
+- 畫面那邊的上飾帶輕暗一下不是聲音的事，待畫面串接。
