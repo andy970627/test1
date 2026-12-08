@@ -24,6 +24,8 @@ namespace Odyssey.Sim
         public CrewMode Mode;
         public float NextWhimper;
         public float StepTimer;
+        /// <summary>幫忙推石時各自的喘氣計時（跟遊戲 CrewLine 一樣每人一個）。</summary>
+        public float PantTimer;
     }
 
     /// <summary>機器人這一幀想做的事。</summary>
@@ -104,7 +106,11 @@ namespace Odyssey.Sim
 
         readonly List<(Vector2 At, float Left)> arrows = new();
         readonly List<(Vector2 At, float Left)> rocks = new();
-        float stepTimer, wedgeTimer, helperPant;
+        float stepTimer, wedgeTimer;
+        /// <summary>雷鳴過場（遊戲端 ZeusThunderScene 2.5 秒，與定身同長）結束的時間：之前打中巨人不判定。</summary>
+        float thunderFrozenUntil = -1f;
+        /// <summary>助推者每人幾秒喘一聲（CrewLine.HelpPantSeconds）。</summary>
+        public const float HelperPantSeconds = 2f;
         bool prayJolt3, prayJolt6;
         CyclopsState lastState;
         readonly NightResult result = new();
@@ -218,9 +224,13 @@ namespace Odyssey.Sim
             Know.CyclopsSeenAt = Time;
         }
 
+        /// <summary>每發出一個聲音就通知（測試用來數聲音）。</summary>
+        public event Action<SoundKind, Vector2> Emitted;
+
         /// <summary>發出聲音：巨人可能聽到；會照亮的聲音讓玩家看到那一圈裡的東西。</summary>
         public void Emit(SoundKind kind, Vector2 at, float scale = 1f)
         {
+            Emitted?.Invoke(kind, at);
             SoundEvent e = SoundRules.Create(kind, at, Time, null, scale);
             Brain.Hear(e);
             if (!SoundRules.Lights(kind))
@@ -320,7 +330,8 @@ namespace Odyssey.Sim
 
         /// <summary>
         /// 彈弓：出手的「啪」先發（巨人聽得到、照亮你身邊），再看石子打到哪裡。
-        /// 瞄準巨人且打中時，用真正的 ZeusLaw 判定：正面出手他踉蹌；偷襲則雷鳴（他衝過來、死一名跟隨者或巨石滑回）。
+        /// 瞄準巨人且打中時，用真正的 ZeusLaw 判定：正面出手他踉蹌；偷襲則雷鳴（他先定身、再衝過來，死一名跟隨者或巨石滑回）。
+        /// 跟遊戲 BlindGameLoop.Zeus 一致：雷鳴過場中的命中不判定；雷鳴定身與之後的衝刺中出手一律算偷襲（期末修正總表 #2、#5）。
         /// </summary>
         void Sling(Intent it)
         {
@@ -335,7 +346,12 @@ namespace Odyssey.Sim
                     Emit(SoundKind.Stone, CaveMap.Clamp(Brain.Position + new Vector2(1.5f, 0f)));
                     return;
                 }
-                ZeusVerdict v = ZeusLaw.Judge(Brain.State, Brain.HoldingBoulder, Brain.SecondsSinceHeardPlayer, Brain.TargetIsPlayerSound, true);
+                if (Time < thunderFrozenUntil)
+                {
+                    AddFloorStone(Brain.Position);
+                    return;
+                }
+                ZeusVerdict v = ZeusLaw.Judge(Brain, true);
                 if (v == ZeusVerdict.Fair)
                 {
                     Brain.Stagger(Player);
@@ -352,7 +368,9 @@ namespace Odyssey.Sim
                         last = f;
                     }
                     ThunderStrike strike = Thunder.Strike(followers);
-                    Brain.Charge(Player);
+                    // 雷鳴定身：2.5 秒不動、聽不到，結束時不算聽見你、直接衝向這裡（遊戲端過場播完的 Charge 也是同一點）。
+                    Brain.ThunderStun(Player);
+                    thunderFrozenUntil = Time + CyclopsBrain.StaggerSeconds;
                     if (strike.Penalty == ThunderPenalty.KillFollower && last != null)
                     {
                         LoseCrew(last);
@@ -465,20 +483,21 @@ namespace Odyssey.Sim
         void UpdateBoulder(float dt)
         {
             bool braced = AtBoulder && Pushing == PushMode.None && braceThisFrame;
-            // 規格第 32 節：機器人從石面中間正對著推；3 m 內的跟隨者（最多 4 人）一起推，每 2 秒喘一口氣。
+            // 規格第 32 節：機器人從石面中間正對著推；3 m 內的跟隨者（最多 4 人）一起推。
+            // 跟遊戲 CrewLine 一樣：每位助推者各自計時，每 2 秒在自己的位置喘一聲（4 人＝每 2 秒 4 聲，期末修正總表 #5）。
             int helpers = 0;
             if (Pushing != PushMode.None)
                 foreach (var f in Followers())
                     if (helpers < PushContact.MaxHelpers && Vector2.Distance(f.Pos, Player) <= 3f)
                     {
                         helpers++;
-                        helperPant += dt / helpers;
+                        f.PantTimer += dt;
+                        if (f.PantTimer >= HelperPantSeconds)
+                        {
+                            f.PantTimer = 0f;
+                            Emit(SoundKind.Pant, f.Pos);
+                        }
                     }
-            if (helperPant >= 2f)
-            {
-                helperPant = 0f;
-                Emit(SoundKind.Pant, Player + new Vector2(1.2f, 0f));
-            }
             PushContact contact = Pushing != PushMode.None ? PushContact.Evaluate(0f, 1f, helpers) : PushContact.Neutral;
             BoulderNoise n = Slide.Tick(dt, Pushing, false, braced, contact);
             if (n.Grind && !n.Catch)
