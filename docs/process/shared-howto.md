@@ -72,7 +72,8 @@
 | `mute=1` | 所有接到喇叭的聲音接到音量 0 的總閘；音訊時鐘照跑（規則靠它推進） |
 | `nolock=1` | 不呼叫 `requestPointerLock`，不鎖滑鼠 |
 | `clean=1` | 不讀也不寫首頁存檔、相位條與數據摘要關、不掛說明欄 |
-| `lab=…` | 試驗場：`belly`（腹中）、`horse`、`run`、`crouch`、`listen`、`hunt`、`check`、`walk`（配 `step=glide｜stride｜manual`）、`drive`、`flash`、`backstab`、`beatkey` |
+| `lab=…` | 試驗場：`belly`（腹中）、`horse`、`run`、`crouch`、`listen`、`hunt`、`check`、`walk`（配 `step=glide｜stride｜manual`）、`drive`、`flash`、`backstab`、`beatkey`、`gate`（12/08 城門三擊落閂，配 `map=final&art=3`） |
+| `gate=hits`／`gate=hold` | 城門玩法：`hits` 三擊落閂（整關都換）；`?lab=gate` 預設 hits，加 `gate=hold` 對照現行按住推（12/08） |
 | `startZone=N` | 從第 N 段開始 |
 | `level=local` | 玩關卡編輯器存在本機的關卡 |
 | `moves=0` | 退回報告版（關搭配動作）；`drums=old` 用舊鼓聲；`drive=0` 關越來越急的層 |
