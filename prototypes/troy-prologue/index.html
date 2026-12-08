@@ -609,6 +609,22 @@ const num = (...v) => v.find(x => Number.isFinite(x));
 //   ?nolock=1 不呼叫 requestPointerLock，不鎖使用者的滑鼠
 const URLQ = new URLSearchParams(location.search);
 const MUTE = URLQ.get('mute') === '1', NOLOCK = URLQ.get('nolock') === '1';
+// 12/08 選用介面檢查（docs/process/architecture.md 4.5）：頁面叫聲音、規則的選用函式前都先檢查「有才叫」，模組還沒做時遊戲照跑，
+// 但名字打錯也一樣不會報錯。?debug=1 或自動化瀏覽器（navigator.webdriver，錄影與自動測試）時，模組缺了下面任何一個就在 console 印一行警告；平常不印。
+// 兩張清單由 events.test.js 對照本檔的 typeof 檢查與 audio.js／risset.js 的實際函式：漏列、打錯或模組改名，測試會紅。
+const API_WARN = URLQ.get('debug') === '1' || !!(typeof navigator !== 'undefined' && navigator.webdriver);
+const AUDIO_OPT_API = ['setIntroStep', 'storyCue', 'storyCueStop', 'stopHorseSignal', 'setMaster', 'setListener', 'setBellyLowpass', 'killFreeze',
+  'horseInfo', 'guardStepsSince', 'dispose', 'calibStop', 'knock', 'horseReply', 'bowPluck', 'setMusicMode'];
+const RULES_OPT_API = ['resolveLevel', 'blindLen', 'zoneTier', 'layerGain', 'layerCount', 'layerBeats', 'isGateZone', 'hintSignals', 'fireBrightness',
+  'blindWindows', 'beatsBetween'];
+const apiWarned = new Set();
+function apiAudit(who, obj, names) {
+  if (!API_WARN || !obj) return;
+  const miss = names.filter((n) => typeof obj[n] !== 'function' && !apiWarned.has(who + n));
+  miss.forEach((n) => apiWarned.add(who + n));
+  if (miss.length) console.warn('[選用介面] ' + who + '模組缺少：' + miss.join('、') + '（畫面會略過這些呼叫；名字打錯或模組改名都會這樣）');
+}
+apiAudit('規則', Rules, RULES_OPT_API);
 if (MUTE && window.AudioNode && window.AudioDestinationNode) {
   const connect0 = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function (dest, ...rest) {
@@ -2593,6 +2609,7 @@ function makeAudio(T) {
     killFreeze: (d, t) => (a && typeof a.killFreeze === 'function' ? a.killFreeze(d, t) : null),   // 12/1 背刺做法乙：聲音層的定格（鼓聲悶一下），沒有這個方法的舊聲音模組回 null
     raw: a,
   };
+  apiAudit('聲音', a, AUDIO_OPT_API);
   applyMusic(true);
 }
 
