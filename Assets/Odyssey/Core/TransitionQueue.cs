@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+
+namespace Odyssey.Core
+{
+    public enum TransitionKind { Message, QuickFade }
+
+    /// <summary>Submit 的結果：馬上開始播、排在後面，或跟正在播／已排隊的請求完全相同而丟掉。</summary>
+    public enum TransitionSubmit { Start, Queued, Duplicate }
+
+    /// <summary>
+    /// 一次黑幕轉場請求：種類、文字、速度和兩個回呼。
+    /// 「相同」＝種類、文字、速度都一樣，而且兩個回呼是同一個委派（同目標同方法）；
+    /// 回呼不同就不算相同，避免把呼叫端靠 onBlackout 做的重置丟掉。
+    /// </summary>
+    public sealed class TransitionRequest : IEquatable<TransitionRequest>
+    {
+        public TransitionKind Kind { get; }
+        public string Year { get; }
+        public string Title { get; }
+        public string Subtitle { get; }
+        public float Speed { get; }
+        public Action OnBlackout { get; }
+        public Action OnComplete { get; }
+
+        TransitionRequest(TransitionKind kind, string year, string title, string subtitle, float speed, Action onBlackout, Action onComplete)
+        {
+            Kind = kind;
+            Year = year ?? "";
+            Title = title ?? "";
+            Subtitle = subtitle ?? "";
+            Speed = speed;
+            OnBlackout = onBlackout;
+            OnComplete = onComplete;
+        }
+
+        public static TransitionRequest Message(string year, string title, string subtitle, Action onBlackout, Action onComplete, float speed)
+            => new TransitionRequest(TransitionKind.Message, year, title, subtitle, speed, onBlackout, onComplete);
+
+        public static TransitionRequest Quick(Action onBlackout, Action onComplete)
+            => new TransitionRequest(TransitionKind.QuickFade, "", "", "", 1f, onBlackout, onComplete);
+
+        public bool Equals(TransitionRequest other)
+            => other != null
+            && Kind == other.Kind
+            && Year == other.Year && Title == other.Title && Subtitle == other.Subtitle
+            && Speed.Equals(other.Speed)
+            && Equals(OnBlackout, other.OnBlackout)
+            && Equals(OnComplete, other.OnComplete);
+
+        public override bool Equals(object obj) => Equals(obj as TransitionRequest);
+
+        public override int GetHashCode() => HashCode.Combine(Kind, Year, Title, Subtitle, Speed);
+    }
+
+    /// <summary>
+    /// 黑幕轉場的排隊規則（不碰 Unity，LoopFailScreen 照這個播）：
+    /// 一次只播一個；播放中收到的請求排到後面依序完整播放，回呼在它自己那次畫面全黑時才跑、文字跟著它走；
+    /// 跟正在播或已排隊的請求完全相同就丟掉（同一個重置不會跑兩次）。
+    /// 收尾順序：先 <see cref="Finish"/> 取下一個，再跑剛播完那次的 onComplete——
+    /// onComplete 裡再要轉場時，沒有下一個就直接開始，有的話排到它後面。
+    /// </summary>
+    public sealed class TransitionQueue
+    {
+        readonly Queue<TransitionRequest> pending = new Queue<TransitionRequest>();
+
+        public TransitionRequest Current { get; private set; }
+        public bool Busy => Current != null;
+        public int PendingCount => pending.Count;
+
+        public TransitionSubmit Submit(TransitionRequest request)
+        {
+            if (request == null)
+                throw new ArgumentNullException(nameof(request));
+            if (Current == null)
+            {
+                Current = request;
+                return TransitionSubmit.Start;
+            }
+            if (Current.Equals(request))
+                return TransitionSubmit.Duplicate;
+            foreach (TransitionRequest queued in pending)
+            {
+                if (queued.Equals(request))
+                    return TransitionSubmit.Duplicate;
+            }
+            pending.Enqueue(request);
+            return TransitionSubmit.Queued;
+        }
+
+        /// <summary>目前這次播完：回傳下一個要播的（已設成 Current），沒有就回傳 null 並變成閒置。</summary>
+        public TransitionRequest Finish()
+        {
+            Current = pending.Count > 0 ? pending.Dequeue() : null;
+            return Current;
+        }
+
+        /// <summary>中途停用：丟掉正在播與排隊中的請求，不補跑回呼。</summary>
+        public void Clear()
+        {
+            Current = null;
+            pending.Clear();
+        }
+    }
+}

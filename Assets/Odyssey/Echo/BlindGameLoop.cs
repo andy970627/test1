@@ -923,8 +923,8 @@ public partial class BlindGameLoop : MonoBehaviour
 
     void Show(string year, string title, string subtitle, Action onBlackout, Action onComplete)
     {
-        // 過場正在播時 ShowMessage 會被忽略：直接執行回呼，避免回主選單之類的流程卡住。
-        if (LoopFailScreen.Instance != null && !LoopFailScreen.Instance.IsPlaying)
+        // 過場正在播時 ShowMessage 會排到後面依序播（文字保留、回呼等自己那次全黑才跑），不再同步跑回呼。
+        if (LoopFailScreen.Instance != null)
         {
             LoopFailScreen.Instance.ShowMessage(year, title, subtitle, onBlackout, onComplete, transitionSpeed);
             return;

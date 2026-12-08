@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Odyssey.Core;
 using TMPro;
 using UnityEngine;
 
@@ -40,7 +41,10 @@ public class LoopFailScreen : MonoBehaviour
     string defaultTitle;
     string defaultSubtitle;
 
-    public bool IsPlaying { get; private set; }
+    readonly TransitionQueue queue = new TransitionQueue();
+
+    /// <summary>有轉場正在播或排隊中。</summary>
+    public bool IsPlaying => queue.Busy;
 
     void Awake()
     {
@@ -76,55 +80,20 @@ public class LoopFailScreen : MonoBehaviour
     /// <summary>同失敗畫面的流程，但文字自訂（例如結局）。</summary>
     /// <param name="speed">播放速度倍率；2 = 所有淡入淡出與停留時間減半。</param>
     public void ShowMessage(string year, string title, string subtitle, Action onBlackout = null, Action onComplete = null, float speed = 1f)
-    {
-        if (IsPlaying)
-        {
-            Defer(onBlackout, onComplete, () => ShowMessage(year, title, subtitle, onBlackout, onComplete, speed));
-            return;
-        }
-        if (yearText != null) yearText.text = year;
-        if (titleText != null) titleText.text = title;
-        if (subtitleText != null) subtitleText.text = subtitle;
-        StartCoroutine(Run(true, onBlackout, onComplete, speed));
-    }
+        => Submit(TransitionRequest.Message(year, title, subtitle, onBlackout, onComplete, speed));
 
     /// <summary>不帶文字的短暫黑場轉場。</summary>
     public void QuickFade(Action onBlackout = null, Action onComplete = null)
-    {
-        if (IsPlaying)
-        {
-            Defer(onBlackout, onComplete, () => QuickFade(onBlackout, onComplete));
-            return;
-        }
-        StartCoroutine(Run(false, onBlackout, onComplete, 1f));
-    }
-
-    enum Stage { Idle, ToBlack, Black, FromBlack }
-    Stage stage = Stage.Idle;
-    Action pendingBlackout, pendingComplete, queuedNext;
+        => Submit(TransitionRequest.Quick(onBlackout, onComplete));
 
     /// <summary>
-    /// 轉場正在播時又收到新請求：不播第二次畫面，但回呼不默默丟掉（呼叫端多半靠 onBlackout 重置關卡），
-    /// 而且重置一定在畫面全黑時才做：
-    /// 還在淡黑 → 併進這次的黑場一起執行；已經全黑 → onBlackout 立刻執行、onComplete 等這次淡回後；
-    /// 已經在淡回 → 這次播完再完整播一次（文字也保留）。
+    /// 轉場正在播時又收到請求：排到後面，這次播完再完整播一次（文字保留，回呼在它自己那次全黑時才跑，
+    /// 不會在呼叫端堆疊裡同步執行）；跟正在播或已排隊的請求完全相同就丟掉。規則在 Core 的 TransitionQueue。
     /// </summary>
-    void Defer(Action onBlackout, Action onComplete, Action replay)
+    void Submit(TransitionRequest request)
     {
-        switch (stage)
-        {
-            case Stage.ToBlack:
-                pendingBlackout += onBlackout;
-                pendingComplete += onComplete;
-                break;
-            case Stage.Black:
-                SafeInvoke(onBlackout);
-                pendingComplete += onComplete;
-                break;
-            default:
-                queuedNext += replay;
-                break;
-        }
+        if (queue.Submit(request) == TransitionSubmit.Start)
+            StartCoroutine(Run(request));
     }
 
     /// <summary>逐一呼叫，某個回呼丟例外不影響其他回呼與轉場收尾。</summary>
@@ -149,51 +118,45 @@ public class LoopFailScreen : MonoBehaviour
     {
         // 協程中途被停用時不會跑到結尾：保證遮罩收起、IsPlaying 歸零，之後的轉場不會全被忽略。
         // 排隊中的回呼不在這裡補跑：停用多半是換場景或關閉物件，這時重置關卡反而會碰到已銷毀的東西。
-        if (IsPlaying)
+        if (queue.Busy)
         {
             StopAllCoroutines();
             SetHidden();
-            IsPlaying = false;
         }
-        stage = Stage.Idle;
-        pendingBlackout = pendingComplete = queuedNext = null;
+        queue.Clear();
     }
 
-    IEnumerator Run(bool withText, Action onBlackout, Action onComplete, float speed)
+    IEnumerator Run(TransitionRequest request)
     {
-        float k = 1f / Mathf.Max(0.01f, speed);
-        IsPlaying = true;
-        stage = Stage.ToBlack;
+        bool withText = request.Kind == TransitionKind.Message;
+        if (withText)
+        {
+            if (yearText != null) yearText.text = request.Year;
+            if (titleText != null) titleText.text = request.Title;
+            if (subtitleText != null) subtitleText.text = request.Subtitle;
+        }
+        float k = 1f / Mathf.Max(0.01f, request.Speed);
         screenGroup.blocksRaycasts = true;
         contentGroup.alpha = 0f;
 
         yield return Fade(screenGroup, 0f, 1f, (withText ? fadeToBlack : quickFade) * k);
-        stage = Stage.Black;
         // 回呼丟例外也要把轉場播完，不然 IsPlaying 一直是 true、畫面卡在全黑。
-        SafeInvoke(onBlackout);
-        while (pendingBlackout != null)
-        {
-            Action more = pendingBlackout;
-            pendingBlackout = null;
-            SafeInvoke(more);
-        }
+        SafeInvoke(request.OnBlackout);
         if (withText)
         {
             yield return Fade(contentGroup, 0f, 1f, textFadeIn * k);
             yield return new WaitForSecondsRealtime(hold * k);
             yield return Fade(contentGroup, 1f, 0f, textFadeOut * k);
         }
-        stage = Stage.FromBlack;
         yield return Fade(screenGroup, 1f, 0f, (withText ? fadeFromBlack : quickFade) * k);
 
         SetHidden();
-        IsPlaying = false;
-        stage = Stage.Idle;
-        Action done = pendingComplete, next = queuedNext;
-        pendingComplete = queuedNext = null;
-        SafeInvoke(onComplete);
-        SafeInvoke(done);
-        next?.Invoke();
+        // 先取下一個再跑 onComplete：onComplete 裡再要轉場時，沒有排隊就直接開始，有的話排到後面。
+        TransitionRequest next = queue.Finish();
+        SafeInvoke(request.OnComplete);
+        // onComplete 可能停用了物件（OnDisable 已清空排隊），這時不再開下一段。
+        if (next != null && queue.Current == next && isActiveAndEnabled)
+            StartCoroutine(Run(next));
     }
 
     static IEnumerator Fade(CanvasGroup group, float from, float to, float duration)
