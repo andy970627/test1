@@ -428,7 +428,12 @@ const TEL = window.Telemetry || null;
 // 告知文字跟著同一個條件換（12/08 架構決定第 3 題：上傳行為不變，文字依版本）：有 window.claude 先寫「會上傳」，拿不到資料庫就改回「只存本機」
 const TEL_NOTE = { local: '本頁會在你的瀏覽器裡記錄試玩數據，只存在本機，按「匯出」才會產生檔案。不記姓名、帳號或任何個人資料。',
   upload: '本頁會記錄試玩數據，每局結束時自動上傳到這個試玩頁的資料庫，給專題分析用；也可以按「匯出」存成檔案。不記姓名、帳號或任何個人資料。' };
-function telNoteSet(up) { document.querySelectorAll('.telPrivacy').forEach(el => { el.textContent = up ? TEL_NOTE.upload : TEL_NOTE.local; el.dataset.mode = up ? 'upload' : 'local'; }); }
+// 12/08 #18：問卷答案也會跟著這局上傳，謝詞跟告知同一個條件換
+const TEL_THANKS = { local: '謝謝！已記下（只存在這台電腦）。', upload: '謝謝！已記下，會連同這局紀錄一起上傳。' };
+function telNoteSet(up) {
+  document.querySelectorAll('.telPrivacy').forEach(el => { el.textContent = up ? TEL_NOTE.upload : TEL_NOTE.local; el.dataset.mode = up ? 'upload' : 'local'; });
+  const th = document.getElementById('surveyThanks'); if (th) th.textContent = up ? TEL_THANKS.upload : TEL_THANKS.local;
+}
 if (TEL && window.claude && typeof window.claude.use === 'function') {
   telNoteSet(true);
   window.claude.use('db').then((db) => {
