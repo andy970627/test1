@@ -872,17 +872,27 @@
    * 第二輪（12/06）：關卡資料最基本的檢查，編輯器存出缺欄位的資料時丟出看得懂的錯誤，不在深處拋 undefined。
    * 只檢查會讓遊戲直接當掉的欄位：zones／walls／shadows 是陣列、衛兵 route 至少一點、trapdoor 出口的區要有 belly、
    每區 start 有 x／z、trapdoor／rect 出口的 to 指向存在的區、rect 出口有 rect、城門區有 gate.latch。
+   12/08（#11）：guards 不能省略（沒有衛兵寫 []）、至少兩區（玩家從第 1 區開局）、巡邏點不能壓在牆或掩體上
+   （差不到一個身體半徑 BODY_R 也算：衛兵走不到那一點，換點條件 rest < 0.05 永遠不成立，就永久卡住）。
+   只檢查點，不檢查點與點之間的路線：斜著擦過掩體角時，衛兵會沿牆滑過去，不會卡住。
    */
-  function validateLevel(level) {
+  function validateLevel(level, K) {
+    const bodyR = ((K || T).BODY_R);
     const bad = [];
     if (!level || typeof level !== 'object') throw new Error('關卡資料錯誤：不是物件');
-    for (const k of ['zones', 'walls', 'shadows']) if (!Array.isArray(level[k])) bad.push(k + ' 要是陣列');
-    if (level.guards != null && !Array.isArray(level.guards)) bad.push('guards 要是陣列');
+    for (const k of ['zones', 'walls', 'shadows', 'guards']) if (!Array.isArray(level[k])) bad.push(k + ' 要是陣列' + (k === 'guards' ? '（沒有衛兵就寫 []）' : ''));
+    const num = (v) => typeof v === 'number' && Number.isFinite(v);
+    const walls = Array.isArray(level.walls) ? level.walls : [];
     for (const d of Array.isArray(level.guards) ? level.guards : []) {
-      if (!d || !Array.isArray(d.route) || !d.route.length) bad.push('衛兵 ' + (d && d.id) + ' 的 route 至少要一點');
+      if (!d || !Array.isArray(d.route) || !d.route.length) { bad.push('衛兵 ' + (d && d.id) + ' 的 route 至少要一點'); continue; }
+      d.route.forEach((p, j) => {
+        if (!p || !num(p.x) || !num(p.z)) { bad.push('衛兵 ' + d.id + ' 的第 ' + (j + 1) + ' 個巡邏點要有數字 x、z'); return; }
+        const w = walls.find((r) => r && circleHitsRect(p.x, p.z, bodyR, r));
+        if (w) bad.push('衛兵 ' + d.id + ' 的第 ' + (j + 1) + ' 個巡邏點 (' + p.x + ', ' + p.z + ') 壓在「' + (w.name || '沒有名字的牆') + '」上，衛兵走不到會卡住');
+      });
     }
     const zs = Array.isArray(level.zones) ? level.zones : [];
-    const num = (v) => typeof v === 'number' && Number.isFinite(v);
+    if (Array.isArray(level.zones) && zs.length < 2) bad.push('至少要兩區（第 0 區開場，玩家從第 1 區開局）');
     zs.forEach((z, i) => {
       if (!z || typeof z !== 'object') { bad.push('第 ' + i + ' 區不是物件'); return; }
       if (z.exit && z.exit.kind === 'trapdoor' && !z.belly) bad.push('第 ' + i + ' 區是暗門出口，但沒有 belly');
@@ -999,7 +1009,7 @@
     if (K.MOVES_MODE && oT.STEP_R == null) K.STEP_R = K.MOVES_STEP_R;
     // 加速錯覺第二步（新鼓聲每圈 6 拍）11/15 依設計第 13 節（2440c54）退回：每圈一律 RISSET_M 7（g.T.RISSET_M 仍是實際值，聲音從 state.T 讀）。
     const rng = opts.rng || mulberry32(opts.seed == null ? 1 : opts.seed);
-    let level = validateLevel(opts.level || buildLevel());
+    let level = validateLevel(opts.level || buildLevel(), K);
     if (horseLab) level = Object.assign({}, level, { guards: [] });
     if (K.HORSE_MODE) {
       const hs = horseShadowFor(level);

@@ -37,13 +37,13 @@ test('第二輪 validateLevel：暗門出口的區沒有 belly → 錯誤', () =
   assert.throws(() => R.validateLevel(lv), new RegExp('第 ' + i + ' 區是暗門出口，但沒有 belly'));
 });
 
-test('第二輪 validateLevel：缺 shadows／walls／zones → 錯誤；guards 可省略', () => {
-  for (const k of ['shadows', 'walls', 'zones']) {
+test('第二輪 validateLevel：缺 shadows／walls／zones／guards → 錯誤（12/08 #11：guards 不再可省略，省略時 createLevel 會崩潰）', () => {
+  for (const k of ['shadows', 'walls', 'zones', 'guards']) {
     const lv = clone(R.buildLevel()); delete lv[k];
     assert.throws(() => R.validateLevel(lv), new RegExp(k + ' 要是陣列'), k);
   }
-  const lv = clone(R.buildLevel()); delete lv.guards;
-  assert.doesNotThrow(() => R.validateLevel(lv));
+  const lv = clone(R.buildLevel()); lv.guards = [];
+  assert.doesNotThrow(() => R.validateLevel(lv), '沒有衛兵寫 [] 可以');
   assert.throws(() => R.validateLevel(null), /不是物件/);
 });
 
@@ -270,5 +270,46 @@ test('第二輪 拍帶：draw 不帶顏色時 1 秒內只讀一次 CSS 變數；
     if (saved.window === undefined) delete global.window;
     if (saved.document === undefined) delete global.document;
     if (saved.getComputedStyle === undefined) delete global.getComputedStyle;
+  }
+});
+
+// ---------------- 12/08 #11：期末地圖巡邏點壓在掩體裡；validateLevel 補檢查 ----------------
+test('12/08 #11 validateLevel：缺 guards → 看得懂的錯誤，createLevel 也擋下（不在 resetGuards 拋 TypeError）', () => {
+  const lv = clone(R.buildLevel()); delete lv.guards;
+  assert.throws(() => R.validateLevel(lv), /關卡資料錯誤：.*guards 要是陣列/);
+  assert.throws(() => R.createLevel({ level: lv }), /關卡資料錯誤/);
+});
+
+test('12/08 #11 validateLevel：只有一區 → 錯誤（玩家從第 1 區開局，makePlayer 讀 zones[1]）', () => {
+  const lv = clone(R.buildLevel()); lv.zones = [lv.zones[0]]; delete lv.zones[0].exit; lv.guards = [];
+  assert.throws(() => R.validateLevel(lv), /關卡資料錯誤：.*至少要兩區/);
+  assert.throws(() => R.createLevel({ level: lv }), /關卡資料錯誤/);
+});
+
+test('12/08 #11 validateLevel：巡邏點壓在牆或掩體上 → 指出衛兵、第幾點、哪道牆', () => {
+  const lv = clone(R.buildLevel());
+  const w = lv.walls.find((o) => o.low) || lv.walls[0];
+  lv.guards[0].route.push({ x: (w.x0 + w.x1) / 2, z: (w.z0 + w.z1) / 2 });
+  const n = lv.guards[0].route.length;
+  assert.throws(() => R.validateLevel(lv), new RegExp('衛兵 ' + lv.guards[0].id + ' 的第 ' + n + ' 個巡邏點.*「' + w.name + '」'));
+  // 貼著牆邊、差不到一個身體半徑也算壓到（衛兵走不到那一點，換點條件 rest < 0.05 永遠不成立）
+  const lv2 = clone(R.buildLevel());
+  lv2.guards[0].route.push({ x: w.x0 - R.T.BODY_R / 2, z: (w.z0 + w.z1) / 2 });
+  assert.throws(() => R.validateLevel(lv2), /巡邏點/);
+});
+
+test('12/08 #11 期末地圖：每名巡邏衛兵 60 秒內走遍所有巡邏點（g5b、g6a 以前卡在木箱、倒下的車）', () => {
+  const lv = R.resolveLevel(require('./level-troy-final.js'));
+  for (const d of lv.guards) {
+    if (d.route.length < 2) continue;
+    const g = R.createLevel({ level: lv, startZone: d.zone, T: { DYNAMIC: false } });
+    const q = g.guards.find((o) => o.id === d.id);
+    const seen = new Set(); let t = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      t += DT; g.player.x = -50; g.player.z = -50;   // 玩家放到地圖外，不干擾巡邏
+      g.step(t, { breath: true }); seen.add(q.wp);
+    }
+    assert.equal(q.state, 'patrol', d.id);
+    assert.equal(seen.size, d.route.length, d.id + ' 卡在 (' + q.x.toFixed(2) + ', ' + q.z.toFixed(2) + ')');
   }
 });
