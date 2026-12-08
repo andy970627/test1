@@ -13,6 +13,15 @@
 - **選用介面警告**：`index.html` 的 `AUDIO_OPT_API`／`RULES_OPT_API`，`?debug=1` 或無頭瀏覽器時缺函式就 console 警告；`events.test.js` 也檢查清單涵蓋頁面所有 `typeof … === 'function'`，且聲音、規則真的有這些函式。
 - 測試 462 → 469 條全過。
 
+## 12/08 衝刺按錯、提示白話化、追殺量測（Claude 專案「衝刺回饋事件與追殺量測」，分支 thread/dash-miss-1208，基於 PR 29）
+
+- **新事件 `dash_miss`**：最響一擊外點一下 Shift。Shift 按下同時是衝刺和開始跑，所以按下時記 `pl.dashMissAt`，放開時還沒按滿 `RUN_HOLD` 才丟；按住變成跑不丟。報告版（`MOVES_MODE` 關）按下當下丟。帶 `{x, z, hunt}`，不影響衛兵。已登記 `rule-events.md`，`events.test.js` 暫列 `SILENT`，聲音串接好後拿掉。聲音（短悶腳步）、畫面（上飾帶輕暗）各有工作串在做。
+- **提示文字**：「餘韻」改「之後的一下子」；屏息、喘氣的「節奏快起來／慢下來」在殘響掩護版改講最響那一擊（`breath`、`gasp`、`HINT_LADDER.breath.keys`、`failHow.gasp`）。城門（`gate`、`latch`）沒動，等城門題。`index.html` 418 行開場說明也有「餘韻」，是畫面的檔，沒改。
+- **`g.failKind`／`failKindOf(cause)`**：給「重來時聲音演一次」最小版，`'heard'`／`'seen'`／`null`，fail() 時寫入、retry 清空。對照表新增失敗原因時測試會要求決定分類。
+- **`g.forceHunt(id)`**：量測用，叫正常的 `startHunt`。畫面不呼叫。
+- **追殺量測**：`tools/telemetry/hunt-escape-sim.mjs`，結果在 `docs/process/hunt-escape-2026-12-08.md`。只跑 0%、亂跑 0%、躲影子強制情境 61%（窄巷 3%、木馬下 23%）、自然追殺 88%。程式玩家躲影子選角會往追兵那側跑（木馬下），沒改。
+- 全套 `node --test prototypes/troy-prologue/*.test.js tools/telemetry/*.test.js`：291 項全過。
+
 ## 12/07 雲端工作串接手（Claude 專案「處理規則待辦與出口卡死」，分支 claude/project-thread-ux2d7d）
 
 - **出口缺口卡死：重現屬實，已修**（`risset.js` `huntedExitRect`、出口判定）。

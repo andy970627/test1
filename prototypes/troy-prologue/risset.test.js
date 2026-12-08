@@ -342,7 +342,12 @@ test('衝刺：盲區外無效、平常約 3 公尺；追殺中盲區約 6 公�
   g.step(5, {});
   g.step(5 + DT, { dash: true });
   assert.ok(g.player.x === 23, '盲區外衝不出去');
-  assert.ok(g.drain().some((e) => e.type === 'hint' && /Shift/.test(e.a)));
+  {
+    const ev = g.drain();
+    assert.ok(ev.some((e) => e.type === 'hint' && /Shift/.test(e.a)));
+    const miss = ev.find((e) => e.type === 'sfx' && e.a === 'dash_miss');
+    assert.ok(miss && miss.hunt === false && miss.x === 23, '12/08 報告版：盲區外按衝刺當下丟 dash_miss');
+  }
   g.step(10.1, {});
   g.step(10.1 + DT, { dash: true, mx: 1 });
   assert.ok(near(g.player.x, 23 + 3 + K.WALK * DT, 1e-6));
@@ -2105,12 +2110,12 @@ test('11/10 設計席 7.4：殘響掩護版的提示文字表（數字由常數�
   const K0 = Object.assign({}, K, { MOVES_MODE: false });   // 11/11：這張表是報告版（搭配動作關著）的文字
   const H = R.hintsFor(K0), L = R.hintLadderFor(K0), C = R.causesFor(K0);
   const n = (v) => String(v);
-  assert.equal(H.blind, '所有的鼓同時落下的那一擊最響，餘韻約 ' + n(K.BLIND_LEN) + ' 秒。這段時間衛兵什麼都察覺不到——趁這時移動。');
+  assert.equal(H.blind, '所有的鼓同時落下的那一擊最響。那一擊和之後的一下子（約 ' + n(K.BLIND_LEN) + ' 秒），衛兵什麼都察覺不到——趁這時移動。');
   assert.equal(H.step, '踩著鼓點走，腳步聲會被鼓聲蓋過，衛兵聽不出來——但他看得見你。起步要踩在鼓點上，之後腳步會自己跟著鼓走；離拍起步、或鼓很稀疏時，身邊的衛兵聽得到。');
-  assert.equal(H.breath, '節奏越快，衛兵越敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。');
+  assert.equal(H.breath, '最響那一擊快來的時候，衛兵最敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。');
   assert.equal(H.alertBlind, '衛兵起疑時，兩聲低音正中間會有一記較輕的重擊，那時可以移動。');
   assert.equal(L.blind.name, '最響的一擊');
-  assert.equal(L.blind.keys, '所有鼓同時落下的那一擊和它的餘韻，約 ' + n(K.BLIND_LEN) + ' 秒；這時按 W A S D 走，按 Shift 可以多衝一段。');
+  assert.equal(L.blind.keys, '所有鼓同時落下的那一擊和之後的一下子，約 ' + n(K.BLIND_LEN) + ' 秒；這時按 W A S D 走，按 Shift 可以多衝一段。');
   assert.equal(L.radius.text, '「火光照到的範圍，就是他察覺得到的範圍。」');
   assert.equal(L.radius.keys, '在火光圈裡要踩著鼓點走，別走到他面前；被盯上就停下，或按住 空白鍵。');
   assert.equal(L.breath.text, '「來不及躲開時，按住空白鍵屏住呼吸，站著別動。」');
@@ -2606,7 +2611,7 @@ test('11/11 搭配動作：MOVES_MODE 預設開、新常數存在；開關關著
   const H0 = R.hintsFor(Object.assign({}, K, { MOVES_MODE: false }));
   assert.ok(!('crouch' in H0), '關著時沒有蹲走提示');
   assert.equal(H0.dash, '最響的那一擊落下時按 Shift，可以快速衝出一小段。平常按沒有用。');
-  assert.equal(H0.breath, '節奏越快，衛兵越敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。');
+  assert.equal(H0.breath, '最響那一擊快來的時候，衛兵最敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。');
   // 矮掩體欄位在牆資料裡（四個），但只有開關開才讀
   assert.deepEqual(R.buildLevel().walls.filter((w) => w.low).map((w) => w.name).sort(), ['水缸', '石墩', '貨堆', '雕像台座'].sort());
 });
@@ -2655,6 +2660,50 @@ test('11/11 A1 跑：點一下 Shift 仍是衝刺；按住超過 RUN_HOLD 才跑
   r = runAll(g2, t, t + K.RUN_HOLD + 0.1, () => ({ mx: -1, crouch: true, run: true }));
   assert.ok(r.ev.some((e) => e.a === 'crouch_off') && r.ev.some((e) => e.a === 'run_start'));
   assert.ok(g2.player.running && !g2.player.crouching, '跑的時候站著');
+});
+
+test('12/08 衝刺按錯 dash_miss：最響一擊外點一下 Shift，放開時丟；按住變成跑不丟；掩護窗裡衝成功不丟', () => {
+  // 點一下（按住不到 RUN_HOLD 就放開）：放開那一幀丟 dash_miss，人沒有被衝出去
+  const g = allDown(mvs({ startZone: 2 }));
+  place(g, 14, 22);
+  let t = 5; g.step(t, {}); g.drain();
+  assert.ok(!g.cycle.blind, '前提：t=5 不在掩護窗');
+  let r = runAll(g, t, t + 0.1, (gg, tt) => ({ dash: tt < t + DT * 1.5, run: true }));
+  t = r.t;
+  assert.ok(!r.ev.some((e) => e.a === 'dash_miss'), '還按著 Shift 時先不丟（可能是要跑）');
+  r = runAll(g, t, t + DT, () => ({}));
+  t = r.t;
+  const miss = r.ev.filter((e) => e.a === 'dash_miss');
+  assert.equal(miss.length, 1, '放開時丟一次');
+  assert.ok(miss[0].hunt === false && Number.isFinite(miss[0].x) && Number.isFinite(miss[0].z));
+  assert.ok(near(g.player.x, 14, 1e-9), '沒衝出去');
+  r = runAll(g, t, t + 0.3, () => ({}));
+  assert.ok(!r.ev.some((e) => e.a === 'dash_miss'), '不會重複丟');
+  // 按住超過 RUN_HOLD：是要跑，不丟
+  const g2 = allDown(mvs({ startZone: 2 }));
+  place(g2, 14, 22);
+  t = 5; g2.step(t, {}); g2.drain();
+  r = runAll(g2, t, t + K.RUN_HOLD + 0.2, (gg, tt) => ({ mx: 1, dash: tt < t + DT * 1.5, run: true }));
+  t = r.t;
+  r.ev.push(...runAll(g2, t, t + DT, () => ({})).ev);
+  assert.ok(r.ev.some((e) => e.a === 'run_start'), '有開始跑');
+  assert.ok(!r.ev.some((e) => e.a === 'dash_miss'), '按住跑不算按錯');
+  // 按住不動（沒方向鍵）超過 RUN_HOLD 再放開：也不丟（按住＝不是想衝）
+  const g3 = allDown(mvs({ startZone: 2 }));
+  place(g3, 14, 22);
+  t = 5; g3.step(t, {}); g3.drain();
+  r = runAll(g3, t, t + K.RUN_HOLD + 0.1, (gg, tt) => ({ dash: tt < t + DT * 1.5, run: true }));
+  t = r.t;
+  r.ev.push(...runAll(g3, t, t + DT, () => ({})).ev);
+  assert.ok(!r.ev.some((e) => e.a === 'dash_miss'));
+  // 掩護窗裡點一下：衝成功，不丟
+  const g4 = allDown(mvs({ startZone: 2 }));
+  place(g4, 14, 22);
+  t = 9.9; g4.step(t, {}); t = 10.05; g4.step(t, {}); g4.drain();
+  r = runAll(g4, t, t + 0.1, (gg, tt) => ({ mx: 1, dash: tt < t + DT * 1.5, run: true }));
+  t = r.t;
+  r.ev.push(...runAll(g4, t, t + DT, () => ({})).ev);
+  assert.ok(r.ev.some((e) => e.a === 'dash') && !r.ev.some((e) => e.a === 'dash_miss'));
 });
 
 test('11/11 A1 跑：掩護窗外跑，RUN_R 內的衛兵進高度警覺、再聽到轉追殺；RUN_R 外沒事；掩護窗（含前沿寬限）內跑的步不算出聲', () => {
@@ -4548,8 +4597,17 @@ test('11/28 只講一件事（g.failCause、g.failLine）：取這串事件最�
   assert.ok(L[g.failCause], 'failCause 在對照表裡：' + g.failCause);
   assert.equal(g.failLine, L[g.failCause]);
   assert.ok(typeof g.failReason === 'string' && /^caught_|^belly_/.test(g.failCode), '舊欄位照舊');
+  assert.equal(g.failKind, R.failKindOf(g.failCause), '12/08 failKind 跟著 failCause');
   g.retry();
-  assert.equal(g.failCause, null); assert.equal(g.failLine, null);
+  assert.equal(g.failCause, null); assert.equal(g.failLine, null); assert.equal(g.failKind, null);
+});
+
+test('12/08 重來時聲音演一次：failKindOf 把每種失敗原因分成被聽到／被看到／不演，對照表的每個原因都有分到', () => {
+  const L = R.failLinesFor(K);
+  const want = { seen: 'seen', radius: 'seen', step: 'heard', move_high: 'heard', breath: 'heard', gasp: 'heard', latch: 'heard', loud: 'heard', run: 'heard', noise: 'heard', fake: 'heard', takedown: null, calm_fast: null, calm_off: null, calm_slow: null };
+  for (const c of Object.keys(L)) assert.ok(c in want, '新的失敗原因 ' + c + ' 要決定演哪一種（failKindOf 與本測試）');
+  for (const [c, k] of Object.entries(want)) assert.equal(R.failKindOf(c), k, c);
+  assert.equal(R.failKindOf(null), null);
 });
 
 test('11/28 只講一件事：最早的原因優先（程式玩家 σ0.25 × 60 局，一條命；被抓時 failCause 都在對照表裡，且至少一局和追上時的代號不同，表示講的是更早的那件事）', () => {

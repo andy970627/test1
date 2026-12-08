@@ -652,13 +652,13 @@
     const runDash = '按住 Shift 可以跑，速度' + speedText(K.RUN_SPEED_MUL) + '，但很吵，' + num(K.RUN_R) + ' 公尺內的衛兵都聽得到，只有' + beat +
       '蓋得住；被追的時候就跑。' + beat + (cover ? '落下時' : '') + '點一下 Shift，再近也能衝出一小段。';
     const H = {
-      breath: (cover ? '節奏越快，衛兵越敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。'
+      breath: (cover ? '最響那一擊快來的時候，衛兵最敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。'
         : '節奏越快，衛兵越敏銳。節奏快起來時按住空白鍵屏住呼吸，不要動。') + listen,
-      blind: cover ? '所有的鼓同時落下的那一擊最響，餘韻約 ' + num(K.BLIND_LEN) + ' 秒。這段時間衛兵什麼都察覺不到——趁這時移動。'
+      blind: cover ? '所有的鼓同時落下的那一擊最響。那一擊和之後的一下子（約 ' + num(K.BLIND_LEN) + ' 秒），衛兵什麼都察覺不到——趁這時移動。'
         : '聽到節奏「斷掉、重來」的那一瞬間，衛兵什麼都察覺不到——趁這時移動。',
       trapdoor: '木馬前端有一道暗門，走到那裡就能爬下去。',
       belly: '站定，等鼓點，再踏出去。站定後的第一步踩在鼓點上才亮一格，亮滿 ' + num(K.BELLY_STEPS_NEED) + ' 格，同伴就替你開門。',   // HORSE_MODE 的木馬腹中（第 1.1 節：只算起步；規則角色暫擬，畫面角色可改）
-      gasp: '憋太久，喘出聲了！屏息最多約 ' + num(K.BREATH_MAX) + ' 秒，節奏慢下來時記得換氣。',
+      gasp: '憋太久，喘出聲了！屏息最多約 ' + num(K.BREATH_MAX) + ' 秒，' + (cover ? '那一擊落下就換氣。' : '節奏慢下來時記得換氣。'),
       dash: moves ? runDash
         : cover ? '最響的那一擊落下時按 Shift，可以快速衝出一小段。平常按沒有用。'
         : '節奏斷掉的瞬間按 Shift，可以快速衝出一小段。平常按沒有用。',
@@ -695,10 +695,10 @@
     const cover = !!K.COVER_MODE;
     const L = {
       breath: { name: '屏息', text: cover ? '「來不及躲開時，按住空白鍵屏住呼吸，站著別動。」' : '「節奏最快時，按住空白鍵屏住呼吸，別動。」',
-        keys: '按住 空白鍵 屏息，放開就換氣；最多撐約 ' + num(K.BREATH_MAX) + ' 秒，節奏慢下來就放開。' },
+        keys: '按住 空白鍵 屏息，放開就換氣；最多撐約 ' + num(K.BREATH_MAX) + ' 秒，' + (cover ? '最響那一擊落下就放開。' : '節奏慢下來就放開。') },
       blind: cover
         ? { name: '最響的一擊', text: '「最響的那一擊落下，就是你移動的時候。」',
-          keys: '所有鼓同時落下的那一擊和它的餘韻，約 ' + num(K.BLIND_LEN) + ' 秒；這時按 W A S D 走，按 Shift 可以多衝一段。' }
+          keys: '所有鼓同時落下的那一擊和之後的一下子，約 ' + num(K.BLIND_LEN) + ' 秒；這時按 W A S D 走，按 Shift 可以多衝一段。' }
         : { name: '驟降（盲區）', text: '「鼓聲一斷，就是你移動的時候。」',
           keys: '鼓聲斷掉的那 ' + num(K.BLIND_LEN) + ' 秒才按 W A S D 走；那一瞬間按 Shift 可以多衝一段。' },
       radius: cover
@@ -761,6 +761,15 @@
   }
   const CAUSES = causesFor(T);
   /**
+   * 12/08 重來時聲音演一次（使用者 12/07 選最小版：只演被聽到、被看到兩種）：失敗原因代號 → 'heard'（被聽到）／'seen'（被看到）／null（不演）。
+   * 規則在 fail() 時寫進 g.failKind，聲音重來時讀它。
+   */
+  function failKindOf(cause) {
+    if (cause === 'seen' || cause === 'radius') return 'seen';
+    if (['step', 'move_high', 'breath', 'gasp', 'latch', 'loud', 'run', 'noise', 'fake'].includes(cause)) return 'heard';
+    return null;   // takedown（出手太早，兩者都有）、calm_*（報告版安撫）不演
+  }
+  /**
    * 11/28 期末企劃第 4 節「被抓後只講一件事」：失敗原因代號 → 一句話（說書人第三人稱、不用破折號、一句不加句號；docs/game-text.md 第 0 節）。
    * 代號是這一次被盯上的那串事件裡最早的一個（g.failCause），畫面只顯示 g.failLine。move_high 依 COVER_MODE（殘響掩護版，預設開）分兩種說法。
    */
@@ -813,7 +822,8 @@
       move_high: cover ? { text: '鼓聲最急的時候先停下，等最響的那一擊再走', keys: 'W A S D 鼓聲最急時放開，最響的那一擊落下再按' }
         : { text: '鼓聲最急的時候站著別動，等鼓聲斷掉再走', keys: 'W A S D 鼓聲最急時放開，鼓聲斷掉再按' },
       breath: { text: '衛兵靠近時屏住呼吸，站著別動', keys: '空白鍵 衛兵靠近時按住屏息，他走遠再放開' },
-      gasp: { text: '憋氣有上限，鼓聲慢下來就換氣', keys: '空白鍵 鼓聲慢下來就放開換氣，一次最多撐約 ' + num(K.BREATH_MAX) + ' 秒' },
+      gasp: cover ? { text: '憋氣有上限，' + hit + '落下就換氣', keys: '空白鍵 ' + hit + '落下就放開換氣，一次最多撐約 ' + num(K.BREATH_MAX) + ' 秒' }
+        : { text: '憋氣有上限，鼓聲慢下來就換氣', keys: '空白鍵 鼓聲慢下來就放開換氣，一次最多撐約 ' + num(K.BREATH_MAX) + ' 秒' },
       latch: { text: '鼓聲慢的時候才推門閂，快起來就放手', keys: 'E 鼓聲慢時按住推門閂，一快就放開' },
       loud: { text: '大的聲響要等' + hit + '才蓋得住', keys: 'Shift、E 這類大動作，等' + hit + '落下再按' },
       run: { text: '平常用走的，' + hit + '或被追的時候才跑', keys: 'Shift 只在' + hit + '落下時點一下，平常放開' },
@@ -1045,7 +1055,7 @@
       huntIdleT: 0,
       stillT: 0,
       failReason: null,
-      failCode: null,
+      failCode: null, failKind: null,
       retries: 0,
       level,
       out: [],
@@ -1147,7 +1157,7 @@
       const s = level.zones[z].start;
       return { x: s.x, z: s.z, y: s.y || 0, yaw: s.yaw || 0, breathing: false, breathT: 0, breathLock: false,
         hidden: false, moving: false, inBelly: !!level.zones[z].belly, running: false, crouching: false, runHeld: 0,
-        runT: 0, pantUntil: -1e9, panting: false,
+        runT: 0, pantUntil: -1e9, panting: false, dashMissAt: null,
         slide: null, nextStrideT: -1e9, nextStrideBeat: null, lastStrideT: -1e9, dirHeld: false, inCircle: false,
         tap: null, hopSlide: null, hopBeat: null };   // 12/2 節拍鍵：這次空白鍵 {at, done, breath}、小衝滑行、上次踩準的拍
     }
@@ -1354,6 +1364,7 @@
       const fromCode = code ? String(code).replace(/^(caught|belly)_/, '') : null;
       g.failCause = slipChain[0] || fromCode || 'seen';
       g.failLine = failLineFor(g.failCause, K);
+      g.failKind = failKindOf(g.failCause);   // 12/08 'heard'／'seen'／null，給聲音重來時演一次
       if (g.causeFails.zone !== g.zone) g.causeFails = { zone: g.zone, n: {} };
       const nc = g.causeFails.n[g.failCause] = (g.causeFails.n[g.failCause] || 0) + 1;
       g.failHowLevel = failHowLevelFor(nc, K);
@@ -1725,6 +1736,12 @@
         if (running !== !!pl.running) emit('sfx', running ? 'run_start' : 'run_stop', { x: pl.x, z: pl.z });
         if (crouching !== !!pl.crouching) emit('sfx', crouching ? 'crouch_on' : 'crouch_off', { x: pl.x, z: pl.z });
         pl.running = running; pl.crouching = crouching;
+        // 12/08 衝刺按錯（dash_miss）：Shift 按下那一刻既是衝刺也是開始跑，所以最響一擊外按下先記著，
+        // 放開時還沒按滿 RUN_HOLD（＝點一下，是想衝）才丟 dash_miss；按滿了就是要跑，不算按錯。
+        if (pl.dashMissAt != null) {
+          if (!inp.run) { emit('sfx', 'dash_miss', { x: pl.x, z: pl.z, hunt: !!g.hunted }); pl.dashMissAt = null; }
+          else if (t - pl.dashMissAt >= K.RUN_HOLD - 1e-9) pl.dashMissAt = null;
+        }
         if (running) pl.runT += dt;
         else if (pl.runT > 0) {
           if (pl.runT > K.RUN_PANT_AFTER + 1e-9) {
@@ -1832,7 +1849,12 @@
             const n = Math.ceil(dashDist / 0.1);
             for (let k = 0; k < n; k++) moveBody(pl, dx * dashDist / n, dz * dashDist / n);
             emit('sfx', 'dash', { hunt: !!g.hunted }); hintOk('blind');
-          } else if (!dashBlind) hint('dash');
+          } else if (!dashBlind) {
+            hint('dash');
+            // 12/08 dash_miss：報告版（沒有跑）當下就丟；搭配動作版等放開 Shift 再看是點還是按住（見上面跑的段落）
+            if (!K.MOVES_MODE || !inp.run) emit('sfx', 'dash_miss', { x: pl.x, z: pl.z, hunt: !!g.hunted });
+            else pl.dashMissAt = t;
+          }
         }
       }
       const moved = Math.hypot(pl.x - ox, pl.z - oz) > 1e-4;
@@ -2384,7 +2406,7 @@
       g.player = makePlayer(z);
       resetGuards(z);
       g.hunted = false; g.alerted = false; g.huntSteps = 0; g.huntSlowUntil = 0; g.huntIdleT = 0;
-      g.stillT = 0; g.failReason = null; g.failCode = null; huntCause = null;
+      g.stillT = 0; g.failReason = null; g.failCode = null; g.failKind = null; huntCause = null;
       g.failCause = null; g.failLine = null; slipChain = [];
       g.failHowLevel = 0; g.failHowLine = null;
       g.gate.progress = 0; g.gate.pushing = false; g.gate.open = false;
@@ -2411,6 +2433,16 @@
      *     巡邏中 → 進查看（check_start，cause 'noise'）；已在查看 → 改朝這裡走（check_retarget，why 'noise'）；其他狀態不理。
      * 事件 sfx 'noise' {kind, x, z, masked, cover, by}；回傳 {t, kind, masked, cover, by}（cover：'beat'｜'blind'｜null）（by＝來查看的衛兵 id，沒有＝null）。
      */
+    /**
+     * 12/08 量測用（tools/telemetry/hunt-escape-sim.mjs）：讓指定的衛兵立刻發現你、開始追殺，和正常被發現走同一段 startHunt。
+     * 遊戲畫面不呼叫；回傳 true＝開始了。
+     */
+    g.forceHunt = function (id) {
+      const q = g.guards.find((o) => o.id === id && o.active);
+      if (g.phase !== 'play' || !q || g.hunted) return false;
+      startHunt(q, 'seen', '他看清楚是你了——追兵衝過來！');
+      return g.hunted;
+    };
     g.noise = function (o) {
       o = o || {};
       const t = o.t == null ? (g.time == null ? 0 : g.time) : o.t;
@@ -2489,7 +2521,7 @@
     createLevel, buildLevel, resolveLevel, validateLevel, horseShadowFor,
     phaseAt, cycleIndex, inBlind, blindLen, radiusAt, bassBeatNear,
     zoneMul, zoneTier, isGateZone, driveFor, cycleTargetFor, layerBeats, layerCount, beatPhases, layerGain, beatsBetween, alertBlindAt, fireBrightness, dangerOf, blindWindows, coverWindows: blindWindows,
-    stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
+    stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, failKindOf, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
     forward, yawTo, angDiff, inRect, mulberry32, inBackArc, backAngle, freezeFor, backEarMul, beatGrid, tapJudge
   };
 });
