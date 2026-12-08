@@ -114,3 +114,24 @@
 **沒做的**：
 - ~~`sim-report.md` 的數字沒有重跑~~ → 已於 46d7cef 重跑（`dotnet run -c Release --project tools/NightSim`，200 場、種子 1，兩次結果相同），見 `docs/playtest/sim-report.md` 開頭的新舊對照。勝率幾乎不變；正面出手的失敗死因從「摸到」大量轉成「撞上」，偷襲次數約增 50%。
 - NUnit 版 `dotnet test tools/NightSimTests` 沒在 Mac 跑（NuGet 快取沒有 NUnit，照規則不下載）。
+
+## #3 審查 B 段追修（`d437116`）
+
+審查（`review-1208-batch2.md` B 段）對 `3464826` 指出的問題與處理：
+
+**問題 1（會出錯）**：`LoopFailScreen.Submit` 先把請求設成 `Current` 再 `StartCoroutine`。物件被停用但 `Instance` 還在（`Instance` 只在 `OnDestroy` 清）時協程起不來，`Current` 永遠不會 `Finish`，`IsPlaying` 永遠 true，之後所有轉場只排隊不播，`CanPause` 也永遠 false。
+**修法**：`TransitionQueue.Submit(request, canPlay)`：不能播時不設 `Current`、回新的 `Unavailable`，並清掉殘留的 `Current`／排隊。`LoopFailScreen` 用 `isActiveAndEnabled` 當 `canPlay`，`Unavailable` 就同步跑 `onBlackout`、`onComplete`。另外 `StartRun` 包住 `StartCoroutine`：丟例外或回傳 null 都清空佇列、改同步跑，播完接下一段時也走這條。
+
+**問題 2（會出錯）**：`3464826` 刪掉了 `BlindGameLoop.Show()`「畫面不可用時同步跑回呼」的保險。
+**修法**：`LoopFailScreen` 新增 `CanPlay`；`Show()` 與 `BlindGameLoop.QuickFade()` 改成 `Instance != null && Instance.CanPlay` 才交給畫面，否則同步跑回呼。播放中仍照 #3 排隊（不恢復舊的「播放中就同步跑」，那正是 #3 要修的）。註：`Show()` 目前沒有呼叫端，實際走的是 `QuickFade()`（`:817` 岸邊、`:909` 結局）。
+
+**問題 3（小問題）**：去重用委派相等。查證後的實際範圍：委派相等＝同目標同方法，所以方法群組、只用到 `this` 的 lambda 每次建的委派都相等，去重有效（例：`:817` 的 `QuickFade(SetupShore, () => { ... })` 兩個回呼都屬這類）；捕獲區域變數的 lambda 每次是新閉包，永遠不相等（例：`:909` 的 `() => EndRun(endTitle, endSubtitle)`）。**沒改成用穩定的鍵去重**：只用請求種類當鍵會把岸邊與結局兩個不同的 QuickFade 當成同一個、吞掉結局；要呼叫端自帶鍵則要改呼叫端，也會擴大第 4 點的窗口。維持現狀，限制寫進 `TransitionRequest` 的註解，並加測試固定這個行為。
+
+**第 4 點（需作者判斷，沒改）**：去重也會比對「正在播」的那一次，包含已過全黑、正在淡回的階段。這時送來完全相同的請求（例如淡回途中又死一次，`onBlackout` 是重置）會被丟掉，重置不會再跑；修前是「播完再完整播一次」。要不要改成「過了全黑就不再拿 `Current` 比對」，請作者決定。
+
+**測試**：
+- Core：`TransitionQueueTests` 新增 6 項（不能播時不設 `Current`、之後能正常開始、殘留狀態被清掉不卡死、不能播時不當重複；去重範圍兩項：方法群組／只用 `this` 的 lambda 會去重，捕獲區域變數的不會）。修前：新 API 不存在，編譯失敗（`cave-1208-check/pre-fix-3b.log`）。修後：Core＋NightSim 測試在 NUnit 替身下 **372 過、0 失敗**（`cave-1208-check/post-fix-3b.log`）。`dotnet build tools/NightSim` 0 錯誤。
+- LoopFailScreen（MonoBehaviour，NUnit 替身跑不到）：用替身 Unity 型別把 `TransitionQueue.cs`、`LoopFailScreen.cs` 原樣編起來模擬（`scratchpad/cave-1208-lfs2`，替身的 `StartCoroutine` 在未作用中時跟 Unity 一樣失敗）。**修前（`3464826` 的兩個檔）9 項失敗後崩潰**：停用中送請求丟例外、回呼沒跑、`IsPlaying` 卡在 true，重新啟用後的轉場也只排隊不播（`pre-fix.log`）。**修後 13 項全過**，包含 #3 原本的排隊順序與去重不變（`post-fix.log`）。
+- `BlindGameLoop.cs` 只能靠程式審查：檔案依賴整套 Unity 場景物件，替身編不起來。
+
+**沒驗證到**：三個 Unity 檔都沒經過 Unity 編譯。Unity 在物件未作用中時 `StartCoroutine` 是丟例外還是記錯誤並回 null，兩種情況都處理了，但沒在實機確認。播完接下一段時若 `StartCoroutine` 失敗，後面還在排隊的請求會跟著清掉、不補跑回呼（跟 `OnDisable` 一致）。
