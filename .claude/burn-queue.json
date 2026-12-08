@@ -275,13 +275,15 @@
       "why": "只產出建議稿，不直接改設計文件（現行等級沒有「低風險文件修改」這一類，暫列 A）",
       "source": "controller.md 已知問題（設計席旗標）",
       "files": [],
-      "status": "running",
+      "status": "review",
       "machine": "any",
       "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
       "model": "Sonnet",
       "effort": "low",
       "claimed_by": "mac-usage-1208",
-      "claimed_at": "2026-12-08T21:53:18+08:00"
+      "claimed_at": "2026-12-08T21:53:18+08:00",
+      "result_1208": "12/08 夜試跑：Sonnet/low 子代理產出 7 條建議稿 docs/process/burn/glossary-terms-1208.md，待總控貼進 glossary.md（紅繪／黑繪、飾帶要合併）。",
+      "review": "docs/reviews/glossary-terms-1208.md"
     },
     {
       "id": "hunted-after-takedown",
