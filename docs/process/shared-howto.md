@@ -201,6 +201,7 @@ python -I prototypes/troy-prologue/vendor/make-fonts.py
 - 畫布的 `fillStyle` 不認 `var(--x)`，一律寫色碼。
 - 用指令碼改 `index.html` 時注意換行：工作區曾是 CRLF，跨行錨點要先正規化。
 - 閃爍安全：畫面明暗每秒不超過 3 次（燈號 `DWELL` 0.34 秒就是為了這個）；改閃爍屬「先問使用者」。
+- 決定紀錄：你的串發的大決定卡（方向、架構、玩法數值、音量、閃爍、刪檔、工作方式）答完，順手在 `docs/decisions/` 照 `_template.md` 補一頁，並在 `README.md` 總表加一行；使用者趕時間快速答的標「待複確認」。查「當時為什麼這樣選、怎麼改回」也先看這裡。
 
 ## 9. 待確認
 
