@@ -395,3 +395,48 @@ test('第二輪 拍帶：draw 不帶顏色時 1 秒內只讀一次 CSS 變數；
     if (saved.getComputedStyle === undefined) delete global.getComputedStyle;
   }
 });
+
+// ---------------- 12/08 #23 第二次審查後（review-1208-proto2 第 3、4 點） ----------------
+const quota = () => { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; return e; };
+test('12/08 #23 第二次審查後 存檔：整串寫不進去、live 也放不回去時要 console.warn，不靜默吞掉', () => {
+  const st = fakeStorage();
+  let now = Date.UTC(2026, 11, 8);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  T.start({ proto: 'troy-prologue', runId: 'lost', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+  now += 6000; T.event('hit', { i: 0 });   // live 裡有沒結束的那一局；接著分頁被關
+  assert.ok(st.getItem(T.STORE_KEY + '.live'), '前提：live 裡有東西');
+  const set = st.setItem;
+  st.setItem = (k, v) => { if (k === T.STORE_KEY || k === T.STORE_KEY + '.live') throw quota(); return set(k, v); };
+  const warns = [], warn = console.warn; console.warn = (m) => warns.push(String(m));
+  try { Telemetry.create({ storage: st, wall: () => now }).start({ proto: 'troy-prologue', runId: 'cur', clock: () => ({ t: 3, ci: 0, p: 0, z: 1 }) }); } finally { console.warn = warn; }
+  assert.equal(st.getItem(T.STORE_KEY + '.live'), null, '前提：live 被移走後放不回去');
+  assert.ok(warns.some((m) => m.includes('沒結束那一局')), 'live 放不回去要警告：' + JSON.stringify(warns));
+});
+test('12/08 #23 第二次審查後 存檔：結束後刪 live 失敗（removeItem 丟例外），舊 live 不能蓋掉整串裡已結束的版本', () => {
+  const st = fakeStorage();
+  let now = Date.UTC(2026, 11, 8);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  T.start({ proto: 'troy-prologue', runId: 'x', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+  now += 6000; T.event('hit', { i: 0 });   // 定期存檔寫進 live（沒有 result）
+  assert.ok(st.getItem(T.STORE_KEY + '.live'), '前提：live 裡有東西');
+  const rm = st.removeItem;
+  st.removeItem = (k) => { if (k === T.STORE_KEY + '.live') throw new Error('SecurityError'); return rm(k); };
+  T.endRun({ outcome: 'win' });
+  assert.ok(st.getItem(T.STORE_KEY + '.live'), '前提：live 沒刪掉');
+  const x = Telemetry.create({ storage: st, wall: () => now }).runs().find((r) => r.runId === 'x');
+  assert.equal(x.result && x.result.outcome, 'win', '重開頁面讀到的要是已結束的版本，不是舊 live');
+  // 下一局開局整串寫入時合併 live，也不能把已結束的版本換回舊 live
+  now += 1000;
+  Telemetry.create({ storage: st, wall: () => now }).start({ proto: 'troy-prologue', runId: 'y', clock: () => ({ t: 3, ci: 0, p: 0, z: 1 }) });
+  const saved = JSON.parse(st.getItem(T.STORE_KEY)).find((r) => r.runId === 'x');
+  assert.equal(saved.result && saved.result.outcome, 'win', '整串存檔裡 x 仍是已結束的版本');
+});
+test('12/08 #23 第二次審查後 存檔：上次沒結束那一局，live 仍比整串裡的開局版本優先（不倒退）', () => {
+  const st = fakeStorage();
+  let now = Date.UTC(2026, 11, 8);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  T.start({ proto: 'troy-prologue', runId: 'z', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+  now += 6000; T.event('hit', { i: 0 });
+  const z = Telemetry.create({ storage: st, wall: () => now }).runs().find((r) => r.runId === 'z');
+  assert.equal(z.events.filter((e) => e.name === 'hit').length, 1, 'live 的進度要讀得到');
+});

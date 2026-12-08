@@ -256,14 +256,16 @@
     function loadStored() { const a = readJSON(STORE_KEY); return Array.isArray(a) ? a : []; }
     /** 進行中那一局的定期存檔（分頁被關、沒跑到 endRun 時，靠它救回最後幾秒前的進度）。 */
     function loadLive() { const r = readJSON(LIVE_KEY); return r && typeof r === 'object' && r.runId ? r : null; }
-    /** 全部的局：STORE_KEY 加上定期存檔；同一局以定期存檔為準（比較新）。 */
-    function loadRuns() {
-      const list = loadStored(), live = loadLive();
+    /** 把定期存檔併進清單：同一局以定期存檔為準（比較新）；但整串裡那一局已結束（有 result）而 live 沒有，表示 live 是結束前沒刪掉的舊檔，不採用（12/08 #23 第二次審查：結束後刪 live 失敗時，舊 live 不能蓋掉已結束的版本）。 */
+    function mergeLive(list, live) {
       if (!live) return list;
       const i = list.findIndex((x) => x && x.runId === live.runId);
-      if (i >= 0) list[i] = live; else list.push(live);
+      if (i < 0) list.push(live);
+      else if (!(list[i].result && !live.result)) list[i] = live;
       return list;
     }
+    /** 全部的局：STORE_KEY 加上定期存檔。 */
+    function loadRuns() { return mergeLive(loadStored(), loadLive()); }
     let droppedMem = 0;    // 這一頁丟掉的局數（storage 不能用時的備援）
     let dirty = false;     // 目前這一局在上次寫入後有沒有新東西；沒有就不寫
     function storedDropped() {
@@ -300,10 +302,7 @@
       if (!storage) return false;
       const list = loadStored().filter((x) => x && x.runId !== r.runId);
       const live = loadLive();
-      if (live && live.runId !== r.runId) {   // 上次沒結束就被關掉的那一局：live 比整串裡的開局版本新，以 live 為準（同 loadRuns）
-        const i = list.findIndex((x) => x && x.runId === live.runId);
-        if (i >= 0) list[i] = live; else list.push(live);
-      }
+      if (live && live.runId !== r.runId) mergeLive(list, live);   // 上次沒結束就被關掉的那一局：live 比整串裡的開局版本新，以 live 為準（同 loadRuns）
       list.push(r);
       // 寫成功才刪 live（12/08 #23 審查）：live 裡可能是上次沒結束那一局唯一的最新進度，整串寫不進去時不能先刪。
       // 先留著 live 試一次整串；不行才暫時移走 live 空出位置、走會丟最舊局的流程；還是全部寫不進去就把 live 放回去。
@@ -312,7 +311,11 @@
         let liveRaw = null;
         try { liveRaw = storage.getItem(LIVE_KEY); storage.removeItem(LIVE_KEY); } catch (e) { /* 略過 */ }
         saved = writeRuns(list);
-        if (!saved && liveRaw != null) { try { storage.setItem(LIVE_KEY, liveRaw); } catch (e) { /* 放不回去就只剩記憶體裡的 */ } }
+        if (!saved && liveRaw != null) {
+          try { storage.setItem(LIVE_KEY, liveRaw); } catch (e) {   // 放不回去就只剩記憶體裡的：要警告（12/08 #23 第二次審查）
+            try { if (typeof console !== 'undefined') console.warn('試玩數據：儲存空間不夠，上次沒結束那一局的進度也放不回去，只剩這一頁記憶體裡的（請先匯出）'); } catch (e2) { /* 略過 */ }
+          }
+        }
       }
       if (saved) { try { storage.removeItem(LIVE_KEY); } catch (e) { /* 略過 */ } }   // 已收進整串存檔
       if (saved && r === run) dirty = false;
