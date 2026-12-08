@@ -1147,7 +1147,7 @@
       const s = level.zones[z].start;
       return { x: s.x, z: s.z, y: s.y || 0, yaw: s.yaw || 0, breathing: false, breathT: 0, breathLock: false,
         hidden: false, moving: false, inBelly: !!level.zones[z].belly, running: false, crouching: false, runHeld: 0,
-        runT: 0, pantUntil: -1e9, panting: false,
+        runT: 0, pantUntil: -1e9, panting: false, dashMissAt: null,
         slide: null, nextStrideT: -1e9, nextStrideBeat: null, lastStrideT: -1e9, dirHeld: false, inCircle: false,
         tap: null, hopSlide: null, hopBeat: null };   // 12/2 節拍鍵：這次空白鍵 {at, done, breath}、小衝滑行、上次踩準的拍
     }
@@ -1725,6 +1725,12 @@
         if (running !== !!pl.running) emit('sfx', running ? 'run_start' : 'run_stop', { x: pl.x, z: pl.z });
         if (crouching !== !!pl.crouching) emit('sfx', crouching ? 'crouch_on' : 'crouch_off', { x: pl.x, z: pl.z });
         pl.running = running; pl.crouching = crouching;
+        // 12/08 衝刺按錯（dash_miss）：Shift 按下那一刻既是衝刺也是開始跑，所以最響一擊外按下先記著，
+        // 放開時還沒按滿 RUN_HOLD（＝點一下，是想衝）才丟 dash_miss；按滿了就是要跑，不算按錯。
+        if (pl.dashMissAt != null) {
+          if (!inp.run) { emit('sfx', 'dash_miss', { x: pl.x, z: pl.z, hunt: !!g.hunted }); pl.dashMissAt = null; }
+          else if (t - pl.dashMissAt >= K.RUN_HOLD - 1e-9) pl.dashMissAt = null;
+        }
         if (running) pl.runT += dt;
         else if (pl.runT > 0) {
           if (pl.runT > K.RUN_PANT_AFTER + 1e-9) {
@@ -1832,7 +1838,12 @@
             const n = Math.ceil(dashDist / 0.1);
             for (let k = 0; k < n; k++) moveBody(pl, dx * dashDist / n, dz * dashDist / n);
             emit('sfx', 'dash', { hunt: !!g.hunted }); hintOk('blind');
-          } else if (!dashBlind) hint('dash');
+          } else if (!dashBlind) {
+            hint('dash');
+            // 12/08 dash_miss：報告版（沒有跑）當下就丟；搭配動作版等放開 Shift 再看是點還是按住（見上面跑的段落）
+            if (!K.MOVES_MODE || !inp.run) emit('sfx', 'dash_miss', { x: pl.x, z: pl.z, hunt: !!g.hunted });
+            else pl.dashMissAt = t;
+          }
         }
       }
       const moved = Math.hypot(pl.x - ox, pl.z - oz) > 1e-4;

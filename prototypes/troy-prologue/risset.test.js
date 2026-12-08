@@ -342,7 +342,12 @@ test('衝刺：盲區外無效、平常約 3 公尺；追殺中盲區約 6 公�
   g.step(5, {});
   g.step(5 + DT, { dash: true });
   assert.ok(g.player.x === 23, '盲區外衝不出去');
-  assert.ok(g.drain().some((e) => e.type === 'hint' && /Shift/.test(e.a)));
+  {
+    const ev = g.drain();
+    assert.ok(ev.some((e) => e.type === 'hint' && /Shift/.test(e.a)));
+    const miss = ev.find((e) => e.type === 'sfx' && e.a === 'dash_miss');
+    assert.ok(miss && miss.hunt === false && miss.x === 23, '12/08 報告版：盲區外按衝刺當下丟 dash_miss');
+  }
   g.step(10.1, {});
   g.step(10.1 + DT, { dash: true, mx: 1 });
   assert.ok(near(g.player.x, 23 + 3 + K.WALK * DT, 1e-6));
@@ -2655,6 +2660,50 @@ test('11/11 A1 跑：點一下 Shift 仍是衝刺；按住超過 RUN_HOLD 才跑
   r = runAll(g2, t, t + K.RUN_HOLD + 0.1, () => ({ mx: -1, crouch: true, run: true }));
   assert.ok(r.ev.some((e) => e.a === 'crouch_off') && r.ev.some((e) => e.a === 'run_start'));
   assert.ok(g2.player.running && !g2.player.crouching, '跑的時候站著');
+});
+
+test('12/08 衝刺按錯 dash_miss：最響一擊外點一下 Shift，放開時丟；按住變成跑不丟；掩護窗裡衝成功不丟', () => {
+  // 點一下（按住不到 RUN_HOLD 就放開）：放開那一幀丟 dash_miss，人沒有被衝出去
+  const g = allDown(mvs({ startZone: 2 }));
+  place(g, 14, 22);
+  let t = 5; g.step(t, {}); g.drain();
+  assert.ok(!g.cycle.blind, '前提：t=5 不在掩護窗');
+  let r = runAll(g, t, t + 0.1, (gg, tt) => ({ dash: tt < t + DT * 1.5, run: true }));
+  t = r.t;
+  assert.ok(!r.ev.some((e) => e.a === 'dash_miss'), '還按著 Shift 時先不丟（可能是要跑）');
+  r = runAll(g, t, t + DT, () => ({}));
+  t = r.t;
+  const miss = r.ev.filter((e) => e.a === 'dash_miss');
+  assert.equal(miss.length, 1, '放開時丟一次');
+  assert.ok(miss[0].hunt === false && Number.isFinite(miss[0].x) && Number.isFinite(miss[0].z));
+  assert.ok(near(g.player.x, 14, 1e-9), '沒衝出去');
+  r = runAll(g, t, t + 0.3, () => ({}));
+  assert.ok(!r.ev.some((e) => e.a === 'dash_miss'), '不會重複丟');
+  // 按住超過 RUN_HOLD：是要跑，不丟
+  const g2 = allDown(mvs({ startZone: 2 }));
+  place(g2, 14, 22);
+  t = 5; g2.step(t, {}); g2.drain();
+  r = runAll(g2, t, t + K.RUN_HOLD + 0.2, (gg, tt) => ({ mx: 1, dash: tt < t + DT * 1.5, run: true }));
+  t = r.t;
+  r.ev.push(...runAll(g2, t, t + DT, () => ({})).ev);
+  assert.ok(r.ev.some((e) => e.a === 'run_start'), '有開始跑');
+  assert.ok(!r.ev.some((e) => e.a === 'dash_miss'), '按住跑不算按錯');
+  // 按住不動（沒方向鍵）超過 RUN_HOLD 再放開：也不丟（按住＝不是想衝）
+  const g3 = allDown(mvs({ startZone: 2 }));
+  place(g3, 14, 22);
+  t = 5; g3.step(t, {}); g3.drain();
+  r = runAll(g3, t, t + K.RUN_HOLD + 0.1, (gg, tt) => ({ dash: tt < t + DT * 1.5, run: true }));
+  t = r.t;
+  r.ev.push(...runAll(g3, t, t + DT, () => ({})).ev);
+  assert.ok(!r.ev.some((e) => e.a === 'dash_miss'));
+  // 掩護窗裡點一下：衝成功，不丟
+  const g4 = allDown(mvs({ startZone: 2 }));
+  place(g4, 14, 22);
+  t = 9.9; g4.step(t, {}); t = 10.05; g4.step(t, {}); g4.drain();
+  r = runAll(g4, t, t + 0.1, (gg, tt) => ({ mx: 1, dash: tt < t + DT * 1.5, run: true }));
+  t = r.t;
+  r.ev.push(...runAll(g4, t, t + DT, () => ({})).ev);
+  assert.ok(r.ev.some((e) => e.a === 'dash') && !r.ev.some((e) => e.a === 'dash_miss'));
 });
 
 test('11/11 A1 跑：掩護窗外跑，RUN_R 內的衛兵進高度警覺、再聽到轉追殺；RUN_R 外沒事；掩護窗（含前沿寬限）內跑的步不算出聲', () => {
