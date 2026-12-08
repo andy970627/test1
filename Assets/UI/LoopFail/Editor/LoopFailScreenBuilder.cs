@@ -1,6 +1,7 @@
 using System.IO;
 using TMPro;
 using UnityEditor;
+using UnityEngine.TextCore.LowLevel;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -8,6 +9,11 @@ public static class LoopFailScreenBuilder
 {
     const string PrefabDir = "Assets/UI/LoopFail";
     const string PrefabPath = PrefabDir + "/LoopFailScreen.prefab";
+    /// <summary>專案內附的思源黑體（OFL），網頁版沒有系統中文字型，靠它顯示中文。</summary>
+    const string CjkFontSourcePath = "Assets/Odyssey/Resources/Fonts/NotoSansTC-Regular.otf";
+    const string CjkFontAssetPath = PrefabDir + "/NotoSansTC-Regular SDF.asset";
+    /// <summary>Play() 用的預設標題（「第 N 年／被吹回島上」）。</summary>
+    const string DefaultTitle = "被吹回島上";
 
     [MenuItem("Odyssey/UI/Create Loop Fail Screen")]
     static void Create()
@@ -15,12 +21,13 @@ public static class LoopFailScreenBuilder
         if (!EnsureTmpEssentials("Odyssey/UI/Create Loop Fail Screen"))
             return;
 
-        var prefab = BuildPrefab();
+        // 已有 prefab 就沿用（編輯器裡調過的時間、文字、字型都保留），只補空著的標題與中文字型。
+        var prefab = EnsurePrefab();
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         Undo.RegisterCreatedObjectUndo(instance, "Create Loop Fail Screen");
         EditorSceneManager.MarkSceneDirty(instance.scene);
         Selection.activeGameObject = instance;
-        Debug.Log($"LoopFailScreenBuilder: 已建立 {PrefabPath} 並放進目前場景。");
+        Debug.Log($"LoopFailScreenBuilder: 已把 {PrefabPath} 放進目前場景。");
     }
 
     /// <summary>TMP Essential Resources 不存在時匯入它並回傳 false（匯入是非同步的，需要再執行一次選單）。</summary>
@@ -33,11 +40,83 @@ public static class LoopFailScreenBuilder
         return false;
     }
 
-    /// <summary>回傳既有的 prefab，沒有就建一個。</summary>
+    /// <summary>回傳既有的 prefab（不覆寫，只補空著的標題與中文字型），沒有就建一個。</summary>
     public static GameObject EnsurePrefab()
     {
         var existing = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-        return existing != null ? existing : BuildPrefab();
+        if (existing == null)
+            return BuildPrefab();
+        FillMissingDefaults(existing);
+        return existing;
+    }
+
+    /// <summary>既有 prefab 的標題文字是空的、或沒指定中文字型時補上；其他欄位一律不動。</summary>
+    static void FillMissingDefaults(GameObject prefab)
+    {
+        var screen = prefab.GetComponent<LoopFailScreen>();
+        if (screen == null)
+            return;
+        var so = new SerializedObject(screen);
+        var title = so.FindProperty("titleText").objectReferenceValue as TMP_Text;
+        bool needTitle = title != null && string.IsNullOrEmpty(title.text);
+        bool needFont = so.FindProperty("cjkFont").objectReferenceValue == null;
+        if (!needTitle && !needFont)
+            return;
+
+        var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            var contents = new SerializedObject(root.GetComponent<LoopFailScreen>());
+            if (needTitle && contents.FindProperty("titleText").objectReferenceValue is TMP_Text t)
+            {
+                t.text = DefaultTitle;
+                EditorUtility.SetDirty(t);
+            }
+            if (needFont)
+                contents.FindProperty("cjkFont").objectReferenceValue = EnsureCjkFontAsset();
+            contents.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            Debug.Log($"LoopFailScreenBuilder: 已補上 {PrefabPath} 空著的{(needTitle ? "標題" : "")}{(needTitle && needFont ? "與" : "")}{(needFont ? "中文字型" : "")}。");
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    /// <summary>
+    /// 用專案內附的思源黑體建一個動態 TMP 字型（用到的字才進字圖），存成資產給 prefab 的 cjkFont 用；已存在就沿用。
+    /// 原始字型找不到時回傳 null，執行期 LoopFailScreen 會退回 OdysseyFonts.Cjk。
+    /// </summary>
+    static TMP_FontAsset EnsureCjkFontAsset()
+    {
+        var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(CjkFontAssetPath);
+        if (existing != null)
+            return existing;
+        var source = AssetDatabase.LoadAssetAtPath<Font>(CjkFontSourcePath);
+        if (source == null)
+        {
+            Debug.LogWarning($"LoopFailScreenBuilder: 找不到 {CjkFontSourcePath}，cjkFont 留空（執行期改用 OdysseyFonts.Cjk）。");
+            return null;
+        }
+        var fontAsset = TMP_FontAsset.CreateFontAsset(source, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
+        if (fontAsset == null)
+        {
+            Debug.LogWarning($"LoopFailScreenBuilder: 無法從 {CjkFontSourcePath} 建立 TMP 字型，cjkFont 留空。");
+            return null;
+        }
+        fontAsset.name = Path.GetFileNameWithoutExtension(CjkFontAssetPath);
+        AssetDatabase.CreateAsset(fontAsset, CjkFontAssetPath);
+        // 字圖與材質要存成子資產，不然重開專案後字型會失去貼圖。
+        foreach (var atlas in fontAsset.atlasTextures)
+        {
+            atlas.name = fontAsset.name + " Atlas";
+            AssetDatabase.AddObjectToAsset(atlas, fontAsset);
+        }
+        fontAsset.material.name = fontAsset.name + " Material";
+        AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+        AssetDatabase.SaveAssets();
+        return fontAsset;
     }
 
     static GameObject BuildPrefab()
@@ -75,7 +154,7 @@ public static class LoopFailScreenBuilder
         layout.childForceExpandHeight = false;
 
         var yearText = CreateText("YearText", content, "", 40, new Color32(0x8A, 0x9B, 0xA8, 0xFF));
-        var titleText = CreateText("TitleText", content, "", 72, new Color32(0xD9, 0xD4, 0xC7, 0xFF));
+        var titleText = CreateText("TitleText", content, DefaultTitle, 72, new Color32(0xD9, 0xD4, 0xC7, 0xFF));
         var subtitleText = CreateText("SubtitleText", content, "", 28, new Color32(0x80, 0x80, 0x80, 0xFF));
 
         var screen = root.AddComponent<LoopFailScreen>();
@@ -85,6 +164,7 @@ public static class LoopFailScreenBuilder
         so.FindProperty("yearText").objectReferenceValue = yearText;
         so.FindProperty("titleText").objectReferenceValue = titleText;
         so.FindProperty("subtitleText").objectReferenceValue = subtitleText;
+        so.FindProperty("cjkFont").objectReferenceValue = EnsureCjkFontAsset();
         so.ApplyModifiedPropertiesWithoutUndo();
 
         Directory.CreateDirectory(PrefabDir);
