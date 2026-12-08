@@ -534,13 +534,18 @@
     return out;
   }
   /**
-   * 本局校準偏差換成秒（11/24 開場跟拍校準）：game.inputOffsetMs ÷ 1000，夾在 ±0.15 秒；沒設、不是有限數字就是 0。
+   * 校準偏差的上限（毫秒）。12/08（#12）集中成這一個常數：判定（inputOffsetSec）、calibration.js 的 MAX_MS 與 apply、
+   * 測試都讀這裡，改上限只改這一行。
+   */
+  const INPUT_OFFSET_MAX_MS = 150;
+  /**
+   * 本局校準偏差換成秒（11/24 開場跟拍校準）：game.inputOffsetMs ÷ 1000，夾在 ±INPUT_OFFSET_MAX_MS；沒設、不是有限數字就是 0。
    * 判定按鍵時間＝actAt − inputOffsetSec(game)。畫面若自己判定（例如敲暗號），也用這個扣，和規則一致。
    */
   function inputOffsetSec(game) {
     const v = game && game.inputOffsetMs;
     if (typeof v !== 'number' || !Number.isFinite(v) || v === 0) return 0;
-    return Math.max(-150, Math.min(150, v)) / 1000;
+    return Math.max(-INPUT_OFFSET_MAX_MS, Math.min(INPUT_OFFSET_MAX_MS, v)) / 1000;
   }
   /** 時間 t 的腳步是否被鼓聲蓋過：±STEP_WIN 秒內有音量 ≥ MASK_GAIN 的拍點。 */
   function stepMasked(t, game, win) {
@@ -2501,7 +2506,7 @@
     createLevel, buildLevel, resolveLevel, validateLevel, horseShadowFor,
     phaseAt, cycleIndex, inBlind, blindLen, radiusAt, bassBeatNear,
     zoneMul, zoneTier, isGateZone, driveFor, cycleTargetFor, layerBeats, layerCount, beatPhases, layerGain, beatsBetween, alertBlindAt, fireBrightness, dangerOf, blindWindows, coverWindows: blindWindows,
-    stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
+    stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec, INPUT_OFFSET_MAX_MS,
     forward, yawTo, angDiff, inRect, mulberry32, inBackArc, backAngle, freezeFor, backEarMul, beatGrid, tapJudge
   };
 });

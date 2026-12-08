@@ -29,10 +29,10 @@ test('estimate 正常：8 下都晚 40 毫秒上下 → offsetMs 約 40、ok、s
   assert.deepEqual(C.estimate(taps, shuffled), r);
 });
 
-test('estimate 有離群值：|差| > 200 毫秒的剔除，不影響中位數', () => {
+test('estimate 有離群值：離中位數超過 200 毫秒的剔除，不影響中位數（12/08 #12 起以中位數為中心）', () => {
   const good = [30, 35, 40, 45, 50].map((d, i) => BEATS[i] + d / 1000);
-  // 兩下離群：差 +230、−210 毫秒（拍距 0.5 秒，最近的拍還是同一拍）
-  const bad = [BEATS[7] + 0.23, BEATS[9] - 0.21];
+  // 兩下離群：差 +245、−190 毫秒（離中位數 40 各 205、230；拍距 0.5 秒，最近的拍還是同一拍）
+  const bad = [BEATS[7] + 0.245, BEATS[9] - 0.19];
   const r = C.estimate(good.concat(bad), BEATS);
   assert.equal(r.total, 7);
   assert.equal(r.used, 5);
@@ -52,34 +52,39 @@ test('estimate 敲擊太少：有效 < 5 下 → ok 為 false、offsetMs 一律 
   assert.equal(r.used, 4);
   assert.equal(r.offsetMs, 0);
   assert.equal(r.medianMs, 70, '沒夾的中位數照樣給，畫面可以顯示');
-  // 5 下但其中 1 下是離群 → 有效 4 下，還是不夠
-  const r2 = C.estimate([0, 1, 2, 3].map((i) => BEATS[i] + 0.07).concat([BEATS[5] + 0.24]), BEATS);
+  // 5 下但其中 1 下是離群（差 −210，離中位數 70 有 280）→ 有效 4 下，還是不夠
+  const r2 = C.estimate([0, 1, 2, 3].map((i) => BEATS[i] + 0.07).concat([BEATS[5] + 0.29]), BEATS);
   assert.equal(r2.ok, false);
   assert.equal(r2.used, 4);
   // 空陣列、沒有拍點
   const e = C.estimate([], BEATS);
-  assert.deepEqual(e, { offsetMs: 0, spreadMs: null, ok: false, used: 0, medianMs: null, total: 0 });
+  assert.deepEqual(e, { offsetMs: 0, spreadMs: null, ok: false, used: 0, medianMs: null, total: 0, clamped: false });
   const nb = C.estimate([1, 2, 3, 4, 5], []);
   assert.equal(nb.ok, false);
   assert.equal(nb.used, 0);
   assert.equal(C.estimate(undefined, undefined).ok, false);
 });
 
-test('estimate 超出上限：中位數 180 毫秒 → 夾到 150；−190 → −150', () => {
+test('estimate 超出上限：中位數 180 毫秒 → 夾到上限；−190 → −上限；被夾到時 clamped 為 true', () => {
+  const MAX = R.INPUT_OFFSET_MAX_MS;
   const late = C.estimate(BEATS.slice(0, 6).map((b) => b + 0.18), BEATS);
   assert.equal(late.ok, true);
   assert.equal(late.medianMs, 180);
-  assert.equal(late.offsetMs, 150);
+  assert.equal(late.offsetMs, MAX);
+  assert.equal(late.clamped, true);
   const early = C.estimate(BEATS.slice(0, 6).map((b) => b - 0.19), BEATS);
-  assert.equal(early.offsetMs, -150);
-  assert.equal(C.MAX_MS, 150);
+  assert.equal(early.offsetMs, -MAX);
+  assert.equal(early.clamped, true);
+  assert.equal(C.estimate(BEATS.slice(0, 6).map((b) => b + 0.04), BEATS).clamped, false, '沒超過上限就是 false');
+  assert.equal(C.MAX_MS, MAX, 'calibration.js 的上限就是規則的上限，不另寫一份');
   assert.equal(C.OUTLIER_MS, 200);
   assert.equal(C.MIN_TAPS, 5);
 });
 
-test('apply 與 inputOffsetSec：扣偏差、夾 ±150、非數字當 0', () => {
+test('apply 與 inputOffsetSec：扣偏差、夾在上限內、非數字當 0', () => {
+  const MAX = R.INPUT_OFFSET_MAX_MS;
   assert.ok(Math.abs(C.apply(10, 40) - 9.96) < 1e-12);
-  assert.ok(Math.abs(C.apply(10, 900) - 9.85) < 1e-12);
+  assert.ok(Math.abs(C.apply(10, 900) - (10 - MAX / 1000)) < 1e-12);
   assert.equal(C.apply(10, NaN), 10);
   assert.equal(C.apply(10, undefined), 10);
   assert.equal(R.inputOffsetSec({ inputOffsetMs: 0 }), 0);
@@ -87,8 +92,8 @@ test('apply 與 inputOffsetSec：扣偏差、夾 ±150、非數字當 0', () => 
   assert.equal(R.inputOffsetSec(null), 0);
   assert.equal(R.inputOffsetSec({ inputOffsetMs: '40' }), 0, '字串不算');
   assert.ok(Math.abs(R.inputOffsetSec({ inputOffsetMs: 40 }) - 0.04) < 1e-12);
-  assert.equal(R.inputOffsetSec({ inputOffsetMs: 999 }), 0.15);
-  assert.equal(R.inputOffsetSec({ inputOffsetMs: -999 }), -0.15);
+  assert.equal(R.inputOffsetSec({ inputOffsetMs: 999 }), MAX / 1000);
+  assert.equal(R.inputOffsetSec({ inputOffsetMs: -999 }), -MAX / 1000);
 });
 
 // ---- 規則：本局偏差扣在按鍵時間上（以下輔助函式照 risset.test.js 的寫法） ----
@@ -193,4 +198,63 @@ test('偏差為 0 時，三張地圖的程式玩家帶 actAt＝幀時間跑，�
   for (const [name, level] of maps) {
     for (let s = 1; s <= 20; s++) assert.equal(runOne(level, s, true), runOne(level, s, false), `${name} 第 ${s} 局`);
   }
+});
+
+// ---- 12/08 #12：離群值改以中位數為中心、上限集中成一個常數、被截掉時告訴玩家 ----
+// 拍距 0.6 秒（離最近拍點最多 ±300 毫秒），抖動 ±50 毫秒；重現腳本 calib.js 的資料
+const BEATS6 = Array.from({ length: 20 }, (_, i) => i * 0.6);
+const JIT = [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, -45, 35, 25, -15, 5, 45, -35, 15, -25];
+const tapsAt = (ms) => BEATS6.map((b, i) => b + (ms + JIT[i]) / 1000);
+
+test('12/08 #12 藍牙耳機延遲 190 毫秒：20 下全收、中位數 192.5（＝190＋抖動的中位數 2.5；以前偏晚的那側被絕對 200 剔掉，算成 167.5）', () => {
+  const r = C.estimate(tapsAt(190), BEATS6);
+  assert.equal(r.ok, true);
+  assert.equal(r.used, 20);
+  assert.equal(r.medianMs, 192.5);
+  assert.equal(r.offsetMs, R.INPUT_OFFSET_MAX_MS);
+  assert.equal(r.clamped, true);
+});
+
+test('12/08 #12 延遲 260 毫秒：照樣量得到（以前 ok:false、offset 0、玩家不知道為什麼），偏差補到上限並標 clamped', () => {
+  const r = C.estimate(tapsAt(260), BEATS6);
+  assert.equal(r.ok, true);
+  // 抖動最大的兩下（+305、+310）已超過半個拍距，最近的拍變成下一拍（−295、−290），離中位數太遠被剔除
+  assert.equal(r.used, 18);
+  assert.ok(Math.abs(r.medianMs - 260) <= 10, 'medianMs = ' + r.medianMs);
+  assert.equal(r.offsetMs, R.INPUT_OFFSET_MAX_MS);
+  assert.equal(r.clamped, true);
+});
+
+test('12/08 #12 上限只寫一處：risset.js 與 calibration.js 都沒有寫死的 ±150', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  for (const f of ['risset.js', 'calibration.js']) {
+    const src = fs.readFileSync(path.join(__dirname, f), 'utf8');
+    assert.doesNotMatch(src, /Math\.max\(\s*-\s*150\s*,|Math\.min\(\s*150\s*,/, f);
+  }
+  assert.equal(typeof R.INPUT_OFFSET_MAX_MS, 'number');
+});
+
+// 畫面：校準成功時的那句話（index.html 的 calibDoneText），切出來在 vm 跑
+function loadCalibDoneText() {
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const m = html.match(/function calibDoneText\([\s\S]*?\n}\n/);
+  assert.ok(m, 'index.html 要有 calibDoneText');
+  const ctx = {}; vm.createContext(ctx); vm.runInContext(m[0] + ';this.f = calibDoneText;', ctx);
+  return ctx.f;
+}
+
+test('12/08 #12 畫面：偏差被截掉時，校準完成那句話要說超過上限（兩種校準畫面都要）', () => {
+  const f = loadCalibDoneText();
+  const MAX = R.INPUT_OFFSET_MAX_MS;
+  const cut = C.estimate(tapsAt(260), BEATS6), fine = C.estimate(BEATS.slice(0, 6).map((b) => b + 0.04), BEATS);
+  const a = f(cut, false), b = f(fine, false);
+  assert.match(a, new RegExp('\\+' + MAX + ' 毫秒'));
+  assert.match(a, new RegExp(String(Math.round(cut.medianMs))), '要講量到多少');
+  assert.match(a, /上限/);
+  assert.equal(b, '已校準 +40 毫秒', '沒截掉照舊');
+  const ba = f(cut, true), bb = f(fine, true);
+  assert.equal(bb, '他點點頭。', '腹中沒截掉照舊');
+  assert.notEqual(ba, bb, '腹中截掉時也要多說一句');
+  assert.ok(ba.startsWith('他點點頭。'));
 });

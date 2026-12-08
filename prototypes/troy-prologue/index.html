@@ -3451,6 +3451,12 @@ function calibTap() {
   CAL.taps.push(actx.currentTime - (actx.outputLatency || actx.baseLatency || 0));   // 和 pend.actAt 同一個算法
   calibDots(Math.min(CAL_N, CAL.taps.length));
 }
+// 12/08 #12：校準成功那句話。偏差超過上限被截掉（est.clamped）時要說出來，不然玩家以為已經完全補好
+function calibDoneText(est, belly) {
+  const o = Math.round(+est.offsetMs), sg = (v) => (v >= 0 ? '+' : '−') + Math.abs(v);
+  if (belly) return est.clamped ? '他點點頭。但這副耳機慢得太多，只能補上一部分。' : '他點點頭。';
+  return '已校準 ' + sg(o) + ' 毫秒' + (est.clamped ? '（量到 ' + sg(Math.round(+est.medianMs)) + '，超過上限，只補到這裡）' : '');
+}
 function calibFinish() {
   clearInterval(CAL.poll); CAL.poll = 0;
   let est = null;
@@ -3458,10 +3464,11 @@ function calibFinish() {
   if (est && est.ok && Number.isFinite(+est.offsetMs)) {
     const o = Math.round(+est.offsetMs);
     CAL.offsetMs = o; CAL.spreadMs = Number.isFinite(+est.spreadMs) ? Math.round(+est.spreadMs) : null; CAL.done = true; CAL.phase = 'done';
-    calibUi(CAL.mode === 'belly' ? '他點點頭。' : '已校準 ' + (o >= 0 ? '+' : '−') + Math.abs(o) + ' 毫秒', CAL.mode === 'belly' ? null : '開始（空白鍵）', false);
+    const doneMsg = calibDoneText(est, CAL.mode === 'belly');
+    calibUi(doneMsg, CAL.mode === 'belly' ? null : '開始（空白鍵）', false);
     const autoMs = CAL.mode === 'belly'   // 腹中：「他點點頭。」停滿最短時間，標題與說明也要停滿
-      ? Math.max(paceMs('他點點頭。'), paceMs($('calibText').textContent) - (performance.now() - (CAL.openAt || 0)))
-      : CAL_AUTO_MS;
+      ? Math.max(paceMs(doneMsg), paceMs($('calibText').textContent) - (performance.now() - (CAL.openAt || 0)))
+      : CAL_AUTO_MS + (est.clamped ? 1600 : 0);   // 截掉時多一句，多停一下讓人看完
     CAL.auto = setTimeout(() => { if (CAL.open && CAL.phase === 'done') calibClose(true); }, autoMs);
   } else {
     CAL.phase = 'retry';
