@@ -136,7 +136,9 @@ canvas#cv { display: block; width: 100%; height: 100%; }
   const solo = new URLSearchParams(location.search).has('solo');
   // 骰子第一次就擲好存起來（shoreRoll），重新整理沿用、失去的人不會換
   const save = S.ensureShoreRoll(solo ? S.fresh() : S.load(), Math.random);
-  if (!solo) S.save(null, save);
+  // 存檔已經走過岸邊（重開舊章）：唯讀重看，不寫存檔，免得進度倒退、冥府以後的結果被清掉（12/08 #22）
+  const replay = !solo && S.passed(save, 'shore');
+  if (!solo && !replay) S.save(null, save);
   const crew = S.crewNames(save.crewOut);
 
   // ================================================================ 聲音（全部合成）
@@ -500,7 +502,7 @@ canvas#cv { display: block; width: 100%; height: 100%; }
     if (solo) {
       btns.append(btnEl('再選一次', () => location.reload(), true));
     } else {
-      S.save(null, S.advance(save, 'underworld', { shore: choice, crewLost: lost.slice(), shadesNamed: null, shadesFollowing: null, nameless: false }));
+      if (!replay) S.save(null, S.advance(save, 'underworld', { shore: choice, crewLost: lost.slice(), shadesNamed: null, shadesFollowing: null, nameless: false }));
       btns.append(btnEl(kept > 0 ? '上船（Enter）' : '獨自上船（Enter）', goNext, true));
     }
     btns.append(btnEl('回連作首頁', goSeries));

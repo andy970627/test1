@@ -135,6 +135,8 @@ canvas#cv { display: block; width: 100%; height: 100%; }
   const solo = new URLSearchParams(location.search).has('solo');
   // 單獨玩：示範存檔（岸邊射箭、失去三個人）；不寫存檔
   const save = solo ? S.advance(S.fresh(), 'underworld', { crewOut: 6, shore: 'shoot', crewLost: ['波利忒斯', '珀里墨得斯', '克洛墨尼俄斯'] }) : S.load();
+  // 存檔已經走過冥府（重開舊章）：唯讀重看，不寫存檔（12/08 #22）
+  const replay = !solo && S.passed(save, 'underworld');
   const shades = U.buildShades(save, Math.random);
   const results = [];
 
@@ -363,7 +365,7 @@ canvas#cv { display: block; width: 100%; height: 100%; }
     if (solo) {
       btns.append(btnEl('再一次', () => location.reload(), true));
     } else {
-      S.save(null, U.finish(save, results));
+      if (!replay) S.save(null, U.finish(save, results));
       btns.append(btnEl('出海（Enter）', () => { location.href = S.nextUrl('ogygia', '../'); }, true));
     }
     btns.append(btnEl('回連作首頁', goSeries));

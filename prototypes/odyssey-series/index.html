@@ -184,8 +184,8 @@ h2 { font-family: var(--display); color: var(--bronze); font-size: 15px; letter-
 
   function goCave() {
     if (caveMode === 'unity') {
-      // Unity 版不會寫存檔：先把進度推到岸邊，回來按「繼續」就接得上
-      S.save(null, S.advance(save, 'shore'));
+      // Unity 版不會寫存檔：先把進度推到岸邊，回來按「繼續」就接得上（已走過洞穴就不動，免得進度倒退，12/08 #22）
+      if (!S.passed(save, 'cave')) S.save(null, S.advance(save, 'shore'));
       location.href = 'cave/index.html';
     } else showCave(true);
   }
@@ -209,8 +209,7 @@ h2 { font-family: var(--display); color: var(--bronze); font-size: 15px; letter-
     renderMap(); renderTop();
   });
   $('btnOut').addEventListener('click', () => {
-    save = S.advance(save, 'shore');
-    S.save(null, save);
+    if (!S.passed(save, 'cave')) { save = S.advance(save, 'shore'); S.save(null, save); }   // 已走過洞穴：不把進度拉回岸邊（12/08 #22）
     location.href = S.nextUrl('shore', '');
   });
   $('btnCavePlay').addEventListener('click', e => { e.preventDefault(); caveMode = 'unity'; goCave(); });

@@ -654,3 +654,39 @@ test('nameless：開場有一句阿伽門農的話；所有疑心增加 ×0.85',
   run(x, 3, input); run(y, 3, input);
   assert.ok(total(y) < total(x), `${total(y)} < ${total(x)}`);
 });
+
+// ---------- 12/08 #22：系列存檔只往前不往回（重打宮門不把 bow 寫回 beggar-hall） ----------
+function seriesSaveRun(initial) {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
+  const start = html.indexOf('const SAVE_KEY');
+  const end = html.indexOf('const series =', start);
+  if (!(start > 0 && end > start)) throw new Error('index.html 找不到 SAVE_KEY～series 那段');
+  const m = new Map(initial == null ? [] : [['odyssey-series-v1', JSON.stringify(initial)]]);
+  const localStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+  const ctx = { localStorage, JSON, Object };
+  require('node:vm').runInNewContext(html.slice(start, end) + '\n;this.__w = writeSave; this.__steps = typeof SERIES_STEPS !== "undefined" ? SERIES_STEPS : null;', ctx);
+  return { write: ctx.__w, steps: ctx.__steps, read: () => JSON.parse(m.get('odyssey-series-v1')) };
+}
+test('12/08 #22：存檔已到比箭（bow）時重打宮門，不把 step 寫回 beggar-hall、不覆寫帳', () => {
+  const r = seriesSaveRun({ step: 'bow', ledger: 5, years: 8 });
+  r.write({ ledger: 1, knowers: { tele: 'knows' }, step: 'beggar-hall' });
+  assert.equal(r.read().step, 'bow');
+  assert.equal(r.read().ledger, 5, '已走過的章重打，不覆寫進度');
+});
+test('12/08 #22：存檔已到結局時重打大廳，不寫回 bow', () => {
+  const r = seriesSaveRun({ step: 'ending', ledger: 3 });
+  r.write({ ledger: 9, step: 'bow' });
+  assert.equal(r.read().step, 'ending');
+  assert.equal(r.read().ledger, 3);
+});
+test('12/08 #22：正常往前（宮門→大廳→比箭）照寫', () => {
+  const r = seriesSaveRun({ step: 'beggar-gate', ledger: 0, years: 7 });
+  r.write({ ledger: 2, step: 'beggar-hall' });
+  assert.equal(r.read().step, 'beggar-hall'); assert.equal(r.read().ledger, 2); assert.equal(r.read().years, 7);
+  r.write({ ledger: 4, step: 'bow' });
+  assert.equal(r.read().step, 'bow'); assert.equal(r.read().ledger, 4);
+});
+test('12/08 #22：宮門頁的步驟順序和系列 series.js 一致', () => {
+  const r = seriesSaveRun(null);
+  assert.deepEqual(Array.from(r.steps || []), require('../odyssey-series/series.js').STEPS);
+});
