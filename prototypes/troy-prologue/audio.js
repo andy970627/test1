@@ -3380,7 +3380,7 @@
         // 衛兵 3D：倒下、非作用中的靜音；沒有衛兵清單就全部淡掉
         // 搭配動作：屏息聽（屏息中＝state.player.breathing）、跑的時候喘氣；開關關著時兩個都不動
         var mv = movesOn(), pl = s.player;
-        setListen(!!(mv && pl && pl.breathing && s.phase !== 'over'), now);
+        setListen(!!(mv && pl && pl.breathing && s.phase !== 'fail'), now);   // 12/08 #13：規則被抓設的是 'fail'（以前比 'over'，永遠成立）
         if (mv && pl && pl.running && run.on && now >= run.nextPant) {
           var pf = noise(cueBus, now + 0.02, 'bandpass', 800, 1.1, C.RUN_PANT_GAIN, 0.03, 0.18); pf.frequency.exponentialRampToValueAtTime(500, now + 0.2);
           run.nextPant = now + C.RUN_PANT_GAP * (0.9 + Math.random() * 0.2);
