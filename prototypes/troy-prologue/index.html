@@ -1241,7 +1241,7 @@ function build(L) {
     else { y = 1.2; for (let k = 0; k < 3; k++) { const a = k * 2.1; const leg = box(.05, 1.1, .05, 0x2a221a, b.x + Math.sin(a) * .25, .55, b.z + Math.cos(a) * .25); leg.rotation.z = Math.sin(a) * .2; } cyl(.45, .22, .25, 0x6a4a22, b.x, 1.1, b.z); }
     const s = (b.torch ? .5 : b.small ? .5 : 1.1) * (b.dim != null ? .6 + .4 * b.dim : 1), base = (b.torch ? 1.4 : b.small ? .9 : 2) * (b.dim != null ? b.dim : 1);
     const light = new THREE.PointLight(0xff9040, base, b.torch ? 10 : 14, 2); light.position.set(b.x, y + .7, b.z); world.add(light);
-    S.fires.push({ f: flame(world, b.x, y, b.z, s), light, base });
+    S.fires.push({ f: flame(world, b.x, y, b.z, s), light, base, torch: !!b.torch });
   }
   // 遠處的城：牆外的屋子剪影，少數窗口還亮著（沉睡的城）
   for (let i = 0; i < 60; i++) {
@@ -2036,6 +2036,30 @@ function a3Pool(pool, cand, n, dt, fan) {
     if (q.out && q.w <= 0) { q.src = null; q.out = false; }
   }
 }
+// 12/08 火把光暈（美術尾巴，參考圖 02「後街衛兵」：火後面一個米白圓）：硬邊米白圓盤，永遠面向鏡頭、放在火焰後面 BACK 公尺，
+//   遠遠就看得出火把在哪。只畫衛兵火把與牆上火把（火盆不畫）；不動、不閃、不改任何光源與規則。?halo=0 關掉對照
+const A3HALO = { on: URLQ.get('halo') !== '0', R_GUARD: .34, R_TORCH: .3, BACK: .3, map: new Map(), mat: null, p: null, d: null, stats: { n: 0 } };
+function a3HaloFrame(camOn) {
+  if (!A3HALO.on || !A3.on) return;
+  const H = A3HALO;
+  if (!H.mat) { H.mat = new THREE.MeshBasicMaterial({ color: A3.C_CREAM }); H.p = new THREE.Vector3(); H.d = new THREE.Vector3(); }
+  const want = new Map();
+  for (const F of S.guards.values()) if (F.a3 && F.tf) want.set(F.tf, { r: H.R_GUARD, hide: F.a3down || !F.g.visible });
+  for (const F of S.fires) if (F.torch && F.f) want.set(F.f, { r: H.R_TORCH, hide: false });
+  for (const [src, h] of H.map) if (!want.has(src) || h.m.parent !== world) { if (h.m.parent) h.m.parent.remove(h.m); h.m.geometry.dispose(); H.map.delete(src); }   // 衛兵不在了、換了關卡（world 重建）就收掉
+  const on = A3.inRegion || camOn;
+  for (const [src, w] of want) {
+    let h = H.map.get(src);
+    if (!h) { const m = new THREE.Mesh(new THREE.CircleGeometry(w.r, 32), H.mat); m.renderOrder = -1; world.add(m); h = { m }; H.map.set(src, h); }
+    h.m.visible = on && !w.hide && src.visible;
+    if (!h.m.visible) continue;
+    src.getWorldPosition(H.p); H.d.copy(H.p).sub(camera.position); const dl = H.d.length(); if (dl < 1e-3) { h.m.visible = false; continue; }
+    h.m.position.copy(H.p).addScaledVector(H.d, H.BACK / dl);   // 沿視線往後推，火焰永遠疊在圓盤前面
+    h.m.position.y += .04;
+    h.m.quaternion.copy(camera.quaternion);
+  }
+  H.stats.n = H.map.size;
+}
 function a3SetLit(on) {
   const V3 = A3.vm; A3.lit = on; A3.litAt = performance.now() / 1000; A3.stats.litFlips++;
   for (const q of V3.parts) { q.m.material = on ? V3.lit : V3.dark; q.hl.material = on ? V3.hullL : V3.hullD; }
@@ -2055,6 +2079,7 @@ function a3Frame(dt, now, g, fireMul) {
     //   反推 I 讓 d＝√(r²+h²) 時剛好等於地面的全亮門檻 TF[1]；D 跟著 r 放大（至少 GUARD_DMIN）。盲區 r 縮小，光圈就跟著縮（不抹平，免得光圈和 r 對不上）
     const G = arr(g.guards).find((q, i) => (q.id != null ? q.id : i) === key), sg = G && HW.sigBy && HW.sigBy[G.id], r = sg && Number.isFinite(sg.r) ? sg.r : null;
     if (F.light) F.light.userData.a3down = !!(G && G.state === 'down');
+    F.a3down = !!(G && G.state === 'down');
     if (!G || G.state === 'down' || r == null) { const tgt = (G && G.state === 'down' ? .5 : 1.6) * fireMul; F.a3I = F.a3I == null ? tgt : F.a3I + (tgt - F.a3I) * Math.min(1, dt * A3.FIRE_K); F.light.intensity = F.a3I; F.light.distance = A3.GUARD_DMIN; continue; }
     // 規則的 r 每拍都在縮放（設計席第 6 項，等燈號重新設計），直接跟會讓整片光池每拍大跳：改用「峰值保持」——r 變大立刻跟上，變小每秒只退 R_DECAY 公尺。
     //   光圈只會比實際的 r 大（保守：亮處一定危險，邊上一點點的暗處也不保證安全；雙手變色仍照實際的 r）
@@ -2096,6 +2121,7 @@ function a3Frame(dt, now, g, fireMul) {
   }
   if (proxyOn) a3Proxy(dt);
   a3Res(dt);
+  a3HaloFrame(camOn);
   const show = A3.inRegion && !P.inBelly && g.phase === 'play' && !paused && !camOn;
   // 做法 1：站進任何一名衛兵的火把光圈（規則的感知範圍 r）就是「被照到」；進出各留一點緩衝，換色至少隔 DWELL 秒
   let dMin = Infinity;
@@ -6258,7 +6284,7 @@ const FEAT = (() => {
   };
   return { list, call, names: () => list.filter(F => F.on).map(F => F.name) };
 })();
-window.TroyDebug = { backToIntro, feats: () => FEAT.names(), get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, renderer, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
+window.TroyDebug = { backToIntro, feats: () => FEAT.names(), get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, renderer, halo: A3HALO, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
 })();
 </script>
