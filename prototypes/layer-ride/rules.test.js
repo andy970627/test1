@@ -500,3 +500,106 @@ test('B8 邊界：完美玩家過關時剛好走了 LANE ÷ STEP_LEN 步，win �
   assert.equal(w.switches, r.game.stats.switches);
   assert.equal(w.loud, 0);
 });
+
+// ==========================================
+// 12/08 #17：聲音層（假的 AudioContext，只從程式流程檢查，沒有實聽）
+// ① 限幅器的自動補償增益要扣回來，平常音量不變大 ② 滑桿拉到 0 要真的是 0 ③ 重來時舊局已排的拍子不能疊到新局
+// ==========================================
+function fakeCtx() {
+  const nodes = [];
+  const param = (v) => ({ value: v, ev: [],
+    setValueAtTime(x, t) { this.ev.push(['set', x, t]); this.value = x; },
+    linearRampToValueAtTime(x, t) { this.ev.push(['lin', x, t]); },
+    exponentialRampToValueAtTime(x, t) { this.ev.push(['exp', x, t]); },
+    setTargetAtTime(x, t) { this.ev.push(['target', x, t]); },
+    cancelScheduledValues() {} });
+  const ctx = { currentTime: 0, sampleRate: 8000, nodes };
+  const node = (kind, extra) => {
+    const n = Object.assign({ kind, outs: [], idx: nodes.length,
+      connect(d) { this.outs.push(d); return d; }, disconnect() { this.outs = []; } }, extra);
+    nodes.push(n); return n;
+  };
+  ctx.destination = node('destination');
+  ctx.createGain = () => node('gain', { gain: param(1) });
+  ctx.createDynamicsCompressor = () => node('comp', { threshold: param(-24), knee: param(30), ratio: param(12), attack: param(0.003), release: param(0.25) });
+  ctx.createBuffer = (ch, len) => ({ getChannelData: () => new Float32Array(len) });
+  ctx.createConvolver = () => node('conv', { buffer: null });
+  ctx.createOscillator = () => node('osc', { type: 'sine', frequency: param(440), start(t) { this.at = t; }, stop() {} });
+  ctx.createBufferSource = () => node('src', { buffer: null, loop: false, start(t) { this.at = t; }, stop() {} });
+  ctx.createBiquadFilter = () => node('filter', { type: 'lowpass', frequency: param(350), Q: param(1) });
+  return ctx;
+}
+// 依規格（Web Audio DynamicsCompressorNode）推算自動補償增益：(1 / 壓縮曲線在 0 dBFS 的增益)^0.6；膝部忽略（硬膝近似）
+function specMakeupDb(threshold, ratio) { return -0.6 * threshold * (1 - 1 / ratio); }
+// 從某個節點沿著 connect 走到 destination，回傳路上所有增益節點
+function gainsOnPath(n, seen = new Set()) {
+  if (n.kind === 'destination') return [[]];
+  if (seen.has(n)) return [];
+  seen.add(n);
+  const out = [];
+  for (const d of n.outs) for (const p of gainsOnPath(d, seen)) out.push(n.kind === 'gain' ? [n, ...p] : p);
+  return out;
+}
+// 只看匯流排層的增益（每個打擊音自己的包絡會用 exp 斜坡從 0.0001 起音，那不算靜音）
+const silencedBy = (g, t) => !g.gain.ev.some((e) => e[0] === 'exp') && g.gain.ev.some(([k, v, at]) => (k === 'lin' || k === 'set' || k === 'target') && v <= 1e-4 && at <= t);
+function audible(src) {   // 有任何一條通到喇叭的路，路上沒有在 src 開始前被拉到 0 的增益
+  return gainsOnPath(src).some((p) => p.length && p.every((g) => !silencedBy(g, src.at)));
+}
+function playFor(ctx, A, game, from, to) {
+  for (let t = from; t <= to + 1e-9; t += 0.02) { ctx.currentTime = t; A.update(game); }
+}
+
+test('12/08 #17 ①：限幅器後面要把自動補償增益扣回來（門檻以下整體增益 ≈ 1）', () => {
+  const ctx = fakeCtx();
+  const A = Audio.createAudio(ctx, { rules: Rules });
+  try {
+    const comp = ctx.nodes.find((n) => n.kind === 'comp');
+    assert.ok(comp, '前提：有限幅器');
+    const after = comp.outs[0];
+    assert.ok(after && after.kind === 'gain', '限幅器後面要接一個補償增益，不是直接接喇叭');
+    assert.ok(after.outs.includes(ctx.destination));
+    const netDb = 20 * Math.log10(after.gain.value) + specMakeupDb(comp.threshold.value, comp.ratio.value);
+    assert.ok(Math.abs(netDb) < 0.5, `門檻以下的整體增益應約 0 dB，現在 ${netDb.toFixed(2)} dB`);
+  } finally { A.dispose(); }
+});
+
+test('12/08 #17 ②：RIDE_BOOST_DB、ENTER_KNOCK_GAIN 滑桿拉到 0 要真的是 0（不能被換回預設）', () => {
+  function run(T) {
+    const ctx = fakeCtx();
+    const A = Audio.createAudio(ctx, { rules: Rules });
+    try {
+      const g = Rules.createGame({ t0: 0, seed: 5, T });
+      playFor(ctx, A, g, 0, 3 * g.T.CYCLE);
+      const peaks = ctx.nodes.filter((n) => n.kind === 'gain').flatMap((n) => n.gain.ev.filter((e) => e[0] === 'exp' && e[1] > 0.001).map((e) => e[1]));
+      return { tri: ctx.nodes.filter((n) => n.kind === 'osc' && n.type === 'triangle').length, sum: peaks.reduce((a, b) => a + b, 0) };
+    } finally { A.dispose(); }
+  }
+  const knock = run({ ENTER_KNOCK_GAIN: 0 }), knockOn = run({ ENTER_KNOCK_GAIN: 0.5 });
+  assert.ok(knockOn.tri > 0, '前提：預設會有進場敲擊');
+  assert.equal(knock.tri, 0, 'ENTER_KNOCK_GAIN = 0 不該再有進場敲擊');
+  const zero = run({ RIDE_BOOST_DB: 0, ENTER_KNOCK_GAIN: 0 }), tiny = run({ RIDE_BOOST_DB: 1e-9, ENTER_KNOCK_GAIN: 0 });
+  assert.ok(Math.abs(zero.sum - tiny.sum) < 1e-6 * tiny.sum, `RIDE_BOOST_DB = 0 應和幾乎 0 一樣（${zero.sum} vs ${tiny.sum}）`);
+});
+
+test('12/08 #17 ③：重來時，舊局已預排、還沒響的拍子要靜音，不和新局疊在一起', () => {
+  const ctx = fakeCtx();
+  const A = Audio.createAudio(ctx, { rules: Rules });
+  try {
+    const g1 = Rules.createGame({ t0: 0, seed: 11 });
+    playFor(ctx, A, g1, 0, 2 * g1.T.CYCLE);
+    const tR = ctx.currentTime + 0.01;
+    const before = ctx.nodes.length;
+    const oldPending = ctx.nodes.slice(0, before).filter((n) => (n.kind === 'osc' || n.kind === 'src') && n.at > tR + 0.02);
+    assert.ok(oldPending.length > 0, '前提：重來那一刻舊局還有預排的拍子');
+    ctx.currentTime = tR;
+    const g2 = Rules.createGame({ t0: tR, seed: 12 });
+    A.update(g2);
+    const loud = oldPending.filter(audible);
+    assert.equal(loud.length, 0, `舊局還有 ${loud.length} 個預排的聲音會在新局響`);
+    const fresh = ctx.nodes.slice(before).filter((n) => n.kind === 'osc' || n.kind === 'src');
+    assert.ok(fresh.every((n) => n.at >= tR - 1e-9), '新局不補排重來之前的拍');
+    assert.ok(fresh.length === 0 || fresh.some(audible), '新局的拍子要聽得到');
+    playFor(ctx, A, g2, tR + 0.02, tR + 1);
+    assert.ok(ctx.nodes.slice(before).filter((n) => n.kind === 'osc' || n.kind === 'src').some(audible), '新局之後的拍子要聽得到');
+  } finally { A.dispose(); }
+});
