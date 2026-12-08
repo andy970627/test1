@@ -32,6 +32,7 @@ public partial class BlindGameLoop
     void InitZeus()
     {
         CyclopsHits.Hit += OnCyclopsHit;
+        Thunder.ThunderCooldownHit += OnThunderCooldownHit;
         player.PickedUpStone += () => Hint(HintKind.FirstStone);
         music = gameObject.AddComponent<TerrorMusic>();
         thunderScene = new GameObject("ZeusThunder").AddComponent<ZeusThunderScene>();
@@ -151,13 +152,25 @@ public partial class BlindGameLoop
                 OnFavorRegained();
             return;
         }
+        // 降雷後的冷卻中（ZeusLaw.ThunderCooldownSeconds，選項分支 api/cave-1208-cooldown）：不降雷，
+        // 巨人照原本的定身或衝刺，眷顧不變；Resolve 會發出 Thunder.ThunderCooldownHit（OnThunderCooldownHit）。
+        if (Thunder.Resolve(verdict, Time.time) == ZeusHitOutcome.CooldownHit)
+            return;
         Ambush(from);
+    }
+
+    /// <summary>
+    /// 降雷後的冷卻中打中巨人：判偷襲但宙斯不理，巨人沒有反應。
+    /// 玩家需要聽得出「打中了、但這下沒有用」，回饋音效由作者決定，接在這裡；目前刻意留空。
+    /// </summary>
+    void OnThunderCooldownHit()
+    {
     }
 
     /// <summary>偷襲：宙斯的雷鳴、雅典娜轉身、燃燒的木馬、這一夜手抖。</summary>
     void Ambush(System.Numerics.Vector2 playerAt)
     {
-        ThunderStrike strike = Thunder.Strike(Crew.Followers.Count);
+        ThunderStrike strike = Thunder.Strike(Crew.Followers.Count, Time.time);
         // 雷鳴震住所有人：過場（雅典娜轉身、燃燒的木馬）播完之前巨人不動也聽不到，播完才衝過來。
         // 否則他就在附近時，過場還沒播完玩家就被抓了（自動畫面測試抓到的問題）。
         // 雷鳴定身（不是普通僵直）：結束時不算聽見你，直接衝刺；定身與衝刺期間命中都不算正面。
