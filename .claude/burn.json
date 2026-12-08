@@ -1,5 +1,5 @@
 {
-  "_說明": "專案背景用量系統的專案契約（全域規則：claude-config skills/dispatch-work/SKILL.md「專案背景用量系統」；設計：orchestration/design-project-burn.md）。12/07 第一版；12/08 補環境知識（environment）與各機器能做／不能做（machines），素材來自 12/08 修正報告與審查報告（orchestration/api-runs/review-1208-*.md、cave-deathcause-1208*.md）。",
+  "_說明": "專案背景用量系統的專案契約（全域規則：claude-config skills/dispatch-work/SKILL.md「專案背景用量系統」；設計：orchestration/design-project-burn.md）。12/07 第一版，實測後依 docs/process/burn-trial-1207.md 修。 ｜ 12/08 合併：保留原有欄位與項目，只加入環境知識（environment）、各機器能做與不能做（machines）、worktrees、ci，並擴充保護分支與不送 API 名單；佇列新增 12/08 項目、更新既有項目狀態並附來源（report）。",
   "project": "木馬之夜",
   "repo": "andy970627/test1",
   "brief": "docs/process/project-brief.md",
