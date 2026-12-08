@@ -45,6 +45,7 @@
 | `hunt_slip` | `huntSlip` | 合拍甩掉追兵 |
 | `latch` | `latch` | 推門閂 |
 | `latch_step` | `latchStep` | 門閂推進一格 |
+| `latch_hit` | `latchHit` | 城門三擊落閂（`GATE_MODE: 'hits'`）每一擊：木頭重擊＋主題一句（8 步照 3、3、2 分句，最後一擊收尾和弦疊在句首、和 `gate_open` 同一刻）。帶 `index`、`of`；擊數不是 3 時平均分。音量 `LATCH_HIT_GAIN`（12/08 待試聽） |
 | `pant_start` | `pantStart` | 跑完開始喘 |
 | `pant_end` | `pantEnd` | 喘完 |
 | `pre_blind` | `preBlind` | 最響一擊之前的預告 |
@@ -68,7 +69,6 @@
 | `manual_on`、`manual_off` | 走法試驗場 `?lab=walk&step=manual` | 只記進出圈次數 |
 | `noise` | 弓弦引開 `?lab=check` | 弓弦聲由畫面直接叫 `audio.raw.bowPluck()`；衛兵反應另有 `check_start`／`check_retarget` |
 | `dash_miss` | 正式關卡：最響一擊外點一下 Shift（衝刺沒成立）。帶 `x, z, hunt`。搭配動作版在放開 Shift 時才丟（按滿 `RUN_HOLD` 0.2 秒就算要跑、不丟）；報告版按下當下丟。不影響衛兵 | **暫時**：12/08 新增，等聲音串接一聲短悶腳步（比 `step_loud` 小、不驚動衛兵）、畫面串接上飾帶輕暗一下（不閃，每秒 3 次上限）。聲音接好後從測試的 `SILENT` 拿掉，搬到上面有聲音的表 |
-| `latch_hit` | 城門三擊落閂（`GATE_MODE: 'hits'`，預設關）：最響一擊的掩護窗裡按一下 E、門閂滑開一段。帶 `index`（0 起，第幾次）、`of`（共幾次，`GATE_HITS`＝3）、`x, z`（門閂位置）。最後一次的同一幀接著丟 `gate_open`。窗外按照舊丟 `latch`（大聲，衛兵聽得到）；被追殺時按只丟 `msg`「還在被追，推不動門閂。先甩掉追兵。」，不出聲 | **暫時**：12/08 新增，等聲音串把 8 個主題音分 3 句（建議 index 0＝第 1～3 音、1＝第 4～6 音、2＝第 7～8 音，再接城門打開），畫面串接門閂三段位置。聲音接好後從測試的 `SILENT` 拿掉，搬到上面有聲音的表 |
 
 ### 城門 hits 模式的狀態（給畫面、聲音讀）
 

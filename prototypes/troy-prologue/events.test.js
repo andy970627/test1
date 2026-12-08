@@ -16,7 +16,7 @@ const PAGE = read('index.html');
 const DOC = read('../../docs/process/rule-events.md');
 
 /** 刻意沒有聲音的規則事件（只給試驗場畫面用）；理由寫在 docs/process/rule-events.md。 */
-const SILENT = ['hop', 'run_tap', 'run_miss', 'manual_on', 'manual_off', 'noise', 'dash_miss', 'latch_hit'];
+const SILENT = ['hop', 'run_tap', 'run_miss', 'manual_on', 'manual_off', 'noise', 'dash_miss'];
 /** 畫面裡已知、規則已經不丟的舊名稱（比對到也不會壞，只是那段不會跑）。新增的打錯字不要加進來，去改畫面。 */
 const STALE_IN_PAGE = ['down', 'hunt_shout'];
 

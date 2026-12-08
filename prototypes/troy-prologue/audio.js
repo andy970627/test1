@@ -142,6 +142,11 @@
     // 聲音互動（8.3）
     HUM_GAIN: 0.16,            // 安撫哼唱
     LATCH_VEL: 0.17,           // 門閂的里拉琴音量
+    // 城門三擊落閂（12/08，規則 T.GATE_MODE 'hits' 才丟 latch_hit）：8 步（主題 7 音＋收尾和弦）照 LATCH_HIT_SPLIT 分句，
+    // 每擊奏一句＋一記木頭重擊；第 3 擊的和弦疊在句首，和城門打開（win）同一刻。音量待試聽（A 1／B 2／C 3）
+    LATCH_HIT_GAIN: 2,         // 三擊整體音量倍數（乘在 LATCH_VEL 與木頭重擊上）；掩護窗裡鼓很響，1 倍只比背景高 1～2 dB，先用 2
+    LATCH_HIT_SPLIT: [3, 3, 2],// 每擊奏幾步；總數要等於 8，擊數和規則 GATE_HITS 不同時改成平均分
+    LATCH_HIT_UNIT: 0.22,      // 句內音符 1 unit 的秒數（和主題里拉琴一致）
     STEP_MASKED_GAIN: 0.05,    // 被鼓聲蓋過的腳步
     STEP_LOUD_GAIN: 0.55,      // 清楚的腳步
     ALERTED_DRONE_GAIN: 0.04,  // 高度警覺嗡鳴峰值（11/10 從草稿的 0.18 降下來：0.18 時整體比鼓聲還響約 10 dB）
@@ -406,6 +411,16 @@
       { midi: 62, name: 'D4', units: 4 }
     ]
   };
+  // 三擊落閂：第 index 擊（0 起）奏 8 步裡的哪幾步 [from, to)。of 和 LATCH_HIT_SPLIT 長度相同就照分句，否則平均分。純函式，測試直接呼叫。
+  function latchHitSteps(index, of, split) {
+    split = split || C.LATCH_HIT_SPLIT;
+    of = (isFinite(of) && of >= 1) ? Math.round(of) : split.length;
+    var i = Math.max(0, Math.min(of - 1, Math.round(+index || 0))), from, to;
+    var sum = 0; split.forEach(function (n) { sum += n; });
+    if (of === split.length && sum === 8) { from = 0; for (var k = 0; k < i; k++) from += split[k]; to = from + split[i]; }
+    else { from = Math.round(i * 8 / of); to = Math.round((i + 1) * 8 / of); }
+    return { from: from, to: to, last: i === of - 1 };
+  }
   function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   // 木馬共鳴音量（C2）：離木馬 d 公尺；R 外為 0，之內 (1 - d/R)^2 衰減（越近越厚，單調遞減）。純函式，測試直接呼叫。
   function horseBoomGain(d, R, G) {
@@ -436,7 +451,7 @@
     breathend: 'breathOut', breathout: 'breathOut', release: 'breathOut', exhale: 'breathOut',
     gasp: 'gasp', pant: 'gasp',
     step: 'step', footstep: 'step', move: 'step',
-    latch: 'latch', bolt: 'latch', door: 'latch', push: 'latch',
+    latch: 'latch', bolt: 'latch', door: 'latch', push: 'latch', latchhit: 'latchHit',
     down: 'down', thud: 'down', fall: 'down', takedown: 'takedown', kill: 'down',
     bell: 'bell', alarm: 'bell', hunt: 'bell', hunted: 'bell',
     alert: 'alert', suspicious: 'alert',
@@ -2524,6 +2539,22 @@
       noise(cueBus, t, 'bandpass', 900, 1.5, 0.06, 0.002, 0.04);
       return idx;
     }
+    // 三擊落閂（12/08）：一擊＝一記木頭重擊＋主題的一句；最後一擊收尾和弦疊在句首（和城門打開同一刻）
+    function latchHitPhrase(t, d) {
+      var r = latchHitSteps(d && d.index, d && d.of), G = C.LATCH_HIT_GAIN, at = 0, U = C.LATCH_HIT_UNIT, acc = r.last ? 1.2 : 1;
+      tone(cueBus, t, 'sine', 150, 70, 0.2, 0.28 * G * acc, 0.002, 0.25);        // 木樁撞進門閂槽：低沉一頓
+      noise(cueBus, t, 'bandpass', 700, 1.2, 0.22 * G * acc, 0.001, 0.07);       // 木頭撞擊
+      noise(cueBus, t + 0.01, 'lowpass', 260, 0.8, 0.18 * G * acc, 0.003, 0.18);
+      var times = [];
+      for (var s = r.from; s < r.to; s++) {
+        if (s < THEME.notes.length) {
+          var nt = THEME.notes[s];
+          lyre(cueBus, t + at, nt.midi, C.LATCH_VEL * G * (s === 0 ? 1.1 : 1) * acc); times.push(at);
+          at += nt.units * U;
+        } else { [62, 69, 74].forEach(function (m, j) { lyre(cueBus, t + j * 0.035, m, C.LATCH_VEL * G * 0.9 * acc); }); times.push(0); }
+      }
+      return { from: r.from, to: r.to, times: times };
+    }
     function stepSound(dest, t, k) {        // 赤腳／皮鞋踩石板（k＝音量倍數）
       noise(dest, t, 'lowpass', 380 + Math.random() * 120, 1, 0.45 * k, 0.002, 0.07);
       noise(dest, t + 0.004, 'bandpass', 2500, 2, 0.06 * k, 0.001, 0.02);
@@ -2806,6 +2837,7 @@
         noise(hintBus, t, 'highpass', 4500, 1, 0.08, 0.001, 0.02);
       },
       latchStep: function (t, d) { latchNote(t, d); },
+      latchHit: function (t, d) { latchHitPhrase(t, d); },
       latch: function (t) {               // 門閂：木頭摩擦 + 撞擊；開頭一聲刺耳的「喀」（高頻推只會在 p > 0.5，碰不到盲區）
         tone(cueBus, t, 'square', 2600, 1900, 0.02, 0.06, 0.001, 0.04);
         noise(cueBus, t, 'highpass', 4200, 1, 0.22, 0.001, 0.03);
@@ -3315,7 +3347,7 @@
           if (!mz.won) { mz.won = true; applyZone(5); winTheme(now + 1.4); }
         } else applyZone(forcedZone != null ? forcedZone : zoneMixIndex(s, Math.max(0, (+s.zone || 0) | 0)));
         // 推門閂：推的時候每 0.45 秒一聲木頭摩擦（越接近完成越響），高頻時鬆手就不會有聲音
-        if (s.gate && s.gate.pushing && !s.gate.open && now - st.lastCreak > 0.45) {
+        if (s.gate && s.gate.pushing && !s.gate.open && s.gate.mode !== 'hits' && now - st.lastCreak > 0.45) {   // 三擊模式的每一擊由 latchHit 自己出聲
           st.lastCreak = now;
           var prog = s.gate.need ? clamp(s.gate.progress / s.gate.need, 0, 1) : 0.5;
           CUES._creak(now + 0.01, 0.12 + 0.18 * prog);
@@ -3433,7 +3465,7 @@
       cue: function (name, arg) {
         if (dead || !name) return false;
         var data = {}, when = null;
-        function take(o) { if (!o || typeof o !== 'object') return; ['index', 'x', 'z', 'hunt', 'n', 'need', 'start', 'cost', 'delay', 'masked', 'crouch', 'id', 'why', 'dur', 'cause', 'susp'].forEach(function (f) { if (o[f] != null && data[f] == null) data[f] = o[f]; }); }
+        function take(o) { if (!o || typeof o !== 'object') return; ['index', 'of', 'x', 'z', 'hunt', 'n', 'need', 'start', 'cost', 'delay', 'masked', 'crouch', 'id', 'why', 'dur', 'cause', 'susp'].forEach(function (f) { if (o[f] != null && data[f] == null) data[f] = o[f]; }); }
         if (typeof name === 'object') {
           var ev = name; take(ev); take(ev.data);
           name = ev.a != null ? ev.a : (ev.name || ev.sfx || ev.cue);
@@ -3448,7 +3480,7 @@
         fn(when != null ? when : ctx.currentTime + 0.005, data);
         return true;
       },
-      cueNames: ['breathIn', 'breathOut', 'gasp', 'step', 'stepMasked', 'stepLoud', 'latch', 'latchStep', 'down', 'bell', 'preBlind', 'blind', 'win',
+      cueNames: ['breathIn', 'breathOut', 'gasp', 'step', 'stepMasked', 'stepLoud', 'latch', 'latchStep', 'latchHit', 'down', 'bell', 'preBlind', 'blind', 'win',
                  'alert', 'alerted', 'alertOver', 'caught', 'takedown', 'takedownFail', 'calmOk', 'calmBad', 'calmDone', 'checkpoint', 'dash', 'escape', 'trapdoor',
                  'huntStep', 'huntSlip', 'bellyHush', 'bellyReady', 'trapdoorOpen', 'horseSignal', 'runStart', 'runStep', 'runStop', 'crouchOn', 'crouchOff',
                  'checkStart', 'checkArrive', 'checkOver', 'huntCall', 'searchStart', 'searchDone', 'huntHeard', 'pantStart', 'pantEnd', 'checkRetarget',
@@ -3554,5 +3586,5 @@
     });
   }
 
-  return { createAudio: createAudio, outCurve: outCurve, calibClicks: calibClicksLive, calibPlan: calibPlan, calibTempo: calibTempo, phaseAt: phaseAt, beatTimes: beatTimes, decode: decode, CONST: C, THEME: THEME, midiHz: midiHz, horseBoomGain: horseBoomGain, newDrumGains: newDrumGains, driveDrumGains: driveDrumGains, radarUrge: radarUrge, radarDrive: radarDrive, STORY_CUES: STORY_CUES, STORY_CUE_ORDER: STORY_CUE_ORDER, zoneSound: zoneSound, ZONE_MIX_NAMES: ZONE_MIX_NAMES, bowTension: bowTension, bowPitch: bowPitch, knockReplyGain: knockReplyGain };
+  return { createAudio: createAudio, outCurve: outCurve, calibClicks: calibClicksLive, calibPlan: calibPlan, calibTempo: calibTempo, phaseAt: phaseAt, beatTimes: beatTimes, decode: decode, CONST: C, THEME: THEME, midiHz: midiHz, horseBoomGain: horseBoomGain, newDrumGains: newDrumGains, driveDrumGains: driveDrumGains, radarUrge: radarUrge, radarDrive: radarDrive, STORY_CUES: STORY_CUES, STORY_CUE_ORDER: STORY_CUE_ORDER, zoneSound: zoneSound, ZONE_MIX_NAMES: ZONE_MIX_NAMES, bowTension: bowTension, bowPitch: bowPitch, knockReplyGain: knockReplyGain, latchHitSteps: latchHitSteps };
 });
