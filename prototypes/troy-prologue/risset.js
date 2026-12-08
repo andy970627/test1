@@ -2423,6 +2423,16 @@
      *     巡邏中 → 進查看（check_start，cause 'noise'）；已在查看 → 改朝這裡走（check_retarget，why 'noise'）；其他狀態不理。
      * 事件 sfx 'noise' {kind, x, z, masked, cover, by}；回傳 {t, kind, masked, cover, by}（cover：'beat'｜'blind'｜null）（by＝來查看的衛兵 id，沒有＝null）。
      */
+    /**
+     * 12/08 量測用（tools/telemetry/hunt-escape-sim.mjs）：讓指定的衛兵立刻發現你、開始追殺，和正常被發現走同一段 startHunt。
+     * 遊戲畫面不呼叫；回傳 true＝開始了。
+     */
+    g.forceHunt = function (id) {
+      const q = g.guards.find((o) => o.id === id && o.active);
+      if (g.phase !== 'play' || !q || g.hunted) return false;
+      startHunt(q, 'seen', '他看清楚是你了——追兵衝過來！');
+      return g.hunted;
+    };
     g.noise = function (o) {
       o = o || {};
       const t = o.t == null ? (g.time == null ? 0 : g.time) : o.t;
