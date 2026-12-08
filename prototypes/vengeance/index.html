@@ -177,7 +177,7 @@ button:hover { filter: brightness(1.12); }
         <label><input type="radio" name="oDevice" value="wired"> 耳機（有線）</label>
         <label><input type="radio" name="oDevice" value="bt"> 耳機（藍牙）</label>
       </div>
-      <p class="note">本頁會在你的瀏覽器裡記錄試玩數據，只存在本機，按「匯出」才會產生檔案。不記姓名、帳號或任何個人資料。</p>
+      <p class="note telPrivacy">本頁會在你的瀏覽器裡記錄試玩數據，只存在本機，按「匯出」才會產生檔案。不記姓名、帳號或任何個人資料。</p>
       <div class="mrow"><button type="button" class="btnExport">匯出數據</button><span class="telNote telCount"></span></div>
     </div>
     <div class="surveySlot"></div>
@@ -425,12 +425,17 @@ let hintsCarry = null;            // 重來時沿用的失敗次數（規則的 
 // ============================================================
 const TEL = window.Telemetry || null;
 // 自動上傳試玩數據：只有 claude.ai 試玩頁有 window.claude（資料庫能力）；本機與 itch.io 版沒有，照舊只存本機、手動匯出
+// 告知文字跟著同一個條件換（12/08 架構決定第 3 題：上傳行為不變，文字依版本）：有 window.claude 先寫「會上傳」，拿不到資料庫就改回「只存本機」
+const TEL_NOTE = { local: '本頁會在你的瀏覽器裡記錄試玩數據，只存在本機，按「匯出」才會產生檔案。不記姓名、帳號或任何個人資料。',
+  upload: '本頁會記錄試玩數據，每局結束時自動上傳到這個試玩頁的資料庫，給專題分析用；也可以按「匯出」存成檔案。不記姓名、帳號或任何個人資料。' };
+function telNoteSet(up) { document.querySelectorAll('.telPrivacy').forEach(el => { el.textContent = up ? TEL_NOTE.upload : TEL_NOTE.local; el.dataset.mode = up ? 'upload' : 'local'; }); }
 if (TEL && window.claude && typeof window.claude.use === 'function') {
+  telNoteSet(true);
   window.claude.use('db').then((db) => {
-    if (!db) return;
+    if (!db) { telNoteSet(false); return; }
     TEL.setSink((r) => db.doc('runs/' + r.runId).set(r));
-  }).catch(() => {});
-}
+  }).catch(() => { telNoteSet(false); });
+} else telNoteSet(false);
 
 const BUILD = (document.querySelector('meta[name="odyssey-build"]') || {}).content || window.ODYSSEY_BUILD || 'dev';
 const tel = { lastT: null, lastMs: 0, surveyWhen: null };

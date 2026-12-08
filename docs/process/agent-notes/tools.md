@@ -459,3 +459,16 @@
   1. `troy-bots.js`：6869e4b 加的 `BREATH_MIN_HOLD` 原本是模組層常數；設定檔把 `makeBot.toString()` 送進頁面時找不到，第一次放開屏息就 ReferenceError、程式玩家停住（Node 模擬不受影響，所以測試全綠沒抓到）。已搬進 makeBot 內。**照搬或改 makeBot 時，函式外的東西頁面裡都看不到。**
   2. `profiles/troy-prologue.mjs`：腹中練習（HORSE_MODE，11/28 起預設開）makeBot 不會做，走到暗門就停著等。設定檔代打：站定、預估按鍵延遲 lag 後 ±10 毫秒都 stepMasked 才起步，走 0.3 秒停 0.5 秒來回；亮格沒增加就把 lag 往後挪 12 毫秒自己校正。一般版與陶瓶畫版都約 20 秒亮滿（固定用 makeBot 的 1/144～1/30 秒時踩歪約七成，陶瓶畫版 230 秒都沒亮滿）。校準面板「跟著他敲」停 4 秒後按 Esc 跳過。
 - **限制**：程式玩家不會跟拍，校準一律跳過；HORSE_MODE 的腹中代打只在錄影設定檔，Node 批次（final-map-sim 等）仍是規則預設的關著。
+
+## 12/08 錄影改 1080p（使用者在決定卡選「之後都 1080p」）
+- **record.mjs 預設改了**：視窗 1920×1080（三個設定檔的 viewport 一起改）；輸出 30 fps、x264 `-preset medium -crf 18`（原 25 fps、veryfast、crf 24）；`--fps`、`--crf` 可改。
+- **錄畫面改用 Chrome 畫面串流**（`--capture hq`，預設）：CDP `Page.startScreencast` 每幀一張 JPEG（品質 92）帶牆上時間戳，錄完照時間戳組成 30 fps 的近無損中間檔 `video.mkv`，同步方塊偵測與合成照舊。原因：Playwright recordVideo 寫死 VP8 `-b:v 1M`，1080p 會糊，參數改不到。`--capture playwright` 可退回舊做法。meta.json 的 `video.capture` 記串流幀數、平均幀率、幀間隔中位／p95／最長、超過 0.1 秒的次數。
+- **算圖解析度照舊 0.5**（`renderScale`，內部 960×540 再放大到 1080p）：雲端沒 GPU，40 秒試錄比較——
+  | 算圖倍率 | 串流平均 | 遊戲中位幀率 | 超過 0.1 秒的空檔 |
+  |---|---|---|---|
+  | 1（真 1080p） | 14.6 fps | 12 fps | 109 次 |
+  | 0.75 | 18.3 fps | 19 fps | 49 次 |
+  | 0.5 | 25.9 fps | 30 fps | 52 次 |
+  | 1280×720、倍率 1 | 24.1 fps | 24 fps | 11 次 |
+  字和介面是真 1080p，三維場景的邊緣會有鋸齒。要真 1080p 又流暢只能在有 GPU 的本機錄。陶瓶畫 art=3 自己也有低於 24 fps 就降解析度的機制（A3.RES_FPS）。
+- **12/08 成品**：專案資料夾 `demo-1208/木馬之夜-整關示範-陶瓶畫-1080p-a186d2f.mp4`（2 分 12 秒、1920×1080、30 fps、有聲、74 MB；串流平均 32.4 fps、遊戲 40 fps）。freezedetect 抓到停格 ≥0.25 秒的地方都在換區、被抓重來、過關轉場與結尾卡。
