@@ -761,6 +761,15 @@
   }
   const CAUSES = causesFor(T);
   /**
+   * 12/08 重來時聲音演一次（使用者 12/07 選最小版：只演被聽到、被看到兩種）：失敗原因代號 → 'heard'（被聽到）／'seen'（被看到）／null（不演）。
+   * 規則在 fail() 時寫進 g.failKind，聲音重來時讀它。
+   */
+  function failKindOf(cause) {
+    if (cause === 'seen' || cause === 'radius') return 'seen';
+    if (['step', 'move_high', 'breath', 'gasp', 'latch', 'loud', 'run', 'noise', 'fake'].includes(cause)) return 'heard';
+    return null;   // takedown（出手太早，兩者都有）、calm_*（報告版安撫）不演
+  }
+  /**
    * 11/28 期末企劃第 4 節「被抓後只講一件事」：失敗原因代號 → 一句話（說書人第三人稱、不用破折號、一句不加句號；docs/game-text.md 第 0 節）。
    * 代號是這一次被盯上的那串事件裡最早的一個（g.failCause），畫面只顯示 g.failLine。move_high 依 COVER_MODE（殘響掩護版，預設開）分兩種說法。
    */
@@ -1046,7 +1055,7 @@
       huntIdleT: 0,
       stillT: 0,
       failReason: null,
-      failCode: null,
+      failCode: null, failKind: null,
       retries: 0,
       level,
       out: [],
@@ -1355,6 +1364,7 @@
       const fromCode = code ? String(code).replace(/^(caught|belly)_/, '') : null;
       g.failCause = slipChain[0] || fromCode || 'seen';
       g.failLine = failLineFor(g.failCause, K);
+      g.failKind = failKindOf(g.failCause);   // 12/08 'heard'／'seen'／null，給聲音重來時演一次
       if (g.causeFails.zone !== g.zone) g.causeFails = { zone: g.zone, n: {} };
       const nc = g.causeFails.n[g.failCause] = (g.causeFails.n[g.failCause] || 0) + 1;
       g.failHowLevel = failHowLevelFor(nc, K);
@@ -2396,7 +2406,7 @@
       g.player = makePlayer(z);
       resetGuards(z);
       g.hunted = false; g.alerted = false; g.huntSteps = 0; g.huntSlowUntil = 0; g.huntIdleT = 0;
-      g.stillT = 0; g.failReason = null; g.failCode = null; huntCause = null;
+      g.stillT = 0; g.failReason = null; g.failCode = null; g.failKind = null; huntCause = null;
       g.failCause = null; g.failLine = null; slipChain = [];
       g.failHowLevel = 0; g.failHowLine = null;
       g.gate.progress = 0; g.gate.pushing = false; g.gate.open = false;
@@ -2511,7 +2521,7 @@
     createLevel, buildLevel, resolveLevel, validateLevel, horseShadowFor,
     phaseAt, cycleIndex, inBlind, blindLen, radiusAt, bassBeatNear,
     zoneMul, zoneTier, isGateZone, driveFor, cycleTargetFor, layerBeats, layerCount, beatPhases, layerGain, beatsBetween, alertBlindAt, fireBrightness, dangerOf, blindWindows, coverWindows: blindWindows,
-    stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
+    stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, failKindOf, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
     forward, yawTo, angDiff, inRect, mulberry32, inBackArc, backAngle, freezeFor, backEarMul, beatGrid, tapJudge
   };
 });

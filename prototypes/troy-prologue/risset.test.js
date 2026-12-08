@@ -4597,8 +4597,17 @@ test('11/28 只講一件事（g.failCause、g.failLine）：取這串事件最�
   assert.ok(L[g.failCause], 'failCause 在對照表裡：' + g.failCause);
   assert.equal(g.failLine, L[g.failCause]);
   assert.ok(typeof g.failReason === 'string' && /^caught_|^belly_/.test(g.failCode), '舊欄位照舊');
+  assert.equal(g.failKind, R.failKindOf(g.failCause), '12/08 failKind 跟著 failCause');
   g.retry();
-  assert.equal(g.failCause, null); assert.equal(g.failLine, null);
+  assert.equal(g.failCause, null); assert.equal(g.failLine, null); assert.equal(g.failKind, null);
+});
+
+test('12/08 重來時聲音演一次：failKindOf 把每種失敗原因分成被聽到／被看到／不演，對照表的每個原因都有分到', () => {
+  const L = R.failLinesFor(K);
+  const want = { seen: 'seen', radius: 'seen', step: 'heard', move_high: 'heard', breath: 'heard', gasp: 'heard', latch: 'heard', loud: 'heard', run: 'heard', noise: 'heard', fake: 'heard', takedown: null, calm_fast: null, calm_off: null, calm_slow: null };
+  for (const c of Object.keys(L)) assert.ok(c in want, '新的失敗原因 ' + c + ' 要決定演哪一種（failKindOf 與本測試）');
+  for (const [c, k] of Object.entries(want)) assert.equal(R.failKindOf(c), k, c);
+  assert.equal(R.failKindOf(null), null);
 });
 
 test('11/28 只講一件事：最早的原因優先（程式玩家 σ0.25 × 60 局，一條命；被抓時 failCause 都在對照表裡，且至少一局和追上時的代號不同，表示講的是更早的那件事）', () => {
