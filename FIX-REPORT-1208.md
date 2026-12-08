@@ -57,3 +57,42 @@
 
 - `d16df40` 修正 #2：雷罰定身後補打不能被判正面、贖回眷顧
 - 本報告另一個提交（見 `git log`）
+
+---
+
+# #3、#4 修正（2026-12-08 續）
+
+## #3 重疊的黑幕轉場（`3464826`）
+
+**問題**：`LoopFailScreen.Defer` 在全黑階段直接在呼叫端堆疊裡跑第二個 `onBlackout`；淡黑／全黑階段只併回呼、丟掉第二則文字；沒有去重。`BlindGameLoop.Show()` 在轉場中根本不進 `Defer`，畫面還沒黑就同步跑回呼。
+
+**改法**：
+- 新增 `Assets/Odyssey/Core/TransitionQueue.cs`（`TransitionQueue`、`TransitionRequest`，不碰 Unity）：一次只播一個；播放中收到的請求排到後面，依序完整播放，回呼在它自己那次畫面全黑時才跑，文字跟著請求走。跟正在播或已排隊的請求完全相同（種類、文字、速度、兩個回呼都是同一個委派）就丟掉；回呼不同就不算相同，重置不會被吞。
+- `LoopFailScreen` 改用這個排隊（拿掉 `Defer` 與 `Stage`），收尾先取下一個再跑 `onComplete`，`onComplete` 裡再要轉場不會卡住；`OnDisable` 清空排隊、不補跑回呼（跟原本一樣）。
+- `BlindGameLoop.Show()` 有 `LoopFailScreen` 時一律交給 `ShowMessage` 排隊，不再同步跑回呼。
+- 語意變化：原本「淡黑中又來一個請求 → 回呼併進這次黑場」改成「排到後面再黑一次」。呼叫端（`:817`、`:909`）有 phase／`onShore` 守門，實際很少重疊。
+
+**測試**：`Assets/Odyssey/Tests/Editor/TransitionQueueTests.cs` 12 項（排隊不同步跑回呼、文字保留、依序、去重三種、回呼或文字或速度不同不算重複、`onComplete` 裡再要轉場、Clear）。
+- 修前：測試檔先寫，Core 沒有這兩個型別 → 編譯失敗（紅）。
+- 修後：Core 全部測試在 NUnit 替身下 **358 過、0 失敗**（`cave-1208-check/post-fix-3.log`）。
+- 另外用替身 Unity 型別（`scratchpad/cave-1208-lfs`）把 `LoopFailScreen.cs` 編過並模擬：連送 A、B、A（不同 onComplete）、QuickFade×2（相同）→ 呼叫當下 0 個回呼執行；之後依序 `A黑:A | A完 | B黑:B | B完 | A黑:A | A完 | Q完`，相同的 QuickFade 只播一次，播完 `IsPlaying=false`。
+
+## #4 失敗畫面 prefab（`c066e83`）
+
+- `Odyssey/UI/Create Loop Fail Screen` 改用 `EnsurePrefab()`，已有 prefab 不再被 `BuildPrefab()` 覆寫。
+- `EnsurePrefab()` 遇到既有 prefab 只補空欄位：標題空白補「被吹回島上」、`cjkFont` 沒指定就補；其他欄位不動。新建的 prefab 也帶這兩個值。
+- `cjkFont` 用專案內附的 `Assets/Odyssey/Resources/Fonts/NotoSansTC-Regular.otf` 建動態 TMP 字型，存在 `Assets/UI/LoopFail/NotoSansTC-Regular SDF.asset`（字圖與材質存成子資產）。
+- 既有 `LoopFailScreen.prefab` 的 TitleText 直接補上「被吹回島上」（YAML 改一行）。
+
+## 這兩項沒驗證到的部分（需要在 Unity 開專案確認）
+
+- **Unity 編譯沒跑**：`LoopFailScreen.cs`、`BlindGameLoop.cs`、`LoopFailScreenBuilder.cs` 都沒經過 Unity 編譯；Builder 用到的 `TMP_FontAsset.CreateFontAsset(Font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true)` 多載是照 ugui 2.0 寫的，要確認存在。
+- **字型資產還沒產生**：要在 Unity 執行一次 `Odyssey/UI/Create Loop Fail Screen`（或建試玩場景的選單，它也走 `EnsurePrefab()`），才會建 `NotoSansTC-Regular SDF.asset` 並填進 prefab 的 `cjkFont`，產生的檔案要提交。
+- **實機**：轉場重疊時「黑兩次」的觀感、結局字幕與岸邊轉場的順序，要在 Unity 試一次；WebGL 動態字型未實機驗證。
+- 新檔的 `.meta` 是手寫的（隨機 guid）。
+
+## 提交
+
+- `3464826` 修正 #3
+- `c066e83` 修正 #4
+- 本段報告另一個提交（見 `git log`）
