@@ -10,7 +10,7 @@
     "session": "session_01THqN3sKqCyQYBu3hyrGF39"
   },
   "test": {
-    "command": "node --test prototypes/*/*.test.js prototypes/odyssey-series/*.test.js tools/telemetry/*.test.js",
+    "command": "node --test prototypes/*/*.test.js prototypes/odyssey-series/*.test.js tools/telemetry/*.test.js tools/burn/*.test.js",
     "expect": "全過（12/07 進度分支 926b147：458 項，約 55 秒）",
     "quick": {
       "rules": "node --test prototypes/troy-prologue/*.test.js",
@@ -99,6 +99,27 @@
     "memory_probe": "vm_stat：free＋speculative（保守）；Windows 用可用實體記憶體",
     "browser_tests": "無頭、--mute-audio、逐支依序、跑完關程序"
   },
+  "defaults": {
+    "_說明": "佇列項目沒寫 model、effort 時依 grade 用這裡（dispatch-work「思考程度與模型應變」）；A 預設當審查，純整理的項目在佇列寫 low。",
+    "A": {
+      "model": "Sonnet",
+      "effort": "medium"
+    },
+    "B": {
+      "model": "Opus",
+      "effort": "medium"
+    },
+    "C": {
+      "model": "Opus",
+      "effort": "high"
+    }
+  },
+  "top_traps": [
+    "字體涵蓋：新字不在 vendor/fonts 子集就讓測試紅（font-coverage）",
+    "期末地圖過關率 36/40 剛好卡門檻，碰關卡或速度就停、列 C（balance-threshold）",
+    "Mac 沒有 Unity、Electron，Unity 驗證回恩PC 或手動 CI（mac-no-unity）"
+  ],
+  "_top_traps_說明": "tools/burn/burn-status.mjs 在對話開始的摘要列出這 3 條；可寫短句或 environment.knowledge 的 id（寫 id 就印該條的主題與第一句）。沒有這欄就取 knowledge 前 3 條。",
   "updated": "2026-12-08",
   "base_branches": {
     "web": "api/troy-1208（木馬之夜與原型群，12/08 合併 proto-1208、proto-1208-small，Mac 實跑 531 項全過）",

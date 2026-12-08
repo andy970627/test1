@@ -1,5 +1,5 @@
 {
-  "_說明": "木馬之夜背景工作佇列。等級：A 只讀（審查、重新確認），隨時能跑；B 有測試把關（先寫會失敗的測試再修），可凌晨跑、只進分支；C 要人判斷，只列不做。status：candidate（盤點出來、總控還沒挑）→ runnable（總控挑過可跑）→ running → review（交卷待總控審）→ adopted／rejected／done。 12/08 更新：每項加 machine（mac／pc／any，對照 burn.json 的 machines）與 report（來源報告）；依 12/08 修正與審查結果更新既有項目狀態，並新增 12/08 沒做的、待作者判斷的、小問題。待作者判斷的一律 C，代理只列不做。",
+  "_說明": "木馬之夜背景工作佇列。等級：A 只讀（審查、重新確認），隨時能跑；B 有測試把關（先寫會失敗的測試再修），可凌晨跑、只進分支；C 要人判斷，只列不做。status：candidate（盤點出來、總控還沒挑）→ runnable（總控挑過可跑）→ running → review（交卷待總控審）→ adopted／rejected／done。 12/08 更新：每項加 machine（mac／pc／any，對照 burn.json 的 machines）與 report（來源報告）；依 12/08 修正與審查結果更新既有項目狀態，並新增 12/08 沒做的、待作者判斷的、小問題。待作者判斷的一律 C，代理只列不做。 ｜ 12/08 晚加 model、effort（依 dispatch-work「思考程度與模型應變」起始配置：A 整理 Sonnet/low、A 審查 Sonnet/medium、B Opus/medium、B 牽涉資料遺失或跨檔重構 Opus/high、C 準備數據 Opus/high）；缺欄位時用 burn.json 的 defaults。認領時寫 claimed_by、claimed_at（ISO 時間），超過 2 小時沒推視為放棄。",
   "inventory": {
     "date": "2026-12-07",
     "base": "claude/gracious-bardeen-vwo4rr 926b147",
@@ -28,7 +28,9 @@
       "status": "done",
       "result": "12/07 已由規則串修好（6869e4b，PR 14 已合進度分支）。本次查證：測試「被追時矩形出口像牆」換回 6869e4b^ 的 risset.js 會失敗（pass 0／fail 1），現行程式通過，沒有回歸。不需再跑。",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "medium"
     },
     {
       "id": "latch-phase",
@@ -44,7 +46,9 @@
       "trial": "12/07 實測 A",
       "result": "12/07 Sonnet 只讀交卷（94,970 tokens）：子問題一不成立（index.html readInput 每幀清 pend，第 2 幀起 actT = t；腳本實測現行送法高頻照樣出聲 5 次）；子問題二部分成立但只影響按下第 1 幀，可忽略。報告 docs/process/burn/latch-phase-1207.md。總控抽查資料流行號屬實，採用。",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Sonnet",
+      "effort": "medium"
     },
     {
       "id": "validate-level",
@@ -64,7 +68,9 @@
       "result": "12/07 Sonnet 寫（93,380 tokens）、Opus 審（116,096 tokens），分支 thread/burn-validate-level-1207 commit 8a196dc：新增 4 條測試，修前 round2 14 過 4 敗、修後 18 全過；全套 462 項全過。Opus 判「可採用」，不誤擋三張地圖、11 種試驗場與關卡編輯器產生的關卡。總控建議採用，等每日合併。",
       "machine": "any",
       "report": "FIX-REPORT-1208.md #11",
-      "result_1208": "12/08 eeec722 另在 validateLevel 加了巡邏點離牆、guards 必須陣列、至少兩區的檢查（round2.test.js 4 項）。本項原先的缺欄位檢查（zones[i].start、exit.to、rect 出口缺 rect、城門區缺 gate.latch）是否已併入要總控先核對再升 runnable。"
+      "result_1208": "12/08 eeec722 另在 validateLevel 加了巡邏點離牆、guards 必須陣列、至少兩區的檢查（round2.test.js 4 項）。本項原先的缺欄位檢查（zones[i].start、exit.to、rect 出口缺 rect、城門區缺 gate.latch）是否已併入要總控先核對再升 runnable。",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "horse-check",
@@ -81,7 +87,9 @@
       ],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "medium"
     },
     {
       "id": "level-error-ui",
@@ -95,7 +103,9 @@
       "files": [],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "latch-regression-test",
@@ -111,7 +121,9 @@
       ],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "medium"
     },
     {
       "id": "blindwindows-loop",
@@ -128,7 +140,9 @@
       ],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "medium"
     },
     {
       "id": "calib-outlier",
@@ -147,7 +161,9 @@
       "note": "偏移上限（目前 150 毫秒）要不要放寬是手感題，背景代理只修離群判定、上限不動",
       "machine": "any",
       "report": "FIX-REPORT-1208.md #12",
-      "result": "12/08 202d6bc：先取中位數、離中位數超過 200 毫秒才剔除；上限 150 只寫在 INPUT_OFFSET_MAX_MS；estimate 多回傳 clamped。半拍距的量法極限另列 calib-halfbeat-limit。"
+      "result": "12/08 202d6bc：先取中位數、離中位數超過 200 毫秒才剔除；上限 150 只寫在 INPUT_OFFSET_MAX_MS；estimate 多回傳 clamped。半拍距的量法極限另列 calib-halfbeat-limit。",
+      "model": "Opus",
+      "effort": "medium"
     },
     {
       "id": "retry-reset",
@@ -164,7 +180,9 @@
       ],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "fail-reason",
@@ -179,7 +197,9 @@
       "status": "done",
       "machine": "any",
       "report": "FIX-REPORT-1208.md #9",
-      "result": "12/08 1f45147：被看見記 seen、只被聽到呼吸才記 breath（risset.js 約 2172）；risset.test.js 加 2 項。"
+      "result": "12/08 1f45147：被看見記 seen、只被聽到呼吸才記 breath（risset.js 約 2172）；risset.test.js 加 2 項。",
+      "model": "Sonnet",
+      "effort": "medium"
     },
     {
       "id": "clock-backwards",
@@ -193,7 +213,9 @@
       "files": [],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Sonnet",
+      "effort": "medium"
     },
     {
       "id": "intro-pause",
@@ -207,7 +229,9 @@
       "files": [],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Sonnet",
+      "effort": "medium"
     },
     {
       "id": "demo-reset",
@@ -221,7 +245,9 @@
       "files": [],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Sonnet",
+      "effort": "medium"
     },
     {
       "id": "audio-sched-perf",
@@ -235,7 +261,9 @@
       "files": [],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Sonnet",
+      "effort": "medium"
     },
     {
       "id": "glossary-terms",
@@ -249,7 +277,9 @@
       "files": [],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Sonnet",
+      "effort": "low"
     },
     {
       "id": "hunted-after-takedown",
@@ -263,7 +293,9 @@
       "files": [],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "panic-exit",
@@ -277,7 +309,9 @@
       "files": [],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "rng-split",
@@ -291,7 +325,9 @@
       "files": [],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "g6a-route",
@@ -306,7 +342,9 @@
       "status": "done",
       "machine": "any",
       "report": "FIX-REPORT-1208.md #11",
-      "result": "12/08 eeec722 已改：g6a 整條 z 16→17.2（x 69～76 不變）。平衡後果另列 g6a-balance（C）。"
+      "result": "12/08 eeec722 已改：g6a 整條 z 16→17.2（x 69～76 不變）。平衡後果另列 g6a-balance（C）。",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "stone-flicker",
@@ -320,7 +358,9 @@
       "files": [],
       "status": "candidate",
       "machine": "pc",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "release-entry",
@@ -334,7 +374,9 @@
       "files": [],
       "status": "candidate",
       "machine": "any",
-      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "g6a-balance",
@@ -347,7 +389,9 @@
       "machine": "any",
       "report": "FIX-REPORT-1208.md #11；review-1208-batch2.md",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "calib-halfbeat-limit",
@@ -360,7 +404,9 @@
       "machine": "any",
       "report": "FIX-REPORT-1208.md #12 限制",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "listen-win-close",
@@ -373,7 +419,9 @@
       "machine": "pc",
       "report": "review-1208-batch2.md #13",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "validate-level-shadows",
@@ -389,7 +437,9 @@
         "prototypes/troy-prologue/risset.js",
         "prototypes/troy-prologue/round2.test.js"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "medium"
     },
     {
       "id": "vengeance-relock-measure",
@@ -402,7 +452,9 @@
       "machine": "pc",
       "report": "FIX-REPORT-1208-proto.md #19 限制；review-1208-proto.md #19",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "series-hall-ledger",
@@ -415,7 +467,9 @@
       "machine": "any",
       "report": "review-1208-proto.md #22；FIX-REPORT-1208-proto.md #22",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "series-ending-bow-note",
@@ -428,7 +482,9 @@
       "machine": "any",
       "report": "review-1208-proto.md #22",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "series-replay-static-check",
@@ -443,7 +499,9 @@
       "files": [
         "prototypes/odyssey-series/*.test.js"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "report-rewrite-doc",
@@ -459,7 +517,9 @@
         "tools/telemetry/playtest-report.mjs",
         "tools/telemetry/playtest-report.test.js"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "telemetry-two-tabs",
@@ -472,7 +532,9 @@
       "machine": "any",
       "report": "FIX-REPORT-1208-proto.md #23 限制；review-1208-proto.md #23",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "telemetry-crash-time-doc",
@@ -488,7 +550,9 @@
         "tools/telemetry/playtest-report.mjs",
         "docs/process/"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "layer-ride-listen",
@@ -501,7 +565,9 @@
       "machine": "pc",
       "report": "FIX-REPORT-1208-proto.md #17、review-1208-proto.md #17",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "layer-ride-t0",
@@ -517,7 +583,9 @@
         "prototypes/layer-ride/audio.js",
         "prototypes/layer-ride/*.test.js"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "medium"
     },
     {
       "id": "layer-ride-dispose",
@@ -533,7 +601,9 @@
         "prototypes/layer-ride/audio.js",
         "prototypes/layer-ride/*.test.js"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "medium"
     },
     {
       "id": "three-pages-smoke",
@@ -546,7 +616,9 @@
       "machine": "any",
       "report": "FIX-REPORT-1208-proto.md #20 限制",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Sonnet",
+      "effort": "low"
     },
     {
       "id": "build-itch-link-warning",
@@ -562,7 +634,9 @@
         "tools/build-itch.mjs",
         "tools/build-itch.sh"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "model": "Opus",
+      "effort": "medium"
     },
     {
       "id": "cave-nunit-shim",
@@ -578,7 +652,9 @@
         "tools/CoreTestsShim/"
       ],
       "status": "candidate",
-      "branch": "api/cave-1208"
+      "branch": "api/cave-1208",
+      "model": "Opus",
+      "effort": "medium"
     },
     {
       "id": "cave-compile-ci",
@@ -593,7 +669,9 @@
       "files": [],
       "status": "candidate",
       "branch": "api/cave-1208",
-      "needs_user_ok": "花 Actions 額度"
+      "needs_user_ok": "花 Actions 額度",
+      "model": "Sonnet",
+      "effort": "low"
     },
     {
       "id": "cave-unity-compile-check",
@@ -608,7 +686,9 @@
       "files": [],
       "status": "candidate",
       "branch": "api/cave-1208",
-      "needs_user_ok": "NuGet 下載"
+      "needs_user_ok": "NuGet 下載",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "cave-f1-fontasset",
@@ -622,7 +702,9 @@
       "report": "FIX-REPORT-1208.md（cave）F1；review-1208-cave-unity.md F1",
       "files": [],
       "status": "candidate",
-      "branch": "api/cave-1208"
+      "branch": "api/cave-1208",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "cave-f2-f3-builder",
@@ -639,7 +721,9 @@
       ],
       "status": "candidate",
       "branch": "api/cave-1208",
-      "note": "cave-1208 worktree 內該檔有使用者未提交修改，不要在那個 worktree 動"
+      "note": "cave-1208 worktree 內該檔有使用者未提交修改，不要在那個 worktree 動",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "cave-f5-meta",
@@ -653,7 +737,9 @@
       "report": "review-1208-cave-unity.md F5",
       "files": [],
       "status": "candidate",
-      "branch": "api/cave-1208"
+      "branch": "api/cave-1208",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "cave-transition-feel",
@@ -667,7 +753,9 @@
       "report": "review-1208-cave-unity.md F4；review-1208-cave3.md 風險",
       "files": [],
       "status": "candidate",
-      "branch": "api/cave-1208"
+      "branch": "api/cave-1208",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "cave-dedupe-window",
@@ -681,7 +769,9 @@
       "report": "review-1208-batch2.md #3 第 3 點；review-1208-cave3.md",
       "files": [],
       "status": "candidate",
-      "branch": "api/cave-1208"
+      "branch": "api/cave-1208",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "cave-thunder-feel",
@@ -695,7 +785,9 @@
       "report": "FIX-REPORT-1208.md（cave）規則上的取捨；review-1208-fix-branches.md #2",
       "files": [],
       "status": "candidate",
-      "branch": "api/cave-1208"
+      "branch": "api/cave-1208",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "cave-stun-cue",
@@ -709,7 +801,9 @@
       "report": "cave-deathcause-1208.md 要作者決定 #1",
       "files": [],
       "status": "candidate",
-      "branch": "api/cave-1208"
+      "branch": "api/cave-1208",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "cave-charge-hit-rule",
@@ -723,7 +817,9 @@
       "report": "cave-deathcause-1208.md 要作者決定 #2",
       "files": [],
       "status": "candidate",
-      "branch": "api/cave-1208"
+      "branch": "api/cave-1208",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "cave-nightsim-bot",
@@ -737,7 +833,9 @@
       "report": "cave-deathcause-1208.md 要作者決定 #3；cave-deathcause-1208-verify.md",
       "files": [],
       "status": "candidate",
-      "branch": "api/cave-1208"
+      "branch": "api/cave-1208",
+      "model": "Opus",
+      "effort": "high"
     },
     {
       "id": "cave-nightsim-cooldown-sync",
@@ -751,7 +849,9 @@
       "report": "review-1208-batch2.md #5 小問題",
       "files": [],
       "status": "candidate",
-      "branch": "api/cave-1208"
+      "branch": "api/cave-1208",
+      "model": "Sonnet",
+      "effort": "medium"
     }
   ],
   "inventory12_08": {
