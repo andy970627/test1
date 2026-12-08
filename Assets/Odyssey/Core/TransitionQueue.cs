@@ -5,13 +5,18 @@ namespace Odyssey.Core
 {
     public enum TransitionKind { Message, QuickFade }
 
-    /// <summary>Submit 的結果：馬上開始播、排在後面，或跟正在播／已排隊的請求完全相同而丟掉。</summary>
-    public enum TransitionSubmit { Start, Queued, Duplicate }
+    /// <summary>
+    /// Submit 的結果：馬上開始播、排在後面、跟正在播／已排隊的請求完全相同而丟掉，
+    /// 或畫面現在不能播（呼叫端要自己同步跑回呼）。
+    /// </summary>
+    public enum TransitionSubmit { Start, Queued, Duplicate, Unavailable }
 
     /// <summary>
     /// 一次黑幕轉場請求：種類、文字、速度和兩個回呼。
     /// 「相同」＝種類、文字、速度都一樣，而且兩個回呼是同一個委派（同目標同方法）；
     /// 回呼不同就不算相同，避免把呼叫端靠 onBlackout 做的重置丟掉。
+    /// 已知限制：方法群組、只用到 this 的 lambda 每次建的委派相等，去重有效；
+    /// 捕獲區域變數或參數的 lambda 每次是新閉包，永遠不相等，不會去重（寧可多播一次，不吞掉重置）。
     /// </summary>
     public sealed class TransitionRequest : IEquatable<TransitionRequest>
     {
@@ -68,10 +73,21 @@ namespace Odyssey.Core
         public bool Busy => Current != null;
         public int PendingCount => pending.Count;
 
-        public TransitionSubmit Submit(TransitionRequest request)
+        public TransitionSubmit Submit(TransitionRequest request) => Submit(request, true);
+
+        /// <param name="canPlay">
+        /// 畫面現在能不能播（例如 MonoBehaviour 的 isActiveAndEnabled）。不能播時不設 Current、回 Unavailable，
+        /// 呼叫端要自己同步跑回呼；萬一還留著播不完的 Current／排隊也一併清掉，佇列不會永遠 Busy。
+        /// </param>
+        public TransitionSubmit Submit(TransitionRequest request, bool canPlay)
         {
             if (request == null)
                 throw new ArgumentNullException(nameof(request));
+            if (!canPlay)
+            {
+                Clear();
+                return TransitionSubmit.Unavailable;
+            }
             if (Current == null)
             {
                 Current = request;
@@ -95,7 +111,7 @@ namespace Odyssey.Core
             return Current;
         }
 
-        /// <summary>中途停用：丟掉正在播與排隊中的請求，不補跑回呼。</summary>
+        /// <summary>中途停用或開始播放失敗：丟掉正在播與排隊中的請求，不補跑回呼。</summary>
         public void Clear()
         {
             Current = null;

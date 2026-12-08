@@ -139,5 +139,81 @@ namespace Odyssey.Core.Tests
             q.Submit(TransitionRequest.Message("y", "t", "s", reset, null, 1f));
             Assert.AreEqual(TransitionSubmit.Queued, q.Submit(TransitionRequest.Message("y", "t", "s", reset, null, 2f)));
         }
+        // ---------- 審查 B-1：畫面不能播時不能卡死佇列 ----------
+
+        [Test]
+        public void CannotPlay_DoesNotBecomeCurrent()
+        {
+            // LoopFailScreen 被停用但 Instance 還在時：不能把請求設成 Current（之後永遠 Busy、所有轉場只排隊不播），
+            // 要回 Unavailable 讓呼叫端同步跑回呼。
+            var q = new TransitionQueue();
+            Assert.AreEqual(TransitionSubmit.Unavailable, q.Submit(Msg("A"), false));
+            Assert.IsFalse(q.Busy);
+            Assert.IsNull(q.Current);
+            Assert.AreEqual(0, q.PendingCount);
+        }
+
+        [Test]
+        public void CannotPlay_ThenCanPlay_StartsNormally()
+        {
+            var q = new TransitionQueue();
+            q.Submit(Msg("A"), false);
+            var b = Msg("B");
+            Assert.AreEqual(TransitionSubmit.Start, q.Submit(b, true));
+            Assert.AreSame(b, q.Current);
+        }
+
+        [Test]
+        public void CannotPlay_WithStaleState_ClearsSoQueueIsNotStuck()
+        {
+            // 萬一還留著播不完的 Current／排隊（畫面已不能播），不能讓它們永遠擋住後面的轉場。
+            var q = new TransitionQueue();
+            q.Submit(Msg("A"));
+            q.Submit(Msg("B"));
+            Assert.AreEqual(TransitionSubmit.Unavailable, q.Submit(Msg("C"), false));
+            Assert.IsFalse(q.Busy);
+            Assert.AreEqual(0, q.PendingCount);
+            Assert.AreEqual(TransitionSubmit.Start, q.Submit(Msg("D")));
+        }
+
+        [Test]
+        public void CannotPlay_EvenIfIdenticalToCurrent_IsUnavailableNotDuplicate()
+        {
+            // 不能播時一律交回呼叫端同步跑，不會因為跟卡住的那個相同就被當重複丟掉。
+            var q = new TransitionQueue();
+            Action reset = () => { };
+            q.Submit(Msg("A", reset));
+            Assert.AreEqual(TransitionSubmit.Unavailable, q.Submit(Msg("A", reset), false));
+        }
+
+        // ---------- 審查 B-3：去重靠委派相等的實際範圍 ----------
+
+        sealed class Owner
+        {
+            public int N;
+            public void Reset() => N = 0;
+            public Action ThisOnly() => () => N++;
+            public Action Capturing(int x) => () => N += x;
+        }
+
+        [Test]
+        public void MethodGroup_AndThisOnlyLambda_FromSameOwner_AreDuplicates()
+        {
+            // 委派相等＝同目標同方法：方法群組、只用到 this 的 lambda，每次建的委派都相等，去重有效。
+            var o = new Owner();
+            var q = new TransitionQueue();
+            q.Submit(TransitionRequest.Quick(o.Reset, o.ThisOnly()));
+            Assert.AreEqual(TransitionSubmit.Duplicate, q.Submit(TransitionRequest.Quick(o.Reset, o.ThisOnly())));
+        }
+
+        [Test]
+        public void LambdaCapturingLocals_IsNeverDuplicate_KnownLimit()
+        {
+            // 捕獲區域變數或參數的 lambda 每次是新的閉包物件，永遠不相等 → 不去重（寧可多播一次，不吞掉重置）。
+            var o = new Owner();
+            var q = new TransitionQueue();
+            q.Submit(TransitionRequest.Quick(o.Capturing(1), null));
+            Assert.AreEqual(TransitionSubmit.Queued, q.Submit(TransitionRequest.Quick(o.Capturing(1), null)));
+        }
     }
 }

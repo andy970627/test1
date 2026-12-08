@@ -46,6 +46,9 @@ public class LoopFailScreen : MonoBehaviour
     /// <summary>有轉場正在播或排隊中。</summary>
     public bool IsPlaying => queue.Busy;
 
+    /// <summary>現在能播轉場（物件作用中）。不能播時 ShowMessage／QuickFade 會同步跑回呼。</summary>
+    public bool CanPlay => isActiveAndEnabled;
+
     void Awake()
     {
         if (Instance != null && Instance != this)
@@ -89,11 +92,48 @@ public class LoopFailScreen : MonoBehaviour
     /// <summary>
     /// 轉場正在播時又收到請求：排到後面，這次播完再完整播一次（文字保留，回呼在它自己那次全黑時才跑，
     /// 不會在呼叫端堆疊裡同步執行）；跟正在播或已排隊的請求完全相同就丟掉。規則在 Core 的 TransitionQueue。
+    /// 物件被停用（Instance 只在 OnDestroy 清，停用時還指著這裡）時不排隊：直接同步跑回呼，佇列不會卡死。
     /// </summary>
     void Submit(TransitionRequest request)
     {
-        if (queue.Submit(request) == TransitionSubmit.Start)
-            StartCoroutine(Run(request));
+        switch (queue.Submit(request, CanPlay))
+        {
+            case TransitionSubmit.Start:
+                StartRun(request);
+                break;
+            case TransitionSubmit.Unavailable:
+                RunNow(request);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// 開始播這一次。StartCoroutine 失敗（丟例外，或物件未作用中時記錯誤並回傳 null）時清空佇列、改成同步跑回呼，
+    /// 不留下永遠播不完的 Current（不然 IsPlaying 一直是 true，之後的轉場全部只排隊不播）。
+    /// </summary>
+    void StartRun(TransitionRequest request)
+    {
+        Coroutine started;
+        try
+        {
+            started = StartCoroutine(Run(request));
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            started = null;
+        }
+        if (started != null)
+            return;
+        queue.Clear();
+        RunNow(request);
+    }
+
+    /// <summary>畫面不能播：照原本的保險在呼叫端堆疊裡依序跑回呼，流程不會停住。</summary>
+    static void RunNow(TransitionRequest request)
+    {
+        SafeInvoke(request.OnBlackout);
+        SafeInvoke(request.OnComplete);
     }
 
     /// <summary>逐一呼叫，某個回呼丟例外不影響其他回呼與轉場收尾。</summary>
@@ -156,7 +196,7 @@ public class LoopFailScreen : MonoBehaviour
         SafeInvoke(request.OnComplete);
         // onComplete 可能停用了物件（OnDisable 已清空排隊），這時不再開下一段。
         if (next != null && queue.Current == next && isActiveAndEnabled)
-            StartCoroutine(Run(next));
+            StartRun(next);
     }
 
     static IEnumerator Fade(CanvasGroup group, float from, float to, float duration)

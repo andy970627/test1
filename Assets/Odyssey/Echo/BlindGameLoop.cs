@@ -912,7 +912,8 @@ public partial class BlindGameLoop : MonoBehaviour
     /// <summary>沒有字幕的快速黑畫面轉場。</summary>
     void QuickFade(Action onBlackout, Action onComplete)
     {
-        if (LoopFailScreen.Instance != null)
+        // 畫面不能播（被停用但 Instance 還在）時同步跑回呼，流程不會停住。
+        if (LoopFailScreen.Instance != null && LoopFailScreen.Instance.CanPlay)
         {
             LoopFailScreen.Instance.QuickFade(onBlackout, onComplete);
             return;
@@ -923,8 +924,9 @@ public partial class BlindGameLoop : MonoBehaviour
 
     void Show(string year, string title, string subtitle, Action onBlackout, Action onComplete)
     {
-        // 過場正在播時 ShowMessage 會排到後面依序播（文字保留、回呼等自己那次全黑才跑），不再同步跑回呼。
-        if (LoopFailScreen.Instance != null)
+        // 過場正在播時 ShowMessage 會排到後面依序播（文字保留、回呼等自己那次全黑才跑）。
+        // 畫面不能播（被停用但 Instance 還在）時照原本的保險同步跑回呼，避免回主選單之類的流程卡住。
+        if (LoopFailScreen.Instance != null && LoopFailScreen.Instance.CanPlay)
         {
             LoopFailScreen.Instance.ShowMessage(year, title, subtitle, onBlackout, onComplete, transitionSpeed);
             return;
