@@ -78,7 +78,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test prototypes/*/*.test.js prototypes/odyssey-series/*.test.js tools/telemetry/*.test.js
+      - run: node --test prototypes/*/*.test.js prototypes/odyssey-series/*.test.js tools/telemetry/*.test.js tools/burn/*.test.js
       - name: 打包檢查（相對連結）
         run: bash tools/build-itch.sh | tail -5
       # 11/17：整關冒煙——打包出的站台每一頁用無頭 Chromium 開 3 秒，主控台錯誤、例外、404 就失敗（約 1～2 分鐘）
