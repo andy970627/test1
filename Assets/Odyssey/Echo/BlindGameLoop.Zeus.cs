@@ -135,12 +135,12 @@ public partial class BlindGameLoop
     {
         if (State.Phase != LoopPhase.Night || !Cyclops.Active)
             return;
-        // 雷鳴定身中：巨人的僵直是雷鳴造成的。ZeusLaw 會把僵直判成正面出手，
-        // 不擋的話偷襲後馬上補一下就能贖回眷顧，所以這段時間的命中不判定。
+        // 雷鳴過場中：命中不判定（不然又是一次偷襲、又降一次雷）。
         if (Time.time < thunderFrozenUntil)
             return;
         CyclopsBrain brain = Cyclops.Brain;
-        ZeusVerdict verdict = ZeusLaw.Judge(brain.State, brain.HoldingBoulder, brain.SecondsSinceHeardPlayer, brain.TargetIsPlayerSound, Flags.ZeusLaw);
+        // 過場之後的衝刺也不是循著你的聲音而來：brain.ThunderDriven 讓 ZeusLaw 判偷襲，補打不能贖回（期末修正總表 #2）。
+        ZeusVerdict verdict = ZeusLaw.Judge(brain, Flags.ZeusLaw);
         Vector3 p = body.transform.position;
         var from = new System.Numerics.Vector2(p.x, p.z);
         if (verdict == ZeusVerdict.Fair)
@@ -160,7 +160,8 @@ public partial class BlindGameLoop
         ThunderStrike strike = Thunder.Strike(Crew.Followers.Count);
         // 雷鳴震住所有人：過場（雅典娜轉身、燃燒的木馬）播完之前巨人不動也聽不到，播完才衝過來。
         // 否則他就在附近時，過場還沒播完玩家就被抓了（自動畫面測試抓到的問題）。
-        Cyclops.Brain.Stagger(playerAt);
+        // 雷鳴定身（不是普通僵直）：結束時不算聽見你，直接衝刺；定身與衝刺期間命中都不算正面。
+        Cyclops.Brain.ThunderStun(playerAt);
         thunderFrozenUntil = Time.time + ZeusThunderScene.Duration;
         if (chargeAfterThunder != null)
             StopCoroutine(chargeAfterThunder);
@@ -180,6 +181,10 @@ public partial class BlindGameLoop
         OnAmbushPresentation(strike);
     }
 
+    /// <summary>
+    /// 過場播完讓巨人衝過來。定身（CyclopsBrain.StaggerSeconds）與過場同為 2.5 秒，同一幀裡誰先結束不一定；
+    /// 定身先結束時巨人已經自己衝刺，這裡再呼叫一次只是重設同一個目標，兩種順序結果相同。
+    /// </summary>
     System.Collections.IEnumerator ChargeAfterThunder(System.Numerics.Vector2 playerAt)
     {
         yield return new WaitForSeconds(ZeusThunderScene.Duration);

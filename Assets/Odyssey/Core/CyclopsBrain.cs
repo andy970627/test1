@@ -104,6 +104,12 @@ namespace Odyssey.Core
         /// <summary>宙斯雷鳴後的衝鋒中：走向目標與摸索期間為 true，摸索結束或換目標就清掉。</summary>
         public bool Charging { get; private set; }
 
+        /// <summary>
+        /// 雷鳴定身中，或雷鳴後的衝刺還沒結束（摸索完、換目標、丟石、吃人、遊走、被正面打中都會清掉）。
+        /// 這段期間他不是循著你的聲音而來：宙斯法則不判正面，偷襲後補打不能贖回眷顧。
+        /// </summary>
+        public bool ThunderDriven { get; private set; }
+
         /// <summary>守住巨石中（摸完巨石之後到 15 秒或被引開為止）。</summary>
         public bool HoldingBoulder { get; private set; }
 
@@ -135,8 +141,20 @@ namespace Odyssey.Core
             EndGuard();
             wandering = false;
             Charging = false;
+            ThunderDriven = false;
             staggerFrom = hitFrom;
             Enter(CyclopsState.Stagger);
+        }
+
+        /// <summary>
+        /// 宙斯雷鳴（偷襲的懲罰）把他定住：跟僵直一樣不動、聽不到，但結束時不算「聽見你」，
+        /// 直接以衝刺衝向雷鳴時你站的地方（遊戲端過場播完也會呼叫 <see cref="Charge"/>，誰先都一樣）。
+        /// 定身與接著的衝刺期間 <see cref="ThunderDriven"/> 為 true，宙斯法則一律不判正面（期末修正總表 #2）。
+        /// </summary>
+        public void ThunderStun(Vector2 playerAt)
+        {
+            Stagger(playerAt);
+            ThunderDriven = true;
         }
 
         /// <summary>宙斯雷鳴後：結束守石，以 1.3 倍速度衝向 at，到了照常摸索。</summary>
@@ -167,6 +185,7 @@ namespace Odyssey.Core
             EndGuard();
             wandering = false;
             Charging = false;
+            ThunderDriven = false;
             TargetIsPlayerSound = false;
             SecondsSinceHeardPlayer = 999f;
             ThrowCooldownLeft = 0f;
@@ -285,7 +304,12 @@ namespace Odyssey.Core
                         Enter(CyclopsState.Listen);
                     break;
                 case CyclopsState.Stagger:
-                    if (StateElapsed >= StaggerSeconds)
+                    if (StateElapsed >= StaggerSeconds && ThunderDriven)
+                    {
+                        // 雷鳴的定身結束：不算聽見你（不歸零聽見計時），直接衝刺；衝刺中 ThunderDriven 保持。
+                        Charge(staggerFrom);
+                    }
+                    else if (StateElapsed >= StaggerSeconds)
                     {
                         Target = staggerFrom;
                         targetLoudness = 0f;
@@ -368,6 +392,7 @@ namespace Odyssey.Core
         bool EndSearch()
         {
             Charging = false;
+            ThunderDriven = false;
             if (guarding)
             {
                 guarding = false;
@@ -392,6 +417,7 @@ namespace Odyssey.Core
         {
             // 衝鋒途中丟岩石或吃同伴，衝鋒就算結束（不然追殺配樂卡住、之後遊走還是 1.3 倍速）。
             Charging = false;
+            ThunderDriven = false;
             if (guarding)
             {
                 Target = holdPoint;
@@ -451,6 +477,7 @@ namespace Odyssey.Core
             wandering = true;
             TargetIsPlayerSound = false;
             Charging = false;
+            ThunderDriven = false;
             Enter(CyclopsState.Investigate);
         }
 
@@ -478,6 +505,7 @@ namespace Odyssey.Core
             targetKind = e.Kind;
             TargetIsPlayerSound = SoundRules.Source(e.Kind) == SoundSource.Player && !IsLure(e.Kind);
             Charging = false;
+            ThunderDriven = false;
         }
 
         /// <summary>石子、箭、奶桶、乳酪：落點在別處的誘餌，不是你所在的位置。</summary>
