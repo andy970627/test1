@@ -13,7 +13,7 @@ namespace Odyssey.Sim
         static string P(double v) => (v * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
         static string F(double v, string fmt = "0.0") => v.ToString(fmt, CultureInfo.InvariantCulture);
 
-        public static string Write(List<Stats> main, List<Stats> awareness, int runs, int seed, List<IBot> bots)
+        public static string Write(List<Stats> main, List<Stats> awareness, int runs, int seed, List<IBot> bots, float thunderCooldown = ZeusLaw.ThunderCooldownSeconds)
         {
             var sb = new StringBuilder();
             sb.AppendLine("# 夜晚模擬報告");
@@ -21,6 +21,10 @@ namespace Odyssey.Sim
             sb.AppendLine($"由 `tools/NightSim` 產生：每種組合 {runs} 場，種子 {seed}。規則直接用 `Assets/Odyssey/Core`（巨人大腦、巨石、天亮、禱告、體力、聲音），空間是平面近似。");
             sb.AppendLine();
             sb.AppendLine("一場＝從 12 名同伴開始，一夜一夜玩到逃出或全滅（最多 12 夜）。");
+            sb.AppendLine();
+            sb.AppendLine(thunderCooldown > 0f
+                ? $"宙斯法則：降雷後冷卻 {F(thunderCooldown, "0.#")} 秒（冷卻中打中巨人判偷襲也不降雷、巨人不受影響）。"
+                : "宙斯法則：沒有降雷後冷卻（每次偷襲都降雷）。");
             sb.AppendLine();
 
             sb.AppendLine("## 機器人策略");
@@ -66,10 +70,10 @@ namespace Odyssey.Sim
                     sb.AppendLine();
                     sb.AppendLine("宙斯法則（打中巨人的次數，整批加總）：");
                     sb.AppendLine();
-                    sb.AppendLine("| 策略 | 正面出手 | 偷襲 | 雷殛死的同伴 |");
-                    sb.AppendLine("|---|---|---|---|");
+                    sb.AppendLine("| 策略 | 正面出手 | 偷襲 | 雷殛死的同伴 | 冷卻中命中（不降雷） |");
+                    sb.AppendLine("|---|---|---|---|---|");
                     foreach (var s in zeus)
-                        sb.AppendLine($"| {s.Bot} | {s.FairHits} | {s.Ambushes} | {s.ThunderDeaths} |");
+                        sb.AppendLine($"| {s.Bot} | {s.FairHits} | {s.Ambushes} | {s.ThunderDeaths} | {s.CooldownHits} |");
                 }
                 sb.AppendLine();
             }

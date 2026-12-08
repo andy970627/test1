@@ -14,6 +14,8 @@ namespace Odyssey.Sim
         public float Dt = 0.05f;
         /// <summary>躲著的同伴嗚咽，玩家在這個距離內聽得出方向。</summary>
         public float WhimperHearing = 12f;
+        /// <summary>降雷後的冷卻秒數（遊戲端 ZeusLaw.ThunderCooldownSeconds）；0＝沒有冷卻，等於冷卻之前的規則。</summary>
+        public float ThunderCooldown = ZeusLaw.ThunderCooldownSeconds;
     }
 
     public enum CrewMode { Hiding, Following, Gone }
@@ -73,6 +75,8 @@ namespace Odyssey.Sim
         public float SecondsKnown;
         public int Claps, Arrows, Wedges, StonesPicked;
         public int Slings, FairHits, Ambushes, ThunderDeaths;
+        /// <summary>降雷後冷卻中打中巨人（判偷襲但不降雷、巨人不受影響）的次數。</summary>
+        public int CooldownHits;
         public float MaxOpening;
         public int Guards;
     }
@@ -96,7 +100,7 @@ namespace Odyssey.Sim
         /// <summary>同 EchoPlayer：每夜帶 1 顆，最多 3 顆。</summary>
         public const int MaxStones = 3;
         public int StonesCarried = 1;
-        public readonly ZeusThunder Thunder = new();
+        public readonly ZeusThunder Thunder;
         /// <summary>彈弓打中巨人的機率（瞄準誤差、他在動），8 m 內。</summary>
         public const float SlingHitChance = 0.7f, SlingHitRange = 8f;
         public int ArrowsLeft = 3;
@@ -119,6 +123,7 @@ namespace Odyssey.Sim
         {
             Config = config;
             Rng = new Random(seed);
+            Thunder = new ZeusThunder(config.ThunderCooldown);
             Brain = new CyclopsBrain(CaveMap.CyclopsSeat, memory, Rng.NextDouble) { Level = config.Difficulty };
             Slide = new BoulderSlide(Rng.NextDouble);
             Dawn = new DawnClock(config.NightSeconds);
@@ -352,6 +357,13 @@ namespace Odyssey.Sim
                     return;
                 }
                 ZeusVerdict v = ZeusLaw.Judge(Brain, true);
+                // 降雷後的冷卻中（遊戲端同一個 ZeusThunder.Resolve）：不降雷、巨人照原本的衝刺，石子落在他腳邊。
+                if (Thunder.Resolve(v, Time) == ZeusHitOutcome.CooldownHit)
+                {
+                    result.CooldownHits++;
+                    AddFloorStone(Brain.Position);
+                    return;
+                }
                 if (v == ZeusVerdict.Fair)
                 {
                     Brain.Stagger(Player);
@@ -367,7 +379,7 @@ namespace Odyssey.Sim
                         followers++;
                         last = f;
                     }
-                    ThunderStrike strike = Thunder.Strike(followers);
+                    ThunderStrike strike = Thunder.Strike(followers, Time);
                     // 雷鳴定身：2.5 秒不動、聽不到，結束時不算聽見你、直接衝向這裡（遊戲端過場播完的 Charge 也是同一點）。
                     Brain.ThunderStun(Player);
                     thunderFrozenUntil = Time + CyclopsBrain.StaggerSeconds;

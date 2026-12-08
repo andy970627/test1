@@ -58,7 +58,7 @@ namespace Odyssey.Sim
         public double Near5mPerNight;
         public double KnownShare;
         public double SlingsPerNight;
-        public int FairHits, Ambushes, ThunderDeaths;
+        public int FairHits, Ambushes, ThunderDeaths, CooldownHits;
         public double ClapsPerNight, ArrowsPerNight, GuardsPerNight, WedgesPerNight;
         public double FailedMaxOpening;
         public readonly Dictionary<FailReason, int> Fails = new();
@@ -88,6 +88,7 @@ namespace Odyssey.Sim
             s.FairHits = all.Sum(n => n.FairHits);
             s.Ambushes = all.Sum(n => n.Ambushes);
             s.ThunderDeaths = all.Sum(n => n.ThunderDeaths);
+            s.CooldownHits = all.Sum(n => n.CooldownHits);
             s.GuardsPerNight = all.Average(n => n.Guards);
             s.WedgesPerNight = all.Average(n => n.Wedges);
             var failed = all.Where(n => !n.Escaped).ToList();
