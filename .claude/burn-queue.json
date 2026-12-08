@@ -1,5 +1,5 @@
 {
-  "_說明": "木馬之夜背景工作佇列。等級：A 只讀（審查、重新確認），隨時能跑；B 有測試把關（先寫會失敗的測試再修），可凌晨跑、只進分支；C 要人判斷，只列不做。status：candidate（盤點出來、總控還沒挑）→ runnable（總控挑過可跑）→ running → review（交卷待總控審）→ adopted／rejected／done。",
+  "_說明": "木馬之夜背景工作佇列。等級：A 只讀（審查、重新確認），隨時能跑；B 有測試把關（先寫會失敗的測試再修），可凌晨跑、只進分支；C 要人判斷，只列不做。status：candidate（盤點出來、總控還沒挑）→ runnable（總控挑過可跑）→ running → review（交卷待總控審）→ adopted／rejected／done。 12/08 更新：每項加 machine（mac／pc／any，對照 burn.json 的 machines）與 report（來源報告）；依 12/08 修正與審查結果更新既有項目狀態，並新增 12/08 沒做的、待作者判斷的、小問題。待作者判斷的一律 C，代理只列不做。",
   "inventory": {
     "date": "2026-12-07",
     "base": "claude/gracious-bardeen-vwo4rr 926b147",
@@ -26,7 +26,9 @@
         "prototypes/troy-prologue/risset.test.js"
       ],
       "status": "done",
-      "result": "12/07 已由規則串修好（6869e4b，PR 14 已合進度分支）。本次查證：測試「被追時矩形出口像牆」換回 6869e4b^ 的 risset.js 會失敗（pass 0／fail 1），現行程式通過，沒有回歸。不需再跑。"
+      "result": "12/07 已由規則串修好（6869e4b，PR 14 已合進度分支）。本次查證：測試「被追時矩形出口像牆」換回 6869e4b^ 的 risset.js 會失敗（pass 0／fail 1），現行程式通過，沒有回歸。不需再跑。",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "latch-phase",
@@ -40,7 +42,9 @@
       "files": [],
       "status": "adopted",
       "trial": "12/07 實測 A",
-      "result": "12/07 Sonnet 只讀交卷（94,970 tokens）：子問題一不成立（index.html readInput 每幀清 pend，第 2 幀起 actT = t；腳本實測現行送法高頻照樣出聲 5 次）；子問題二部分成立但只影響按下第 1 幀，可忽略。報告 docs/process/burn/latch-phase-1207.md。總控抽查資料流行號屬實，採用。"
+      "result": "12/07 Sonnet 只讀交卷（94,970 tokens）：子問題一不成立（index.html readInput 每幀清 pend，第 2 幀起 actT = t；腳本實測現行送法高頻照樣出聲 5 次）；子問題二部分成立但只影響按下第 1 幀，可忽略。報告 docs/process/burn/latch-phase-1207.md。總控抽查資料流行號屬實，採用。",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "validate-level",
@@ -57,7 +61,10 @@
       ],
       "status": "review",
       "trial": "12/07 實測 B",
-      "result": "12/07 Sonnet 寫（93,380 tokens）、Opus 審（116,096 tokens），分支 thread/burn-validate-level-1207 commit 8a196dc：新增 4 條測試，修前 round2 14 過 4 敗、修後 18 全過；全套 462 項全過。Opus 判「可採用」，不誤擋三張地圖、11 種試驗場與關卡編輯器產生的關卡。總控建議採用，等每日合併。"
+      "result": "12/07 Sonnet 寫（93,380 tokens）、Opus 審（116,096 tokens），分支 thread/burn-validate-level-1207 commit 8a196dc：新增 4 條測試，修前 round2 14 過 4 敗、修後 18 全過；全套 462 項全過。Opus 判「可採用」，不誤擋三張地圖、11 種試驗場與關卡編輯器產生的關卡。總控建議採用，等每日合併。",
+      "machine": "any",
+      "report": "FIX-REPORT-1208.md #11",
+      "result_1208": "12/08 eeec722 另在 validateLevel 加了巡邏點離牆、guards 必須陣列、至少兩區的檢查（round2.test.js 4 項）。本項原先的缺欄位檢查（zones[i].start、exit.to、rect 出口缺 rect、城門區缺 gate.latch）是否已併入要總控先核對再升 runnable。"
     },
     {
       "id": "horse-check",
@@ -72,7 +79,9 @@
         "prototypes/troy-prologue/risset.js",
         "prototypes/troy-prologue/round2.test.js"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "level-error-ui",
@@ -84,7 +93,9 @@
       "why": "改 index.html／編輯器畫面，屬畫面角色依序工作，背景不碰",
       "source": "12/07 validate-level 的 Opus 審查（中）",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "latch-regression-test",
@@ -98,7 +109,9 @@
       "files": [
         "prototypes/troy-prologue/risset.test.js"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "blindwindows-loop",
@@ -113,7 +126,9 @@
         "prototypes/troy-prologue/risset.js",
         "prototypes/troy-prologue/risset.test.js"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "calib-outlier",
@@ -128,8 +143,11 @@
         "prototypes/troy-prologue/calibration.js",
         "prototypes/troy-prologue/calibration.test.js"
       ],
-      "status": "candidate",
-      "note": "偏移上限（目前 150 毫秒）要不要放寬是手感題，背景代理只修離群判定、上限不動"
+      "status": "done",
+      "note": "偏移上限（目前 150 毫秒）要不要放寬是手感題，背景代理只修離群判定、上限不動",
+      "machine": "any",
+      "report": "FIX-REPORT-1208.md #12",
+      "result": "12/08 202d6bc：先取中位數、離中位數超過 200 毫秒才剔除；上限 150 只寫在 INPUT_OFFSET_MAX_MS；estimate 多回傳 clamped。半拍距的量法極限另列 calib-halfbeat-limit。"
     },
     {
       "id": "retry-reset",
@@ -144,7 +162,9 @@
         "prototypes/troy-prologue/risset.js",
         "prototypes/troy-prologue/risset.test.js"
       ],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "fail-reason",
@@ -156,7 +176,10 @@
       "why": "可能已被後來的改版修掉，先只讀確認，避免重工",
       "source": "fable-full-review 4/4（Fable 截斷前，高）",
       "files": [],
-      "status": "candidate"
+      "status": "done",
+      "machine": "any",
+      "report": "FIX-REPORT-1208.md #9",
+      "result": "12/08 1f45147：被看見記 seen、只被聽到呼吸才記 breath（risset.js 約 2172）；risset.test.js 加 2 項。"
     },
     {
       "id": "clock-backwards",
@@ -168,7 +191,9 @@
       "why": "要先確認畫面層行為才知道是不是真 bug",
       "source": "fable-full-review 4/4（中）",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "intro-pause",
@@ -180,7 +205,9 @@
       "why": "index.html 由畫面角色依序在改，背景代理不改它；確認可以只讀",
       "source": "fable-full-review 3/4（Opus 高）",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "demo-reset",
@@ -192,7 +219,9 @@
       "why": "同上，index.html 只讀；對 12/24 發表影響大，值得先確認",
       "source": "fable-full-review 3/4（中）",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "audio-sched-perf",
@@ -204,7 +233,9 @@
       "why": "量測與分析不改檔；真的要改 audio.js 會動到聽感，屬 C",
       "source": "fable-full-review 1/4（Fable 高）",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "glossary-terms",
@@ -216,7 +247,9 @@
       "why": "只產出建議稿，不直接改設計文件（現行等級沒有「低風險文件修改」這一類，暫列 A）",
       "source": "controller.md 已知問題（設計席旗標）",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "hunted-after-takedown",
@@ -228,7 +261,9 @@
       "why": "二選一會改玩法（能不能殺追兵），屬設計方向題；12/07 查證 risset.js 1925–1929 暗殺仍不排除 hunted 衛兵，問題還在",
       "source": "fable-full-review 4/4（中）",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "panic-exit",
@@ -240,7 +275,9 @@
       "why": "改玩法規則；舊版可能已不在正式畫面用",
       "source": "fable-full-review 4/4（中）",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "rng-split",
@@ -252,7 +289,9 @@
       "why": "會改所有固定種子的結果，程式玩家通過率與測試基準要重定，等於改玩法的隨機序列",
       "source": "fable-full-review 4/4（低）",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "g6a-route",
@@ -264,7 +303,10 @@
       "why": "關卡資料＝玩法；會改第 6 段難度",
       "source": "fable-full-review 3/4（中）",
       "files": [],
-      "status": "candidate"
+      "status": "done",
+      "machine": "any",
+      "report": "FIX-REPORT-1208.md #11",
+      "result": "12/08 eeec722 已改：g6a 整條 z 16→17.2（x 69～76 不變）。平衡後果另列 g6a-balance（C）。"
     },
     {
       "id": "stone-flicker",
@@ -276,7 +318,9 @@
       "why": "畫面閃爍屬美術與光敏判斷，要人看",
       "source": "controller.md 已知問題（畫面角色 12/07 已錄石縫走動影片，待使用者看）",
       "files": [],
-      "status": "candidate"
+      "status": "candidate",
+      "machine": "pc",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
     },
     {
       "id": "release-entry",
@@ -288,7 +332,437 @@
       "why": "定交件版本是使用者的決定，且要改 index.html",
       "source": "fable-full-review 2/4（中）",
       "files": [],
+      "status": "candidate",
+      "machine": "any",
+      "report": "docs/process/burn-trial-1207.md／fable-full-review-1206.md"
+    },
+    {
+      "id": "g6a-balance",
+      "title": "期末地圖第 6 區平衡：過關率貼著測試門檻",
+      "goal": "作者決定要不要調第 6 區（衛兵 g6a 路線、程式玩家路線或影子），並決定 risset.test.js 的門檻與註解",
+      "acceptance": "作者給出選擇；代理不動數值。若作者選調整，另開 B 項寫測試",
+      "size": "小",
+      "grade": "C",
+      "why": "玩法數值，只有作者能定；200 局 89% 已低於註解寫的 90% 線，40 局恰好 36／36",
+      "machine": "any",
+      "report": "FIX-REPORT-1208.md #11；review-1208-batch2.md",
+      "files": [],
       "status": "candidate"
+    },
+    {
+      "id": "calib-halfbeat-limit",
+      "title": "校準：延遲超過半個拍距時量法失效",
+      "goal": "作者決定要不要處理：延遲超過半個拍距（0.6 秒拍距＝300 毫秒）時最近的拍會變成下一拍",
+      "acceptance": "作者給出選擇（調整拍距、改量法，或接受並在畫面說明）",
+      "size": "中",
+      "grade": "C",
+      "why": "量法本身的極限，改法會動玩家體驗",
+      "machine": "any",
+      "report": "FIX-REPORT-1208.md #12 限制",
+      "files": [],
+      "status": "candidate"
+    },
+    {
+      "id": "listen-win-close",
+      "title": "勝利後聆聽是否也關",
+      "goal": "作者決定 audio.js setListen 在 phase 為 'win' 時要不要也關閉（現況維持開，與修前一致）；若要關改成 s.phase === 'play'",
+      "acceptance": "作者選擇後才開 B 項；改動要有 audio-batch2.test.js 的假 AudioContext 測試",
+      "size": "小",
+      "grade": "C",
+      "why": "audio.js 在 never_edit，音效聽感要人",
+      "machine": "pc",
+      "report": "review-1208-batch2.md #13",
+      "files": [],
+      "status": "candidate"
+    },
+    {
+      "id": "validate-level-shadows",
+      "title": "validateLevel 只檢查 walls，不查 shadows",
+      "goal": "讓 validateLevel 對 shadows 也檢查必要欄位與座標合理性（不查線段）",
+      "acceptance": "每種缺欄位一條先失敗的測試；預設與三張地圖、11 種試驗場、編輯器關卡都不被誤擋；全套全過；不改玩法數值",
+      "size": "小",
+      "grade": "B",
+      "why": "同 validate-level 一類的純檢查",
+      "machine": "any",
+      "report": "review-1208-batch2.md #11 小問題",
+      "files": [
+        "prototypes/troy-prologue/risset.js",
+        "prototypes/troy-prologue/round2.test.js"
+      ],
+      "status": "candidate"
+    },
+    {
+      "id": "vengeance-relock-measure",
+      "title": "大廳復仇：重新鎖定間隔 1.5 秒是估的",
+      "goal": "在真的 Chrome 量 Esc 解鎖後多久才能重新鎖定指標，再決定 1.5 秒要不要調",
+      "acceptance": "作者或本機在真瀏覽器量過並寫下數字；未量不改",
+      "size": "小",
+      "grade": "C",
+      "why": "無頭瀏覽器無法真的 Esc 解鎖，要人操作",
+      "machine": "pc",
+      "report": "FIX-REPORT-1208-proto.md #19 限制；review-1208-proto.md #19",
+      "files": [],
+      "status": "candidate"
+    },
+    {
+      "id": "series-hall-ledger",
+      "title": "連作存檔：宮門頁走更遠後不再存帳",
+      "goal": "作者決定「回大廳重打換更好的帳」功能要不要保留（現況存檔已更遠就整筆不寫，連 ledger、knowers 也不更新）",
+      "acceptance": "作者選擇；若保留功能，另開 B 項改 writeSave 並加測試",
+      "size": "小",
+      "grade": "C",
+      "why": "設計取捨",
+      "machine": "any",
+      "report": "review-1208-proto.md #22；FIX-REPORT-1208-proto.md #22",
+      "files": [],
+      "status": "candidate"
+    },
+    {
+      "id": "series-ending-bow-note",
+      "title": "連作存檔：結局頁「再拉一次弓」會把 ending 退回 bow",
+      "goal": "作者確認這是預期，並把「只往前不往回」的說法加註這個例外（程式或文件）",
+      "acceptance": "作者確認；加註後 odyssey-series 測試全過",
+      "size": "小",
+      "grade": "C",
+      "why": "是設計例外，要作者確認，不替他決定",
+      "machine": "any",
+      "report": "review-1208-proto.md #22",
+      "files": [],
+      "status": "candidate"
+    },
+    {
+      "id": "series-replay-static-check",
+      "title": "連作存檔：三頁重玩判斷只靠字串比對",
+      "goal": "把岸邊、冥府、卡呂普索「寫存檔前有 replay 判斷」的靜態字串檢查，換成較不怕排版改動的檢查（例如解析呼叫點或以假 S 物件在 vm 跑切出的段落）",
+      "acceptance": "新測試在現行程式通過、故意移除某處 replay 判斷時失敗；舊測試行為不變；odyssey-series 全過",
+      "size": "小",
+      "grade": "B",
+      "why": "純測試強化，不動頁面",
+      "machine": "any",
+      "report": "review-1208-proto.md #22 風格小問題",
+      "files": [
+        "prototypes/odyssey-series/*.test.js"
+      ],
+      "status": "candidate"
+    },
+    {
+      "id": "report-rewrite-doc",
+      "title": "試玩報告：寫回舊資料夾會整份重寫 summary.md",
+      "goal": "在 playtest-report.mjs 的 --help 與使用說明加一句：寫回舊資料夾會重寫 summary.md，手動加的註解、備註與影片行不會保留",
+      "acceptance": "--help 輸出含該句；playtest-report 與 summary 測試全過",
+      "size": "小",
+      "grade": "B",
+      "why": "只改說明文字，風險低",
+      "machine": "any",
+      "report": "review-1208-proto-small.md #24",
+      "files": [
+        "tools/telemetry/playtest-report.mjs",
+        "tools/telemetry/playtest-report.test.js"
+      ],
+      "status": "candidate"
+    },
+    {
+      "id": "telemetry-two-tabs",
+      "title": "試玩數據：兩個分頁同時玩會互蓋 live",
+      "goal": "作者決定要不要把 live 改成每局一個 key（現況單一 key，關掉的那頁最後幾秒進度可能被另一頁蓋掉；整串寫入不會丟整局）",
+      "acceptance": "作者選擇；若要改，另開 B 項並用假 storage 測雙分頁",
+      "size": "中",
+      "grade": "C",
+      "why": "telemetry.js 在 no_api、改動要人看；作者已知情",
+      "machine": "any",
+      "report": "FIX-REPORT-1208-proto.md #23 限制；review-1208-proto.md #23",
+      "files": [],
+      "status": "candidate"
+    },
+    {
+      "id": "telemetry-crash-time-doc",
+      "title": "試玩數據：當機局的時長統計偏短",
+      "goal": "在匯出或試玩報告文件註明：分頁被關／當機時救回的那一局，少了最後一次事件之後的時間與幀率統計（tick 不再設 dirty 的代價）",
+      "acceptance": "文件或 playtest-report 的說明有此註記；全套測試全過",
+      "size": "小",
+      "grade": "B",
+      "why": "只加說明",
+      "machine": "any",
+      "report": "review-1208-proto2.md #23",
+      "files": [
+        "tools/telemetry/playtest-report.mjs",
+        "docs/process/"
+      ],
+      "status": "candidate"
+    },
+    {
+      "id": "layer-ride-listen",
+      "title": "換層試驗場聲音：沒有人實聽",
+      "goal": "戴耳機聽 +2.718 dB 補償後整體音量是否合適；並量 Firefox、Safari 的壓縮器補償",
+      "acceptance": "作者或本機實聽後寫下結論（合適／要調）；量到的數值寫進 measure-limiter.mjs 的說明",
+      "size": "小",
+      "grade": "C",
+      "why": "音效聽感，只能人",
+      "machine": "pc",
+      "report": "FIX-REPORT-1208-proto.md #17、review-1208-proto.md #17",
+      "files": [],
+      "status": "candidate"
+    },
+    {
+      "id": "layer-ride-t0",
+      "title": "換層試驗場：耗時少算（t0 多加 rng×CYCLE）",
+      "goal": "修正 layer-ride 的 t0 多加 rng×CYCLE 造成耗時少算",
+      "acceptance": "先寫會失敗的測試；layer-ride 全過；不改玩法數值",
+      "size": "小",
+      "grade": "B",
+      "why": "純計算錯，作者報告列為「不在這次範圍」",
+      "machine": "any",
+      "report": "FIX-REPORT-1208-proto.md #17 沒處理的",
+      "files": [
+        "prototypes/layer-ride/audio.js",
+        "prototypes/layer-ride/*.test.js"
+      ],
+      "status": "candidate"
+    },
+    {
+      "id": "layer-ride-dispose",
+      "title": "換層試驗場：dispose() 沒斷開 beatBus 與 retiredBuses",
+      "goal": "dispose 時一併斷開 beatBus 與 retiredBuses",
+      "acceptance": "假 AudioContext 測試：dispose 後兩者都已 disconnect；layer-ride 全過",
+      "size": "小",
+      "grade": "B",
+      "why": "資源清理，測試能把關",
+      "machine": "any",
+      "report": "review-1208-proto.md #17 補充",
+      "files": [
+        "prototypes/layer-ride/audio.js",
+        "prototypes/layer-ride/*.test.js"
+      ],
+      "status": "candidate"
+    },
+    {
+      "id": "three-pages-smoke",
+      "title": "宮門、比箭、岸邊、冥府四頁沒在瀏覽器開過",
+      "goal": "用 tools/smoke-full.mjs（Playwright，無頭靜音）對 build-itch 打包站台跑一次，確認 three.js 本地優先載入、無主控台錯誤與 404",
+      "acceptance": "報告貼出每頁結果與錯誤數；0 錯誤才算過；失敗的頁只列不修（改 index.html 是 C）",
+      "size": "小",
+      "grade": "A",
+      "why": "只讀驗證",
+      "machine": "any",
+      "report": "FIX-REPORT-1208-proto.md #20 限制",
+      "files": [],
+      "status": "candidate"
+    },
+    {
+      "id": "build-itch-link-warning",
+      "title": "build-itch 對 vendor 相對連結的警告",
+      "goal": "打包站台若沒有 troy-prologue，beggar-hall 等頁指向 ../troy-prologue/vendor/three.min.js 的路徑會警告找不到；讓打包時一併帶上或把本地路徑換成 lib/three.min.js",
+      "acceptance": "bash tools/build-itch.sh 沒有找不到相對連結的警告；smoke-full 通過；全套測試全過",
+      "size": "小",
+      "grade": "B",
+      "why": "打包腳本，測試與冒煙能把關",
+      "machine": "any",
+      "report": "review-1208-proto.md #20 風格",
+      "files": [
+        "tools/build-itch.mjs",
+        "tools/build-itch.sh"
+      ],
+      "status": "candidate"
+    },
+    {
+      "id": "cave-nunit-shim",
+      "title": "把 Mac 用的 NUnit 替身收進 repo",
+      "goal": "把 NUnitShim.cs、Runner.cs、check.csproj 放進 tools/（例如 tools/CoreTestsShim），讓 Mac 與背景代理不必再重寫",
+      "acceptance": "在 api/cave-1208 上 dotnet run -p:Src=<根> 的通過數等於 CI 的 Core＋NightSimTests（目前 372）；不影響 CI（不被 CoreTests.csproj 的 Compile Include 吃到）",
+      "size": "小",
+      "grade": "B",
+      "why": "通過數可對 CI 驗證",
+      "machine": "mac",
+      "report": "FIX-REPORT-1208.md（cave）驗證方式；review-1208-cave3.md",
+      "files": [
+        "tools/CoreTestsShim/"
+      ],
+      "status": "candidate",
+      "branch": "api/cave-1208"
+    },
+    {
+      "id": "cave-compile-ci",
+      "title": "在 CI 上跑 Unity EditMode＋WebGL 驗證洞穴分支",
+      "goal": "對 api/cave-1208 手動觸發 CI（workflow_dispatch），確認 Unity 6 編譯、EditMode 全過；Unity C# 9 與 Editor 腳本從沒真的編譯過",
+      "acceptance": "gh 的結果貼進報告；有失敗就逐項列出，不修",
+      "size": "小",
+      "grade": "A",
+      "why": "只讀，但花 25 分鐘以上 Actions 額度，派之前先問使用者",
+      "machine": "any",
+      "report": "review-1208-cave-unity.md CI 段",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208",
+      "needs_user_ok": "花 Actions 額度"
+    },
+    {
+      "id": "cave-unity-compile-check",
+      "title": "UnityCompileCheck 在副本跑一次",
+      "goal": "在副本裡跑 bash tools/unity-compile-check.sh，只檢查執行期程式的 C# 9 相容（不涵蓋 Editor）",
+      "acceptance": "報告貼輸出；需要先下載 NuGet 的 UnityEngine.Modules 2021.3.33",
+      "size": "小",
+      "grade": "C",
+      "why": "需要使用者同意 NuGet 下載",
+      "machine": "mac",
+      "report": "review-1208-cave-unity.md 建議 3",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208",
+      "needs_user_ok": "NuGet 下載"
+    },
+    {
+      "id": "cave-f1-fontasset",
+      "title": "洞穴：失敗畫面字型資產 F1 的兩條路",
+      "goal": "作者二選一：①在恩PC 的 Unity 跑一次 Odyssey/UI/Create Loop Fail Screen，把 NotoSansTC-Regular SDF.asset 與 prefab 一起提交；②在 FillMissingDefaults 開頭加 if (Application.isBatchMode) return;，CI 不動資產",
+      "acceptance": "作者選擇並執行（①要在 pc）；之後 CI 建置不再每次現場建字型",
+      "size": "小",
+      "grade": "C",
+      "why": "Unity 才能產生資產；二選一是作者決定",
+      "machine": "pc",
+      "report": "FIX-REPORT-1208.md（cave）F1；review-1208-cave-unity.md F1",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208"
+    },
+    {
+      "id": "cave-f2-f3-builder",
+      "title": "洞穴 Builder 的兩個小問題（F2、F3）",
+      "goal": "F2：找不到原始字型時 EnsureCjkFontAsset 回 null，EnsurePrefab 每次仍重開 prefab 並印「已補上字型」，改成取不到字型且不缺標題就直接 return、只在真的補上時才印；F3：SerializedObject 改 using var",
+      "acceptance": "Unity 編譯無錯、Create Loop Fail Screen 跑完 prefab 不被無故改寫",
+      "size": "小",
+      "grade": "C",
+      "why": "Editor 腳本 Mac 無法編譯驗證，C# 要維持 C# 9",
+      "machine": "pc",
+      "report": "review-1208-cave-unity.md F2、F3",
+      "files": [
+        "Assets/UI/LoopFail/Editor/LoopFailScreenBuilder.cs"
+      ],
+      "status": "candidate",
+      "branch": "api/cave-1208",
+      "note": "cave-1208 worktree 內該檔有使用者未提交修改，不要在那個 worktree 動"
+    },
+    {
+      "id": "cave-f5-meta",
+      "title": "洞穴：手寫 .meta 補完整",
+      "goal": "讓 Unity 打開專案後重產 ZeusThunderRedeemTests.cs.meta、TransitionQueue*.meta 等手寫 meta，並提交產生的 diff",
+      "acceptance": "Unity 開專案後 git status 無 meta 殘留差異",
+      "size": "小",
+      "grade": "C",
+      "why": "要開 Unity",
+      "machine": "pc",
+      "report": "review-1208-cave-unity.md F5",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208"
+    },
+    {
+      "id": "cave-transition-feel",
+      "title": "洞穴：連續轉場的實際觀感",
+      "goal": "在 Unity 實看死亡、逃脫、岸邊的連續轉場：新版一律排隊（文字轉場一段約 6.6 秒），IsPlaying 在有排隊時一直是 true，CanPause 不能暫停的時間跟著變長；並確認停用 LoopFailScreen 後死亡／結局流程走得完",
+      "acceptance": "作者看過並選擇：維持、縮短轉場，或改 CanPause 規則",
+      "size": "中",
+      "grade": "C",
+      "why": "手感與畫面",
+      "machine": "pc",
+      "report": "review-1208-cave-unity.md F4；review-1208-cave3.md 風險",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208"
+    },
+    {
+      "id": "cave-dedupe-window",
+      "title": "洞穴：轉場去重的淡回窗口",
+      "goal": "作者決定：正在淡回階段送來相同請求（例如重置回呼）目前會被丟掉，要不要改成「播完再完整播一次」（修前行為）",
+      "acceptance": "作者選擇；若要改，另開 B 項在 TransitionQueueTests 加測試",
+      "size": "小",
+      "grade": "C",
+      "why": "行為取捨",
+      "machine": "any",
+      "report": "review-1208-batch2.md #3 第 3 點；review-1208-cave3.md",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208"
+    },
+    {
+      "id": "cave-thunder-feel",
+      "title": "洞穴：雷鳴後衝刺中命中的手感",
+      "goal": "在 Unity 試偷襲 → 過場 → 衝刺 → 補打；作者確認衝刺中命中判偷襲、會再降一次雷是想要的，或改成「不判定」",
+      "acceptance": "作者選擇；若改，要動遊戲端 BlindGameLoop.Zeus.cs",
+      "size": "中",
+      "grade": "C",
+      "why": "手感與規則",
+      "machine": "pc",
+      "report": "FIX-REPORT-1208.md（cave）規則上的取捨；review-1208-fix-branches.md #2",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208"
+    },
+    {
+      "id": "cave-stun-cue",
+      "title": "洞穴：定身期間聽不聽得出巨人位置",
+      "goal": "作者決定雷鳴後的定身期間要不要持續發出聲音，讓玩家能察覺定身中的巨人就在那裡（目前心跳 8 公尺內有，但指不出確切位置）",
+      "acceptance": "作者選擇；之後可用 NightSim 重跑 12/08 的數字對照",
+      "size": "中",
+      "grade": "C",
+      "why": "遊戲設計題",
+      "machine": "any",
+      "report": "cave-deathcause-1208.md 要作者決定 #1",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208"
+    },
+    {
+      "id": "cave-charge-hit-rule",
+      "title": "洞穴：衝刺中命中的規則",
+      "goal": "作者在「維持一律偷襲（現行，會連鎖）」「冷卻（方案 2）」「接受 1b 帶回贖回漏洞」三者中選一；試算：方案 2 熟悉模式 71/29、整場勝率 65%，冷卻中命中完全沒效果，需另給回饋",
+      "acceptance": "作者選擇；之後若改，另開 B 項在 Core 加測試",
+      "size": "中",
+      "grade": "C",
+      "why": "遊戲規則，不替作者決定",
+      "machine": "any",
+      "report": "cave-deathcause-1208.md 要作者決定 #2",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208"
+    },
+    {
+      "id": "cave-nightsim-bot",
+      "title": "NightSim 機器人與石子落點要不要修",
+      "goal": "作者決定要不要讓模擬器的機器人不去撿巨人腳邊的石子、石子落點更接近遊戲，讓報告更像真人（--avoid 對照組可當修完後的參考，撞上降到 61～69%）",
+      "acceptance": "作者選擇；若要修，另開 B 項，用 NightSimTests 把關，改的是模擬器、不是遊戲規則",
+      "size": "中",
+      "grade": "C",
+      "why": "要作者定修到多像",
+      "machine": "any",
+      "report": "cave-deathcause-1208.md 要作者決定 #3；cave-deathcause-1208-verify.md",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208"
+    },
+    {
+      "id": "cave-nightsim-cooldown-sync",
+      "title": "洞穴：模擬器與遊戲定身語意重核對",
+      "goal": "對照 Night.cs 的 PantTimer（只對 3 公尺內前 4 名助推者累加、不助推不歸零）與 Sling 過場命中時 AddFloorStone(Brain.Position) 和遊戲端 CrewLine.cs:170-177 逐行是否一致",
+      "acceptance": "報告列出逐行對照與差異；不改程式",
+      "size": "小",
+      "grade": "A",
+      "why": "只讀核對",
+      "machine": "any",
+      "report": "review-1208-batch2.md #5 小問題",
+      "files": [],
+      "status": "candidate",
+      "branch": "api/cave-1208"
     }
-  ]
+  ],
+  "inventory12_08": {
+    "date": "2026-12-08",
+    "base": "api/troy-1208 a8089d1（web）、api/cave-1208 d0ab1d1（Unity）",
+    "sources": [
+      "FIX-REPORT-1208.md、FIX-REPORT-1208-proto.md（troy）",
+      "cave-1208 FIX-REPORT-1208.md",
+      "review-1208-batch2/proto/proto2/proto-small/cave-unity/cave3/fix-branches.md",
+      "cave-deathcause-1208.md、cave-deathcause-1208-verify.md"
+    ],
+    "by": "Sonnet 整理，未經總控挑選（status 全是 candidate，總控挑過才升 runnable）"
+  }
 }

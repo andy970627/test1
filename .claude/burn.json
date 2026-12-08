@@ -1,5 +1,5 @@
 {
-  "_說明": "專案背景用量系統的專案契約（全域規則：claude-config skills/dispatch-work/SKILL.md「專案背景用量系統」；設計：orchestration/design-project-burn.md）。12/07 第一版，實測後依 docs/process/burn-trial-1207.md 修。",
+  "_說明": "專案背景用量系統的專案契約（全域規則：claude-config skills/dispatch-work/SKILL.md「專案背景用量系統」；設計：orchestration/design-project-burn.md）。12/07 第一版；12/08 補環境知識（environment）與各機器能做／不能做（machines），素材來自 12/08 修正報告與審查報告（orchestration/api-runs/review-1208-*.md、cave-deathcause-1208*.md）。",
   "project": "木馬之夜",
   "repo": "andy970627/test1",
   "brief": "docs/process/project-brief.md",
@@ -18,53 +18,256 @@
     },
     "needs": "Node 22；不需安裝套件"
   },
-  "protected_branches": ["main", "claude/gracious-bardeen-vwo4rr"],
+  "protected_branches": [
+    "main",
+    "claude/gracious-bardeen-vwo4rr",
+    "api/troy-1208",
+    "api/cave-1208"
+  ],
   "work_branch": "claude/gracious-bardeen-vwo4rr",
   "background_branch_pattern": "thread/burn-<事項>-<MMDD>",
   "editable_paths": {
     "_說明": "背景代理只能改這些；其餘一律只讀。B 級只改佇列項目 files 欄列出的檔（加對應測試檔）。",
     "B": [
-      "prototypes/troy-prologue/risset.js",
-      "prototypes/troy-prologue/calibration.js",
-      "prototypes/troy-prologue/*.test.js",
-      "prototypes/bow-risset/rules.js",
-      "prototypes/vengeance/vengeance.js",
+      "Assets/Odyssey/Core/**/*.cs",
+      "Assets/Odyssey/Tests/Editor/**/*.cs",
       "prototypes/*/*.test.js",
+      "prototypes/bow-risset/rules.js",
+      "prototypes/troy-prologue/*.test.js",
+      "prototypes/troy-prologue/calibration.js",
+      "prototypes/troy-prologue/risset.js",
+      "prototypes/vengeance/vengeance.js",
+      "tools/NightSim/**",
+      "tools/NightSimTests/**",
+      "tools/build-itch.*",
+      "tools/smoke-full.mjs",
       "tools/telemetry/*.test.js"
     ],
-    "A_output": ["docs/process/burn/"]
+    "A_output": [
+      "docs/process/burn/"
+    ],
+    "_B_補充_12/08": "Core 與 Tests/Editor、NightSim 只能在有能跑它們的機器上改（Mac 用替身、pc 用真 NUnit）；Core 以外的 Assets/*.cs、場景、prefab 一律 C（Mac 無法驗證）。"
   },
   "never_edit": [
-    "prototypes/troy-prologue/level-troy*.js",
+    ".claude/",
+    "Assets/**/*.prefab",
+    "Assets/**/*.unity",
+    "Assets/**/Editor/*Builder*.cs",
+    "CLAUDE.md",
+    "ProjectSettings/",
+    "docs/design/",
     "prototypes/troy-prologue/audio.js",
     "prototypes/troy-prologue/index.html",
-    "CLAUDE.md",
-    ".claude/",
-    "docs/design/"
+    "prototypes/troy-prologue/level-troy*.js",
+    "prototypes/troy-prologue/vendor/",
+    "vendor/fonts"
   ],
   "_never_edit_理由": "關卡資料改了就是改玩法；audio.js 要真耳朵；index.html 是畫面角色依序在改，背景代理同時改會衝突；規則與設計文件由總控與使用者定。",
   "no_api": {
     "_說明": "不送 API（批次審查）的檔。子代理在本機或雲端容器讀沒關係，只是不要貼進 API 請求。",
     "paths": [
-      "tools/playtest-recorder/out/",
+      "**/*.mp4",
+      "**/*.wav",
+      "**/*.webm",
+      "**/*secret*",
+      "**/.env*",
+      "**/credentials*",
+      ".env",
       "docs/process/playtests/",
-      "prototypes/telemetry.js",
       "docs/process/rec-*/",
-      "**/*.webm", "**/*.mp4", "**/*.wav"
+      "prototypes/telemetry.js",
+      "tools/playtest-recorder/out/",
+      "tools/playtest/out/"
     ],
-    "理由": "試玩紀錄可能有受試者自由填寫的內容；影音檔大又沒用；telemetry.js 管試玩數據的收集與上傳，改動要人看。"
+    "理由": "試玩紀錄可能有受試者自由填寫的內容；影音檔大又沒用；telemetry.js 管試玩數據的收集與上傳，改動要人看。；憑證與密鑰一律不讀不送。"
   },
   "always_C": [
     "玩法手感、玩法數值（常數、關卡資料、衛兵路線）",
     "美術、畫面閃爍與減少動態",
     "音效聽感、音量",
     "合併任何分支、刪分支、碰 main",
-    "設計方向題（要不要這個機制、二選一的設計解法）"
+    "設計方向題（要不要這個機制、二選一的設計解法）",
+    "Unity 場景、prefab、字型資產、CI 設定（ci.yml）",
+    "測試門檻與期末地圖過關率",
+    "衝刺中命中的規則（偷襲、冷卻、贖回）與巨人定身期的聲音提示"
   ],
   "limits": {
     "min_free_memory_gb": 1.5,
     "A_effort": "low",
     "B_effort": "medium",
-    "B_retry": 1
+    "B_retry": 1,
+    "memory_probe": "vm_stat：free＋speculative（保守）；Windows 用可用實體記憶體",
+    "browser_tests": "無頭、--mute-audio、逐支依序、跑完關程序"
+  },
+  "updated": "2026-12-08",
+  "base_branches": {
+    "web": "api/troy-1208（木馬之夜與原型群，12/08 合併 proto-1208、proto-1208-small，Mac 實跑 531 項全過）",
+    "unity": "api/cave-1208（獨眼巨人洞穴，Unity C#，與 troy 分開的分支；CI 與 NUnit 替身都以它為準）",
+    "note": "契約檔放在 api/troy-1208 這條線。背景代理動 Unity 或洞穴項目時，要先從 origin/api/cave-1208 另開 worktree（~/Projects/api-wt/ 下），不要在 troy 的分支上改 Assets/。"
+  },
+  "worktrees": {
+    "root": "~/Projects/api-wt/",
+    "_說明": "所有背景代理的 worktree 一律開在這個根目錄底下，分支名 api/<事項>-<MMDD>；主工作目錄 ~/Projects/test1 不碰。",
+    "existing": [
+      "troy-1208（api/troy-1208）",
+      "cave-1208（api/cave-1208，有使用者未提交的修改：LoopFailScreenBuilder.cs、ZeusThunderRedeemTests.cs.meta，不要動）",
+      "cave-1208o（api/cave-1208-cooldown）",
+      "test1-burn（api/burn-contract-1208，本契約）"
+    ],
+    "add": "cd ~/Projects/api-wt/troy-1208 && git fetch origin && git worktree add -b api/<事項>-<MMDD> ~/Projects/api-wt/<名稱> origin/<基底分支>"
+  },
+  "_protected_說明": "前兩個是原契約；12/08 起 api/troy-1208、api/cave-1208 也是被審過的基底，背景代理只能從它開新分支、不能直接推。不 force push、不合併、不碰 main。",
+  "environment": {
+    "_說明": "代理每次開工前先讀這一段，不必再重新摸索。每條 fact 都來自 12/08 的實際修正與審查，source 標出處。",
+    "knowledge": [
+      {
+        "id": "web-test-cmd",
+        "topic": "網頁原型測試",
+        "fact": "CI 與本機同一條：node --test prototypes/*/*.test.js prototypes/odyssey-series/*.test.js tools/telemetry/*.test.js。不需安裝套件，約 30 秒。12/08 在 Mac（Node v26）對 api/troy-1208 a8089d1 實跑 531 項全過；CI 用 Node 22。交卷前一定跑全套，改單檔可先跑對應 *.test.js。",
+        "source": "ci.yml、FIX-REPORT-1208*.md、本次實跑"
+      },
+      {
+        "id": "font-coverage",
+        "topic": "字體涵蓋測試",
+        "fact": "tools/telemetry 的「字體涵蓋」測試會掃 telemetry.js、網頁 HTML 與測試用到的每一個字（連註解與字串都算），只要有字不在 prototypes/troy-prologue/vendor/fonts 的字體子集裡就失敗（12/08 抓到「詞」「拘」「誰」）。寫註解、文案前先用子集裡有的字；真缺字要重跑 python -I prototypes/troy-prologue/vendor/make-fonts.py，那需要網路，背景代理不做，列 C 給作者。只改單一範圍就交卷會漏掉這支，所以一定跑全套。",
+        "source": "FIX-REPORT-1208.md 順手修、FIX-REPORT-1208-proto.md 已知失敗"
+      },
+      {
+        "id": "ci-nonmain",
+        "topic": "CI 在非 main 分支跑什麼",
+        "fact": "ci.yml：推非 main 分支只跑 web-tests（Node）與 core-tests（dotnet test tools/CoreTests、tools/NightSimTests）；Unity EditMode、WebGL 建置、畫面測試只在推到 main 或手動 workflow_dispatch 才跑（約 25 分鐘以上 Actions 額度）。所以 Unity C# 的編譯錯誤在分支上抓不到。",
+        "source": "review-1208-cave-unity.md CI 段、ci.yml"
+      },
+      {
+        "id": "cave-core-mac",
+        "topic": "洞穴 Core 測試在 Mac 怎麼跑",
+        "fact": "Mac 有 dotnet 10.0.404 但 ~/.nuget/packages 是空的，沒有 NUnit，照規定不裝，所以 dotnet test tools/CoreTests 在 Mac 跑不了。做法：用最小 NUnit 替身（NUnitShim.cs 實作 [Test]/[TestCase]/[SetUp]/Assert/StringAssert，加 Runner.cs 反射執行器，check.csproj 用 Compile Include 把 Assets/Odyssey/Core/**/*.cs 與 Assets/Odyssey/Tests/Editor/**/*.cs 原樣編進去），用法 dotnet run -p:Src=<repo 根目錄> [名稱篩選]。目前替身只放在 12/08 工作階段的暫存區，之後可能被清掉，已列佇列項目 cave-nunit-shim 要求收進 repo。替身通過數：Core＋NightSimTests 372，等於 CI 的 364＋8。語意可能和真 NUnit 有細微差（例如浮點比較），所以替身全過不等於 CI 全過。",
+        "source": "cave-1208 FIX-REPORT-1208.md 驗證方式、review-1208-cave3.md"
+      },
+      {
+        "id": "nightsim-run",
+        "topic": "NightSim 模擬",
+        "fact": "dotnet run -c Release --project tools/NightSim -- --diag --variant V --seeds 1,2,3 --runs 200（診斷版在 12/08 的分析複本裡，正式 repo 的 Program.cs 沒有 --diag）；dotnet build tools/NightSim 要 0 錯誤。每組約 6 秒。機器人策略寫死、8 公尺內一定知道巨人在哪，石子落點簡化，所以模擬數字只看趨勢，不能當真人體驗。重現數字：現行規則熟悉模式 34/66，方案 2（冷卻）71/29。",
+        "source": "cave-deathcause-1208.md、cave-deathcause-1208-verify.md"
+      },
+      {
+        "id": "unity-csharp9",
+        "topic": "Unity 6 只支援 C# 9",
+        "fact": "專案是 Unity 6000.3.14f1，apiCompatibilityLevel 6（.NET Standard 2.1）。Assets/ 底下除了 Odyssey.Core 的測試外一律不能用 C# 10 以後語法：file-scoped namespace、collection expression、primary constructor、record struct、raw string、required、擴充屬性模式。CoreTests 是 net10.0，會放行這些語法，抓不到。可用：new(...)、is X or Y、using var（C# 8）、HashCode.Combine。Odyssey.Core 設了 noEngineReferences，不能 using UnityEngine。",
+        "source": "review-1208-cave-unity.md 逐項檢查"
+      },
+      {
+        "id": "mac-no-unity",
+        "topic": "Mac 沒有 Unity、沒有 Electron",
+        "fact": "Mac 沒裝 Unity，也沒有 Electron。要 Unity 編譯、EditMode 測試、場景、prefab、字型資產、手感的驗證，只有兩條路：回恩PC 開 Unity，或在 GitHub 手動觸發 CI（workflow_dispatch）。tools/unity-compile-check.sh 要從 NuGet 下載 UnityEngine.Modules 2021.3.33，需使用者同意，且不涵蓋 Editor 資料夾。Mac 動 Assets/ 下 Core 與 Tests 以外的 .cs，一律只能交卷「未編譯驗證」，並列 C。新 .cs 的 .meta 是手寫的隨機 guid，Unity 打開會補完整。",
+        "source": "review-1208-cave-unity.md、FIX-REPORT-1208.md 沒驗證到的部分"
+      },
+      {
+        "id": "headless-audio",
+        "topic": "瀏覽器測試靜音無頭、不打擾",
+        "fact": "需要瀏覽器的驗證（例如量限幅器的 OfflineAudioContext、冒煙）一律無頭 Chrome、--mute-audio、不開視窗，跑完關掉自己開的程序。音訊相關改動「沒有實聽」要寫在報告，不能宣稱聽感沒問題；Chrome 158 實測限幅器補償 +2.718 dB，Firefox、Safari 沒量。",
+        "source": "FIX-REPORT-1208-proto.md #17、全域規則〈測試不打擾使用者〉"
+      },
+      {
+        "id": "memory-check",
+        "topic": "記憶體檢查",
+        "fact": "開瀏覽器或跑 dotnet 前先查剩餘記憶體，低於 1.5 GB 不開新背景代理。Mac 用 vm_stat：free＋speculative 是保守可用量；inactive 含髒頁與匿名記憶體，不是馬上可用，12/08 審查指出把它算進去會讓 1.5 GB 門檻太樂觀（實例：free＋inactive＋speculative 估 6.7 GB，free＋speculative 只有約 0.47 GB）。Mac 的 os.freemem() 只算全空閒頁，偏低。",
+        "source": "review-1208-garden.md vm_stat 段、design-project-burn.md 護欄"
+      },
+      {
+        "id": "fix-order",
+        "topic": "改法順序",
+        "fact": "每項先寫會失敗的測試、確認修前失敗，再修，修後全套測試全過才交卷；報告要附修前／修後通過數與提交編號。修的是檢查函式時，用「還原成基底程式、保留新測試」確認測試真的會失敗（審查員也這樣驗）。",
+        "source": "FIX-REPORT-1208*.md、review-1208-fix-branches.md"
+      },
+      {
+        "id": "validate-level-scope",
+        "topic": "validateLevel 的範圍",
+        "fact": "risset.js 的 validateLevel 只檢查點（巡邏點離牆或掩體不到 BODY_R 0.3 公尺），不檢查點與點之間的線段，也不檢查 shadows；刻意如此，因為 g3b 有一段斜線擦過石階角、模擬 60 秒會沿牆滑過去不卡住，查線段會誤判。以後想加查線段，先確認不會誤擋三張地圖與 11 種試驗場。",
+        "source": "FIX-REPORT-1208.md #11、review-1208-batch2.md"
+      },
+      {
+        "id": "balance-threshold",
+        "topic": "期末地圖過關率貼著測試門檻",
+        "fact": "risset.test.js 的期末地圖程式玩家測試（40 局，門檻 36）在 12/08 修 g6a 後剛好 36 局（200 局約 89%），測試註解寫「掉到 90% 以下代表整關明顯變難」。是確定性種子，不會時過時不過，但任何碰到關卡、衛兵路線、玩家速度的改動都可能把它推紅。碰到就停，列 C，不要為了讓測試過而調數值或放寬門檻。",
+        "source": "FIX-REPORT-1208.md #11、review-1208-batch2.md"
+      },
+      {
+        "id": "phase-values",
+        "topic": "規則 phase 只有 intro／play／fail／win",
+        "fact": "risset 規則的 game.phase 只會是 intro、play、fail、win，全專案沒有 'over'；12/08 修了兩處 'over' 殘留（audio.js setListen、試驗場 flashFrame），並加了 events.test.js 約定測試擋以後再打錯。比對 phase 的新程式碼要用這四個值。",
+        "source": "FIX-REPORT-1208.md #13 與補修"
+      },
+      {
+        "id": "telemetry-storage",
+        "topic": "試玩數據存檔 key",
+        "fact": "telemetry.js 用 localStorage：odyssey.telemetry.v1（整串，最多 20 局）、odyssey.telemetry.v1.live（只存進行中那一局，單一 key）、odyssey.telemetry.v1.dropped（丟局計數）。整串寫入成功才刪 live；寫不進去時先暫時移走 live、再丟最舊局重試，全失敗就把 live 放回並 console.warn。兩個分頁同時玩會互蓋 live（已知、作者知情）。改這支一定要用假 storage 丟 QuotaExceededError 測。telemetry.js 在 no_api 名單，改動要人看。",
+        "source": "FIX-REPORT-1208-proto.md #23、review-1208-proto2.md、review-1208-proto-small.md"
+      },
+      {
+        "id": "series-save",
+        "topic": "連作存檔只往前",
+        "fact": "prototypes/odyssey-series/series.js 的 passed(save, 章) 判斷已走過的章；重開舊章（洞穴首頁、岸邊、冥府、卡呂普索）唯讀重看、不寫存檔；宮門頁 writeSave 只往前不往回（存檔已更遠就整筆不寫，連 ledger 也不更新）。例外：結局頁「再拉一次弓」會把 ending 退回 bow，是設計。岸邊、冥府、卡呂普索三頁要載 three.js，Node 跑不了，只有靜態字串檢查。",
+        "source": "FIX-REPORT-1208-proto.md #22、review-1208-proto.md"
+      },
+      {
+        "id": "three-vendor",
+        "topic": "three.js 先載版控本地檔",
+        "fact": "beggar-hall、bow-contest、odyssey-series/shore、underworld 等頁先載 prototypes/troy-prologue/vendor/three.min.js，window.THREE 不存在才 document.write 退回 cdnjs。tools/build-itch.mjs 會把 CDN 網址換成 lib/three.min.js；打包站台若沒有 troy-prologue 會有「找不到相對連結」警告，但有 lib 退路。這幾頁沒有在真瀏覽器開過，CI 的 tools/smoke-full.mjs 才會開。",
+        "source": "FIX-REPORT-1208-proto.md #20"
+      },
+      {
+        "id": "no-secrets",
+        "topic": "憑證與密鑰",
+        "fact": "UNITY_LICENSE／UNITY_EMAIL／UNITY_PASSWORD、itch.io 金鑰是 GitHub Secrets，docs/ci-setup.md 只講步驟。背景代理不讀、不寫、不貼任何憑證、.env 或 secrets；ci.yml 改動一律列 C。",
+        "source": "ci.yml 註解"
+      },
+      {
+        "id": "zh-tw",
+        "topic": "語言",
+        "fact": "提交訊息、報告、程式註解一律繁體中文，只有識別名稱與專有技術名稱保留英文；給別人看的文字（遊戲內文案）定稿前要過 humanizer-zh（.claude/skills/humanizer-zh）。.claude/hooks/zh-check.py 會檢查，不要動。",
+        "source": "CLAUDE.md"
+      }
+    ]
+  },
+  "machines": {
+    "_說明": "queue 項目的 machine 欄依這裡分流：mac／pc／any。pc＝恩PC（Windows，有 Unity、Electron）。CI＝GitHub Actions，兩台都能手動觸發。",
+    "mac": {
+      "can": [
+        "Node 測試全套（約 30 秒，Node v26）",
+        "dotnet build tools/NightSim、dotnet run NightSim 模擬",
+        "NUnit 替身跑 Odyssey.Core＋測試（見 cave-core-mac）",
+        "C# 9 語法與型別的人工審查",
+        "無頭靜音 Chrome 量音訊參數、冒煙",
+        "gh 看 CI、手動觸發 workflow_dispatch",
+        "只讀審查（A 級）、寫報告"
+      ],
+      "cannot": [
+        "Unity 編譯、EditMode 測試、場景與 prefab、TMP 字型資產產生",
+        "真 NUnit（dotnet test tools/CoreTests 缺套件）",
+        "Electron 與桌面版實測",
+        "真耳朵實聽、手感、畫面閃爍",
+        "UnityCompileCheck（要 NuGet 下載，需使用者同意）"
+      ]
+    },
+    "pc": {
+      "can": [
+        "開 Unity 編譯與跑 EditMode",
+        "執行 Odyssey/UI/Create Loop Fail Screen 並提交產生的字型資產與 prefab",
+        "真 NUnit 的 dotnet test tools/CoreTests",
+        "實機試玩、戴耳機實聽、試玩錄影"
+      ],
+      "cannot": [
+        "背景代理不在 PC 上無人看管地跑吃資源的 Unity（先查記憶體與顯卡，見全域規則）"
+      ]
+    },
+    "any": {
+      "_說明": "純文字或 GitHub 端、不依賴本機環境的事（文件、佇列整理、gh 查詢）。"
+    }
+  },
+  "ci": {
+    "file": ".github/workflows/ci.yml",
+    "manual_trigger": "gh workflow run CI --ref <分支>（跑 Unity EditMode＋WebGL，約 25 分鐘以上，花 Actions 額度，先問使用者）",
+    "cancel": "同分支新推送會取消前一次（cancel-in-progress），不用手動取消"
   }
 }
