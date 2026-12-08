@@ -411,9 +411,10 @@ const DECS = [
 ];
 // 分類：game＝要開遊戲實際玩、listen＝試聽或看頁面、env＝環境（網路、電腦設定）。項目給預設，個別題目可另外指定
 const CAT = { game:'🎮 遊戲內', listen:'🎧 試聽／看頁面', env:'⚙️ 環境' };
-const ITEM_CAT = { core:'game', fail:'game', length:'game', opening:'game', storysound:'listen', cam:'game', ui2:'listen', sndfreeze:'game', snddrive:'listen', sndradar:'listen', offline:'env', rec:'game' };
+const ITEM_CAT = { core:'game', beatkey:'game', fail:'game', backear:'game', length:'game', opening:'game', storysound:'listen', cam:'game', ui2:'listen', art3:'game', sndfreeze:'game', snddrive:'listen', sndradar:'listen', offline:'env', rec:'game' };
 const Q_CAT = { 'offline-esc':'game' };
-const catOf = (it, name) => Q_CAT[name] || ITEM_CAT[it.id];
+// 新項目忘了登記分類時退回「遊戲內」，避免 CAT[undefined] 讓複製結果整個拋錯
+const catOf = (it, name) => { const c = Q_CAT[name] || ITEM_CAT[it.id]; return CAT[c] ? c : 'game'; };
 const pill = c => `<span class="cat ${c}">${CAT[c]}</span>`;
 const SHORT = ['核心手感', '潛行循環', '關卡長度', '開場教學', '包裝', '穩定'];
 const KEY = 'playtest-2026-11-28';
