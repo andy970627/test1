@@ -109,3 +109,49 @@ test('12/08 #23：匯出時已丟掉舊局，報告寫出丟了幾局；沒丟�
   assert.doesNotMatch(md(M.writeReport({ run: mkRun('b', '2026-12-08T11:00:00Z', 2), who: 'P2', map: 'default', level: null, root, version: 'v' })), /丟掉/);
   fs.rmSync(root, { recursive: true, force: true });
 });
+
+// ---------- 12/08 #24 審查後：#24 之前產生的舊資料夾 summary.md 沒有 run 標籤 ----------
+// 舊資料夾的內容若對得上這一局（結果、總時間、走出木馬、各段時間、被抓時間與原因）就寫回原資料夾；認不出就另存並在報告裡說明。
+const stripTag = (dir) => { const f = path.join(dir, 'summary.md'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^<!-- run: .* -->\n/, '')); };
+const rows = (root) => fs.readFileSync(path.join(root, 'README.md'), 'utf8').split('\n').filter((l) => l.includes('/summary.md)'));
+
+test('12/08 #24 審查後：沒有 run 標籤的舊資料夾，內容是同一局就寫回原資料夾', async () => {
+  const M = await import('./playtest-report.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptr24old-'));
+  const a = mkRun('run-a', '2026-12-05T09:00:00Z', 3);
+  const r1 = M.writeReport({ run: a, who: 'P1', map: 'default', level: null, root, version: 'old' });
+  stripTag(r1.dir);   // 模擬 #24 之前的舊報告
+  const r2 = M.writeReport({ run: a, who: 'P1', map: 'default', level: null, root, version: 'new' });
+  assert.strictEqual(r2.dir, r1.dir, '同一局重跑要寫回舊資料夾，不能多出 -2');
+  assert.match(fs.readFileSync(path.join(r2.dir, 'summary.md'), 'utf8'), /^<!-- run: run-a -->/, '寫回後補上 run 標籤');
+  assert.strictEqual(rows(root).length, 1, '總表只有一行');
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('12/08 #24 審查後：沒有 run 標籤的舊資料夾，內容是別局就另存 -2（不覆蓋）', async () => {
+  const M = await import('./playtest-report.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptr24oth-'));
+  const a = mkRun('run-a', '2026-12-05T09:00:00Z', 3), b = mkRun('run-b', '2026-12-05T15:00:00Z', 40);
+  const r1 = M.writeReport({ run: a, who: 'P1', map: 'default', level: null, root, version: 'v' });
+  stripTag(r1.dir);
+  const r2 = M.writeReport({ run: b, who: 'P1', map: 'default', level: null, root, version: 'v' });
+  assert.notStrictEqual(r2.dir, r1.dir, '別局不能蓋掉舊報告');
+  assert.ok(r2.dir.endsWith('-2'));
+  assert.doesNotMatch(fs.readFileSync(path.join(r2.dir, 'summary.md'), 'utf8'), /認不出/, '確定是別局就不必另外說明');
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('12/08 #24 審查後：舊資料夾沒有標籤、內容也認不出是哪一局，另存並在報告說明', async () => {
+  const M = await import('./playtest-report.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptr24unk-'));
+  const old = path.join(root, '2026-12-05-P1');
+  fs.mkdirSync(old, { recursive: true });
+  fs.writeFileSync(path.join(old, 'summary.md'), '# 手寫的筆記\n\n沒有結果那一行\n');
+  const a = mkRun('run-a', '2026-12-05T09:00:00Z', 3);
+  const r = M.writeReport({ run: a, who: 'P1', map: 'default', level: null, root, version: 'v' });
+  assert.strictEqual(path.basename(r.dir), '2026-12-05-P1-2', '認不出就另存');
+  assert.strictEqual(fs.readFileSync(path.join(old, 'summary.md'), 'utf8'), '# 手寫的筆記\n\n沒有結果那一行\n', '舊的不動');
+  const md = fs.readFileSync(path.join(r.dir, 'summary.md'), 'utf8');
+  assert.match(md, /2026-12-05-P1（.*認不出/, '報告要說明為什麼另存、和哪個資料夾可能是同一局');
+  fs.rmSync(root, { recursive: true, force: true });
+});

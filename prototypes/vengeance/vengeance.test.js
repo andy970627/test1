@@ -696,6 +696,7 @@ function inputRun(opts = {}) {
   let now = 0;
   const lockResults = opts.lockResults || [];   // 每次 requestPointerLock 的結果：'fail'＝失敗，其他＝成功
   let lockCalls = 0;
+  const pendingOps = [];
   const document = {
     pointerLockElement: null,
     addEventListener: add(on.doc),
@@ -706,12 +707,15 @@ function inputRun(opts = {}) {
     addEventListener: add(on.canvas),
     requestPointerLock() {
       const r = lockResults[lockCalls++] || 'ok';
-      if (r === 'fail') { fire(on.doc, 'pointerlockerror'); return undefined; }
-      document.pointerLockElement = canvas; fire(on.doc, 'pointerlockchange'); return undefined;
+      const done = () => {
+        if (r === 'fail') { fire(on.doc, 'pointerlockerror'); return; }
+        document.pointerLockElement = canvas; fire(on.doc, 'pointerlockchange');
+      };
+      if (opts.lockAsync) pendingOps.push(done); else done();   // lockAsync：像真的瀏覽器，鎖定結果要等一下才出來
+      return undefined;
     }
   };
   // 假的音訊環境：suspend／resume 要等一下才生效（像真的瀏覽器，state 在 promise 完成時才變）
-  const pendingOps = [];
   const actx = {
     state: 'running', currentTime: 10, outputLatency: 0, resumeCalls: 0,
     suspend() { return new Promise((ok) => pendingOps.push(() => { actx.state = 'suspended'; ok(); })); },
@@ -778,4 +782,28 @@ test('12/08 #19：一般的暫停、繼續照常', async () => {
   assert.equal(r.actx.state, 'suspended');
   r.api.resume(); await r.flush();
   assert.equal(r.actx.state, 'running');
+});
+test('12/08 #19 審查後：鎖定失敗後用來重新鎖定的那一下點擊不放箭（鎖定是非同步的）', async () => {
+  const r = inputRun({ lockResults: ['fail', 'ok'], lockAsync: true });
+  r.mousedown(); r.mouseup();
+  await r.flush();
+  assert.ok(r.api.isFailed(), '前提：第一次鎖定失敗');
+  r.advance(5000);
+  r.mousedown(); r.mouseup();
+  assert.equal(r.lockCalls(), 2, '前提：這一下有重新要求鎖定');
+  assert.ok(!r.ctx.pend.shoot, '重新鎖定的那一下點擊不能放箭');
+  await r.flush();
+  assert.ok(r.api.isLocked(), '重試成功要回到鎖定');
+});
+test('12/08 #19 審查後：重試鎖定又失敗後，等待期間的點擊照樣放箭', async () => {
+  const r = inputRun({ lockResults: ['fail', 'fail'], lockAsync: true });
+  r.mousedown(); r.mouseup(); await r.flush();
+  r.advance(5000);
+  r.mousedown(); r.mouseup(); await r.flush();
+  assert.equal(r.lockCalls(), 2);
+  assert.ok(!r.ctx.pend.shoot, '重試那一下不放箭');
+  r.advance(100);
+  r.mousedown(); r.mouseup();
+  assert.equal(r.lockCalls(), 2, '剛失敗不馬上再要求鎖定');
+  assert.ok(r.ctx.pend.shoot, '拖曳模式：點一下＝放箭');
 });
