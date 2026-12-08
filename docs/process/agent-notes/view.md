@@ -1,5 +1,11 @@
 # 角色筆記：畫面
 
+## 12/08 衝刺沒踩拍時上飾帶輕暗（分支 thread/dash-miss-dim-1208）
+- 規則 `sfx dash_miss`（規則串 thread/dash-miss-1208；放開 Shift 時還沒按滿 RUN_HOLD 才丟，報告版按下就丟）→ `drain()` 叫 `sigMissHit(SIG)`；`a3Bars` 每幀 `sigMissTick(SIG, dtB)`，只在上飾帶（`!flip`）蓋黑層。
+- 數字在 `SIG.MISS`：HOLD 0.45 秒、UP 8／秒、DOWN 3／秒、A 0.45（最暗黑層）。連按只延長；回亮後 `SIG.DWELL` 秒內再按不重來。一輪最快約 0.8 秒。`TroyDebug.sig.missV`／`stats.misses` 可讀。
+- 測試 `dash-miss-view.test.js`：從 index.html 抽函式，連按間隔 0.03～1.5 秒都 ≤ 每秒 3 次閃、兩次變暗相隔 ≥ 2×DWELL。合併順序：規則串那條先或同批（events.test.js 會查畫面比對的名稱規則有沒有丟）。
+- 對照圖 `/mnt/project-files/dash-miss-1208/`。
+
 ## 12/07 地面只畫衛兵視野扇形（第 1 題，分支 thread/ground-fan-1207）
 - **做法**：陶瓶畫的衛兵火把從代理點光源池移到另一池聚光燈 `A3.gpool`（`A3.NG` 盞＋1 空位），光錐半角＝規則 `FOV`（±60°）＋`FAN_PAD`，水平朝衛兵面向照；光源退到身後 `FAN_BACK` 0.5 公尺補滿腳邊那一角，`a3Frame` 反推強度時把這 0.5 公尺算進去，正前方的亮邊仍對齊 r（峰值保持照舊）。倒下的衛兵（`userData.a3down`）照舊用點光源小圈。選燈抽成 `a3Pool()`，火盆與衛兵兩池共用。
 - 雙手變色（被照到）改成只在扇形裡才算：r 內且和衛兵面向的夾角 ≤ FOV。規則沒動（看見本來就只在前方 FOV 內；耳朵仍四周都聽得到，所以暗處不保證安全）。
