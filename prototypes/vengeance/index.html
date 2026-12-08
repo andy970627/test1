@@ -489,8 +489,9 @@ function telEnd(outcome) {
 }
 function telCount() {
   if (!TEL) return;
-  let n = 0; try { n = TEL.runs().length; } catch (e) {}
-  document.querySelectorAll('.telCount').forEach(el => { el.textContent = n ? `這台電腦已存 ${n} 局（最多 ${TEL.MAX_RUNS} 局）` : '還沒有紀錄'; });
+  let n = 0, d = 0; try { n = TEL.runs().length; d = TEL.droppedRuns(); } catch (e) {}
+  const lost = d ? `；已丟掉 ${d} 局最舊的紀錄，請先匯出` : '';   // 空間不夠或超過上限被丟掉的局（12/08 #23）
+  document.querySelectorAll('.telCount').forEach(el => { el.textContent = (n ? `這台電腦已存 ${n} 局（最多 ${TEL.MAX_RUNS} 局）` : '還沒有紀錄') + lost; });
 }
 function telExport() { if (!TEL) return; try { TEL.save(); TEL.exportJSON(); setTimeout(() => { try { TEL.exportCSV(); } catch (e) {} }, 400); } catch (e) {} }
 function telSurveyShow(when) {

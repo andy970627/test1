@@ -98,3 +98,14 @@ test('12/08 #24：指令列多局匯出檔預設寫最新那局，--run 可改',
   assert.strictEqual(dirs().length, 2, '--run 指定另一局，另寫一份');
   fs.rmSync(tmp, { recursive: true, force: true });
 });
+
+// ---------- 12/08 #23：匯出檔帶的丟局數要寫進試玩報告 ----------
+test('12/08 #23：匯出時已丟掉舊局，報告寫出丟了幾局；沒丟就不寫', async () => {
+  const M = await import('./playtest-report.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptr23-'));
+  const run = mkRun('a', '2026-12-08T10:00:00Z', 2);
+  const md = (r) => fs.readFileSync(path.join(r.dir, 'summary.md'), 'utf8');
+  assert.match(md(M.writeReport({ run, who: 'P1', map: 'default', level: null, root, version: 'v', droppedRuns: 3 })), /丟掉 3 局/);
+  assert.doesNotMatch(md(M.writeReport({ run: mkRun('b', '2026-12-08T11:00:00Z', 2), who: 'P2', map: 'default', level: null, root, version: 'v' })), /丟掉/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
