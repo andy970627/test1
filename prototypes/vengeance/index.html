@@ -896,19 +896,24 @@ function updateHud(t) {
 // ============================================================
 // 輸入
 // ============================================================
-let locked = false, lockFailed = false, drag = null;
+// lockFailed：最近一次鎖定失敗，先用拖曳模式（拖曳＝看，點一下＝放箭）。
+// 失敗不是永久的：Esc 剛解除鎖定時瀏覽器會暫時拒絕重新鎖定，過 LOCK_RETRY_MS 後再點畫面就重試，成功就回到鎖定模式（12/08 #19）
+let locked = false, lockFailed = false, lockFailedAt = 0, drag = null;
+const LOCK_RETRY_MS = 1500;
+function lockFail() { lockFailed = true; lockFailedAt = performance.now(); }
 function lockPointer() {
-  if (lockFailed) return;
+  if (!canvas.requestPointerLock) { lockFailed = true; return; }   // 瀏覽器根本不支援：整場拖曳
+  if (lockFailed && performance.now() - lockFailedAt < LOCK_RETRY_MS) return;
   try {
-    if (!canvas.requestPointerLock) { lockFailed = true; return; }
     const r = canvas.requestPointerLock();
-    if (r && r.catch) r.catch(() => { lockFailed = true; });
-  } catch (e) { lockFailed = true; }
+    if (r && r.catch) r.catch(lockFail);
+  } catch (e) { lockFail(); }
 }
 function unlockPointer() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} }
-document.addEventListener('pointerlockerror', () => { lockFailed = true; });
+document.addEventListener('pointerlockerror', lockFail);
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
+  if (locked) lockFailed = false;
   if (!locked && active()) pause(true);          // 按 Esc 會先解除滑鼠鎖定：解除時進暫停（勝負時自己放開滑鼠不算，那時已不在 play）
 });
 const active = () => game && game.phase === 'play' && !paused;
@@ -927,7 +932,7 @@ canvas.addEventListener('mousedown', e => {
   if (e.button === 2) { teleNow(); telInput('Mouse2', true); return; }   // 右鍵＝舉盾（右手按節奏、左手走位）
   if (locked) { if (e.button === 0) shootNow(); return; }
   drag = { x: e.clientX, y: e.clientY, moved: 0, button: e.button };
-  if (!lockFailed) lockPointer();
+  lockPointer();
 });
 window.addEventListener('mouseup', e => {
   if (drag && !locked && drag.button === 0 && drag.moved < 5 && lockFailed) shootNow();   // 鎖不住滑鼠時：拖曳＝看，點一下＝放箭
@@ -972,14 +977,19 @@ function pause(fromUnlock) {
   for (const k in keys) keys[k] = false;
   pend = {}; drag = null;
   unlockPointer();
-  try { if (actx && actx.state === 'running') actx.suspend(); } catch (e) {}
+  // suspend 是非同步的，state 要等它完成才變；記下這個 promise，繼續時等它完成再檢查一次（12/08 #19）
+  try { if (actx && actx.state !== 'closed') suspending = Promise.resolve(actx.suspend()).catch(() => {}); } catch (e) {}
   $('pause').hidden = false;
 }
+let suspending = null;
+function audioWake() { try { if (!paused && actx && actx.state === 'suspended') actx.resume(); } catch (e) {} }
 function resume() {
   if (!paused) return;
   paused = false;
   $('pause').hidden = true;
-  try { if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {}
+  audioWake();
+  // 暫停後太快按繼續：suspend 還沒完成時 state 仍是 running，上面那行不會 resume；等 suspend 完成再補一次，免得時鐘停住
+  if (suspending) { const p = suspending; suspending = null; p.then(audioWake); }
   lockPointer();
 }
 // 開場前的背景：擺好求婚者、鏡頭站在門檻上

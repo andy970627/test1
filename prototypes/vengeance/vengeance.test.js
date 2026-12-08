@@ -682,3 +682,100 @@ test('12/08 #18：本機或 itch.io 版（不上傳）照舊寫只存在本機�
     }
   }
 });
+
+// ---------- 12/08 #19：滑鼠鎖定失敗後可以再試；暫停後太快繼續不能讓音訊時鐘停住 ----------
+// 把 index.html 裡「let locked～showPreview 之前」（輸入、暫停、繼續）切出來在 vm 裡跑，用假的 canvas、document、AudioContext。
+function inputRun(opts = {}) {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
+  const start = html.indexOf('let locked = false');
+  const end = html.indexOf('// 開場前的背景', start);
+  if (!(start > 0 && end > start)) throw new Error('index.html 找不到 let locked～showPreview 那段');
+  const on = { doc: {}, win: {}, canvas: {} };
+  const add = (m) => (type, fn) => { (m[type] = m[type] || []).push(fn); };
+  const fire = (m, type, e = {}) => (m[type] || []).forEach((fn) => fn(e));
+  let now = 0;
+  const lockResults = opts.lockResults || [];   // 每次 requestPointerLock 的結果：'fail'＝失敗，其他＝成功
+  let lockCalls = 0;
+  const document = {
+    pointerLockElement: null,
+    addEventListener: add(on.doc),
+    exitPointerLock() { document.pointerLockElement = null; fire(on.doc, 'pointerlockchange'); },
+    hidden: false
+  };
+  const canvas = {
+    addEventListener: add(on.canvas),
+    requestPointerLock() {
+      const r = lockResults[lockCalls++] || 'ok';
+      if (r === 'fail') { fire(on.doc, 'pointerlockerror'); return undefined; }
+      document.pointerLockElement = canvas; fire(on.doc, 'pointerlockchange'); return undefined;
+    }
+  };
+  // 假的音訊環境：suspend／resume 要等一下才生效（像真的瀏覽器，state 在 promise 完成時才變）
+  const pendingOps = [];
+  const actx = {
+    state: 'running', currentTime: 10, outputLatency: 0, resumeCalls: 0,
+    suspend() { return new Promise((ok) => pendingOps.push(() => { actx.state = 'suspended'; ok(); })); },
+    resume() { actx.resumeCalls++; return new Promise((ok) => pendingOps.push(() => { actx.state = 'running'; ok(); })); }
+  };
+  const pauseEl = { hidden: true };
+  const ctx = {
+    document, window: { addEventListener: add(on.win) }, canvas, actx,
+    performance: { now: () => now },
+    game: { phase: 'play' }, paused: false, pausedAt: 0, keys: {}, pend: {},
+    V: { yaw: 0, pitch: 0 }, clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
+    $: (id) => (id === 'pause' ? pauseEl : { innerHTML: '', textContent: '', style: {}, classList: { toggle() {} } }),
+    telInput() {}, telEnd() {}, startGame() {}, setHint() {}, Promise
+  };
+  require('node:vm').runInNewContext(html.slice(start, end) + '\n;this.__api = { pause, resume, lockPointer, isLocked: () => locked, isFailed: () => lockFailed };', ctx);
+  return {
+    ctx, api: ctx.__api, actx, canvas, document, pendingOps,
+    lockCalls: () => lockCalls,
+    advance: (ms) => { now += ms; },
+    mousedown: (button = 0) => fire(on.canvas, 'mousedown', { button, clientX: 0, clientY: 0 }),
+    mouseup: (button = 0) => fire(on.win, 'mouseup', { button }),
+    flush: async () => { while (pendingOps.length) { pendingOps.shift()(); await new Promise((ok) => setImmediate(ok)); } }
+  };
+}
+test('12/08 #19：滑鼠鎖定失敗一次後，過一會再點畫面會重試，成功就回到鎖定模式', () => {
+  const r = inputRun({ lockResults: ['fail', 'ok'] });
+  r.mousedown(); r.mouseup();
+  assert.equal(r.lockCalls(), 1); assert.ok(r.api.isFailed(), '前提：第一次鎖定失敗');
+  r.advance(5000);
+  r.mousedown(); r.mouseup();
+  assert.equal(r.lockCalls(), 2, '失敗後過一陣子再點，要再試一次鎖定');
+  assert.ok(r.api.isLocked(), '重試成功要回到鎖定');
+  assert.ok(!r.api.isFailed(), '鎖定成功後不再是失敗狀態');
+});
+test('12/08 #19：鎖定剛失敗的一小段時間內不連續重試（拖曳模式的點擊照樣能放箭）', () => {
+  const r = inputRun({ lockResults: ['fail', 'fail', 'fail'] });
+  r.mousedown(); r.mouseup();
+  r.advance(100);
+  r.mousedown(); r.mouseup();
+  assert.equal(r.lockCalls(), 1, '剛失敗不馬上再要求鎖定');
+  assert.ok(r.ctx.pend.shoot, '拖曳模式：點一下＝放箭');
+});
+test('12/08 #19：暫停後在 suspend 完成前就繼續，音訊最後要是 running（時鐘不能停住）', async () => {
+  const r = inputRun();
+  r.api.pause(false);
+  assert.equal(r.actx.state, 'running', '前提：suspend 還沒完成');
+  r.api.resume();
+  await r.flush();
+  assert.equal(r.ctx.paused, false);
+  assert.equal(r.actx.state, 'running', '已經繼續，音訊時鐘卻停住了');
+});
+test('12/08 #19：暫停→繼續→又暫停（都在 suspend 完成前），最後要停在 suspended', async () => {
+  const r = inputRun();
+  r.api.pause(false);
+  r.api.resume();
+  r.api.pause(false);
+  await r.flush();
+  assert.equal(r.ctx.paused, true);
+  assert.equal(r.actx.state, 'suspended', '仍在暫停，音訊卻在跑');
+});
+test('12/08 #19：一般的暫停、繼續照常', async () => {
+  const r = inputRun();
+  r.api.pause(false); await r.flush();
+  assert.equal(r.actx.state, 'suspended');
+  r.api.resume(); await r.flush();
+  assert.equal(r.actx.state, 'running');
+});
