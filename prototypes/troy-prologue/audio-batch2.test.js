@@ -136,3 +136,18 @@ test('限制器：膝點以內和舊曲線逐點相同，輸出絕不超過天�
   }
   assert.ok(C.OUT_CEIL_DB < 0, '天花板要低於 0 dBFS');
 });
+
+// ---- 12/08 #13：被抓時屏息聆聽要關掉。規則被抓設的是 phase 'fail'（risset.js 從沒設過 'over'），以前比的是 'over'，永遠關不掉 ----
+test('12/08 #13 屏息聆聽：遊戲中屏息打開；被抓（phase fail）即使還按著屏息也關掉', () => {
+  const { ctx, a } = make();
+  const st = (phase) => ({ phase, T: { MOVES_MODE: true }, player: { x: 0, z: 0, breathing: true }, guards: [] });
+  ctx.currentTime = 1; a.update(st('play'));
+  const ls = () => a.log.filter((e) => e.type === 'listen');
+  assert.deepEqual(ls().map((e) => e.on), [true], '遊戲中屏息 → 聆聽打開');
+  ctx.currentTime = 2; a.update(st('fail'));
+  assert.deepEqual(ls().map((e) => e.on), [true, false], '被抓 → 聆聽關掉');
+  // 規則實際用的失敗狀態就是 'fail'
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'risset.js'), 'utf8');
+  assert.match(src, /g\.phase = 'fail'/);
+  assert.doesNotMatch(src, /phase = 'over'/);
+});
