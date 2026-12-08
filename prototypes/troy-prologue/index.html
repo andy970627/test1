@@ -3167,7 +3167,8 @@ const PREFS = (() => {
   let saved = {};
   try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') saved = o; } } catch (e) { saved = {}; }
   // 網址參數優先：目前和選項重疊的只有 ?telemetry（摘要本來就是「勾選或有參數」都顯示），之後新增的參數在這裡排除
-  const urlOwns = { tel: URLQ.has('telemetry'), motion: URLQ.has('motion') };
+  const AID_Q = ['on', 'off', 'auto'].includes(URLQ.get('aid')) ? URLQ.get('aid') : null;   // ?aid=on|off|auto：視覺輔助（12/08 發表入口用 aid=on，使用者選）
+  const urlOwns = { tel: URLQ.has('telemetry'), motion: URLQ.has('motion'), aid: !!AID_Q };
   function setField(k, id, type, v) {
     const el = $(id);
     if (el.disabled && type === 'sel') return false;   // 例如鼓聲：規則檔不支援時固定舊版
@@ -3188,12 +3189,13 @@ const PREFS = (() => {
   function save() {
     if (CLEAN_Q) return;                          // 錄影模式不動存檔
     const o = {};
-    for (const [k, id] of fields) o[k] = read($(id));
+    for (const [k, id] of fields) o[k] = (k === 'aid' && urlOwns.aid) ? saved.aid : read($(id));   // 網址的 aid 只管這次，不寫進存檔
     if (saved.trackMode) o.trackMode = saved.trackMode;
     saved = o;
     try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
   }
   apply(CLEAN_Q ? {} : saved);
+  if (AID_Q) { $('oAid').value = AID_Q; if (game && 'visualAidMode' in game) game.visualAidMode = AID_Q; }
   if (CLEAN_Q) { $('oPhase').checked = false; $('oTel').checked = false; }
   $('opts').addEventListener('change', e => {
     if (e.target && e.target.id === 'oTrackFile') return;
