@@ -78,3 +78,8 @@
 
 - 第一批 #18 在 troy `index.html` 的註解裡寫了「謝詞」，「詞」不在 vendor/fonts 的字體子集裡，`tools/telemetry/demo-checks.test.js` 的字體涵蓋測試因此失敗（第一批只跑了 troy-prologue，沒跑到這支）。只改註解用字，沒重做字體（重做要上網）。
 - 第二批寫註解時也碰到兩次（「拘」「誰」），都已經換字，最後 24／24 通過。
+
+## 補修：試驗場 flash 控制列的 'over' — 提交 3046ad4
+
+- 改了什麼：`index.html` 的 `flashFrame`（約 5421 行）原本寫 `game.phase !== 'over'`，和 #13 同一個錯：規則的 phase 只有 intro、play、fail、win，這個條件永遠成立，`?lab=flash` 的暗度控制列在被抓、過關後也不會收起來。改成不是 fail 也不是 win 才顯示。過關也一起收，因為那時光圈畫面已經關掉，控制列沒有作用；開場（intro）照舊顯示，可以先調暗度。
+- 測試：`events.test.js` 加 2 項。一是約定測試：`index.html` 裡比對的 `game.phase` 都要是規則真的會設的值，以後再打錯也會擋下。二是把 `flashFrame` 切出來在 vm 跑，play／intro 顯示、fail／win 收起來。修前這 2 項失敗，修後全部 490／490 通過（含字體涵蓋）。
