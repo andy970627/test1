@@ -93,7 +93,7 @@
 - **cue 名稱**：盲區干擾音清單 `blindConfoundCues`、腳步 `^step_?loud$`／`^step_?masked$` 對的是聲音層發的 cue 名。聲音角色改 cue 名要通知。
 - **期望拍**：`profiles/troy-prologue.mjs` 的 `expectedBeats` 自己抄了一份拍點公式（常數來自聲音層），規則改拍點公式要同步（稽核 P1、P2）。
 - **遙測**：`summarize.mjs` 依賴 `prototypes/telemetry.js` 匯出 `summarizeRun`、`stats`、`histogram`（畫面角色的檔）。事件名 `calm_ok`、`calm_bad`、`calm_done`、`tele_ok`、`tele_miss`、`step_masked`、`step_loud`、`hint`、`hunt`、`caught`；裝置代碼 `speaker`／`wired`／`bt`／`unknown`。新原型要在 `PROTO_NAMES`、`ZONE_NAMES` 加名稱。
-- **程式玩家**：`troy-bots.js` 的 `makeBot`／`activeNow` 是 `risset.test.js` 的逐字複本（11b1944）。規則角色改了那邊，要重新照搬（用 node 從測試檔擷取 `function makeBot(` 到 `function playthrough(`、`function activeNow(` 到 `/** 只按住前進鍵`）。最好請規則角色把玩家搬進可匯出的模組，兩邊共用。
+- **程式玩家**（12/08 起）：`makeBot`、`activeNow`、`makeForwardBot`、`forBotLevel` 只有一份，在 `prototypes/troy-prologue/bot.js`（規則角色維護），規則測試與 `troy-bots.js` 都讀它，`troy-bots.js` 轉匯出、只留 `BOTS`、`runGame`、`gauss`。不用再照搬。改程式玩家請找規則角色。
 - **打包**：新原型資料夾要加進 `build-itch.sh` 的 `PROTOS` 和總首頁 `prototypes/index.html`（畫面角色）。
 
 ## 3. 陷阱
