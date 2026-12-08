@@ -135,3 +135,19 @@
 - `BlindGameLoop.cs` 只能靠程式審查：檔案依賴整套 Unity 場景物件，替身編不起來。
 
 **沒驗證到**：三個 Unity 檔都沒經過 Unity 編譯。Unity 在物件未作用中時 `StartCoroutine` 是丟例外還是記錯誤並回 null，兩種情況都處理了，但沒在實機確認。播完接下一段時若 `StartCoroutine` 失敗，後面還在排隊的請求會跟著清掉、不補跑回呼（跟 `OnDisable` 一致）。
+
+## 人工編譯審查小問題追修（F2、F3、F5）
+
+依 `review-1208-cave-unity.md` 的發現修了三個小問題，F1、F4、F6 沒動。
+
+**改了什麼**：
+- **F2**（`Assets/UI/LoopFail/Editor/LoopFailScreenBuilder.cs` 的 `FillMissingDefaults`）：先取中文字型，再決定要不要開 prefab。取不到字型時不算要補；標題也不缺就直接 return，不再每次重存 prefab。紀錄只寫真的補上的項目（`fillTitle`／`fillFont`），兩樣都沒補上也不存檔。`EnsureCjkFontAsset` 的兩則警告改成實話：找不到哪個檔（或讀得到但建不出 TMP 字型）、prefab 的 cjkFont 維持空的、執行期改用 `OdysseyFonts.Cjk`，以及怎麼補（放回 `NotoSansTC-Regular.otf`、或用 Font Asset Creator 手動建到 `NotoSansTC-Regular SDF.asset`，再跑一次「Odyssey/UI/Create Loop Fail Screen」）。
+- **F3**（同檔）：三個 `SerializedObject` 都會 Dispose：`FillMissingDefaults` 讀既有 prefab 的那個用 `using (...) { }` 區塊、改 prefab 內容的那個用 `using var`、`BuildPrefab` 的那個用 `using` 區塊，在 `DestroyImmediate(root)` 之前就釋放。
+- **F5**：`ZeusThunderRedeemTests.cs.meta` 補成同資料夾 `BoulderMilestonesTests.cs.meta` 的完整 MonoImporter 格式，guid 沿用 `371b779c6e994f4cb8b7ea930293e9db`（全 Assets 只出現一次）。
+
+**為何沒法實測**：Builder 是 Editor 腳本，要 Unity 編輯器才能編譯和執行，這台 Mac 沒有 Unity；CI 推到非 main 分支也會跳過 Unity 工作。能做的檢查：
+- 逐行對過 Unity API：`SerializedObject` 實作 `IDisposable`；其餘呼叫（`PrefabUtility.LoadPrefabContents`／`SaveAsPrefabAsset`／`UnloadPrefabContents`、`AssetDatabase`、`TMP_FontAsset.CreateFontAsset`）都是原本就在用的，簽章沒變。
+- C# 9：用到的只有 `using` 區塊、`using var`（C# 8）、`is` 型別模式、條件運算子配 `null`。另外用替身 Unity 型別把 Builder 原檔以 `LangVersion 9.0` 編譯，0 錯誤（`scratchpad/builder-check`）。這只證明語法和型別解析沒問題，不代表在 Unity 裡的行為正確。
+- 沒受影響：`dotnet build tools/NightSim` 0 錯誤；Core＋NightSim 測試在 NUnit 替身下 **372 過、0 失敗**（`cave-1208-check/post-fix-f2f3f5.log`），跟上一輪相同。
+
+**F1 待作者決定（沒改）**：CI 的 WebGL 建置會走 `EnsurePrefab` → `FillMissingDefaults`，prefab 的 cjkFont 是空的、字型資產也沒 commit，所以每次批次建置都會現場建 TMP 字型並改寫 prefab。兩條路請作者選：① 在恩PC 的 Unity 跑一次「Odyssey/UI/Create Loop Fail Screen」，把產生的 `NotoSansTC-Regular SDF.asset` 和 prefab 一起 commit；② 在 `FillMissingDefaults` 開頭加 `if (Application.isBatchMode) return;`，CI 不動資產，網頁版繼續用執行期的 `OdysseyFonts.Cjk`。
