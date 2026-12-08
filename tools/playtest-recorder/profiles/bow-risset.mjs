@@ -13,7 +13,7 @@ export default {
   title: '比箭・Risset 版',
   dir: '../../../prototypes/bow-risset',
   page: 'index.html',
-  viewport: { width: 960, height: 540 },
+  viewport: { width: 1920, height: 1080 },   // 12/08 使用者：錄影一律 1080p（原 960×540）
   renderScale: 0.5,
   defaults: { duration: 60 },
 

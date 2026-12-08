@@ -78,6 +78,7 @@
 | `moves=0` | 退回報告版（關搭配動作）；`drums=old` 用舊鼓聲；`drive=0` 關越來越急的層 |
 | `musicZone=0..4`／`musicOff=chant,chorus,shepard,theme` | 強制音樂分區／關掉音樂元素 |
 | `telemetry` | 開試玩數據記錄（網址優先於設定頁） |
+| `debug=1` | 聲音或規則缺了頁面會叫的選用函式（名字打錯、改名）時，console 印一行「[選用介面]」警告；無頭瀏覽器（`navigator.webdriver`）自動開（12/08） |
 | `rec=1` | 頁內錄影（瀏覽器 MediaRecorder，存 webm）；雲端錄影改用第 5 節的 record.mjs |
 
 除錯物件：`window.TroyDebug`（`game`、`audio`、`calib`、`intro`、`story` 等），開局按鈕是 `#btnStart`。

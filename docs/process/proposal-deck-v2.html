@@ -456,6 +456,12 @@ body.playing.idle{cursor:none}
 .dec8 small{font-size:26px;font-weight:700;color:var(--bronze)} .dec8 b{font-size:34px;line-height:1.4}
 .dec8 div.own{border-top-color:var(--blood)} .dec8 div.own small{color:var(--blood)}
 .dec8 em{font-style:normal;font-size:20px;font-weight:700;color:#FFF6E3;background:var(--blood);border-radius:4px;padding:1px 10px;align-self:flex-start}
+/* 12/08 報告角色：第 14 週架構頁（來源 docs/process/architecture.md） */
+.archsvg{display:block;width:1664px;height:430px}
+.archsvg text{font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;fill:#2B1A12}
+.arch3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.arch3 div{background:var(--stone);border:1px solid #E3D3B0;border-left:8px solid var(--bronze);border-radius:6px;padding:18px 26px;display:flex;flex-direction:column;gap:6px}
+.arch3 b{font-size:30px;line-height:1.35} .arch3 span{font-size:26px;line-height:1.45;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -475,7 +481,7 @@ body.playing.idle{cursor:none}
   <span class="eyebrow">第 14 週進度｜整合：陶瓶畫套到整關</span>
   <h2>陶瓶畫從兩段擴到<span class="hl">整關七段</span></h2>
   <figure class="w14full"><img src="proposal-assets/w14-full-1204.jpg" alt="陶瓶畫整關一覽：木馬腹中、七段起點與開場鏡頭"><figcaption><b>整關一覽</b>第 6 段定用乙版（暗處只留描邊）、地板閃爍修好、牆面加上石縫</figcaption></figure>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>1 / 6</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>1 / 7</span></div>
 </section>
 
 <section class="slide" id="w14c">
@@ -486,7 +492,7 @@ body.playing.idle{cursor:none}
     <div class="bignum"><div><b>9</b><span>做完</span></div><div class="w"><b>3</b><span>延到下週</span></div></div>
     <ul class="chk w14chk"><li class="ok">陶瓶畫套到整關，第 6 段定用乙版</li><li class="ok">地板閃爍修好、牆面加上石縫</li><li class="ok">燈號重做第一輪：火把三種火焰、上下飾帶</li><li class="ok">紅光閃爍降到每秒 3 次以下，加「減少動態」</li><li class="ok">修好甩掉追兵後卡關</li><li class="ok">聲音：腹中只剩低鼓、結尾三層退聲</li><li class="ok">整份程式審查：修 12 項</li><li class="ok">定下 8 個畫面與操作設計</li><li class="ok">開發換到 Mac，AI 分角色交接</li><li class="wip">節拍鍵：規則做好，還沒接上按鍵</li><li class="wip">開場六定格、介面飾帶、標題畫面：還沒做</li><li class="wip">照試玩調難度：還沒有新的真人數據</li></ul>
   </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>2 / 6</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>2 / 7</span></div>
 </section>
 
 <section class="slide" id="w14dec">
@@ -502,14 +508,60 @@ body.playing.idle{cursor:none}
     <div><small>試玩數據</small><b>開場寫明會上傳到專題資料庫</b></div>
     <div><small>蹲的按鍵</small><b>維持 Alt</b></div>
   </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>3 / 6</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>3 / 7</span></div>
+</section>
+
+<section class="slide" id="w14arch">
+  <span class="eyebrow">第 14 週進度｜遊戲架構</span>
+  <h2>規則只管算，<span class="hl">主畫面當總機</span></h2>
+  <svg class="archsvg" viewBox="0 0 1664 430" role="img" aria-label="架構圖：按鍵進規則，規則丟出發生了什麼，主畫面當總機轉給聲音和畫面，時間以聲音時鐘為準">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9A4A1C"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2F6F73"/></marker></defs>
+    <g stroke-width="3" fill="#FFFBF0">
+      <rect x="0" y="120" width="190" height="110" rx="8" stroke="#6A5A48"/>
+      <rect x="290" y="95" width="340" height="160" rx="8" stroke="#2B1A12" stroke-width="5"/>
+      <rect x="820" y="95" width="360" height="160" rx="8" stroke="#9A4A1C" stroke-width="5"/>
+      <rect x="1362" y="10" width="298" height="130" rx="8" stroke="#2F6F73" stroke-width="5"/>
+      <rect x="1362" y="210" width="298" height="130" rx="8" stroke="#C4561E" stroke-width="5"/>
+      <rect x="260" y="330" width="400" height="90" rx="8" stroke="#6A5A48" stroke-dasharray="10 8"/>
+    </g>
+    <text x="95" y="188" font-size="32" font-weight="700" text-anchor="middle">玩家按鍵</text>
+    <text x="460" y="162" font-size="40" font-weight="900" text-anchor="middle">規則</text>
+    <text x="460" y="210" font-size="27" text-anchor="middle" style="fill:#6A5A48">只算狀態：被看到了沒、</text>
+    <text x="460" y="242" font-size="27" text-anchor="middle" style="fill:#6A5A48">有沒有踩在鼓點上</text>
+    <text x="1000" y="162" font-size="40" font-weight="900" text-anchor="middle">主畫面＝總機</text>
+    <text x="1000" y="210" font-size="27" text-anchor="middle" style="fill:#6A5A48">收到小紙條，決定</text>
+    <text x="1000" y="242" font-size="27" text-anchor="middle" style="fill:#6A5A48">播哪個聲音、亮哪個效果</text>
+    <text x="1514" y="68" font-size="36" font-weight="900" text-anchor="middle">聲音</text>
+    <text x="1514" y="110" font-size="26" text-anchor="middle" style="fill:#6A5A48">鼓聲和各種音效</text>
+    <text x="1514" y="268" font-size="36" font-weight="900" text-anchor="middle">畫面</text>
+    <text x="1514" y="310" font-size="26" text-anchor="middle" style="fill:#6A5A48">火把燈號、飾帶、字</text>
+    <text x="460" y="385" font-size="26" text-anchor="middle">程式玩家：不開畫面跑幾百局</text>
+    <g stroke="#9A4A1C" stroke-width="4" fill="none" marker-end="url(#ah)">
+      <path d="M190 175H284"/>
+      <path d="M630 175H814"/>
+      <path d="M1180 150L1358 85"/>
+      <path d="M1180 200L1358 265"/>
+      <path d="M460 330V261"/>
+    </g>
+    <text x="722" y="150" font-size="27" font-weight="700" text-anchor="middle" style="fill:#9A4A1C">「發生了什麼」</text>
+    <text x="722" y="212" font-size="24" text-anchor="middle" style="fill:#6A5A48">例：衛兵發現你</text>
+    <path d="M1362 62C1240 56 1040 48 1000 89" stroke="#2F6F73" stroke-width="4" stroke-dasharray="12 8" fill="none" marker-end="url(#ahb)"/>
+    <text x="1180" y="30" font-size="27" font-weight="700" text-anchor="middle" style="fill:#2F6F73">現在幾秒：以聲音時鐘為準</text>
+  </svg>
+  <div class="arch3">
+    <div><b>規則不知道畫面和聲音</b><span>只收「幾秒、按了什麼」，所以能讓程式玩家不開畫面跑幾百局檢查</span></div>
+    <div><b>事件都經過總機</b><span>加一種新事件要規則、畫面、聲音三塊一起改，所以 AI 分這三個角色各改各的檔</span></div>
+    <div><b>時間聽聲音的</b><span>每一幀先問聲音現在幾秒，畫面卡一下，節拍判定也不會跑掉</span></div>
+  </div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>4 / 7</span></div>
 </section>
 
 <section class="slide" id="w14d">
   <span class="eyebrow">第 14 週進度｜AI 協作與應用</span>
   <h2>AI 審查和提案，<span class="hl">我查證、我選</span></h2>
   <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>整份程式審查，找出 20 個較嚴重的問題</div><i>↓</i><div class="fb"><small>我判斷</small>每項先查證再修；牽涉玩法的 3 項由我決定</div><i>↓</i><div class="fc"><small>結果</small>修 12 項、5 項查證不成立，245 項測試全過</div></div><div class="flow"><div class="fa"><small>AI 說</small>大廳畫成一只陶瓶，選項畫在瓶上</div><i>↓</i><div class="fb"><small>我判斷</small>火把能直接呈現 3D 場景，又對上「火把＝衛兵燈號」的提示主軸；陶瓶不確定看不看得懂</div><i>↓</i><div class="fc"><small>結果</small>選城牆下的火把；大廳細節以後再做</div></div><div class="flow"><div class="fa"><small>AI 說</small>紅光一秒閃 4 次太快，發表前先單獨降下來</div><i>↓</i><div class="fb"><small>我判斷</small>跟燈號重做一起改，但一定要降到每秒 3 次以下</div><i>↓</i><div class="fc"><small>結果</small>燈號重做第一輪一起改好，喊人時改成一次亮起</div></div></div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>4 / 6</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>5 / 7</span></div>
 </section>
 
 <section class="slide" id="w14p">
@@ -517,7 +569,7 @@ body.playing.idle{cursor:none}
   <h2>整合後冒出來的問題，和怎麼解</h2>
   <div class="prh"><span>問題</span><span>怎麼處理</span><span>結果</span></div>
   <div class="prs"><div class="pr"><b class="p1">陶瓶畫的地板會閃</b><span class="p2">我看影片發現；AI 找出五個原因（色階邊太硬、光源切換、地面疊在一起等），逐項修</span><span class="p3">第 6 段閃動 6.5% → 0.4%</span></div><div class="pr"><b class="p1">整關套用後整條街都亮成一片</b><span class="p2">亮圈照衛兵察覺範圍畫，範圍跟著鼓聲在 6.6～12 公尺間變；我選只畫正前方扇形</span><span class="p3">排在下週做</span></div><div class="pr"><b class="p1">自動檢查把硬碟塞滿</b><span class="p2">每次檢查留下瀏覽器暫存，一天留了 66 份；改成結束時先關瀏覽器再刪</span><span class="p3">8 支檢查程式都已套用</span></div><div class="pr"><b class="p1">甩掉追兵後卡在原地</b><span class="p2">AI 深度審查找到：被追時穿過出口缺口，區號沒換、下一區衛兵不動；改成被追時缺口像牆</span><span class="p3">新測試擋住，過關率不變</span></div></div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>5 / 6</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>6 / 7</span></div>
 </section>
 
 <section class="slide" id="w14n">
@@ -532,7 +584,7 @@ body.playing.idle{cursor:none}
     </ol>
     <div class="span">進行中：節拍鍵接上按鍵、腹中換步的提示聲</div>
   </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>6 / 6</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>7 / 7</span></div>
 </section>
 
 <!-- ===== 第 13 週進度（12/3 報告；11/26 晚先做骨架） ===== -->

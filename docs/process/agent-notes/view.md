@@ -6,6 +6,14 @@
 - 測試 `dash-miss-view.test.js`：從 index.html 抽函式，連按間隔 0.03～1.5 秒都 ≤ 每秒 3 次閃、兩次變暗相隔 ≥ 2×DWELL。合併順序：規則串那條先或同批（events.test.js 會查畫面比對的名稱規則有沒有丟）。
 - 對照圖 `/mnt/project-files/dash-miss-1208/`。
 
+## 12/08 新功能檔接法＋試玩數據告知文字（分支 thread/newfile-consent-1208）
+- **新功能檔約定**（architecture.md 第 6 節，正本）：新功能寫 `troy-prologue/feat-<名稱>.js`，只登記 `TroyFeatures.<名稱> = { init(host) }`，回傳 `start`／`frame`／`event`／`menu` 鉤子。主檔的 `FEAT` 區塊（檔尾 `TroyDebug` 前）建 `host`、在 `newGame` 尾、`drain` 每個事件後、`loopFrame` 算圖前、`backToIntro` 叫鉤子；鉤子丟例外就停用那個功能、遊戲照跑。
+- 三個空殼已接好：`feat-lobby.js`（城牆火把大廳）、`feat-frieze.js`（介面飾帶）、`feat-stills.js`（開場六定格）。接手的串只改自己的檔，不動 `index.html`。開關：`?lobby=0`、`?feat=lobby`、`?feat=0`；`TroyDebug.feats()` 列出開著的。
+- `make-fonts.py` 會自動掃 `feat-*.js`。**claude.ai 試玩頁重新發布時 files 要帶 feat 檔。**
+- host 缺東西：畫面角色改主檔 `FEAT` 區塊、`host.version` 加 1、更新第 6.3 表。新聲音找聲音角色、新狀態或事件找規則角色。
+- **告知文字**：`.telPrivacy` 依 `window.claude.use` 有無切換（和自動上傳同條件，拿不到資料庫退回本機文字），木馬之夜與大廳復仇都改了；上傳行為沒動。
+- 驗證：無頭 Chromium 開 file://，本機→本機文字、假 `window.claude` 有資料庫→會上傳、拿不到→本機；探針功能 init／start／frame／event／menu 都叫到，故意丟例外的功能被停用、遊戲照跑、無其他錯誤；`?feat=0`、`?probe=0` 有效。node --test 462 全過（重跑字體後）。
+
 ## 12/07 地面只畫衛兵視野扇形（第 1 題，分支 thread/ground-fan-1207）
 - **做法**：陶瓶畫的衛兵火把從代理點光源池移到另一池聚光燈 `A3.gpool`（`A3.NG` 盞＋1 空位），光錐半角＝規則 `FOV`（±60°）＋`FAN_PAD`，水平朝衛兵面向照；光源退到身後 `FAN_BACK` 0.5 公尺補滿腳邊那一角，`a3Frame` 反推強度時把這 0.5 公尺算進去，正前方的亮邊仍對齊 r（峰值保持照舊）。倒下的衛兵（`userData.a3down`）照舊用點光源小圈。選燈抽成 `a3Pool()`，火盆與衛兵兩池共用。
 - 雙手變色（被照到）改成只在扇形裡才算：r 內且和衛兵面向的夾角 ≤ FOV。規則沒動（看見本來就只在前方 FOV 內；耳朵仍四周都聽得到，所以暗處不保證安全）。
