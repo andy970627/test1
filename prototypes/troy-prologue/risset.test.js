@@ -2110,12 +2110,12 @@ test('11/10 設計席 7.4：殘響掩護版的提示文字表（數字由常數�
   const K0 = Object.assign({}, K, { MOVES_MODE: false });   // 11/11：這張表是報告版（搭配動作關著）的文字
   const H = R.hintsFor(K0), L = R.hintLadderFor(K0), C = R.causesFor(K0);
   const n = (v) => String(v);
-  assert.equal(H.blind, '所有的鼓同時落下的那一擊最響，餘韻約 ' + n(K.BLIND_LEN) + ' 秒。這段時間衛兵什麼都察覺不到——趁這時移動。');
+  assert.equal(H.blind, '所有的鼓同時落下的那一擊最響。那一擊和之後的一下子（約 ' + n(K.BLIND_LEN) + ' 秒），衛兵什麼都察覺不到——趁這時移動。');
   assert.equal(H.step, '踩著鼓點走，腳步聲會被鼓聲蓋過，衛兵聽不出來——但他看得見你。起步要踩在鼓點上，之後腳步會自己跟著鼓走；離拍起步、或鼓很稀疏時，身邊的衛兵聽得到。');
-  assert.equal(H.breath, '節奏越快，衛兵越敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。');
+  assert.equal(H.breath, '最響那一擊快來的時候，衛兵最敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。');
   assert.equal(H.alertBlind, '衛兵起疑時，兩聲低音正中間會有一記較輕的重擊，那時可以移動。');
   assert.equal(L.blind.name, '最響的一擊');
-  assert.equal(L.blind.keys, '所有鼓同時落下的那一擊和它的餘韻，約 ' + n(K.BLIND_LEN) + ' 秒；這時按 W A S D 走，按 Shift 可以多衝一段。');
+  assert.equal(L.blind.keys, '所有鼓同時落下的那一擊和之後的一下子，約 ' + n(K.BLIND_LEN) + ' 秒；這時按 W A S D 走，按 Shift 可以多衝一段。');
   assert.equal(L.radius.text, '「火光照到的範圍，就是他察覺得到的範圍。」');
   assert.equal(L.radius.keys, '在火光圈裡要踩著鼓點走，別走到他面前；被盯上就停下，或按住 空白鍵。');
   assert.equal(L.breath.text, '「來不及躲開時，按住空白鍵屏住呼吸，站著別動。」');
@@ -2611,7 +2611,7 @@ test('11/11 搭配動作：MOVES_MODE 預設開、新常數存在；開關關著
   const H0 = R.hintsFor(Object.assign({}, K, { MOVES_MODE: false }));
   assert.ok(!('crouch' in H0), '關著時沒有蹲走提示');
   assert.equal(H0.dash, '最響的那一擊落下時按 Shift，可以快速衝出一小段。平常按沒有用。');
-  assert.equal(H0.breath, '節奏越快，衛兵越敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。');
+  assert.equal(H0.breath, '最響那一擊快來的時候，衛兵最敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。');
   // 矮掩體欄位在牆資料裡（四個），但只有開關開才讀
   assert.deepEqual(R.buildLevel().walls.filter((w) => w.low).map((w) => w.name).sort(), ['水缸', '石墩', '貨堆', '雕像台座'].sort());
 });
