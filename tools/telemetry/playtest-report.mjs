@@ -5,7 +5,7 @@
  *     匯出檔有多局時預設寫最新的一局，--run 可改
  *   node tools/telemetry/playtest-report.mjs --demo        # 程式玩家跑一局當示範（同 playtest-summary.mjs --demo）
  *
- * 輸出到 <out-root>/<日期>-<代號>/（同日同代號已有別局的報告就用 -2、-3…，不覆蓋；同一局重跑寫回原資料夾）：
+ * 輸出到 <out-root>/<日期>-<代號>/（同日同代號已有別局的報告就用 -2、-3…，不覆蓋；同一局重跑寫回原資料夾；沒有 run 標籤的舊報告按內容認，認不出就另存並在 summary.md 註明）：
  *   summary.md   各段時間、被抓幾次與原因、在哪被抓、可能迷路、走出木馬花幾秒、和程式玩家基準比較、值得錄機器玩家對照的段落
  *   zones.svg    各段時間長條（灰＝程式玩家基準）
  *   catches.svg  被抓位置散點（玩家座標；舊資料或程式玩家退回衛兵座標近似，實心＝玩家、空心＝衛兵）
@@ -86,7 +86,8 @@ export function reportMd(S, o) {
     `- 走出木馬：${hx ? `開局後 ${fmt(hx.total)}（在木馬腹中 ${fmt(hx.inside)}）` : '這局沒有離開木馬腹中'}`,
     `- 可能迷路：${S.rows.filter((r) => r.lost.length).map((r) => r.name).join('、') || '沒有'}`,
     `- 值得錄機器玩家對照：${flags.length ? flags.map((f) => `${f.name}（${f.why}）`).join('、') : '沒有'}`,
-    ...(o.droppedRuns > 0 ? [`- ⚠️ 存檔丟局：匯出前這台電腦已丟掉 ${o.droppedRuns} 局最舊的紀錄（空間不夠或超過 20 局），那幾局沒有數據`] : []), '',
+    ...(o.droppedRuns > 0 ? [`- ⚠️ 存檔丟局：匯出前這台電腦已丟掉 ${o.droppedRuns} 局最舊的紀錄（空間不夠或超過 20 局），那幾局沒有數據`] : []),
+    ...(o.unknown && o.unknown.length ? [`- ⚠️ 另存說明：同日同代號已有舊版報告 ${o.unknown.join('、')}（沒有局的標記，內容也認不出是不是這一局），所以這份另存不覆蓋；確定是同一局可以刪掉舊資料夾和總表那一行`] : []), '',
     '![各段時間](zones.svg)', '', '![被抓位置](catches.svg)', '', '## 各段', ''];
   for (const r of S.rows) {
     const cmp = r.base != null ? `，基準約 ${fmt(r.base)}（${(r.time / Math.max(r.base, 0.1)).toFixed(1)} 倍）` : '';
@@ -115,15 +116,31 @@ export function updateIndex(root, row) {
 /** 這局的識別：runId，沒有就用開始時間。寫在 summary.md 第一行的註解裡，用來判斷資料夾是不是同一局。 */
 const runKey = (run) => String(run.runId || run.startedAt || '');
 const RUN_TAG = /^<!-- run: (.*) -->/;
-/** 挑資料夾名：<日期>-<代號>，已被別局用掉就 -2、-3…；同一局重跑回到原資料夾（12/08 #24：以前同日同代號直接覆蓋）。 */
-export function reportDir(root, date, who, run) {
-  const key = runKey(run);
+/** summary.md 裡只由這局事件決定的幾行（結果與總時間、走出木馬、各段時間、被抓時間與原因），用來認沒有 run 標籤的舊報告；找不到「結果」那行回傳 null（認不出）。
+ *  版本、基準、座標寫法、影片、備註都不算，那些換版本會變。 */
+export function runPrint(md) {
+  const out = [];
+  for (const l of md.split('\n')) {
+    if (/^- (結果|走出木馬)：/.test(l)) out.push(l.trim());
+    else if (/^\*\*\d+\. .*?\*\*　/.test(l)) out.push(l.split('，')[0].trim());
+    else if (/^- 開局第 /.test(l)) out.push(l.split('（')[0].trim());
+  }
+  return out.some((l) => l.startsWith('- 結果：')) ? out.join('\n') : null;
+}
+/** 挑資料夾名：<日期>-<代號>，已被別局用掉就 -2、-3…；同一局重跑回到原資料夾（12/08 #24：以前同日同代號直接覆蓋）。
+ *  #24 之前的舊資料夾沒有 run 標籤：傳入這局的 summary 內文 md，內容對得上就當同一局寫回；認不出的資料夾名放進 unknown，照樣另存（12/08 #24 審查後）。 */
+export function reportDir(root, date, who, run, md, unknown = []) {
+  const key = runKey(run), mine = md ? runPrint(md) : null;
   for (let n = 1; ; n++) {
     const dir = n === 1 ? `${date}-${who}` : `${date}-${who}-${n}`;
     const f = path.join(root, dir, 'summary.md');
     if (!fs.existsSync(path.join(root, dir))) return dir;
-    const m = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').match(RUN_TAG) : null;
-    if (key && m && m[1] === key) return dir;
+    const text = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    const m = text.match(RUN_TAG);
+    if (m) { if (key && m[1] === key) return dir; continue; }
+    const old = runPrint(text);
+    if (old == null || mine == null) { unknown.push(dir); continue; }
+    if (old === mine) return dir;
   }
 }
 
@@ -132,9 +149,10 @@ export function writeReport({ run, who, map = 'final', level, video, note, root,
   const names = (level || R.buildLevel()).zones.map((z) => z.name);
   const S = summarize(run, names, baseline(level));
   const date = (run.startedAt || new Date().toISOString()).slice(0, 10);
-  const dir = reportDir(root, date, who, run), out = path.join(root, dir);
+  const o = { run, who, date, map, version, video, note, droppedRuns }, unknown = [];
+  const dir = reportDir(root, date, who, run, reportMd(S, o), unknown), out = path.join(root, dir);
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'summary.md'), `<!-- run: ${runKey(run).replace(/-->/g, '')} -->\n` + reportMd(S, { run, who, date, map, version, video, note, droppedRuns }));
+  fs.writeFileSync(path.join(out, 'summary.md'), `<!-- run: ${runKey(run).replace(/-->/g, '')} -->\n` + reportMd(S, Object.assign(o, { unknown })));
   fs.writeFileSync(path.join(out, 'zones.svg'), zonesSvg(S));
   fs.writeFileSync(path.join(out, 'catches.svg'), catchesSvg(S));
   updateIndex(root, { date, who, version, total: S.total, fails: S.rows.reduce((n, r) => n + r.fails.length, 0), dir });
