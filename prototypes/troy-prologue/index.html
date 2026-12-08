@@ -106,6 +106,8 @@ canvas#cv { display: block; width: 100%; height: 100%; cursor: crosshair; }
 #phase .bass { position: absolute; top: -3px; width: 6px; height: 14px; margin-left: -3px; background: var(--warn); border-radius: 2px; }
 #gateBar { left: 50%; bottom: calc(70px + var(--sb)); transform: translateX(-50%); width: 160px; height: 3px; background: var(--line); }
 #gateBar b { display: block; height: 100%; width: 0; background: var(--beat); }
+#gateBar.hits { bottom: calc(86px + var(--sb)); height: 5px; background: linear-gradient(90deg, var(--line) 0 32%, transparent 32% 34%, var(--line) 34% 66%, transparent 66% 68%, var(--line) 68%); }   /* 12/08 三擊落閂：三格 */
+#gateBar.hits b { transition: width .25s ease-out; -webkit-mask: linear-gradient(90deg, #000 0 32%, transparent 32% 34%, #000 34% 66%, transparent 66% 68%, #000 68%); mask: linear-gradient(90deg, #000 0 32%, transparent 32% 34%, #000 34% 66%, transparent 66% 68%, #000 68%); }
 
 .screen { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(14, 19, 34, .95); overflow-y: auto; padding: calc(24px + var(--st)) calc(16px + var(--sr)) calc(24px + var(--sb)) calc(16px + var(--sl)); z-index: 5; }
 .card { max-width: 640px; width: 100%; display: grid; gap: 14px; }
@@ -505,7 +507,7 @@ body.a3 #breath i b { background: #e6dcc4; }
   <!-- 核心方向甲（docs/design/2026-11-10-core-direction-illusion.md 第 1 節）：設定規則的 T.COVER_MODE；規則檔還沒有這個常數時停用 -->
   <label>鼓聲 <select id="oCover"><option value="cover">不停（趁最響的一擊行動）</option><option value="gap">留空檔（舊版：趁安靜行動）</option></select> <span class="dim" id="oCoverNote" hidden>（規則檔還沒支援，先用舊版）</span></label>
   <!-- 試驗場入口（專案規則：每個機制都要有試驗場）：木馬第 1 批，docs/design/2026-11-11-trojan-horse-directions.md 方向 A -->
-  <div class="dim" id="labLinks">試驗場：<a href="?lab=belly" id="labBellyLink">木馬腹中練習</a>（只有腹中、沒有衛兵、循環固定）・<a href="?lab=horse" id="labHorseLink">木馬共鳴</a>（第 2 區自由走、沒有衛兵）・<a href="?lab=backstab" id="labBackstabLink">背刺</a>（第 2 區，一名衛兵背對你）・<a href="?lab=beatkey" id="labBeatkeyLink">節拍鍵</a>（第 2 區，空白鍵點一下小衝、按住屏息）<span id="labMoves" hidden>・<a href="?lab=run" id="labRunLink">跑</a>（第 2 區）・<a href="?lab=crouch" id="labCrouchLink">蹲走與矮掩體</a>（第 3 區）・<a href="?lab=listen" id="labListenLink">屏息聽衛兵</a>（第 3 區）・<a href="?lab=hunt" id="labHuntLink">追殺</a>（第 2 區，追兵從背後追）・<a href="?lab=flash" id="labFlashLink">最響一擊照亮場景</a>（第 2 區，調暗）・<a href="?lab=check" id="labCheckLink">查看</a>（第 2 區，按 N 製造聲響）・<a href="?lab=drive" id="labDriveLink">越來越急（DRIVE）</a>（第 2 區，沒有衛兵）・走法 <a href="?lab=walk&amp;step=glide" id="labWalk0Link">P0</a>／<a href="?lab=walk&amp;step=stride" id="labWalk1Link">P1</a>／<a href="?lab=walk&amp;step=manual" id="labWalk2Link">P2</a>（第 2 區）</span></div>
+  <div class="dim" id="labLinks">試驗場：<a href="?lab=belly" id="labBellyLink">木馬腹中練習</a>（只有腹中、沒有衛兵、循環固定）・<a href="?lab=horse" id="labHorseLink">木馬共鳴</a>（第 2 區自由走、沒有衛兵）・<a href="?lab=backstab" id="labBackstabLink">背刺</a>（第 2 區，一名衛兵背對你）・<a href="?lab=beatkey" id="labBeatkeyLink">節拍鍵</a>（第 2 區，空白鍵點一下小衝、按住屏息）・<a href="?lab=gate&amp;map=final&amp;art=3" id="labGateLink">城門三擊落閂</a>（終章城門，站在門閂旁）<span id="labMoves" hidden>・<a href="?lab=run" id="labRunLink">跑</a>（第 2 區）・<a href="?lab=crouch" id="labCrouchLink">蹲走與矮掩體</a>（第 3 區）・<a href="?lab=listen" id="labListenLink">屏息聽衛兵</a>（第 3 區）・<a href="?lab=hunt" id="labHuntLink">追殺</a>（第 2 區，追兵從背後追）・<a href="?lab=flash" id="labFlashLink">最響一擊照亮場景</a>（第 2 區，調暗）・<a href="?lab=check" id="labCheckLink">查看</a>（第 2 區，按 N 製造聲響）・<a href="?lab=drive" id="labDriveLink">越來越急（DRIVE）</a>（第 2 區，沒有衛兵）・走法 <a href="?lab=walk&amp;step=glide" id="labWalk0Link">P0</a>／<a href="?lab=walk&amp;step=stride" id="labWalk1Link">P1</a>／<a href="?lab=walk&amp;step=manual" id="labWalk2Link">P2</a>（第 2 區）</span></div>
   <div id="music" role="group" aria-label="音樂層">
     <div class="mrow">
       <span class="mlabel">音樂層</span>
@@ -649,6 +651,8 @@ if (MUTE && window.AudioNode && window.AudioDestinationNode) {
 const MOVES_LABS = ['run', 'crouch', 'listen', 'hunt', 'check', 'walk'];
 // 走法試驗場（第 11.4、16.3、16.4 節）：?lab=walk&step=glide|stride|manual（P0 現狀／P1 步子跟著鼓／P1＋P2 圈內自己踩）；沒帶 step 規則預設 stride
 const STEP_Q = ['glide', 'stride', 'manual'].includes(URLQ.get('step')) ? URLQ.get('step') : null;
+// 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：?gate=hits 整關換成三擊；?lab=gate 規則自己預設 hits，配 ?gate=hold 對照現行。沒帶就交給規則（預設 hold）
+const GATE_Q = ['hits', 'hold'].includes(URLQ.get('gate')) ? URLQ.get('gate') : null;
 // 試驗場的說明側欄內容（共用 ../nav.js 的 OdysseyNav.mount 畫）：這頁在試什麼、注意聽看什麼、面板數字、試玩題目、出處。
 // 面板的字改了這裡要一起改；內容取自各設計文件（出處列在 src）
 const LAB_HELP = {
@@ -951,7 +955,7 @@ const LAB_HELP = {
       ]
     }
   };
-const HORSE_Q = URLQ.get('horse') === '1', LAB = ['belly', 'horse', 'flash', 'drive', 'backstab', 'beatkey', ...MOVES_LABS].includes(URLQ.get('lab')) ? URLQ.get('lab') : null;
+const HORSE_Q = URLQ.get('horse') === '1', LAB = ['belly', 'horse', 'flash', 'drive', 'backstab', 'beatkey', 'gate', ...MOVES_LABS].includes(URLQ.get('lab')) ? URLQ.get('lab') : null;
 const MOVES_OFF_Q = URLQ.get('moves') === '0';
 // ?level=local：玩關卡編輯器（../level-editor.html）存在這台電腦的關卡（localStorage 'troy-level-local'）。
 //   資料腹中高度寫字串 "BELLY_Y"，經規則的 resolveLevel 換成數字；規則還沒有 resolveLevel 時這裡自己換。沒帶參數時完全不碰。
@@ -1497,12 +1501,18 @@ function buildGate(G, gr) {
   const ringMat = new THREE.MeshBasicMaterial({ color: 0x55555a });
   for (const rx of [-1.6, 0, 1.6]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.22, .045, 6, 14), ringMat); r.position.set(rx, -.36, .26); bar.add(r); }
   S.latchRings = ringMat;
+  // 12/08 三擊落閂：門閂上方三個刻痕，推到第幾下就亮到第幾個；只在 GATE_MODE 'hits' 顯示，hold 看不到
+  const ticks = [];
+  for (let k = 1; k <= 3; k++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(.09, .34, .06), new THREE.MeshBasicMaterial({ color: GATE_TICK_OFF }));
+    m.position.set(-.2 + (k - 2) * .42, 2.4 + .62, .55); m.visible = false; root.add(m); ticks.push(m);   // 中間鐵托架正上方，一排三個（推到第幾下亮到第幾個）
+  }
   // 路線暗示（2.2 節）：門閂旁的月光——從城牆上方斜照下來的一道冷光，地上一塊亮斑（一直都在）
   const lm = (o) => new THREE.MeshBasicMaterial({ color: 0xb8c8ee, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 9), lm(.07)); beam.position.set(-1.4, 4.4, 1.6); beam.rotation.set(0, .3, .22); root.add(beam);
   const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 24), lm(.22)); pool.rotation.x = -Math.PI / 2; pool.position.set(-1.2, .04, 1.5); root.add(pool);
   const ml = new THREE.PointLight(0xa8bce8, .8, 6, 2); ml.position.set(-1, 3.2, 1.4); root.add(ml);
-  S.gate = { doors, bar, gw, open: 0, beam, beamOp: beam.material.opacity };
+  S.gate = { doors, bar, gw, open: 0, beam, beamOp: beam.material.opacity, ticks };
 }
 
 // ============================================================
@@ -2721,7 +2731,7 @@ function telActive() {
   const k = K(), c = g.cycle, p = c.p || 0, pl = g.player;
   if (c.blind) return true;
   const L = g.level && g.level.gate && g.level.gate.latch;
-  if (gateZoneOf(g.level, g.zone) && L && Math.hypot(pl.x - L.x, pl.z - L.z) <= k.LATCH_R && p <= k.GATE_LOW_P) return true;
+  if (!gateHits(g) && gateZoneOf(g.level, g.zone) && L && Math.hypot(pl.x - L.x, pl.z - L.z) <= k.LATCH_R && p <= k.GATE_LOW_P) return true;   // 三擊：只有掩護窗算（上一行 c.blind）
   if (p > k.HIGH_P) return false;
   for (const q of g.guards || []) {
     if (!q.active || q.state === 'down') continue;
@@ -3122,6 +3132,15 @@ LAB_HELP.backstab = {   // 12/1 背刺做法甲乙（docs/design/2026-12-01-back
   questions: ['扇形亮起來之後，你還需不需要看提示字才知道可以出手？', '定格演出播到第幾次開始覺得煩？'],
   src: ['2026-12-01-backstab.md 第 3、5 節']
 };
+LAB_BRIEF.gate = [['測', '最響的那一擊落下時按一下 E 推門閂，推三次城門開；兩擊之間躲衛兵'], ['操作', '站在門閂旁・最響的一擊落下時按一下 E・其他時候別碰・空白鍵 屏息・WASD 躲進影子'], ['看', '門閂一次滑一格、上方三個刻痕亮到第幾個；面板「已推 n / 3」「現在推得動嗎」「最近一下」']];
+LAB_HELP.gate = {   // 12/08 城門三擊落閂（gate-design-1207.md 第 7 節；規則 GATE_MODE 'hits'、latch_hit 事件）
+  title: '城門三擊落閂',
+  what: ['終章城門那一區，你站在門閂旁，衛兵照常巡邏。', '門閂只在最響的那一擊落下時推得動：那一下按一次 E，推三次城門就開。其他時候按，門閂會響，附近的衛兵聽得到。', '被追的時候推不動，要先甩掉追兵。網址加 &gate=hold 可以對照現行的按住推。'],
+  watch: ['推成功：門閂往旁邊滑一格、門板震一下，門閂上方的刻痕亮一個。', '門閂上的鐵環在推得動的那一小段時間映著月光，其他時候暗下來。', '推響了：上方旁白說門閂響了，衛兵會過來。'],
+  panel: [['已推', '推成功幾次，共要幾次'], ['現在', '推得動（最響的一擊剛落下）、要等，還是被追推不動'], ['最近一下', '上一次按 E 是推成功、推響了，還是被追推不動'], ['離門閂', '你和門閂的距離，和推得到的距離比']],
+  questions: ['不看面板，你知不知道什麼時候可以按？', '推完一下到下一下之間，你會不會想躲衛兵？', '第三下城門打開那一刻，有沒有落在最響的一擊上的感覺？'],
+  src: ['gate-design-1207.md 第 7 節', 'docs/process/rule-events.md latch_hit']
+};
 for (const k in LAB_BRIEF) if (LAB_HELP[k]) LAB_HELP[k].brief = LAB_BRIEF[k];
 function withBrief(lines) {                       // 面板：標題下面插開頭三行
   const b = LAB_BRIEF[LAB]; if (!b || !lines.length) return lines;
@@ -3222,6 +3241,7 @@ function newGame() {
   if (MOVES_OFF_Q) opts.T.MOVES_MODE = false;
   if (URLQ.get('drive') === '0') opts.T.DRIVE_MODE = false;             // ?drive=0：關掉 DRIVE（越來越急的層），規則不讀網址，由這裡轉（沒帶參數交給規則預設：開）
   if (URLQ.get('drums') === 'old') opts.T.DRUMS = 'old';               // ?drums=old：開關開著也用舊鼓聲（新鼓聲只在 MOVES_MODE 開且 DRUMS 不是 'old' 時，?moves=0 一定舊鼓聲）
+  if (GATE_Q) opts.T.GATE_MODE = GATE_Q;                               // ?gate=hits｜hold：城門玩法（規則不讀網址，由這裡轉）
   if (LAB === 'walk' && STEP_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
   if (LAB) opts.lab = LAB === 'flash' ? 'run' : LAB;          // ?lab=flash（2026-11-14 發想第 4 節）只動畫面：借規則 run 試驗場的場景（第 2 區、衛兵照常、出口擋住）
@@ -3242,7 +3262,7 @@ function newGame() {
   if (MAP_DEMO_Q && !LEVEL_DEMO && !LEVEL_LOCAL) showMsg('短展示關卡載入失敗，先用原本的地圖。');
   if (MAP_FINAL_Q && !LEVEL_LOCAL && (!LEVEL_FINAL || !HINT_TRIM)) showMsg(LEVEL_FINAL ? '期末七段版地圖。' : '期末七段版的地圖檔還沒到，先用原本的地圖。');   // 12/2 提示精簡：載入成功不再說
   if (LEVEL_LOCAL_Q) showMsg(LEVEL_LOCAL ? '這是關卡編輯器的關卡（存在這台電腦）。按瀏覽器的上一頁回編輯器。' : '找不到關卡編輯器存的關卡，先用原本的關卡。');
-  HW.nowN = 0; HW.nowCycle = null; HW.gaspAt = -1e9; HW.gate = null; HW.hushKick = 0; LABS.steps.length = 0; bellyLpI = 0; resetMovesFx(); HW.susp = {}; HW.growlAt = {}; HW.lastLadder = null; HW.hand = HW.handKick = HW.back = HW.blade = 0;
+  GV.x = null; GV.kick = 0; GV.rattle = 0; HW.latchLockTold = false; HW.nowN = 0; HW.nowCycle = null; HW.gaspAt = -1e9; HW.gate = null; HW.hushKick = 0; LABS.steps.length = 0; bellyLpI = 0; resetMovesFx(); HW.susp = {}; HW.growlAt = {}; HW.lastLadder = null; HW.hand = HW.handKick = HW.back = HW.blade = 0;
   resetActionFx(); cinReset(); S.lastPrint = null;
   for (const P of S.prints) { P.life = 0; P.tier = 0; P.m.visible = false; }
   $('fail').hidden = true; $('win').hidden = true; $('win').classList.remove('dark');
@@ -3619,8 +3639,8 @@ const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵, 
   huntSearch: () => ['往旁邊躲，他近了按住 空白鍵', '躲開，近了按 空白鍵'],
   check: () => ['踩鼓點退開，近了按住 空白鍵', '退開或按 空白鍵'],
   takedown: () => ['E 從背後放倒（等最響一擊）', 'E 背後放倒'],
-  gate: () => ['E 鼓慢按住推，鼓快放手', 'E 鼓慢時推'],
-  latch: () => ['E 鼓慢按住推，鼓快放手', 'E 鼓慢時推'],
+  gate: () => gateHits() ? ['E 最響一擊落下時按一下，推 ' + num(K().GATE_HITS, 3) + ' 次', 'E 最響一擊時推'] : ['E 鼓慢按住推，鼓快放手', 'E 鼓慢時推'],   // 12/08 三擊落閂：照規則白話版，不講鼓慢鼓快
+  latch: () => gateHits() ? ['E 等最響一擊落下再推門閂', 'E 最響一擊時推'] : ['E 鼓慢按住推，鼓快放手', 'E 鼓慢時推'],
   crouch: () => ['Alt 按住蹲走，矮物擋視線', 'Alt 蹲走'],
   step: () => ['W A S D 踩著鼓點起步', '起步踩鼓點'],
   trapdoor: () => ['走到木馬前端的暗門', '走到暗門'],
@@ -3634,6 +3654,7 @@ const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵, 
   radius: () => ['他的火把照到哪，就察覺到哪', '別進他的火把光'],
   listen: () => ['滑鼠 轉身，讓腳步聲到正前方', '轉身聽方向'],
   lockedExit: () => ['先甩掉追兵', '先甩掉追兵'],
+  lockedLatch: () => ['被追時推不動門閂，先甩掉追兵', '先甩掉追兵'],
 };
 const HINT_MSG = {   // 第一次出某則提示時，上方旁白補一句（第三人稱、只說發生什麼）
   step: '鼓聲蓋住了腳步，蓋不住身影。',
@@ -3669,14 +3690,14 @@ const HINT_VALID = {
   alertBlind: g => !g.hunted && arr(g.guards).some(q => q.state === 'alerted'),
   calm: g => !g.hunted && !!(g.panic && g.panic.active),
   panic: g => !g.hunted && !!(g.panic && g.panic.active),
-  hunted: g => !!g.hunted, huntSearch: g => !!g.hunted, lockedExit: g => !!g.hunted,
+  hunted: g => !!g.hunted, huntSearch: g => !!g.hunted, lockedExit: g => !!g.hunted, lockedLatch: g => !!g.hunted,
 };
 const HS = { hunted: false };
 function hintStaleFrame(g) {
   if (!g || !g.level) return;
   const hunted = !!g.hunted;
   if (hunted && !HS.hunted) {                      // 剛轉成追殺：清掉別的提示（追殺本身的提示留著）；第二次以後規則不再發，畫面補一句只留按鍵的
-    const keep = [hintCur].concat(hintQ).filter(t => t != null && /^(hunted|huntSearch|lockedExit)$/.test(HINT_KEY.get(t) || ''));
+    const keep = [hintCur].concat(hintQ).filter(t => t != null && /^(hunted|huntSearch|lockedExit|lockedLatch)$/.test(HINT_KEY.get(t) || ''));
     clearHints(); keep.forEach(t => queueHint(t));
     if (!keep.length && HINT_TRIM && TRIM.seen.hunted) { const t = HINT_SHORT.hunted()[1]; HINT_KEY.set(t, 'hunted'); queueHint(t); }
   }
@@ -3917,6 +3938,7 @@ function drain() {
     if (e.type === 'sfx' && INTRO.step >= 3 && !INTRO.walkGo && (e.a === 'trapdoor_open' || (game.player && game.player.inBelly && ['step_masked', 'step_loud', 'belly_hush'].includes(e.a)))) introWalkGo();   // 11/28 開始踩或暗門開了
     if (e.type === 'sfx' && (e.a === 'step_loud' || (e.a && e.a.name === 'step_loud'))) { VIS.stepFlash = 1; SIG.slipT = .5; tiltGuards(e.x, e.z); }   // 這一步被聽到了
     if (e.type === 'sfx' && e.a === 'step_masked') spawnPrint(e.x, e.z);
+    if (gateHits()) gateEvent(e);                                                 // 12/08 三擊落閂：門閂滑一格、試驗場記錄
     if (e.type === 'sfx' && movesOn()) movesEvent(e);                               // 搭配動作：跑步波紋、試驗場計數                // 合拍：腳印發亮
     if (e.type === 'sfx' && e.a === 'hunt_step') upgradeLatestPrint(num(e.index, 1));     // 合拍甩追兵：每步腳印亮一階
     if (e.type === 'sfx' && e.a === 'hunt_slip') triggerHuntSlip();                     // 合拍甩追兵：短促白色環
@@ -4174,11 +4196,13 @@ function sync(dt, now) {
   // 城門：門閂隨進度滑開；勝利時門往外打開
   if (S.gate) {
     const prog = gateProg(g);
-    S.gate.bar.position.x = -prog * (S.gate.gw * .55);
-    const won = g.phase === 'win';
+    const won = g.phase === 'win', hits = gateHits(g);
+    if (hits) gateHitsFrame(g, dt, prog);           // 12/08 三擊落閂：一次滑一格＋門板震一下（hold 不執行）
+    else S.gate.bar.position.x = -prog * (S.gate.gw * .55);
     if (won) winT += dt;
     S.gate.open += ((won ? 1 : 0) - S.gate.open) * Math.min(1, dt * .6);
-    for (const D of S.gate.doors) D.pivot.rotation.y = -D.side * S.gate.open * 1.35;
+    const shake = hits && !REDUCED_MOTION ? GV.kick * GV.kick * .03 : 0;   // 門板往外一頂再回來（不閃光）
+    for (const D of S.gate.doors) D.pivot.rotation.y = -D.side * (S.gate.open * 1.35 + shake);
     if (won) S.gate.bar.position.y = Math.max(.25, 2.4 - winT * 3);
   }
   if (S.invaders) {
@@ -4478,7 +4502,14 @@ function worldHints(t) {
   }
   // 門閂：推著推著，節奏快要變快（p 接近 GATE_LOW_P）時，鐵環輕輕「喀」一下：該放手了
   const lowP = num(K().GATE_LOW_P, .5);
-  if (s.latch && s.latch.near && keys.KeyE && c.p > lowP - .1 && c.p <= lowP && HW.clickCycle !== c.index) { HW.clickCycle = c.index; audio.cue('latchClick'); }
+  if (!gateHits() && s.latch && s.latch.near && keys.KeyE && c.p > lowP - .1 && c.p <= lowP && HW.clickCycle !== c.index) { HW.clickCycle = c.index; audio.cue('latchClick'); }
+  // 12/08 三擊落閂：被追時走到門閂旁，不用等按 E 就先說「先甩掉追兵」；每次被追只說一次
+  if (gateHits() && g.hunted && s.latch && s.latch.near && !HW.latchLockTold) {
+    HW.latchLockTold = true;
+    const t2 = HINT_TRIM ? HINT_SHORT.lockedLatch()[0] : (Rules.hintsFor ? Rules.hintsFor(K()).lockedLatch : null) || '還在被追，推不動門閂。先甩掉追兵。';
+    HINT_KEY.set(t2, 'lockedLatch'); queueHint(t2);
+  }
+  if (!g.hunted) HW.latchLockTold = false;
 }
 function tiltGuards(x, z) {                      // 不合拍腳步被聽到：附近的衛兵側頭
   if (!Number.isFinite(x) || !game) return;
@@ -5597,6 +5628,7 @@ function labHud() {
   if (lab === 'drive') { setPanel(el, withBrief(driveLabLines())); return; }
   if (lab === 'backstab') { setPanel(el, withBrief(bsLabLines())); return; }
   if (lab === 'beatkey') { setPanel(el, withBrief(bkLabLines())); return; }
+  if (lab === 'gate') { setPanel(el, withBrief(gateLabLines())); return; }
   if (MOVES_LABS.includes(lab)) { setPanel(el, withBrief(movesLabLines(lab))); return; }
   const Bs = g.belly || {}, need = num(Bs.need, 4), n = num(Bs.n, 0);
   const bar = Array.from({ length: need }, (_, i) => (Bs.ready || i < n ? '■' : '□')).join('');
@@ -5654,8 +5686,8 @@ function hintVisuals(dt) {
   horseDustFrame(dt);
   // 門閂鐵環：低頻映著月光（銀白），高頻沒入陰影（暗）；visualAid = 0 時固定中間色
   if (S && S.latchRings) {
-    const low = curP() <= num(K().GATE_LOW_P, .5);
-    tmpC.setHex(0x55555a).lerp(low ? RING_MOON : RING_DARK, aid);
+    const low = gateHits() ? gateRingLow() : curP() <= num(K().GATE_LOW_P, .5);   // 三擊：推得動的那一小段（掩護窗、沒被追）才映月光
+    tmpC.setHex(0x55555a).lerp(low ? RING_MOON : RING_DARK, LAB === 'gate' && gateHits() ? 1 : aid);   // 城門試驗場：鐵環提示全開（終章那區視覺輔助本來是 0）
     S.latchRings.color.copy(tmpC);
   }
   // 門閂旁的月光斜光：鏡頭貼近那片光時淡掉（站在門閂邊時會整片糊在臉上，看起來像穿進一面半透明的牆）
@@ -5677,6 +5709,56 @@ function hintVisuals(dt) {
 
 // ---------- 介面 ----------
 const gateProg = g => g.gate ? clamp(num(g.gate.progress, 0) / num(g.gate.need, K().GATE_NEED, 15), 0, 1) : 0;
+// ============================================================
+// 12/08 城門三擊落閂的畫面（gate-design-1207.md 第 7 節；規則 PR 43：GATE_MODE 'hits'、latch_hit {index, of}、hintSignals().latch.low）
+//   只在 game.gate.mode === 'hits' 執行；hold（預設）畫面完全照舊。
+//   門閂：每推成功一次往旁滑一格（約 0.25 秒先快後慢）、往下一沉再彈回、門板往外一頂；上方三個刻痕亮到第幾個；窗外推響了，門閂在托架裡晃一下、不滑。
+//   鐵環：推得動的那一小段（掩護窗、沒被追）映月光，其他時候暗。換色至少停 SIG.DWELL 秒（每秒最多 3 次）；刻痕一次推一個，GATE_HIT_GAP 1 秒，遠低於上限。
+//   減少動態：不沉、不震，只滑。不閃光、不動光源。
+// ============================================================
+const GATE_TICK_OFF = 0x2a2622, GATE_TICK_ON = 0xe6dcc4;   // 刻痕：沒推到＝暗鐵、推到＝米白（陶瓶畫的米白）
+const GV = { x: null, kick: 0, rattle: 0, ringLow: false, ringAt: -1e9, lab: { last: null, lastAt: 0, hits: 0, noise: 0, locked: 0 } };
+function gateHits(g) { g = g || game; return !!(g && g.gate && g.gate.mode === 'hits'); }
+function gateRingLow() {
+  const g = game; if (!g || !g.cycle) return false;
+  const want = !!g.cycle.blind && !g.hunted && g.phase === 'play', now = performance.now() / 1000;
+  if (want !== GV.ringLow && now - GV.ringAt >= SIG.DWELL) { GV.ringLow = want; GV.ringAt = now; }
+  return GV.ringLow;
+}
+function gateHitsFrame(g, dt, prog) {
+  const G = S.gate, tgt = -prog * (G.gw * .55);
+  if (GV.x == null || g.gate.hits === 0 && Math.abs(GV.x - tgt) > G.gw * .5) GV.x = tgt;   // 開局／重來：直接就位
+  GV.x += (tgt - GV.x) * Math.min(1, dt * 12);
+  GV.kick = Math.max(0, GV.kick - dt * 4);
+  GV.rattle = Math.max(0, GV.rattle - dt * 4);
+  G.bar.position.x = GV.x + (REDUCED_MOTION ? 0 : Math.sin(GV.rattle * Math.PI * 3) * .035 * GV.rattle);   // 推響了：門閂在托架裡喀喀晃一下，不滑
+  if (g.phase !== 'win') G.bar.position.y = 2.4 - (REDUCED_MOTION ? 0 : .08 * Math.sin(GV.kick * Math.PI));
+  const n = g.gate.hits | 0;
+  if (G.ticks) G.ticks.forEach((m, i) => { m.visible = !g.gate.open;   // 門開了刻痕跟著收掉（不然懸在半空）
+     m.material.color.setHex(i < n ? GATE_TICK_ON : GATE_TICK_OFF); });
+}
+function gateEvent(e) {
+  if (!e) return;
+  const L = GV.lab, now = performance.now();
+  if (e.type === 'sfx' && e.a === 'latch_hit') { GV.kick = 1; L.last = '推成功（第 ' + (num(e.index, 0) + 1) + ' 下）'; L.lastAt = now; L.hits++; }
+  else if (e.type === 'sfx' && e.a === 'latch') { GV.rattle = 1; L.last = '推響了，衛兵聽得到'; L.lastAt = now; L.noise++; }
+  else if (e.type === 'msg' && typeof e.a === 'string' && /推不動門閂/.test(e.a)) { L.last = '被追，推不動'; L.lastAt = now; L.locked++; }
+}
+function gateLabLines() {
+  const g = game, lines = ['城門三擊落閂試驗場（?lab=gate，終章城門）'];
+  if (!g || !g.gate) return lines.concat(['等開局']);
+  if (!gateHits(g)) return lines.concat(['現在是現行玩法（按住推，?gate=hold）', '已推 ' + Math.round(gateProg(g) * 100) + '%']);
+  const need = num(g.gate.need, 3), n = g.gate.hits | 0, L = GV.lab;
+  const bar = Array.from({ length: need }, (_, i) => (i < n ? '■' : '□')).join('');
+  const s = (Rules.hintSignals ? Rules.hintSignals(g) : {}) || {}, lt = s.latch;
+  const Lp = g.level && g.level.gate && g.level.gate.latch, pl = g.player;
+  const d = Lp && pl ? Math.hypot(pl.x - Lp.x, pl.z - Lp.z) : null;
+  const st = g.gate.open ? '城門開了' : g.hunted ? '被追，推不動（先甩掉追兵）' : g.cycle && g.cycle.blind ? '推得動：現在按 E' : '要等最響的一擊';
+  lines.push('已推 ' + n + ' / ' + need + '  ' + bar, '現在：' + st,
+    '離門閂 ' + (d == null ? '—' : d.toFixed(1)) + ' 公尺（推得到 ' + num(K().LATCH_R, 1.6) + '）' + (lt && lt.near ? '' : '，走近一點'),
+    '最近一下：' + (L.last || '還沒按'), '', '推成功 ' + L.hits + '・推響了 ' + L.noise + '・被追推不動 ' + L.locked);
+  return lines;
+}
 // p > 0.8 視聽不協調（設計 2026-11-06 第 94 行、音樂核心概念第 289 行）：重影＋耳鳴般搖晃，不用數位雜訊
 //   重影＝每 GHOST_EVERY 秒拍一張目前畫面，模糊、錯開幾個像素疊上（看起來慢半拍）；搖晃＝鏡頭輕微左右傾（sync 裡）
 const GHOST_EVERY = .12, GHOST_ALPHA = .38, GHOST_PX = 5, DESYNC_ROLL = .018;
@@ -5714,6 +5796,7 @@ function hud(dt) {
   const prog = gateProg(g);
   $('gateBar').hidden = !(gateZoneOf(g.level, z) && prog > 0);   // 城門區看關卡資料（exit.kind === 'gate'），不寫死第 4 區
   $('gateFill').style.width = (clamp(prog, 0, 1) * 100) + '%';
+  $('gateBar').classList.toggle('hits', gateHits(g));                  // 12/08 三擊：進度條分三格
   // 警戒：畫面邊緣跟著低音拍脈動
   const alertOn = arr(g.guards).some(G => G.state === 'suspicious');
   const alarm = clamp(num(g.alarm, alertOn ? .6 : 0), 0, 1);
