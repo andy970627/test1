@@ -1,5 +1,13 @@
 # 角色筆記：畫面
 
+## 12/08 城門三擊落閂的畫面（分支 thread/gate-view-1208，基於規則 PR 43）
+- 只在 `game.gate.mode === 'hits'` 執行（`gateHits()`），hold 預設畫面不變（刻痕建了但隱藏）。程式在 index.html `gateProg` 下方的「城門三擊落閂的畫面」區塊：`GV`、`gateHitsFrame`、`gateEvent`、`gateLabLines`、`gateRingLow`。
+- 門閂：`latch_hit` 一次滑一格（progress÷need 先快後慢約 0.25 秒）、往下一沉、門板往外一頂；窗外推響（sfx `latch`）門閂在托架裡晃一下不滑。減少動態只滑不沉不震。中間鐵托架上方三個刻痕亮到第幾下（暗鐵→米白），門開就收掉。
+- 鐵環：hits 時讀掩護窗＆沒被追，換色留 `SIG.DWELL`；終章視覺輔助是 0，所以只有 `?lab=gate` 強制全開。
+- 提示：`HINT_SHORT.gate/latch` 依模式換白話短句（不講鼓慢鼓快）；新 `lockedLatch`（被追走到門閂旁先排一則「先甩掉追兵」，每次被追一次；按 E 時規則旁白另說）。HUD 進度條 hits 時分三格、上移到提示框上方。
+- 網址：`?lab=gate`（試驗場清單有連結，帶 map=final&art=3）、`?gate=hits｜hold`。
+- 驗證：無頭瀏覽器推三下城門開、窗外按記推響、被追推不動，0 頁面錯誤；對照圖 `/mnt/project-files/gate-view-1208/`。
+
 ## 12/08 火把光暈（美術尾巴，分支 thread/torch-halo-1208）
 - 參考圖 02「後街衛兵」的米白圓：`A3HALO`＋`a3HaloFrame()`（index.html 約 30 行，a3Frame 在 a3Res 後呼叫）。硬邊米白圓盤（`C_CREAM`，MeshBasic、吃霧），每幀面向鏡頭、沿視線放在火焰後 0.3 公尺；衛兵火把半徑 0.34、牆上火把 0.3，火盆不畫。倒下的衛兵不畫（`F.a3down`）。S.fires 項目多了 `torch` 旗標。`?halo=0` 關掉對照；`TroyDebug.halo`。
 - 不動任何光源、規則與數值；不動畫、不閃。量閃爍（第 6 段走路、減少動態）：四分之一畫面每秒 1.5 次，關光暈 2.5 次，沒變多。462 項測試全過。
