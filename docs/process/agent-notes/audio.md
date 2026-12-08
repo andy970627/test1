@@ -658,3 +658,10 @@ node tools/playtest-recorder/record.mjs --profile troy-prologue --duration 90 --
 - 腳本 `tools/listen/render-listen.mjs`：無頭 Chromium＋OfflineAudioContext，真的規則每 1/60 秒推一步、照 index.html loopFrame 的順序餵聲音層，輸出 48 kHz WAV（不正規化）。用法 `NODE_PATH=/opt/node22/lib/node_modules node tools/listen/render-listen.mjs <資料夾> [檔名片段]`，18 檔約 3 分鐘。
 - 追殺時慢低音的 0.6 只在腳本記憶體裡換成 `C.HUNT_BASS_GAIN`（audio.js 沒改）；若使用者選「只降低音層」，再把這個常數正式加進 audio.js。
 - 成品放專案檔案 `listen-1207/`，說明 `試聽說明.md`。量到：腹中 450／600 Hz 比 300 Hz 在 300～1000 Hz 只多 2～3 dB；限制器峰值 −1.35／−2.07／−0.87 dB；追殺試驗場只有約 0.3% 樣本超過膝點（和上面「36%」不同場景，要再對時以實際關卡為準）；背刺 takedown 約 −4 dB，不是最響的。
+
+## 12/08 城門三擊落閂聲音（工作串「聲音｜城門三擊落閂」，分支 thread/gate-hits-sound-1208，基於 PR 43）
+- 新 cue `latchHit`（規則 `latch_hit`，帶 index、of）：每擊一記木頭重擊＋主題一句，8 步照 `LATCH_HIT_SPLIT` [3,3,2] 分句（D A B／A F E／D＋收尾和弦），最後一擊和弦疊在句首，和 `gate_open`（win）同一刻。擊數不是 3 時平均分（純函式 `latchHitSteps`，有匯出、有測試 `audio-gate-hits.test.js`）。
+- 三擊模式（`s.gate.mode === 'hits'`）不再排推門閂的木頭摩擦 creak；hold 模式完全照舊。cue 的資料欄位多收 `of`。
+- 音量 `LATCH_HIT_GAIN` 預設 2：掩護窗裡鼓很響，1 倍（和舊推門閂一樣）在 1.2～4 kHz 只比背景高 1～3 dB，2 倍 3～5 dB、3 倍 5～8 dB；總峰值三版都碰限制器。試聽 `tools/listen/render-gate-hits.mjs`（期末地圖 ?lab=gate＋COVER_MODE，每個窗按一次 E），成品在專案檔案 `listen-1208/03-*`，決定卡待使用者選。
+- 已知：win cue 本身會在開門後 0.1、0.7 秒各疊一聲舊的刺耳 latch（門閂大聲那個），沒改，聽起來像門閂被甩開；使用者若覺得吵再說。
+- 和 PR 41 會在 events.test.js 的 SILENT 那行與 rule-events.md 衝突（各拿掉一個名字），合併時兩邊都拿掉即可。
