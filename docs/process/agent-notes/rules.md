@@ -4,6 +4,16 @@
 三個檔都是**純邏輯**：不碰 DOM、three.js、Web Audio，數字進、數字出，之後要一對一翻成 C#（Unity 用 dspTime 推進）。
 最後更新：2026-12-08（程式玩家合併、事件約定測試）。
 
+## 12/08 城門三擊落閂（Claude 專案「城門三擊落閂」，分支 thread/gate-hits-1208，基於 PR 39＋進度分支）
+
+- 使用者 12/08 選城門甲（gate-design-1207.md 第 7 節）、被追殺不能推、現在動工。開關 `GATE_MODE`：預設 `'hold'` 逐幀照舊；`'hits'`＝掩護窗（`blindLike(actT)`，同暗殺）按一下 E（讀 `inp.takedown` 按下那一幀），`GATE_HITS` 3 次開門；`GATE_HIT_GAP` 1 秒內再按不算也不響；窗外按丟 `latch`（大聲，同 hold）；被追時只丟 msg「先甩掉追兵」。蹲著推不了。
+- 新事件 `latch_hit {index, of, x, z}`，暫列 `SILENT`，等聲音串（8 音分 3 句）。`game.gate` 多 `hits、lastHitAt、mode`；`hintSignals().latch` 多 `hits、need`。
+- `?lab=gate`：從資料的城門區開始、站在門閂旁、預設 hits（頁面 `LAB` 白名單還沒加，畫面的檔）。
+- 程式玩家 hits 分支：掩護窗按一下 E、其他時候屏息。final 40 局：hold 39 過、城門段中位 22.8 秒；hits 39 過、21.9 秒。
+- 提示白話化：殘響掩護版 hold 也改講最響的一擊（`gate`、ladder `latch`、failHow `latch`）；報告版（舊盲區）文字不動。
+- 北側衛兵 g7b 拉近門閂沒做（玩法數值，要先問使用者）。
+- 全套 300 項全過。
+
 ## 12/08 架構點 3～5（工作串「合併程式玩家與事件檢查」，分支 thread/bot-events-1208）
 
 - **程式玩家只剩一份**：`prototypes/troy-prologue/bot.js`（`makeBot`、`activeNow`、`makeForwardBot`、`forBotLevel`）。`risset.test.js` 和 `tools/telemetry/troy-bots.js` 都 `require` 它；`troy-bots.js` 只留 `BOTS`、`runGame`、`gauss`。以前那份測試專用的 makeBot 沒有 12/07 的「屏息鍵最短按住 0.25 秒」，現在測試也有了。
