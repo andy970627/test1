@@ -155,3 +155,24 @@ test('repo 真正的契約與佇列能讀，輸出在限制內', () => {
   assert.match(r.stdout, /^【背景派工】/);
   assert.doesNotMatch(r.stdout, /不是正確的 JSON|找不到/);
 });
+
+test('先做：A 先於 B，同等級照佇列順序', async () => {
+  const { buildSummary } = await load();
+  const q = { items: [item({ id: 'b1' }), item({ id: 'b2' }), item({ id: 'a1', grade: 'A' }), item({ id: 'a2', grade: 'A' })] };
+  const l = buildSummary({ contract, queue: q, env: 'mac', now: NOW })[1];
+  assert.match(l, /^先做：a1.*；a2.*；b1/);
+  assert.doesNotMatch(l, /b2/);
+});
+
+test('running 且認領超過 2 小時列成「逾時認領」，未逾時的不列', async () => {
+  const { buildSummary } = await load();
+  const q = { items: [
+    item({ id: 'b1' }),
+    item({ id: 'run-old', status: 'running', claimed_by: 'x', claimed_at: '2026-12-08T09:00:00Z' }),
+    item({ id: 'run-new', status: 'running', claimed_by: 'y', claimed_at: '2026-12-08T11:30:00Z' }),
+  ] };
+  const text = buildSummary({ contract, queue: q, env: 'mac', now: NOW }).join('\n');
+  assert.match(text, /逾時認領：run-old/);
+  assert.doesNotMatch(text, /run-new/);
+  assert.ok(buildSummary({ contract, queue: q, env: 'mac', now: NOW }).length <= 6);
+});

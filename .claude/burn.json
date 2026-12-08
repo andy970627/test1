@@ -120,6 +120,15 @@
     "測試結果不可用 grep 或管線過濾後再決定提交，一律 && 串接或檢查退出碼（test-exit-code）"
   ],
   "_top_traps_說明": "tools/burn/burn-status.mjs 在對話開始的摘要列出這 3 條；可寫短句或 environment.knowledge 的 id（寫 id 就印該條的主題與第一句）。沒有這欄就取 knowledge 前 3 條。",
+  "claim": {
+    "_說明": "認領鎖（CLAUDE.md「背景用量」）",
+    "steps": [
+      "佇列該項寫 claimed_by（對話或機器名）、claimed_at（ISO 時間），status 改 running，commit＋push；推送衝突就換下一項",
+      "交卷：status 改 review，附 review 報告路徑（docs/reviews/）"
+    ],
+    "stale_hours": 2,
+    "stale": "running 且 claimed_at 超過 2 小時沒推，burn-status 列成「逾時認領」，別人可接手"
+  },
   "updated": "2026-12-08",
   "base_branches": {
     "web": "api/troy-1208（木馬之夜與原型群，12/08 合併 proto-1208、proto-1208-small，Mac 實跑 531 項全過）",

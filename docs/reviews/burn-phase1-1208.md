@@ -40,3 +40,11 @@
 - 恩PC（win32）實跑：`$CLAUDE_PROJECT_DIR` 在 Windows hook 指令中的展開還沒實測。
 - 子代理會不會觸發 SessionStart：文件沒寫，不依賴。
 - 用量快照的格式（第 2 階段）：腳本目前接受 `{updated_at, rate_limits:{five_hour:{used_percentage}, seven_day:{used_percentage}}}`，第 2 階段寫快照時照這個格式，或改腳本。
+
+## 12/08 夜試跑紀錄（glossary-terms）
+- 流程：標 18 項 runnable（5cd5203）→ 認領 glossary-terms（f7d3174）→ Sonnet/low 子代理寫稿、用量總控審查 → 交卷改 review（e098fa7）。
+- 卡點與處理：
+  1. **分析檔在別的分支**：第 6 區量測 `docs/reviews/troy-zone6-1208.md` 只在 `api/troy-1208`（ea5fb1e），契約分支沒有。契約分支要讀別的分支的檔時，用 `git fetch origin && git show origin/<分支>:<路徑>`，不要切分支或另開 worktree。
+  2. **A 項看不到**：「先做」原本只照佇列順序，前 3 項都是 B。已改成 A 先於 B、同等級照佇列順序（有測試）。
+  3. **認領時的 status 沒寫清楚**：CLAUDE.md、契約 `claim`、佇列說明補上「認領改 running、交卷改 review」；running 超過 2 小時沒推，摘要列成「逾時認領」（有測試）。
+  4. **A 整理類用量偏高**：glossary-terms 這種小稿，子代理一項約 12.7 萬 token（5 次工具呼叫、30 秒）。主因推測是子代理一啟動就載入全域規則與專案 CLAUDE.md，固定成本占大半，實際工作很少。建議之後這類小稿改派 agy，或在同一個子代理內連做多項（用 SendMessage 接下一項），把啟動成本攤掉。

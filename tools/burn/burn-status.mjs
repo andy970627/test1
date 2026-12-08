@@ -73,7 +73,11 @@ export function buildSummary({ contract, queue, env, snapshot = null, now = Date
   const items = Array.isArray(queue) ? queue : (queue && Array.isArray(queue.items) ? queue.items : []);
   const fits = (m) => m === 'any' || !m || m === env;
   const open = items.filter((i) => OPEN.has(i.status));
-  const runnable = open.filter((i) => (i.grade === 'A' || i.grade === 'B') && i.status === 'runnable' && fits(i.machine) && !isClaimed(i, now));
+  // 先做的順序：A 先於 B，同等級照佇列順序（12/08 試跑：只照佇列順序時 A 項排在 B 後面看不到）
+  const runnable = open.filter((i) => (i.grade === 'A' || i.grade === 'B') && i.status === 'runnable' && fits(i.machine) && !isClaimed(i, now))
+    .map((i, n) => [i, n]).sort((x, y) => (x[0].grade === y[0].grade ? x[1] - y[1] : x[0].grade < y[0].grade ? -1 : 1)).map((x) => x[0]);
+  // 逾時認領：status 是 running、認領超過 2 小時沒推，視為放棄，別人可以接
+  const overdue = open.filter((i) => i.status === 'running' && i.claimed_by && fits(i.machine) && !isClaimed(i, now));
   const candidates = open.filter((i) => (i.grade === 'A' || i.grade === 'B') && i.status === 'candidate' && fits(i.machine));
   const cOpen = open.filter((i) => i.grade === 'C');
   const elsewhere = open.filter((i) => !fits(i.machine));
@@ -85,6 +89,7 @@ export function buildSummary({ contract, queue, env, snapshot = null, now = Date
   } else {
     lines.push('先做：目前沒有可認領的項目（佇列 status 要是 runnable 才算）');
   }
+  if (overdue.length) lines[lines.length - 1] += `；逾時認領：${overdue.slice(0, 3).map((i) => `${i.id}（${i.claimed_by}）`).join('、')}${overdue.length > 3 ? ` 等 ${overdue.length} 項` : ''}，可接手`;
   lines.push(`等作者判斷：C×${cOpen.length}（只列不做，交給寫的角色）`);
   if (elsewhere.length) {
     const by = {};

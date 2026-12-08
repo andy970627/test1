@@ -30,7 +30,7 @@
 - 保護分支：`main`、進度分支 `claude/gracious-bardeen-vwo4rr`；背景產出只進 `thread/burn-<事項>-<MMDD>`，總控審過才併。
 - 一律 C（只列佇列、不讓背景做）：玩法手感與數值（含關卡資料）、美術與閃爍、音效聽感與音量、合併與刪分支、設計方向題。
 - **對話開始會看到派工摘要**（12/08 起，各專案自行派工第 1 階段）：`.claude/settings.json` 的 SessionStart hook 執行 `tools/burn/burn-status.mjs`，印最多 6 行：這台（Mac／恩PC／雲端）可認領的 A／B 項目與前 3 項（附 `模型/effort`）、等作者判斷的 C 項數、要換機器的項目數、契約裡最重要的 3 條陷阱、用量快照（有的話）。
-- **閒置或等使用者時可認領本機 A／B 項目**：只認領 status 是 `runnable`、machine 是這台或 `any` 的項目。認領＝在 `.claude/burn-queue.json` 該項寫 `claimed_by`（對話或機器名）、`claimed_at`（ISO 時間）後 commit＋push；推送衝突代表別人先認領，換下一項。認領超過 2 小時沒推新進度視為放棄，別人可以接。依項目的 `model`、`effort` 派工（缺欄位用契約 `defaults`）。
+- **閒置或等使用者時可認領本機 A／B 項目**：只認領 status 是 `runnable`、machine 是這台或 `any` 的項目。認領＝在 `.claude/burn-queue.json` 該項寫 `claimed_by`（對話或機器名）、`claimed_at`（ISO 時間），status 改 `running` 後 commit＋push；推送衝突代表別人先認領，換下一項。認領超過 2 小時沒推新進度視為放棄，摘要會列成「逾時認領」，別人可以接（接手時改寫 claimed_by、claimed_at）。交卷時 status 改 `review`。依項目的 `model`、`effort` 派工（缺欄位用契約 `defaults`）。
 - **C 項不做**，交給寫的角色（雲端 Projects 該角色的工作串）定案；最多替它準備數據。
 - **做完把審查摘要放 `docs/reviews/`**（`<事項>-<MMDD>.md`），拉分支的雲端與恩PC 都看得到；佇列該項改 `review` 並附報告路徑。
 - 關掉摘要：刪掉 `.claude/settings.json` 的 SessionStart 那一段，或個人在 `.claude/settings.local.json` 設 `"disableAllHooks": true`（會連 zh-check 一起關）。
