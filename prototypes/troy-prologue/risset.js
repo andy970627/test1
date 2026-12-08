@@ -226,6 +226,12 @@
     GATE_NEED: 7,         // 需要累積的低頻推門秒數（每 1/8 發一次 latch_step）；城門區循環約 4.4 秒、每循環可推一半，約 3 個循環
     LATCH_R: 1.6,         // 離門閂多近才推得到
     LATCH_NOISE_GAP: 0.5, // 高頻時按住，每隔幾秒響一次門閂聲
+    // 12/08 城門甲「三擊落閂」（使用者 12/08 選定；gate-design-1207.md 第 7 節）。'hold'＝現行（按住推、累積 GATE_NEED 秒），逐幀照舊；
+    // 'hits'＝最響的一擊落下的掩護窗裡按一下 E（判定同暗殺：blindLike，含前沿寬限），推 GATE_HITS 次、最後一擊城門打開；
+    // 窗外按門閂會響（同 hold 的 latch：loud、8 公尺內衛兵聽到）；被追殺時推不動，要先甩掉追兵。
+    GATE_MODE: 'hold',
+    GATE_HITS: 3,         // hits：推幾次城門開
+    GATE_HIT_GAP: 1.0,    // hits：上一次推成功後這麼多秒內再按不算（同一個掩護窗只算一次，也不會響）
     TRAPDOOR_R: 0.6,      // 木馬暗門觸發半徑
     BELLY_Y: 2.5,         // 木馬腹中離地高度
     DESYNC_P: 0.8,        // p > 0.8：畫面刻意延遲加雜訊
@@ -669,7 +675,12 @@
         : '被發現了！躲進陰影不動 ' + num(K.ESCAPE_STILL) + ' 秒，或連續 ' + num(K.HUNT_STEP_ESCAPE) + ' 步踩在鼓點上甩開他。',
       takedown: cover ? '最響的那一擊落下時，從衛兵背後靠近按 E，可以把他放倒。時機不對，他會起疑。'
         : '節奏斷掉的瞬間，從衛兵背後靠近按 E，可以把他放倒。時機不對，他會起疑。',
-      gate: '城門的門閂要在節奏慢的時候按住 E 推；節奏一快就放手，否則門閂聲會被聽見。',
+      // 12/08 白話化：殘響掩護版不再講「節奏慢／快」，改講最響的一擊（hold 的 GATE_LOW_P＝那一擊之後的前半圈）
+      gate: K.GATE_MODE === 'hits'
+        ? '城門的門閂只在最響的那一擊落下時推得動：那一下按 E，推 ' + num(K.GATE_HITS) + ' 次城門就開。其他時候按，門閂會響。兩擊之間看好衛兵，他走近就躲進影子或屏住呼吸。'
+        : cover ? '最響的那一擊落下後，按住 E 推門閂；鼓聲變密就放手，不然門閂會響，被衛兵聽見。'
+        : '城門的門閂要在節奏慢的時候按住 E 推；節奏一快就放手，否則門閂聲會被聽見。',
+      lockedLatch: '還在被追，推不動門閂。先甩掉追兵。',
       lockedExit: '還在被追，先甩掉追兵才能往前走。',
       step: cover ? '踩著鼓點走，腳步聲會被鼓聲蓋過，衛兵聽不出來——但他看得見你。起步要踩在鼓點上，之後腳步會自己跟著鼓走；離拍起步、或鼓很稀疏時，身邊的衛兵聽得到。'
         : '起步踩在鼓點上，之後腳步會自己跟著鼓走、被蓋過；離拍起步、或鼓很稀疏時走，身邊的衛兵聽得到。',
@@ -719,8 +730,13 @@
         keys: '沒聽到那聲預告的輕響，就不要按 W A S D；等下一次真的斷掉再走。' },
       listen: { name: '3D 聽聲辨位', text: '「戴上耳機，聽聲音從哪邊來。」',
         keys: '移動滑鼠（或拖曳畫面）轉身，把腳步聲轉到正前方。' },
-      latch: { name: '城門門閂', text: '「節奏慢的時候才推，快的時候放手。」',
-        keys: '站在門閂旁按住 E 推；節奏一快就放開 E，等慢下來再按住。' }
+      latch: K.GATE_MODE === 'hits'
+        ? { name: '城門門閂', text: '「最響的那一擊落下時，按一下 E 推門閂。」',
+          keys: '站在門閂旁，所有鼓同時落下的那一擊和之後約 ' + num(K.BLIND_LEN) + ' 秒內按一下 E；推 ' + num(K.GATE_HITS) + ' 次城門就開。被追的時候推不動。' }
+        : cover ? { name: '城門門閂', text: '「最響的那一擊落下後才推，鼓聲變密就放手。」',
+          keys: '站在門閂旁，最響的那一擊落下後按住 E 推；鼓聲變密就放開 E，等下一擊再按住。' }
+        : { name: '城門門閂', text: '「節奏慢的時候才推，快的時候放手。」',
+          keys: '站在門閂旁按住 E 推；節奏一快就放開 E，等慢下來再按住。' }
     };
     // 第 13 節：開關開著時，教學那格「警戒與安撫」改教「查看」（字句待畫面角色定稿）
     if (K.MOVES_MODE) {
@@ -782,7 +798,7 @@
       move_high: K.COVER_MODE ? '鼓聲最急的時候，奧德修斯的腳步沒落在鼓點上' : '鼓聲最急的時候，奧德修斯動了',
       breath: '衛兵靠近時，奧德修斯沒有屏住呼吸',
       gasp: '奧德修斯憋氣撐到極限，喘出了聲',
-      latch: '鼓聲還急的時候，奧德修斯推響了門閂',
+      latch: K.GATE_MODE === 'hits' ? '最響的一擊還沒落下，奧德修斯就推響了門閂' : '鼓聲還急的時候，奧德修斯推響了門閂',
       loud: '一聲響動蓋過了鼓聲，被衛兵聽見了',
       run: '奧德修斯在鼓聲蓋不住的時候奔跑',
       takedown: '奧德修斯沒等最響的一擊就出手，衛兵察覺了',
@@ -824,7 +840,9 @@
       breath: { text: '衛兵靠近時屏住呼吸，站著別動', keys: '空白鍵 衛兵靠近時按住屏息，他走遠再放開' },
       gasp: cover ? { text: '憋氣有上限，' + hit + '落下就換氣', keys: '空白鍵 ' + hit + '落下就放開換氣，一次最多撐約 ' + num(K.BREATH_MAX) + ' 秒' }
         : { text: '憋氣有上限，鼓聲慢下來就換氣', keys: '空白鍵 鼓聲慢下來就放開換氣，一次最多撐約 ' + num(K.BREATH_MAX) + ' 秒' },
-      latch: { text: '鼓聲慢的時候才推門閂，快起來就放手', keys: 'E 鼓聲慢時按住推門閂，一快就放開' },
+      latch: K.GATE_MODE === 'hits' ? { text: '等最響的那一擊落下，再推門閂', keys: 'E 在最響的那一擊落下時按一下，其他時候別碰' }
+        : cover ? { text: '最響的那一擊落下後才推門閂，鼓聲變密就放手', keys: 'E 最響的那一擊落下後按住，鼓聲變密就放開' }
+        : { text: '鼓聲慢的時候才推門閂，快起來就放手', keys: 'E 鼓聲慢時按住推門閂，一快就放開' },
       loud: { text: '大的聲響要等' + hit + '才蓋得住', keys: 'Shift、E 這類大動作，等' + hit + '落下再按' },
       run: { text: '平常用走的，' + hit + '或被追的時候才跑', keys: 'Shift 只在' + hit + '落下時點一下，平常放開' },
       takedown: { text: '等' + hit + '落下，再從背後出手', keys: 'E 在' + hit + '落下時按，人要在他背後 ' + num(K.TAKEDOWN_R) + ' 公尺內' },
@@ -970,7 +988,11 @@
     }
     if (isGateZone(game.level, game.zone) && game.level.gate && !(game.gate && game.gate.open)) {
       const L = game.level.gate.latch, d = Math.hypot(pl.x - L.x, pl.z - L.z);
-      if (d <= K.LATCH_R * 2.5) out.latch = { near: d <= K.LATCH_R, low: p <= K.GATE_LOW_P, d };
+      if (d <= K.LATCH_R * 2.5) {
+        // hits（三擊落閂）：low＝現在在掩護窗裡（推得動、不會響），另帶 hits／need（已推幾次／要幾次）
+        if (game.gate && game.gate.mode === 'hits') out.latch = { near: d <= K.LATCH_R, low: !!c.blind && !game.hunted, d, hits: game.gate.hits, need: game.gate.need };
+        else out.latch = { near: d <= K.LATCH_R, low: p <= K.GATE_LOW_P, d };
+      }
     }
     if (!c.alertBlind && !game.hunted && Number.isFinite(c.blindFrom) && Number.isFinite(game.time)) out.blindIn = Math.max(0, c.blindFrom - game.time);
     return out;
@@ -997,13 +1019,16 @@
     //   ?lab=drive（期末版企劃第 3 節驗收第 5 條）：第 2 區、沒有衛兵、出口擋住；DRIVE 開。
     //     g.labDriveSeg(n) 切到段 n（0～8，照換段規則滑）、null 回到照區算；g.labDriveSet(v) 直接定值、null 放開；
     //     g.labDriveHunt(true/false) 假裝追殺開始／甩掉（只影響 DRIVE）、null 回到照遊戲。g.driveInfo 給面板顯示。
-    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2 };
+    //   ?lab=gate（12/08 三擊落閂）：從這張地圖的城門區開始（區號看資料，final 是第 7 區）、GATE_MODE 預設 'hits'、衛兵照常；
+    //     玩家站在門閂旁。opts.T.GATE_MODE = 'hold' 可以對照現行玩法。
+    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2, gate: -1 };
     const lab = LABS[opts.lab] ? opts.lab : null;
     const horseLab = lab === 'belly' || lab === 'horse';
     if (horseLab && oT.HORSE_MODE == null) K.HORSE_MODE = true;
     if (lab && !horseLab && oT.MOVES_MODE == null) K.MOVES_MODE = true;
     if (lab === 'walk' && oT.STEP_MODE == null) K.STEP_MODE = 'stride';
-    if (lab === 'beatkey' && oT.HOP_MODE == null) K.HOP_MODE = true;   // 12/2 ?lab=beatkey：小衝預設開，跑的踩拍照 RUN_BIND_MODE（畫面層按 2 輪流切）
+    if (lab === 'beatkey' && oT.HOP_MODE == null) K.HOP_MODE = true;
+    if (lab === 'gate' && oT.GATE_MODE == null) K.GATE_MODE = 'hits';   // 12/2 ?lab=beatkey：小衝預設開，跑的踩拍照 RUN_BIND_MODE（畫面層按 2 輪流切）
     if (lab && oT.DYNAMIC == null) K.DYNAMIC = false;
     // 搭配動作第 8 節：開關開著時，這一局的 STEP_R 換成 MOVES_STEP_R（g.T.STEP_R 就是實際半徑；直接給 opts.T.STEP_R 的以它為準）
     if (K.MOVES_MODE && oT.STEP_R == null) K.STEP_R = K.MOVES_STEP_R;
@@ -1016,7 +1041,8 @@
       if (hs && !level.shadows.some((s) => s.name === hs.name)) level = Object.assign({}, level, { shadows: level.shadows.concat([hs]) });
     }
     const t0 = opts.t0 || 0;
-    const startZone = lab ? LABS[lab] : Math.max(0, Math.min(level.zones.length - 1, opts.startZone | 0));
+    const gateLabZone = lab === 'gate' ? level.zones.findIndex((Z) => Z && Z.exit && Z.exit.kind === 'gate') : -1;
+    const startZone = lab === 'gate' ? Math.max(1, gateLabZone) : lab ? LABS[lab] : Math.max(0, Math.min(level.zones.length - 1, opts.startZone | 0));
     // 11/17 區號判斷改看資料：腹中＝有 belly 的區、城門＝出口是 gate 的區、教學＝zone.teach、難度＝zone.tier、DRIVE 段＝zone.driveSeg
     const zoneAt = (z) => level.zones[z] || {};
     const isBelly = (z) => !!zoneAt(z).belly;
@@ -1044,7 +1070,9 @@
       // 本局的輸入偏差（毫秒，11/24 開場跟拍校準，calibration.js 的 RissetCalib.estimate 量出來、畫面寫進來）：
       //   > 0 = 玩家聽到的比音訊時鐘晚；判定按鍵時用 actAt／calmAt − inputOffsetMs ÷ 1000，夾在 ±150。只存這一局，不寫存檔。
       inputOffsetMs: 0,
-      gate: { progress: 0, need: K.GATE_NEED, pushing: false, open: false },
+      // hits 模式（GATE_MODE）：progress＝已推幾次、need＝GATE_HITS，另有 hits、lastHitAt；畫面、聲音照舊讀 progress ÷ need
+      gate: K.GATE_MODE === 'hits' ? { progress: 0, need: K.GATE_HITS, pushing: false, open: false, hits: 0, lastHitAt: -1e9, mode: 'hits' }
+        : { progress: 0, need: K.GATE_NEED, pushing: false, open: false },
       alarm: 0,
       fire: fireBrightness({ T: K, cycle: { T: K.CYCLE, blind: false } }),
       danger: dangerOf({ T: K, cycle: { T: K.CYCLE } }),   // 0～1，跟實際速度走（火光、畫面危險度共用）
@@ -1100,6 +1128,7 @@
     for (const k of Object.keys(Object.assign({}, hintLadderFor(Object.assign({}, K, { MOVES_MODE: false })), hintLadderFor(K)))) g.hints[k] = { fails: 0, level: 1, lastFail: -1e9 };
     let last = null;
     let latchNoiseAt = -1e9;
+    let latchLockAt = -1e9;   // hits：被追時按門閂的提示，至少隔 2 秒才再講一次
     let dashCycle = null; // 每個盲區只能衝刺一次
     let preBlindCycle = null; // 每個循環只預告一次
     let blindHintGate = null; // {i, t}：進教盲區那一區時的循環與時間；盲區提示要等到下一個循環以後
@@ -1119,7 +1148,7 @@
 
     // 提示文字：沒改常數就用共用的 HINTS／HINT_LADDER（畫面層可覆寫按鍵說法）；改了常數就照改過的數字重新生成
     const HTXT = (opts.T || lab) ? hintsFor(K) : HINTS;
-    const LADDER = opts.T ? hintLadderFor(K) : HINT_LADDER;
+    const LADDER = (opts.T || lab) ? hintLadderFor(K) : HINT_LADDER;
     const CZ = opts.T ? causesFor(K) : CAUSES;
     const RUN_MSG = '跑步聲傳開了——衛兵高度警覺！';
     const RUN_HUNT_MSG = '又聽到跑步聲——衛兵衝過來！';
@@ -1270,6 +1299,15 @@
       for (const q of g.guards) { q.state = 'down'; q.active = false; }
     }
     if (lab === 'beatkey') setupBeatkeyLab();
+    /** 12/08 ?lab=gate：玩家站在門閂旁（往區起點方向退 0.6 公尺，在 LATCH_R 內）、面向門閂；衛兵照常巡邏。 */
+    function setupGateLab() {
+      const L = level.gate && level.gate.latch;
+      if (!L) return;
+      const s0 = level.zones[g.zone].start, dx = s0.x - L.x, dz = s0.z - L.z, dl = Math.hypot(dx, dz) || 1;
+      g.player.x = L.x + dx / dl * 0.6; g.player.z = L.z + dz / dl * 0.6; g.player.yaw = yawTo(-dx, -dz);
+      g.player.hidden = isHidden(g.player);
+    }
+    if (lab === 'gate') setupGateLab();
     if (lab === 'check') {
       setupCheckLab();
       /** 試驗場按鈕：在 (x, z) 製造一次被聽到（巡邏中的衛兵過來查看）。 */
@@ -1985,9 +2023,25 @@
         }
       }
 
-      // 城門門閂（按住 interact）
+      // 城門門閂
       g.gate.pushing = false;
-      if (isGate(g.zone) && inp.interact && !g.gate.open && !crouching) {   // 蹲著推不了門閂
+      if (K.GATE_MODE === 'hits') {
+        // 12/08 三擊落閂：按一下 E（inp.takedown＝按下那一幀，判定用按鍵當下時間 actT）；蹲著推不了；按住不算
+        const L = level.gate && level.gate.latch;
+        if (isGate(g.zone) && inp.takedown && !g.gate.open && !crouching && L && Math.hypot(pl.x - L.x, pl.z - L.z) <= K.LATCH_R) {
+          if (g.hunted) {
+            if (t - latchLockAt >= 2) { latchLockAt = t; emit('msg', HTXT.lockedLatch || HINTS.lockedLatch); }
+          } else if (blindLike(actT)) {
+            if (actT - g.gate.lastHitAt > K.GATE_HIT_GAP) {
+              g.gate.lastHitAt = actT; g.gate.hits++; g.gate.progress = g.gate.hits; g.gate.pushing = true;
+              emit('sfx', 'latch_hit', { index: g.gate.hits - 1, of: K.GATE_HITS, x: L.x, z: L.z });
+              hintOk('latch');
+            }
+          } else if (t - latchNoiseAt >= K.LATCH_NOISE_GAP) {
+            latchNoiseAt = t; loud = true; loudWhy = loudWhy || 'latch'; emit('sfx', 'latch'); hintFail('latch');
+          }
+        }
+      } else if (isGate(g.zone) && inp.interact && !g.gate.open && !crouching) {   // hold（現行）：按住 interact   // 蹲著推不了門閂
         const L = level.gate.latch;
         if (Math.hypot(pl.x - L.x, pl.z - L.z) <= K.LATCH_R) {
           if (pAt(actT) <= K.GATE_LOW_P) {   // 按住的判定用按鍵當下的相位
@@ -2375,9 +2429,10 @@
           }
         }
       }
-      if (isGate(g.zone) && g.gate.progress >= K.GATE_NEED && !g.gate.open) {
+      if (isGate(g.zone) && g.gate.progress >= g.gate.need && !g.gate.open) {   // hold：need＝GATE_NEED（同原本）；hits：need＝GATE_HITS
         g.gate.open = true; g.phase = 'win';
-        emit('sfx', 'gate_open'); emit('msg', '門閂落地，城門開了。火把的光從城外湧進來。');
+        emit('sfx', 'gate_open');
+        emit('msg', (g.gate.mode === 'hits' ? '第' + cnNum(K.GATE_HITS) + '擊落下，' : '') + '門閂落地，城門開了。火把的光從城外湧進來。');
       }
 
       // 給音訊的失控程度
@@ -2410,8 +2465,9 @@
       g.failCause = null; g.failLine = null; slipChain = [];
       g.failHowLevel = 0; g.failHowLine = null;
       g.gate.progress = 0; g.gate.pushing = false; g.gate.open = false;
+      if (g.gate.mode === 'hits') { g.gate.hits = 0; g.gate.lastHitAt = -1e9; }
       g.phase = 'play'; g.retries++;
-      latchNoiseAt = -1e9;
+      latchNoiseAt = -1e9; latchLockAt = -1e9;
       enterZone(z, true);
       if (lab === 'hunt') setupHuntLab();
       if (lab === 'check') setupCheckLab();
@@ -2419,6 +2475,7 @@
       if (lab === 'drive') setupDriveLab();
       if (lab === 'backstab') setupBackstabLab();
       if (lab === 'beatkey') setupBeatkeyLab();
+      if (lab === 'gate') setupGateLab();
       // 循環時鐘不重設：相位保持連續（聲音已排好的拍不會錯位），長度自己平滑逼近新目標
       emit('msg', '從「' + level.zones[z].name + '」重新開始。');
       g.alarm = 0;

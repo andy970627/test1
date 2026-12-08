@@ -40,7 +40,7 @@ function makeBot(opts = {}) {
     3: [{ x: 34, z: 25.5 }, { x: 36.4, z: 23 }, { x: 38.5, z: 26.5 }, { x: 46.8, z: 24.5 }],
     4: [{ x: 50, z: 26 }, { x: 56, z: 24 }, { x: 58.2, z: 15.5 }]
   };
-  let zone = -1, wi = 0, calmBeat = null, walkingPrev = false, hideAt = null, hideCk = null;
+  let zone = -1, wi = 0, calmBeat = null, walkingPrev = false, hideAt = null, hideCk = null, gateHitT = -1e9;
   const erng = R.mulberry32((opts.seed || 1) * 97 + 13);
   const gauss = () => { let u = 0, v = 0; while (u === 0) u = erng(); v = erng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   let curErr = opts.sigma ? gauss() * opts.sigma : 0;
@@ -165,6 +165,12 @@ function makeBot(opts = {}) {
     }
     // 城門
     if (g.zone === GATE_Z && wi >= WP[GATE_Z].length) {
+      // 12/08 三擊落閂（GATE_MODE 'hits'）：掩護窗一開就按一下 E（每個窗一次），其他時候需要就屏息
+      if (K.GATE_MODE === 'hits') {
+        if (blind && !g.hunted && t - gateHitT > 1.2) { gateHitT = t; inp.takedown = true; return inp; }
+        inp.breath = pl.breathT < K.BREATH_MAX - 0.5 && wantBreath();
+        return inp;
+      }
       const quiet = p <= K.GATE_LOW_P - 0.02 && act.every(q => d3(q) > r(q) * K.BREATH_HEAR + 0.5);
       if (quiet) inp.interact = true;
       else inp.breath = pl.breathT < K.BREATH_MAX - 0.5 && wantBreath();

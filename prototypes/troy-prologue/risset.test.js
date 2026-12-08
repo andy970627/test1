@@ -5070,3 +5070,161 @@ test('被追時矩形出口像牆：走不過缺口、會提示；甩掉之後�
     assert.equal(g.zone, z + 1, `區 ${z}：甩掉後走進缺口就進下一區`);
   }
 });
+
+// ---------- 12/08 城門甲「三擊落閂」（GATE_MODE 'hits'，預設 'hold'） ----------
+test('12/08 三擊落閂：預設 hold 不變（g.gate 沒有 hits 欄位、need＝GATE_NEED）；開關在常數表', () => {
+  assert.equal(K.GATE_MODE, 'hold');
+  assert.equal(K.GATE_HITS, 3);
+  const g = R.createLevel({ startZone: 4 });
+  assert.deepEqual(g.gate, { progress: 0, need: K.GATE_NEED, pushing: false, open: false });
+});
+
+/** hits 模式、城門區、衛兵全放倒、站在門閂旁；固定循環。回傳 {g, t}。 */
+function hitsGate(extraT = {}) {
+  const g = R.createLevel({ startZone: 4, T: Object.assign({ DYNAMIC: false, GATE_MODE: 'hits' }, extraT) });
+  for (const q of g.guards) { q.state = 'down'; q.active = false; }
+  const L = g.level.gate.latch;
+  place(g, L.x - 0.5, L.z);
+  g.step(0, {}); g.drain();
+  return { g, t: 0 };
+}
+/** 往前跑到下一個掩護窗開頭（cycle.blind 變 true 的那一幀）。 */
+function toBlind(g, t) { while (g.cycle.blind && t < 600) { t += DT; g.step(t, {}); } while (!g.cycle.blind && t < 600) { t += DT; g.step(t, {}); } g.drain(); return t; }
+
+test('12/08 三擊落閂：掩護窗裡按一下 E 推一次（latch_hit index 0、1、2），同一窗再按不算也不響；第 3 次同一幀城門打開', () => {
+  let { g, t } = hitsGate();
+  assert.equal(g.gate.need, 3);
+  for (let i = 0; i < 3; i++) {
+    t = toBlind(g, t);
+    t += DT; g.step(t, { takedown: true });
+    const ev = g.drain().filter((e) => e.type === 'sfx');
+    const hit = ev.find((e) => e.a === 'latch_hit');
+    assert.ok(hit, '第 ' + (i + 1) + ' 次沒推到');
+    assert.equal(hit.index, i); assert.equal(hit.of, 3);
+    assert.equal(g.gate.hits, i + 1); assert.equal(g.gate.progress, i + 1);
+    if (i < 2) {
+      assert.equal(g.phase, 'play');
+      t += DT * 3; g.step(t, { takedown: true });   // 同一個掩護窗再按
+      assert.equal(g.gate.hits, i + 1, '同一窗只算一次');
+      assert.ok(!sfx(g).includes('latch'), '同一窗再按不會響');
+    } else {
+      assert.ok(ev.some((e) => e.a === 'gate_open'));
+      assert.equal(g.phase, 'win'); assert.equal(g.gate.open, true);
+    }
+  }
+});
+
+test('12/08 三擊落閂：窗外按 E 門閂會響（latch、算門閂失敗），不推進；按住不放不算推；蹲著、離太遠都推不了', () => {
+  let { g, t } = hitsGate();
+  t = toBlind(g, t);
+  t += K.BLIND_LEN + 0.3; g.step(t, {}); g.drain();
+  assert.ok(!g.cycle.blind);
+  t += DT; g.step(t, { takedown: true });
+  assert.deepEqual(sfx(g).filter((a) => a.startsWith('latch')), ['latch']);
+  assert.equal(g.gate.hits, 0);
+  assert.equal(g.hints.latch.fails, 1);
+  // 掩護窗裡只按住（interact）不算推
+  t = toBlind(g, t);
+  t = run(g, t, t + 0.4, () => ({ interact: true }));
+  assert.equal(g.gate.hits, 0);
+  // 蹲著
+  t = toBlind(g, t);
+  t += DT; g.step(t, { takedown: true, crouch: true });
+  assert.equal(g.gate.hits, 0, '蹲著推不了');
+  // 太遠
+  const L = g.level.gate.latch;
+  place(g, L.x - K.LATCH_R - 0.5, L.z);
+  t = toBlind(g, t);
+  t += DT; g.step(t, { takedown: true });
+  assert.equal(g.gate.hits, 0, '離門閂太遠');
+});
+
+test('12/08 三擊落閂：判定用按鍵當下時間（actAt）——幀落在窗外、按鍵時間在窗內照樣算', () => {
+  let { g, t } = hitsGate();
+  t = toBlind(g, t);
+  const press = t + 0.1;
+  t += K.BLIND_LEN + 0.05;
+  g.step(t, { takedown: true, actAt: press });
+  assert.equal(g.gate.hits, 1);
+});
+
+test('12/08 三擊落閂：被追殺時推不動門閂（不推進、不響、提示先甩掉追兵）；甩掉後照常', () => {
+  let { g, t } = hitsGate({ MOVES_MODE: true });
+  const L = g.level.gate.latch;
+  const q = g.guards.find((o) => o.id === 'g4b');
+  Object.assign(q, { state: 'patrol', active: true, x: L.x - 20, z: L.z, route: [{ x: L.x - 20, z: L.z }], wp: 0 });
+  t = toBlind(g, t);
+  g.forceHunt('g4b');
+  assert.equal(g.hunted, true);
+  t += DT; g.step(t, { takedown: true });
+  assert.equal(g.hunted, true);
+  const ev = g.drain();
+  assert.equal(g.gate.hits, 0);
+  assert.ok(!ev.some((e) => e.type === 'sfx' && (e.a === 'latch' || e.a === 'latch_hit')));
+  assert.ok(ev.some((e) => e.type === 'msg' && /先甩掉追兵/.test(e.a)), '要提示先甩掉追兵');
+  // 甩掉後照常（直接清掉追殺狀態，甩掉的規則另有測試）
+  q.state = 'down'; q.active = false; g.hunted = false;
+  t = toBlind(g, t);
+  t += DT; g.step(t, { takedown: true });
+  assert.equal(g.gate.hits, 1);
+});
+
+test('12/08 三擊落閂：retry 歸零；hintSignals.latch 帶 hits／need、low＝掩護窗；站在門閂旁按 E 不算暗殺', () => {
+  let { g, t } = hitsGate();
+  t = toBlind(g, t);
+  const s = R.hintSignals(g);
+  assert.equal(s.latch.near, true); assert.equal(s.latch.low, true);
+  t += DT; g.step(t, { takedown: true });
+  assert.equal(R.hintSignals(g).latch.hits, 1);
+  assert.equal(R.hintSignals(g).latch.need, 3);
+  assert.ok(!sfx(g).includes('takedown_fail'));
+  g.retry();
+  assert.equal(g.gate.hits, 0); assert.equal(g.gate.progress, 0); assert.equal(g.gate.lastHitAt, -1e9);
+});
+
+test('12/08 三擊落閂：提示文字照模式換說法，數字從常數生成；殘響掩護版 hold 也不再講「節奏慢／快」', () => {
+  const H = R.hintsFor(Object.assign({}, K, { GATE_MODE: 'hits', GATE_HITS: 4 }));
+  assert.match(H.gate, /最響的那一擊/); assert.match(H.gate, /推 4 次/);
+  assert.match(H.lockedLatch, /先甩掉追兵/);
+  const L = R.hintLadderFor(Object.assign({}, K, { GATE_MODE: 'hits' }));
+  assert.match(L.latch.keys, /按一下 E/);
+  const hold = R.hintsFor(K), holdL = R.hintLadderFor(K);
+  for (const s of [hold.gate, holdL.latch.text, holdL.latch.keys]) assert.ok(!/節奏[慢快]/.test(s), s);
+  assert.match(R.failLineFor('latch', Object.assign({}, K, { GATE_MODE: 'hits' })), /最響的一擊還沒落下/);
+  assert.match(R.failHowLineFor('latch', 3, Object.assign({}, K, { GATE_MODE: 'hits' })), /^E /);
+  // 報告版（舊盲區）文字不動
+  assert.equal(OH.gate, '城門的門閂要在節奏慢的時候按住 E 推；節奏一快就放手，否則門閂聲會被聽見。');
+});
+
+test('12/08 ?lab=gate：從地圖的城門區開始（final 第 7 區）、站在門閂旁、預設 hits；可用 GATE_MODE hold 對照', () => {
+  const lv = R.resolveLevel(require('./level-troy-final.js'));
+  const g = R.createLevel({ level: lv, lab: 'gate' });
+  assert.equal(g.zone, 7);
+  assert.equal(g.T.GATE_MODE, 'hits');
+  const L = lv.gate.latch;
+  assert.ok(Math.hypot(g.player.x - L.x, g.player.z - L.z) <= K.LATCH_R);
+  assert.equal(R.createLevel({ lab: 'gate' }).zone, 4, '預設地圖城門是第 4 區');
+  assert.equal(R.createLevel({ level: lv, lab: 'gate', T: { GATE_MODE: 'hold' } }).gate.need, K.GATE_NEED);
+});
+
+test('12/08 三擊落閂：期末七段地圖程式玩家（完美，40 局）hits 模式通關率 ≥ 90%，城門段時間在 hold 的 0.5～2 倍', () => {
+  const Bots = require('../../tools/telemetry/troy-bots.js');
+  const lv = R.resolveLevel(require('./level-troy-final.js'));
+  const res = {};
+  for (const mode of ['hold', 'hits']) {
+    let wins = 0; const gateT = [];
+    for (let s = 1; s <= 40; s++) {
+      const g = R.createLevel({ t0: (s * 1.37) % 10, seed: s, level: lv, T: { COVER_MODE: true, GATE_MODE: mode } });
+      const bot = Bots.makeBot(Object.assign({ cover: true }, Bots.forBotLevel(lv)));
+      let t = 2, gateIn = null;
+      g.step(t, {}); g.step(t, { start: true });
+      while (g.phase === 'play' && t < 600) { t += DT; g.step(t, bot(g)); g.drain(); if (g.zone === 7 && gateIn == null) gateIn = t; }
+      if (g.phase === 'win') { wins++; gateT.push(t - gateIn); }
+    }
+    gateT.sort((a, b) => a - b);
+    res[mode] = { wins, med: gateT[gateT.length >> 1] };
+  }
+  assert.ok(res.hits.wins >= 36, 'hits 40 局過 ' + res.hits.wins);
+  assert.ok(res.hits.med >= res.hold.med * 0.5 && res.hits.med <= res.hold.med * 2, JSON.stringify(res));
+  console.log('# 三擊落閂 final 程式玩家', JSON.stringify(res));
+});
