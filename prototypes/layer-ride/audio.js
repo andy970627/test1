@@ -36,14 +36,15 @@
     win: function () {}
   };
 
-  var LIMITER = { threshold: -6, knee: 4, ratio: 20 };
+  var LIMITER = { threshold: -6, knee: 4, ratio: 20, attack: 0.002, release: 0.2 };
   /**
-   * DynamicsCompressor 的自動補償增益（dB）。規格：makeup = (1 / 壓縮曲線在 0 dBFS 的增益)^0.6。
-   * 用硬膝近似算 0 dBFS 的輸出：threshold + (0 − threshold) / ratio；膝部 4 dB 的誤差在 0.3 dB 內。
+   * 限幅器在門檻以下的自動補償增益（dB），實測值（12/08 #17 審查後）。
+   * Chrome 158（headless）OfflineAudioContext 48 kHz、440 Hz 正弦、振幅 0.01～0.5，照上面 LIMITER 的參數量：+2.718 dB。
+   * 以前用硬膝公式 −0.6 × threshold × (1 − 1/ratio) 算出 3.42 dB，忽略膝部，扣過頭約 0.7 dB。
+   * 改了 LIMITER 任何一個參數都要重量：node prototypes/layer-ride/measure-limiter.mjs。沒有實聽過。
    */
-  function limiterMakeupDb(threshold, ratio) {
-    return -0.6 * threshold * (1 - 1 / ratio);
-  }
+  var LIMITER_MAKEUP_DB = 2.718;
+  function limiterMakeupDb() { return LIMITER_MAKEUP_DB; }
   /** 滑桿數值：0 是合法值，只有不是數字時才用預設（以前用 ||，拉到 0 會被換回預設） */
   function num(v, def) { return typeof v === 'number' && isFinite(v) ? v : def; }
 
@@ -91,17 +92,17 @@
     var master = ctx.createGain();
     master.gain.value = opts.master != null ? opts.master : 0.85;
     // 保護耳朵的限幅器（遊戲要求戴耳機）：門檻高，平常聽不出差別，只壓住疊音時的尖峰
-    // DynamicsCompressor 依規格會自動加補償增益（約 +3.4 dB），平常音量反而變大；後面接 limiterTrim 扣回來（12/08 #17，沒有實聽，只照規格推算）
+    // DynamicsCompressor 會自動加補償增益（Chrome 實測 +2.7 dB），平常音量反而變大；後面接 limiterTrim 扣回來（12/08 #17；值是實測的，但沒有實聽）
     var limiter = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : null;
     var limiterTrim = null;
     if (limiter) {
       limiter.threshold.value = LIMITER.threshold;
       limiter.knee.value = LIMITER.knee;
       limiter.ratio.value = LIMITER.ratio;
-      limiter.attack.value = 0.002;
-      limiter.release.value = 0.2;
+      limiter.attack.value = LIMITER.attack;
+      limiter.release.value = LIMITER.release;
       limiterTrim = ctx.createGain();
-      limiterTrim.gain.value = Math.pow(10, -limiterMakeupDb(LIMITER.threshold, LIMITER.ratio) / 20);
+      limiterTrim.gain.value = Math.pow(10, -limiterMakeupDb() / 20);
       master.connect(limiter);
       limiter.connect(limiterTrim);
       limiterTrim.connect(ctx.destination);
@@ -431,6 +432,7 @@
   return {
     createAudio: createAudio,
     CUES: CUES,
+    LIMITER: LIMITER,
     limiterMakeupDb: limiterMakeupDb
   };
 });

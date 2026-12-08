@@ -529,8 +529,14 @@ function fakeCtx() {
   ctx.createBiquadFilter = () => node('filter', { type: 'lowpass', frequency: param(350), Q: param(1) });
   return ctx;
 }
-// 依規格（Web Audio DynamicsCompressorNode）推算自動補償增益：(1 / 壓縮曲線在 0 dBFS 的增益)^0.6；膝部忽略（硬膝近似）
-function specMakeupDb(threshold, ratio) { return -0.6 * threshold * (1 - 1 / ratio); }
+// 限幅器在門檻以下的實際增益（自動補償），實測值，不用公式推算（12/08 #17 審查後）：
+//   Google Chrome 158.0.8127.108（macOS，headless），OfflineAudioContext 單聲道 48 kHz，
+//   440 Hz 正弦、振幅 0.01／0.05／0.1／0.2／0.3／0.5，DynamicsCompressor threshold −6、knee 4、ratio 20、attack 0.002、release 0.2，
+//   比較第 1～2 秒（穩態）有無壓縮器的 RMS：六個振幅都是 +2.718 dB（振幅 1.0 時 −1.692 dB，已在壓縮）。
+//   重量：node prototypes/layer-ride/measure-limiter.mjs。審查員另以同法量到 +2.72 dB。
+//   舊的硬膝公式 −0.6 × threshold × (1 − 1/ratio) = 3.42 dB 忽略膝部，多扣 0.7 dB；這裡刻意不用公式，免得和實作循環驗證。
+const MEASURED_MAKEUP_DB = 2.718;
+const MEASURED_PARAMS = { threshold: -6, knee: 4, ratio: 20, attack: 0.002, release: 0.2 };
 // 從某個節點沿著 connect 走到 destination，回傳路上所有增益節點
 function gainsOnPath(n, seen = new Set()) {
   if (n.kind === 'destination') return [[]];
@@ -558,8 +564,21 @@ test('12/08 #17 ①：限幅器後面要把自動補償增益扣回來（門檻�
     const after = comp.outs[0];
     assert.ok(after && after.kind === 'gain', '限幅器後面要接一個補償增益，不是直接接喇叭');
     assert.ok(after.outs.includes(ctx.destination));
-    const netDb = 20 * Math.log10(after.gain.value) + specMakeupDb(comp.threshold.value, comp.ratio.value);
-    assert.ok(Math.abs(netDb) < 0.5, `門檻以下的整體增益應約 0 dB，現在 ${netDb.toFixed(2)} dB`);
+    assert.ok(after.gain.value < 1, '補償增益是往下扣（限幅器自動補償是加大音量）');
+  } finally { A.dispose(); }
+});
+
+test('12/08 #17 審查後：補償值用 Chrome 實測的 +2.718 dB（不是硬膝公式的 3.42 dB），門檻以下整體增益 ≈ 0 dB', () => {
+  const ctx = fakeCtx();
+  const A = Audio.createAudio(ctx, { rules: Rules });
+  try {
+    const comp = ctx.nodes.find((n) => n.kind === 'comp');
+    for (const k of Object.keys(MEASURED_PARAMS)) {
+      assert.equal(comp[k].value, MEASURED_PARAMS[k], `限幅器 ${k} 改了就要重量補償值（node prototypes/layer-ride/measure-limiter.mjs）`);
+    }
+    const trimDb = 20 * Math.log10(comp.outs[0].gain.value);
+    const netDb = trimDb + MEASURED_MAKEUP_DB;
+    assert.ok(Math.abs(netDb) < 0.1, `門檻以下整體增益應約 0 dB（實測補償 +${MEASURED_MAKEUP_DB}，扣 ${trimDb.toFixed(2)}），現在 ${netDb.toFixed(2)} dB`);
   } finally { A.dispose(); }
 });
 
