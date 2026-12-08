@@ -34,6 +34,7 @@
 | `crouch_on` | `crouchOn` | 蹲下 |
 | `crouch_off` | `crouchOff` | 站起 |
 | `dash` | `dash` | 衝刺 |
+| `dash_miss` | `dashMiss` | 最響一擊外點一下 Shift（衝刺沒成立），帶 `x, z, hunt`；一聲短悶腳步（比 `step_loud` 小、不驚動衛兵）。搭配動作版放開 Shift 時才丟（按滿 `RUN_HOLD` 0.2 秒算要跑、不丟），報告版按下當下丟。畫面上飾帶輕暗一下待畫面串接 |
 | `escape` | `escape` | 甩掉追兵 |
 | `gasp` | `gasp` | 屏息到上限，大口喘 |
 | `gate_open` | `win` | 城門打開 |
@@ -67,4 +68,3 @@
 | `hop`、`run_tap`、`run_miss` | 節拍鍵試驗場 `?lab=beatkey` | 只給畫面計數與光環；聲音由腳步、跑步事件本身負責 |
 | `manual_on`、`manual_off` | 走法試驗場 `?lab=walk&step=manual` | 只記進出圈次數 |
 | `noise` | 弓弦引開 `?lab=check` | 弓弦聲由畫面直接叫 `audio.raw.bowPluck()`；衛兵反應另有 `check_start`／`check_retarget` |
-| `dash_miss` | 正式關卡：最響一擊外點一下 Shift（衝刺沒成立）。帶 `x, z, hunt`。搭配動作版在放開 Shift 時才丟（按滿 `RUN_HOLD` 0.2 秒就算要跑、不丟）；報告版按下當下丟。不影響衛兵 | **暫時**：12/08 新增，等聲音串接一聲短悶腳步（比 `step_loud` 小、不驚動衛兵）、畫面串接上飾帶輕暗一下（不閃，每秒 3 次上限）。聲音接好後從測試的 `SILENT` 拿掉，搬到上面有聲音的表 |

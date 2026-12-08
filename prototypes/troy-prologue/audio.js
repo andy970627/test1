@@ -145,7 +145,7 @@
     STEP_MASKED_GAIN: 0.05,    // 被鼓聲蓋過的腳步
     STEP_LOUD_GAIN: 0.55,      // 清楚的腳步
     // 衝刺沒成立（規則 dash_miss，12/08 審查第 2 項）：一聲短悶腳步，比 step_loud 小、沒有碎石喀嚓、不驚動衛兵。
-    // 試聽三版 A 0.12／B 0.2／C 0.3（listen-1208），使用者選之前用最小那版【假設】
+    // 試聽三版 A 0.12／B 0.25／C 0.5（listen-1208，每版約差 6 dB），使用者選之前用最小那版【假設】
     DASH_MISS_GAIN: 0.12,
     ALERTED_DRONE_GAIN: 0.04,  // 高度警覺嗡鳴峰值（11/10 從草稿的 0.18 降下來：0.18 時整體比鼓聲還響約 10 dB）
     // 搭配動作（規則 T.MOVES_MODE 開時才用；docs/design/2026-11-11-companion-mechanics.md 第 7.3、7.4 節）
@@ -2974,6 +2974,7 @@
         var g = C.DASH_MISS_GAIN;
         noise(cueBus, t, 'lowpass', 260 + Math.random() * 40, 0.8, g, 0.004, 0.09);
         tone(cueBus, t, 'sine', 110, 70, 0.08, g * 0.5, 0.004, 0.1);
+        noise(cueBus, t + 0.003, 'bandpass', 520, 1.2, g * 0.6, 0.003, 0.05);   // 一點 500 Hz 的布鞋擦地：筆電喇叭出不來 150 Hz 以下，靠這層聽得到
       },
       escape: function (t) {              // 甩掉追兵：喘一口氣，節奏退去後的空
         stopAlertedDrone(t);

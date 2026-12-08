@@ -653,3 +653,10 @@ node tools/playtest-recorder/record.mjs --profile troy-prologue --duration 90 --
 - 節拍鍵示範片峰值頂到 0 dB 的那一聲：第 9.0 秒與 19.0 秒，都是循環交界「所有鼓同時落下的最響一擊」（畫面相位 0.98→0.02、字幕同時出現），能量集中在 80～500 Hz；不是踩歪。遊戲原始訊號沒破 0 dBFS（錄音工具量的浮點峰值約 -0.6～-0.9 dB），是 AAC 壓縮後過衝到 +0.8 dB。判斷：不改 audio.js；在錄影合成時留 1～1.5 dB 餘量即可（試做把音軌降 1.5 dB，解碼峰值 -0.9 dB）。母線限制器之後要做的話算聲音架構改動，先問。
 - 錄影放哪（總控 12/02 指定）：專案內 `prototypes/playtest-assets/<名稱-日期>/`；雲端一份放「數位設計原理／木馬之夜錄影」https://drive.google.com/drive/folders/1M4vkC9qbyFZNBhIExC3GBZi-yYshU9OW 。雷達這支：https://drive.google.com/file/d/1_i0tTFJPnhsxX4xSiH7B4n3ktCJLIYPb/view
 - 試玩清單頁 `playtest-2026-11-28.html` 的項目可加 `video:[本機檔, 雲端連結, 說明]`，會在連結下面顯示播放器（12/02 加的欄位）。
+
+## 12/08 衝刺沒踩拍的悶聲、重來時聲音演一次（分支 thread/dash-miss-sound-1208）
+- **dash_miss**（審查建議第 2 項；規則串 thread/dash-miss-1208 丟事件）：`CUES.dashMiss`、別名 `dashmiss`。260 Hz 低通雜訊＋110→70 Hz 正弦＋一點 520 Hz 帶通（筆電喇叭靠這層），沒有 1 kHz 以上、不呼叫 `guardStartle`。常數 `DASH_MISS_GAIN` 0.12【假設，等使用者選】；試聽 A 0.12／B 0.25／C 0.5，單獨峰值 −27／−19／−13 dB（step_loud −4 dB）。
+- **重來演一次**（使用者 12/07 選最小版）：`failUpdate` 在失敗期間記下 `failKindOf(s.failCause, s.failKind)`，離開失敗且回到 `play` 時，在 `REPLAY_DELAY` 0.35 秒後演：被聽到＝離拍腳步＋碎石＋衛兵吸氣；被看到＝青銅刮擦。走 `replayBus`（`REPLAY_GAIN` 0.5，直接接 comp，不受 failG 回升影響）。規則給 `g.failKind`（'heard'／'seen'）就照用；沒給時 seen、radius 算被看到，其他原因算被聽到。log 記 `{type:'replay', t, kind}`。
+- 測試 `audio-replay.test.js` 6 項；`events.test.js` 的 SILENT 拿掉 dash_miss，rule-events.md 搬到有聲音的表。
+- 試聽腳本 `tools/listen/render-dash-miss.mjs <資料夾>`；檔案在專案共用 listen-1208/。
+- 畫面那邊的上飾帶輕暗一下不是聲音的事，待畫面串接。
