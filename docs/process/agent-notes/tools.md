@@ -93,7 +93,7 @@
 - **cue 名稱**：盲區干擾音清單 `blindConfoundCues`、腳步 `^step_?loud$`／`^step_?masked$` 對的是聲音層發的 cue 名。聲音角色改 cue 名要通知。
 - **期望拍**：`profiles/troy-prologue.mjs` 的 `expectedBeats` 自己抄了一份拍點公式（常數來自聲音層），規則改拍點公式要同步（稽核 P1、P2）。
 - **遙測**：`summarize.mjs` 依賴 `prototypes/telemetry.js` 匯出 `summarizeRun`、`stats`、`histogram`（畫面角色的檔）。事件名 `calm_ok`、`calm_bad`、`calm_done`、`tele_ok`、`tele_miss`、`step_masked`、`step_loud`、`hint`、`hunt`、`caught`；裝置代碼 `speaker`／`wired`／`bt`／`unknown`。新原型要在 `PROTO_NAMES`、`ZONE_NAMES` 加名稱。
-- **程式玩家**：`troy-bots.js` 的 `makeBot`／`activeNow` 是 `risset.test.js` 的逐字複本（11b1944）。規則角色改了那邊，要重新照搬（用 node 從測試檔擷取 `function makeBot(` 到 `function playthrough(`、`function activeNow(` 到 `/** 只按住前進鍵`）。最好請規則角色把玩家搬進可匯出的模組，兩邊共用。
+- **程式玩家**（12/08 起）：`makeBot`、`activeNow`、`makeForwardBot`、`forBotLevel` 只有一份，在 `prototypes/troy-prologue/bot.js`（規則角色維護），規則測試與 `troy-bots.js` 都讀它，`troy-bots.js` 轉匯出、只留 `BOTS`、`runGame`、`gauss`。不用再照搬。改程式玩家請找規則角色。
 - **打包**：新原型資料夾要加進 `build-itch.sh` 的 `PROTOS` 和總首頁 `prototypes/index.html`（畫面角色）。
 
 ## 3. 陷阱
@@ -466,3 +466,16 @@
 - **喇叭模擬工具**：`node tools/playtest-recorder/speaker-sim.mjs <playtest.mp4|audio.wav> [--out 檔] [--hp 200] [--lp 7000] [--room 0.25] [--no-mono] [--peak -1.5]`。單聲道 → 兩級 200 Hz 高通（和 analyze.mjs 喇叭模擬同一組）→ 7 kHz 低通 → aecho 四個反射的少量殘響 → 峰值對齊 −1.5 dB（不用壓縮器）。畫面直接複製，170 秒片約 20 秒處理完；數字寫進 `<輸出>.json`。
 - **結果**：同樣峰值下，平均音量 −19.2 → −29.5 dB（掉約 10 dB）；200 Hz 以下 −20.9 → −38.6 dB，200～4000 Hz −25.7 → −31.0 dB。也就是整段的能量大多在 200 Hz 以下，教室喇叭上聽起來會小很多，音量要開大。analyze.mjs 的喇叭模擬欄和原始欄通過與否完全相同（預告音 19/21、拍點命中 93%→88%），關鍵訊號在高通後還在。原始就不通過的 3 項（掩護窗突出、木馬共鳴、腳步頻帶差）是舊門檻，這次沒追。
 - **限制**：雲端沒有耳朵，以上是量出來的數字；喇叭模擬是近似，不能取代 12/21 前在教室或外接喇叭上的實聽彩排。
+
+## 12/08 錄影改 1080p（使用者在決定卡選「之後都 1080p」）
+- **record.mjs 預設改了**：視窗 1920×1080（三個設定檔的 viewport 一起改）；輸出 30 fps、x264 `-preset medium -crf 18`（原 25 fps、veryfast、crf 24）；`--fps`、`--crf` 可改。
+- **錄畫面改用 Chrome 畫面串流**（`--capture hq`，預設）：CDP `Page.startScreencast` 每幀一張 JPEG（品質 92）帶牆上時間戳，錄完照時間戳組成 30 fps 的近無損中間檔 `video.mkv`，同步方塊偵測與合成照舊。原因：Playwright recordVideo 寫死 VP8 `-b:v 1M`，1080p 會糊，參數改不到。`--capture playwright` 可退回舊做法。meta.json 的 `video.capture` 記串流幀數、平均幀率、幀間隔中位／p95／最長、超過 0.1 秒的次數。
+- **算圖解析度照舊 0.5**（`renderScale`，內部 960×540 再放大到 1080p）：雲端沒 GPU，40 秒試錄比較——
+  | 算圖倍率 | 串流平均 | 遊戲中位幀率 | 超過 0.1 秒的空檔 |
+  |---|---|---|---|
+  | 1（真 1080p） | 14.6 fps | 12 fps | 109 次 |
+  | 0.75 | 18.3 fps | 19 fps | 49 次 |
+  | 0.5 | 25.9 fps | 30 fps | 52 次 |
+  | 1280×720、倍率 1 | 24.1 fps | 24 fps | 11 次 |
+  字和介面是真 1080p，三維場景的邊緣會有鋸齒。要真 1080p 又流暢只能在有 GPU 的本機錄。陶瓶畫 art=3 自己也有低於 24 fps 就降解析度的機制（A3.RES_FPS）。
+- **12/08 成品**：專案資料夾 `demo-1208/木馬之夜-整關示範-陶瓶畫-1080p-a186d2f.mp4`（2 分 12 秒、1920×1080、30 fps、有聲、74 MB；串流平均 32.4 fps、遊戲 40 fps）。freezedetect 抓到停格 ≥0.25 秒的地方都在換區、被抓重來、過關轉場與結尾卡。

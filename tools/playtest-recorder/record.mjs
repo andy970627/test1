@@ -7,7 +7,8 @@
  *   1. 起一個小型 http 伺服器服務原型資料夾（片段頁自動包上 doctype／charset／viewport／[hidden] 外殼；
  *      外部資源（CDN、字型）由 curl 走代理下載並快取，失敗就略過）。
  *   2. 頁面載入前注入 lib/inject.js：攔截 AudioContext 輸出，用 AudioWorklet 逐樣本錄下遊戲實際送出的聲音。
- *   3. Playwright recordVideo 錄畫面；結束後 ffmpeg 合成有聲 mp4（以音訊時鐘↔牆上時間對齊起點）。
+ *   3. 錄畫面：預設用 Chrome 的畫面串流（CDP screencast，每幀 JPEG 品質 92）存成圖片再組成影片（12/08 起，1080p 才清楚）；
+ *      --capture playwright 改回 Playwright recordVideo（它固定 VP8 1 Mbps，1080p 會糊）。結束後 ffmpeg 合成有聲 mp4（以音訊時鐘↔牆上時間對齊起點）。
  *   4. 輸入：設定檔的程式玩家（bot）和／或 JSON 劇本（--scenario）。每幀把遊戲狀態存成時間軸 JSON。
  *   5. 錄完自動跑 analyze.mjs（--no-analyze 可關）。
  *
@@ -23,7 +24,9 @@
  *   --no-audio              不錄聲音：只輸出無聲 playtest.mp4（預設會錄遊戲聲音並合成 AAC 音軌）
  *   --no-sync-marker        不畫右下角的影片同步方塊（改用牆上時間估算對齊，誤差可能到 1 秒以上）
  *   --shots <秒>             每隔幾秒截一張圖（預設 10，0＝不截）
- *   --width/--height        視窗大小（預設取設定檔，否則 1280×720）
+ *   --width/--height        視窗大小（預設取設定檔，否則 1920×1080）
+ *   --capture hq|playwright 錄畫面方式（預設 hq＝畫面串流存 JPEG；playwright＝舊的 recordVideo）
+ *   --fps <幀>  --crf <值>   輸出 mp4 的幀率（預設 30）與 x264 品質（預設 18，越小越清楚越大）
  *   --antialias             保留遊戲的 WebGL 反鋸齒設定（預設強制關掉以提高無頭幀率）
  *   --render-scale <0..1>   覆寫 devicePixelRatio 降低 WebGL 算圖解析度（預設取設定檔 renderScale）
  */
@@ -71,7 +74,9 @@ const P = profile || {};
 const serveDir = path.resolve(opt.dir || (P.dir ? path.resolve(path.dirname(profilePath), P.dir) : '.'));
 const entry = opt.page || P.page || 'index.html';
 const duration = +(opt.duration || (P.defaults && P.defaults.duration) || 60);
-const vp = { width: +(opt.width || (P.viewport && P.viewport.width) || 1280), height: +(opt.height || (P.viewport && P.viewport.height) || 720) };
+const vp = { width: +(opt.width || (P.viewport && P.viewport.width) || 1920), height: +(opt.height || (P.viewport && P.viewport.height) || 1080) };
+const HQ = opt.video !== false && opt.capture !== 'playwright';
+const OUT_FPS = +(opt.fps || 30), OUT_CRF = String(opt.crf || 18);
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-');
 const outDir = path.resolve(opt.out || path.join(HERE, 'out', (P.name || path.basename(serveDir)) + '-' + stamp));
 const cacheDir = path.join(HERE, 'out', '.cache');
@@ -139,7 +144,7 @@ const renderScale = opt.renderScale != null ? +opt.renderScale : (P.renderScale 
 const videoDir = path.join(outDir, '.video');
 const context = await browser.newContext({
   viewport: vp, deviceScaleFactor: 1,
-  recordVideo: opt.video === false ? undefined : { dir: videoDir, size: vp }
+  recordVideo: opt.video === false || HQ ? undefined : { dir: videoDir, size: vp }
 });
 const externals = [];
 await context.route('**/*', async (route) => {
@@ -160,8 +165,22 @@ if (forceNoAA) await context.addInitScript(`(() => { const o = HTMLCanvasElement
   HTMLCanvasElement.prototype.getContext = function (t, a) { if (/webgl/.test(String(t))) a = Object.assign({}, a, { antialias: false }); return o.call(this, t, a); }; })();`);
 if (renderScale) await context.addInitScript(`Object.defineProperty(window, 'devicePixelRatio', { get: () => ${renderScale} });`);
 const consoleLog = [];
-const videoStartWall = Date.now();
+let videoStartWall = Date.now();
 const page = await context.newPage();
+// 12/08 高畫質錄畫面：Chrome 畫面串流（CDP Page.startScreencast）每幀一張 JPEG，帶牆上時間戳；錄完照時間戳組成固定幀率影片
+const hqDir = path.join(outDir, '.frames'), hqFrames = [];
+let hqCdp = null;
+if (HQ) {
+  fs.mkdirSync(hqDir, { recursive: true });
+  hqCdp = await context.newCDPSession(page);
+  hqCdp.on('Page.screencastFrame', (f) => {
+    const file = path.join(hqDir, String(hqFrames.length).padStart(6, '0') + '.jpg');
+    fs.writeFileSync(file, Buffer.from(f.data, 'base64'));
+    hqFrames.push({ file, ts: f.metadata.timestamp });
+    hqCdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+  });
+  await hqCdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: vp.width, maxHeight: vp.height, everyNthFrame: 1 });
+}
 page.on('console', m => { if (consoleLog.length < 500) consoleLog.push(`[${m.type()}] ${m.text()}`); });
 page.on('pageerror', e => consoleLog.push('[pageerror] ' + e.message));
 
@@ -256,19 +275,47 @@ if (main >= 0 && opt.audio !== false) {
   log('音訊', audioMeta.seconds.toFixed(1), '秒', s.sampleRate, 'Hz', s.mode, '缺塊樣本', s.gapFrames);
 } else log(opt.audio === false ? '已設 --no-audio，不錄聲音' : '沒有錄到任何 AudioContext 輸出');
 
-const video = opt.video === false ? null : page.video();
+const video = opt.video === false || HQ ? null : page.video();
+if (hqCdp) await hqCdp.send('Page.stopScreencast').catch(() => {});
 await context.close();
 const closeWall = Date.now();
 await browser.close();
 server.close();
 
 // ---------- 影片＋聲音 → mp4 ----------
-let videoMeta = null;
-if (video) {
-  const webm = await video.path();
-  const webmOut = path.join(outDir, 'video.webm');
-  fs.renameSync(webm, webmOut);
-  fs.rmSync(videoDir, { recursive: true, force: true });
+let videoMeta = null, hqMeta = null;
+if (HQ && hqFrames.length > 1) {
+  // 照時間戳組影片：ffconcat 每張圖寫停留秒數，再轉成固定幀率的近無損中間檔（後面的同步標記偵測與合成照舊讀它）
+  const t0 = hqFrames[0].ts, lines = ['ffconcat version 1.0'];
+  const gaps = [];
+  for (let i = 0; i < hqFrames.length; i++) {
+    const d = i + 1 < hqFrames.length ? hqFrames[i + 1].ts - hqFrames[i].ts : 1 / OUT_FPS;
+    gaps.push(d);
+    lines.push(`file '${path.basename(hqFrames[i].file)}'`, `duration ${Math.max(0.001, d).toFixed(4)}`);
+  }
+  lines.push(`file '${path.basename(hqFrames[hqFrames.length - 1].file)}'`);
+  fs.writeFileSync(path.join(hqDir, 'list.ffconcat'), lines.join('\n'));
+  const mid = path.join(outDir, 'video.mkv');
+  const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(hqDir, 'list.ffconcat'),
+    '-vf', `fps=${OUT_FPS},scale=${vp.width}:${vp.height}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12', '-pix_fmt', 'yuv420p', mid], { encoding: 'utf8' });
+  const sorted = [...gaps].sort((a, b) => a - b), q = (k) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * k))];
+  hqMeta = { frames: hqFrames.length, captureFps: +((hqFrames.length - 1) / (hqFrames[hqFrames.length - 1].ts - t0)).toFixed(1),
+    gapMedianMs: Math.round(q(0.5) * 1000), gapP95Ms: Math.round(q(0.95) * 1000), gapMaxMs: Math.round(sorted[sorted.length - 1] * 1000),
+    gapsOver100ms: gaps.filter(g => g > 0.1).length, quality: 92 };
+  if (r.status === 0) {
+    videoStartWall = t0 * 1000;
+    fs.rmSync(hqDir, { recursive: true, force: true });
+    log('畫面串流', hqMeta.frames, '幀，平均', hqMeta.captureFps, 'fps；幀間隔中位', hqMeta.gapMedianMs, 'ms、p95', hqMeta.gapP95Ms, 'ms、最長', hqMeta.gapMaxMs, 'ms；超過 0.1 秒的', hqMeta.gapsOver100ms, '次');
+  } else { log('畫面串流組影片失敗（圖片留在 .frames）', r.stderr); hqMeta.error = r.stderr; }
+}
+if (video || (hqMeta && !hqMeta.error)) {
+  let webmOut;
+  if (video) {
+    const webm = await video.path();
+    webmOut = path.join(outDir, 'video.webm');
+    fs.renameSync(webm, webmOut);
+    fs.rmSync(videoDir, { recursive: true, force: true });
+  } else webmOut = path.join(outDir, 'video.mkv');
   let vdur = null;
   try {
     const pr = spawnSync(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', webmOut], { encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -298,7 +345,7 @@ if (video) {
     if (syncFound.length) { const s2 = [...syncFound].sort((a, b) => a - b); offSync = s2[Math.floor(s2.length / 2)]; }
   }
   const offset = offSync != null ? offSync : offStart;
-  videoMeta = { webm: 'video.webm', durationSec: vdur, offsetSec: +offset.toFixed(3), offsetMethod: offSync != null ? 'sync-marker' : 'wall-clock',
+  videoMeta = { webm: path.basename(webmOut), capture: hqMeta || 'playwright', durationSec: vdur, offsetSec: +offset.toFixed(3), offsetMethod: offSync != null ? 'sync-marker' : 'wall-clock',
     offsetFromStartSec: +offStart.toFixed(3), offsetFromEndSec: offEnd == null ? null : +offEnd.toFixed(3),
     syncMarks: syncMarks.length, syncOffsets: syncFound };
   if (audioMeta) {
@@ -308,7 +355,7 @@ if (video) {
     const headroom = opt.headroom == null || opt.headroom === true ? 1.5 : Math.max(0, +opt.headroom || 0);
     const afAll = headroom > 0 ? `${af},volume=-${headroom}dB` : af;
     const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', webmOut, '-i', wavPath, '-filter_complex', `[1:a]${afAll}[a]`,
-      '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-r', '25',
+      '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', OUT_CRF, '-pix_fmt', 'yuv420p', '-r', String(OUT_FPS),
       '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', mp4], { encoding: 'utf8' });
     if (r.status === 0) {
       videoMeta.audioHeadroomDb = headroom;
@@ -321,8 +368,8 @@ if (video) {
     else log('ffmpeg 合成失敗', r.stderr);
   } else {
     const mp4 = path.join(outDir, 'playtest.mp4');
-    const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', webmOut, '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24',
-      '-pix_fmt', 'yuv420p', '-r', '25', '-movflags', '+faststart', mp4], { encoding: 'utf8' });
+    const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', webmOut, '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', OUT_CRF,
+      '-pix_fmt', 'yuv420p', '-r', String(OUT_FPS), '-movflags', '+faststart', mp4], { encoding: 'utf8' });
     if (r.status === 0) { videoMeta.mp4 = 'playtest.mp4'; log('合成無聲', mp4); } else log('ffmpeg 合成失敗', r.stderr);
   }
 }

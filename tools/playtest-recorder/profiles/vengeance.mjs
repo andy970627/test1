@@ -16,7 +16,7 @@ export default {
   title: '大廳復仇',
   dir: '../../../prototypes/vengeance',
   page: 'index.html',
-  viewport: { width: 960, height: 540 },
+  viewport: { width: 1920, height: 1080 },   // 12/08 使用者：錄影一律 1080p（原 960×540）
   renderScale: 0.5,
   defaults: { duration: 90 },
   // 玩家自己的動作音（放箭、倒地、桌板、屏息、閃避、盾…）走提示音匯流排、空檔不壓：有這些 cue 的那次空檔照列但不計入

@@ -2,7 +2,25 @@
 
 負責：`prototypes/troy-prologue/risset.js`、`prototypes/bow-risset/rules.js`、`prototypes/vengeance/vengeance.js` 與各自的 `*.test.js`（`bow-contest/rules.js` 是比箭舊版，也算規則檔，目前沒有在動）。
 三個檔都是**純邏輯**：不碰 DOM、three.js、Web Audio，數字進、數字出，之後要一對一翻成 C#（Unity 用 dspTime 推進）。
-最後更新：2026-12-07（雲端工作串接手）。
+最後更新：2026-12-08（程式玩家合併、事件約定測試）。
+
+## 12/08 架構點 3～5（工作串「合併程式玩家與事件檢查」，分支 thread/bot-events-1208）
+
+- **程式玩家只剩一份**：`prototypes/troy-prologue/bot.js`（`makeBot`、`activeNow`、`makeForwardBot`、`forBotLevel`）。`risset.test.js` 和 `tools/telemetry/troy-bots.js` 都 `require` 它；`troy-bots.js` 只留 `BOTS`、`runGame`、`gauss`。以前那份測試專用的 makeBot 沒有 12/07 的「屏息鍵最短按住 0.25 秒」，現在測試也有了。
+  - 錄影工具把 `makeBot`／`forBotLevel` 用 `toString()` 送進頁面，函式內只能用全域 `R`，常數寫在函式裡。
+  - 唯一受影響的測試：M9 教學順序那條，seed 2、3 衝刺提示從神殿廣場移到窄巷（程式玩家在廣場一個掩護窗就走完、沒在窗外按 Shift）；提示規則沒改，斷言放寬成「區 2 或 3」。其他數字測試照過。
+- **事件約定**：正式清單 `docs/process/rule-events.md`；`prototypes/troy-prologue/events.test.js` 讀三個檔原始碼比對：規則 `emit('sfx', …)` 每個名稱聲音都接得到（或列在 `SILENT`）、都寫在清單、畫面 `e.a === '…'` 比對的名稱規則真的會丟（舊名 `down`、`hunt_shout` 列在 `STALE_IN_PAGE`）。**新增或改名事件要同步 rule-events.md**，不然測試紅。`emit('sfx', 變數)` 讀不到，名稱要寫成字串或 `條件 ? '甲' : '乙'`。
+- **選用介面警告**：`index.html` 的 `AUDIO_OPT_API`／`RULES_OPT_API`，`?debug=1` 或無頭瀏覽器時缺函式就 console 警告；`events.test.js` 也檢查清單涵蓋頁面所有 `typeof … === 'function'`，且聲音、規則真的有這些函式。
+- 測試 462 → 469 條全過。
+
+## 12/08 衝刺按錯、提示白話化、追殺量測（Claude 專案「衝刺回饋事件與追殺量測」，分支 thread/dash-miss-1208，基於 PR 29）
+
+- **新事件 `dash_miss`**：最響一擊外點一下 Shift。Shift 按下同時是衝刺和開始跑，所以按下時記 `pl.dashMissAt`，放開時還沒按滿 `RUN_HOLD` 才丟；按住變成跑不丟。報告版（`MOVES_MODE` 關）按下當下丟。帶 `{x, z, hunt}`，不影響衛兵。已登記 `rule-events.md`，`events.test.js` 暫列 `SILENT`，聲音串接好後拿掉。聲音（短悶腳步）、畫面（上飾帶輕暗）各有工作串在做。
+- **提示文字**：「餘韻」改「之後的一下子」；屏息、喘氣的「節奏快起來／慢下來」在殘響掩護版改講最響那一擊（`breath`、`gasp`、`HINT_LADDER.breath.keys`、`failHow.gasp`）。城門（`gate`、`latch`）沒動，等城門題。`index.html` 418 行開場說明也有「餘韻」，是畫面的檔，沒改。
+- **`g.failKind`／`failKindOf(cause)`**：給「重來時聲音演一次」最小版，`'heard'`／`'seen'`／`null`，fail() 時寫入、retry 清空。對照表新增失敗原因時測試會要求決定分類。
+- **`g.forceHunt(id)`**：量測用，叫正常的 `startHunt`。畫面不呼叫。
+- **追殺量測**：`tools/telemetry/hunt-escape-sim.mjs`，結果在 `docs/process/hunt-escape-2026-12-08.md`。只跑 0%、亂跑 0%、躲影子強制情境 61%（窄巷 3%、木馬下 23%）、自然追殺 88%。程式玩家躲影子選角會往追兵那側跑（木馬下），沒改。
+- 全套 `node --test prototypes/troy-prologue/*.test.js tools/telemetry/*.test.js`：291 項全過。
 
 ## 12/07 雲端工作串接手（Claude 專案「處理規則待辦與出口卡死」，分支 claude/project-thread-ux2d7d）
 
@@ -11,7 +29,7 @@
   - 修法：被追時，矩形出口對玩家像一道牆（已經站在裡面時不擋，免得卡住）；走到缺口前半步內就給「先甩掉追兵」提示。暗門與城門不受影響。
   - 測試：新增「被追時矩形出口像牆」（區 2、3 都測，舊程式會失敗）；「18.7 節逃的腳步」那條原本讓玩家一路穿過缺口走進第 3 區，改成在 x 14～28.5 來回。
   - final-map-sim --n 200：只改規則時 final／demo 通過率和 HEAD 完全一樣（程式玩家本來就不會穿缺口）。
-- **程式玩家屏息鍵每幀切換：已修**（`tools/telemetry/troy-bots.js` 包裝層，本檔自己的部分，照搬區沒動）。
+- **程式玩家屏息鍵每幀切換：已修**（當時在 `tools/telemetry/troy-bots.js` 包裝層；12/08 起程式玩家只有 `bot.js` 一份）。
   - 實測主因跟交接寫的不同：不是屏息上限附近，而是走到衛兵視野邊緣時「走一幀→下一步會被看到→停下屏息→又看不到→再走」每幀交替（seed 8 第 3 區，breath_in 一秒 27 次）。
   - 修法：按下屏息後至少按住 0.25 秒（追殺中、暗殺、推門閂時不硬按）。breath_in 一秒最多 4 次。
   - 第一版「放開後 0.25 秒內不再按」會讓 final 完美程式玩家掉 3 個百分點（中間空檔沒屏息被聽到），已棄用。現行版 final：完美 95.5%、σ0.12 95.5%、σ0.25 92.5%（HEAD 95.5／95.0／93.0），完美通關時間中位 96.6→100.9 秒。
@@ -154,7 +172,7 @@
 - 2026-11-10 陰影比 `DASH_HUNT` 小：關卡陰影最窄的一邊約 2.5～6 公尺，追殺衝刺 6 公尺一定衝出陰影，除非撞牆。「衝刺後躲陰影」要靠落進另一塊陰影，畫面與關卡設計要知道這件事。
 - 2026-11-11 木馬腹中練習的「連續 4 步踩準」幾乎不考時機：腳步起步後會自己對齊下一個可聽拍，所以只要一直走，第 3 步起多半就踩準。不看拍、一直來回走的程式玩家 20/20 過、中位 11.6 秒（完美 10.3 秒）；只按前進過不了，只是因為腹中約 5.7 公尺、撞到東牆就停、不再產生腳步。
 - 2026-11-11 註解不要插在多行運算式中間：`// ...` 會把同一行後面的 `&& 條件;` 一起吃掉，JS 靠自動補分號照樣跑，測試數字悄悄變（完美踩拍掉到 30%）。註解一律放在上一行。
-- 2026-11-11 程式玩家有兩份：`risset.test.js` 的 makeBot 與工具角色 `tools/telemetry/troy-bots.js`（照搬）。改一份就要列出差異給工具角色，否則整夜驗證和測試數字對不上。
+- 2026-11-11 程式玩家有兩份（12/08 已合成 `bot.js` 一份，這條作廢）。
 - 2026-11-10 換層試驗場 A3 曾「不過」是測試的錯：把 `ride.id` 設成負的、卻只在 0～1000 秒找窗。agy 說的「改半開區間」沒有關係。看到測試不過先看測試的時間範圍。
 - 2026-11-10 換層試驗場 A10 在規格准許的 `SUSP_LOUD` 0.2～0.4 × `SUSP_DECAY` 0.02～0.05 內不可能過：18 公尺只換 3 次，全按歪疑心最高 0.8。只有 0.4／0.02 能同時過 A8、A9、A11。已交設計席，測試只印數字。
 - 2026-11-10 程式玩家讀得到精確的 r(p) 與視野：調 `R_GAIN` 它只會繞遠，通關率幾乎不動（10／12／14 → 92%／92%／90%）。要量「玩家會不會失誤」得從輸入誤差下手（`makeBot({sigma})`），不要期待改感知常數能壓通關率。

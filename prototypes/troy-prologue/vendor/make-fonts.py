@@ -1,10 +1,11 @@
 # 重切木馬之夜的本機字體子集（11/27）。用法：在 repo 根目錄執行 python -I prototypes/troy-prologue/vendor/make-fonts.py
 # 掃描遊戲頁會載入的檔案裡的所有字（加 ASCII），向 Google Fonts 的 text= 子集服務要 woff2，寫進 fonts/ 並重寫 fonts.css、fonts-ui2.css。
 # 需要網路；只在新增文字後重跑。來源與授權見 LICENSES.md。
-import urllib.request, urllib.parse, io, re, os
+import urllib.request, urllib.parse, io, re, os, glob
 HERE = os.path.dirname(os.path.abspath(__file__)); P = os.path.join(HERE, '..', '..')
 SRC = ['troy-prologue/index.html', 'troy-prologue/risset.js', 'troy-prologue/audio.js', 'troy-prologue/calibration.js', 'troy-prologue/level-troy.js',
        'troy-prologue/level-troy-final.js', 'troy-prologue/level-troy-demo.js', 'nav.js', 'beatstrip.js', 'telemetry.js', 'ui-tokens.css']
+SRC += sorted('troy-prologue/' + os.path.basename(f) for f in glob.glob(os.path.join(P, 'troy-prologue', 'feat-*.js')))   # 新功能檔（12/08 約定）自動算進來
 chars = set(chr(c) for c in range(0x20, 0x7f))
 for f in SRC: chars |= set(ch for ch in io.open(os.path.join(P, f), encoding='utf-8').read() if ord(ch) >= 0xa0)
 t = ''.join(sorted(chars)); CH = [t[i:i + 450] for i in range(0, len(t), 450)]   # 一次太長 Google 會忽略 text=，450 字以內安全
