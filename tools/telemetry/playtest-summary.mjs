@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* 12/3 整關試玩摘要（七段版 ?map=final；量測與驗收，11/28）：讀遊戲「匯出數據」下載的 JSON，寫一頁手機好讀的 Markdown。
  *
- *   node tools/telemetry/playtest-summary.mjs <匯出檔.json> [--out 摘要.md] [--map final|demo|default]
+ *   node tools/telemetry/playtest-summary.mjs <匯出檔.json> [--out 摘要.md] [--map final|demo|default] [--run latest|第幾局|runId]
+ *     匯出檔有多局時預設寫最新的一局，--run 可改
  *   node tools/telemetry/playtest-summary.mjs --demo [--out 摘要.md]     # 程式玩家（σ0.5，失敗就重來這一區）在 Node 跑一局產生示範；
  *     程式玩家 30 局都沒被抓過，所以示範在神殿廣場故意走向衛兵一次，讓被抓紀錄看得到
  *
@@ -105,6 +106,29 @@ export function summarize(run, names, base) {
 }
 
 /** 依被抓紀錄實際用到的來源寫位置說明。 */
+/**
+ * 從匯出檔的多局裡挑一局（12/08 #24）。sel 沒給或 'latest'：最新開始的那局（startedAt 最晚；沒有時間就取檔案裡最後一筆）；
+ * 數字：第幾局（1 起算，照匯出檔順序）；其他字串：runId。沒有事件的局不算。
+ * 以前挑「事件最多」的那局，一個人玩多局時會挑到別局。
+ */
+export function pickRun(runs, sel) {
+  const list = (runs || []).filter((x) => x && Array.isArray(x.events) && x.events.length);
+  if (!list.length) throw new Error('匯出檔裡沒有可用的局（沒有事件）');
+  if (sel == null || sel === 'latest') {
+    let best = list[list.length - 1];
+    for (const r of list) if (r.startedAt && (!best.startedAt || r.startedAt > best.startedAt)) best = r;
+    return best;
+  }
+  if (/^\d+$/.test(String(sel))) {
+    const r = list[Number(sel) - 1];
+    if (!r) throw new Error(`找不到第 ${sel} 局（這個檔只有 ${list.length} 局）`);
+    return r;
+  }
+  const r = list.find((x) => x.runId === sel);
+  if (!r) throw new Error(`找不到 runId「${sel}」；可用：${list.map((x) => x.runId || '(無)').join('、')}`);
+  return r;
+}
+
 export function posNote(S) {
   const src = new Set(S.rows.flatMap((r) => r.fails.map((f) => f.src)));
   if (!src.size) return '';
@@ -134,10 +158,10 @@ function main() {
     for (let seed = 1; seed <= 20 && !(r && r.phase === 'win' && r.run.events.some((e) => e.name === 'fail')); seed++) r = simRun(level, { sigma: 0.5, seed, retry: true, record: true, bumpZone: 3 });
     run = r.run; title = `示範：程式玩家（手很不準 σ0.5，失敗就重來這一區；在神殿廣場故意走向衛兵一次）跑七段版`;
   } else {
-    const f = argv.find((a, i) => !a.startsWith('--') && !['--out', '--map'].includes(argv[i - 1]));
+    const f = argv.find((a, i) => !a.startsWith('--') && !['--out', '--map', '--run'].includes(argv[i - 1]));
     if (!f) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]); return 1; }
     const J = JSON.parse(fs.readFileSync(f, 'utf8')), runs = Array.isArray(J.runs) ? J.runs : [J];
-    run = runs.filter((x) => x && x.events).sort((a, b) => b.events.length - a.events.length)[0];
+    run = pickRun(runs, opt('run'));
     title = `試玩紀錄 ${(run.startedAt || '').slice(0, 10)}`;
   }
   const names = (level || R.buildLevel()).zones.map((z) => z.name);

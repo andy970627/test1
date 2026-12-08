@@ -100,6 +100,8 @@ canvas#cv { display: block; width: 100%; height: 100%; }
   });
   const solo = new URLSearchParams(location.search).has('solo');
   const save = solo ? S.fresh() : S.load();
+  // 存檔已經走過這座島（重開舊章）：唯讀重看，不把進度拉回宮門（12/08 #22）
+  const replay = !solo && S.passed(save, 'ogygia');
   const years = save.years, lost = S.reefFigures(save), wrath = save.wrath;
   const restedAll = Array.isArray(save.shadesFollowing) && !lost.length && save.crewLost.length > 0; // 冥府裡全叫對了
   const NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -402,7 +404,7 @@ canvas#cv { display: block; width: 100%; height: 100%; }
     const a = document.createElement('a'); a.className = 'btn main'; a.id = 'toBeggar';
     a.href = S.nextUrl('beggar-gate', '../'); a.textContent = solo ? '去看第三章：門檻上的乞丐' : '走向宮門（Enter）';
     if (solo) a.href = '../../beggar-hall/index.html';
-    else S.save(null, S.advance(save, 'beggar-gate'));
+    else if (!replay) S.save(null, S.advance(save, 'beggar-gate'));
     btns.appendChild(a);
     const home = document.createElement('a'); home.className = 'btn'; home.href = '../index.html'; home.textContent = '回連作首頁'; btns.appendChild(home);
     if (HAS_HUB) { const h = document.createElement('a'); h.className = 'btn'; h.href = NAV.hubUrl(); h.textContent = '回總首頁'; h.addEventListener('click', e => { e.preventDefault(); goHub(); }); btns.appendChild(h); }

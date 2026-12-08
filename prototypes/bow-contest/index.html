@@ -171,7 +171,8 @@ select { background: var(--wood); color: var(--ash); border: 1px solid var(--lin
   <p class="note" id="optsNote">改開關會從頭開始比試。</p>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../troy-prologue/vendor/three.min.js"></script><!-- Three.js r128 本地檔，離線也能跑；找不到才退回 CDN -->
+<script>if (!window.THREE) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
 <script src="rules.js"></script>
 <script src="../nav.js"></script>
 <script>

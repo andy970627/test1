@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /* 試玩報告頁（量測與驗收，11/30）：每次試玩（自己或別人）匯出後，一行指令整理成「一次試玩一份」，之後做簡報、期末報告直接拿來用。
  *
- *   node tools/telemetry/playtest-report.mjs <匯出數據.json> --who P1 [--video 錄影檔] [--note 備註.txt | --note-text "一段話"] [--map final|demo|default] [--out-root docs/process/playtests]
+ *   node tools/telemetry/playtest-report.mjs <匯出數據.json> --who P1 [--video 錄影檔] [--note 備註.txt | --note-text "一段話"] [--map final|demo|default] [--out-root docs/process/playtests] [--run latest|第幾局|runId]
+ *     匯出檔有多局時預設寫最新的一局，--run 可改
  *   node tools/telemetry/playtest-report.mjs --demo        # 程式玩家跑一局當示範（同 playtest-summary.mjs --demo）
  *
- * 輸出到 <out-root>/<日期>-<代號>/：
+ * 輸出到 <out-root>/<日期>-<代號>/（同日同代號已有別局的報告就用 -2、-3…，不覆蓋；同一局重跑寫回原資料夾）：
  *   summary.md   各段時間、被抓幾次與原因、在哪被抓、可能迷路、走出木馬花幾秒、和程式玩家基準比較、值得錄機器玩家對照的段落
  *   zones.svg    各段時間長條（灰＝程式玩家基準）
  *   catches.svg  被抓位置散點（玩家座標；舊資料或程式玩家退回衛兵座標近似，實心＝玩家、空心＝衛兵）
@@ -17,7 +18,7 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { summarize, simRun, baseline, posNote } from './playtest-summary.mjs';
+import { summarize, simRun, baseline, posNote, pickRun } from './playtest-summary.mjs';
 const require = createRequire(import.meta.url);
 const R = require('./troy-bots.js').R;
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -84,7 +85,8 @@ export function reportMd(S, o) {
     `- 結果：${S.outcome === 'win' ? '通關' : S.outcome || '未結束'}，總共 ${fmt(S.total)}；被抓 ${fails} 次`,
     `- 走出木馬：${hx ? `開局後 ${fmt(hx.total)}（在木馬腹中 ${fmt(hx.inside)}）` : '這局沒有離開木馬腹中'}`,
     `- 可能迷路：${S.rows.filter((r) => r.lost.length).map((r) => r.name).join('、') || '沒有'}`,
-    `- 值得錄機器玩家對照：${flags.length ? flags.map((f) => `${f.name}（${f.why}）`).join('、') : '沒有'}`, '',
+    `- 值得錄機器玩家對照：${flags.length ? flags.map((f) => `${f.name}（${f.why}）`).join('、') : '沒有'}`,
+    ...(o.droppedRuns > 0 ? [`- ⚠️ 存檔丟局：匯出前這台電腦已丟掉 ${o.droppedRuns} 局最舊的紀錄（空間不夠或超過 20 局），那幾局沒有數據`] : []), '',
     '![各段時間](zones.svg)', '', '![被抓位置](catches.svg)', '', '## 各段', ''];
   for (const r of S.rows) {
     const cmp = r.base != null ? `，基準約 ${fmt(r.base)}（${(r.time / Math.max(r.base, 0.1)).toFixed(1)} 倍）` : '';
@@ -110,14 +112,29 @@ export function updateIndex(root, row) {
   fs.writeFileSync(f, lines.join('\n') + '\n');
 }
 
-export function writeReport({ run, who, map = 'final', level, video, note, root, version }) {
+/** 這局的識別：runId，沒有就用開始時間。寫在 summary.md 第一行的註解裡，用來判斷資料夾是不是同一局。 */
+const runKey = (run) => String(run.runId || run.startedAt || '');
+const RUN_TAG = /^<!-- run: (.*) -->/;
+/** 挑資料夾名：<日期>-<代號>，已被別局用掉就 -2、-3…；同一局重跑回到原資料夾（12/08 #24：以前同日同代號直接覆蓋）。 */
+export function reportDir(root, date, who, run) {
+  const key = runKey(run);
+  for (let n = 1; ; n++) {
+    const dir = n === 1 ? `${date}-${who}` : `${date}-${who}-${n}`;
+    const f = path.join(root, dir, 'summary.md');
+    if (!fs.existsSync(path.join(root, dir))) return dir;
+    const m = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').match(RUN_TAG) : null;
+    if (key && m && m[1] === key) return dir;
+  }
+}
+
+export function writeReport({ run, who, map = 'final', level, video, note, root, version, droppedRuns = 0 }) {
   checkCode(who);
   const names = (level || R.buildLevel()).zones.map((z) => z.name);
   const S = summarize(run, names, baseline(level));
   const date = (run.startedAt || new Date().toISOString()).slice(0, 10);
-  const dir = `${date}-${who}`, out = path.join(root, dir);
+  const dir = reportDir(root, date, who, run), out = path.join(root, dir);
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'summary.md'), reportMd(S, { run, who, date, map, version, video, note }));
+  fs.writeFileSync(path.join(out, 'summary.md'), `<!-- run: ${runKey(run).replace(/-->/g, '')} -->\n` + reportMd(S, { run, who, date, map, version, video, note, droppedRuns }));
   fs.writeFileSync(path.join(out, 'zones.svg'), zonesSvg(S));
   fs.writeFileSync(path.join(out, 'catches.svg'), catchesSvg(S));
   updateIndex(root, { date, who, version, total: S.total, fails: S.rows.reduce((n, r) => n + r.fails.length, 0), dir });
@@ -130,21 +147,22 @@ function main(argv) {
   const level = map === 'default' ? null : R.resolveLevel(require(path.join(REPO, 'prototypes/troy-prologue', map === 'demo' ? 'level-troy-demo.js' : 'level-troy-final.js')));
   const root = path.resolve(REPO, opt('out-root', 'docs/process/playtests'));
   let gitv = 'unknown'; try { gitv = execSync('git rev-parse --short HEAD', { cwd: REPO }).toString().trim(); } catch (e) { /* 沒有 git */ }
-  let run, who = opt('who');
+  let run, who = opt('who'), droppedRuns = 0;
   if (argv.includes('--demo')) {
     let r = null;
     for (let seed = 1; seed <= 20 && !(r && r.phase === 'win' && r.run.events.some((e) => e.name === 'fail')); seed++) r = simRun(level, { sigma: 0.5, seed, retry: true, record: true, bumpZone: 3 });
     run = Object.assign({}, r.run, { startedAt: new Date().toISOString() }); who = who || 'bot';   // 模擬的時鐘是假的，示範用今天日期
   } else {
-    const valued = new Set(['--who', '--video', '--note', '--note-text', '--map', '--out-root'].map((k) => argv.indexOf(k) + 1).filter((i) => i > 0));
+    const valued = new Set(['--who', '--video', '--note', '--note-text', '--map', '--out-root', '--run'].map((k) => argv.indexOf(k) + 1).filter((i) => i > 0));
     const f = argv.find((a, i) => !a.startsWith('--') && !valued.has(i));
     if (!f || !who) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]); return 1; }
     const J = JSON.parse(fs.readFileSync(f, 'utf8')), runs = Array.isArray(J.runs) ? J.runs : [J];
-    run = runs.filter((x) => x && x.events).sort((a, b) => b.events.length - a.events.length)[0];
+    run = pickRun(runs, opt('run'));
+    droppedRuns = Number(J.droppedRuns) || 0;   // 匯出檔帶的丟局數（12/08 #23）
   }
   const note = opt('note') ? fs.readFileSync(opt('note'), 'utf8') : opt('note-text');
   const version = run.version && run.version !== 'dev' && run.version !== 'sim' ? run.version : gitv;
-  const { dir, S } = writeReport({ run, who, map, level, video: opt('video'), note, root, version });
+  const { dir, S } = writeReport({ run, who, map, level, video: opt('video'), note, root, version, droppedRuns });
   console.log(`寫好 ${path.relative(REPO, dir)}：總共 ${fmt(S.total)}，被抓 ${S.rows.reduce((n, r) => n + r.fails.length, 0)} 次`);
   return 0;
 }

@@ -196,3 +196,38 @@ test('clear：抹掉存檔後 hasSave 為 false', () => {
   assert.equal(S.hasSave(store), false);
   assert.equal(S.load(store).step, 'cave');
 });
+
+// ---------- 12/08 #22：重開舊章不能讓進度倒退、覆寫後面的存檔（只往前不往回） ----------
+test('12/08 #22：passed 判斷存檔是否已經走過某一章', () => {
+  const at = (step) => S.advance(S.fresh(), step);
+  assert.equal(S.passed(at('shore'), 'shore'), false, '正在這一章不算走過');
+  assert.equal(S.passed(at('cave'), 'shore'), false);
+  assert.equal(S.passed(at('underworld'), 'shore'), true);
+  assert.equal(S.passed(at('bow'), 'beggar-gate'), true);
+  assert.equal(S.passed(at('bow'), 'beggar-hall'), true);
+  assert.equal(S.passed(at('beggar-hall'), 'beggar-hall'), false);
+  assert.equal(S.passed(at('ending'), 'ogygia'), true);
+  assert.throws(() => S.passed(at('shore'), 'troy'), /未知的步驟/);
+});
+test('12/08 #22：岸邊、冥府、卡呂普索三頁重開舊章時唯讀，不寫存檔', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  for (const [dir, chapter] of [['shore', 'shore'], ['underworld', 'underworld'], ['ogygia', 'ogygia']]) {
+    const html = fs.readFileSync(path.join(__dirname, dir, 'index.html'), 'utf8');
+    assert.ok(html.includes(`S.passed(save, '${chapter}')`), `${dir}：要用 S.passed 判斷是不是重開舊章`);
+    const lines = html.split('\n');
+    lines.forEach((ln, i) => {
+      if (!/\bS\.save\(/.test(ln)) return;
+      const near = lines.slice(Math.max(0, i - 3), i + 1).join('\n');
+      assert.ok(/\breplay\b/.test(near), `${dir}/index.html 第 ${i + 1} 行寫存檔前沒有檢查 replay：${ln.trim()}`);
+    });
+  }
+});
+test('12/08 #22：首頁走出洞口（重開第一章）不把已走遠的存檔拉回岸邊', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
+  const lines = html.split('\n');
+  lines.forEach((ln, i) => {
+    if (!/S\.advance\(save, 'shore'\)/.test(ln)) return;
+    const near = lines.slice(Math.max(0, i - 3), i + 1).join('\n');
+    assert.ok(/S\.passed\(save, 'cave'\)/.test(near), `首頁第 ${i + 1} 行推進到岸邊前沒有檢查是否已走過：${ln.trim()}`);
+  });
+});

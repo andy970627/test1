@@ -198,7 +198,8 @@ button:hover { filter: brightness(1.12); }
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../troy-prologue/vendor/three.min.js"></script><!-- Three.js r128 本地檔，離線也能跑；找不到才退回 CDN -->
+<script>if (!window.THREE) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
 <script src="sim.js"></script>
 <script src="../nav.js"></script>
 <script>
@@ -214,7 +215,16 @@ const opt = { knowers: $('oKnowers'), tell: $('oTell'), statue: $('oStatue'), le
 // 沒有 ?series=1、或讀不到存檔時，和單獨遊玩完全一樣
 const SAVE_KEY = 'odyssey-series-v1';
 function readSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && typeof s === 'object' ? s : null; } catch (e) { return null; } }
-function writeSave(patch) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign(readSave() || {}, patch))); } catch (e) {} }   // 合併，不丟其他章的欄位
+// 系列步驟順序（和 odyssey-series/series.js 的 STEPS 一樣；測試會比對）。這頁單獨打包時不載 series.js，所以抄一份
+const SERIES_STEPS = ['cave', 'shore', 'underworld', 'ogygia', 'beggar-gate', 'beggar-hall', 'bow', 'ending'];
+// 合併，不丟其他章的欄位。只往前不往回：存檔已經走得比這次要寫的 step 遠（重打宮門或大廳），整筆不寫（12/08 #22）
+function writeSave(patch) {
+  try {
+    const cur = readSave() || {};
+    if (patch.step && SERIES_STEPS.indexOf(cur.step) > SERIES_STEPS.indexOf(patch.step)) return;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign(cur, patch)));
+  } catch (e) {}
+}
 const series = (() => {
   let on = false; try { on = new URLSearchParams(location.search).get('series') === '1'; } catch (e) {}
   const save = on ? readSave() : null;

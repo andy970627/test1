@@ -36,6 +36,18 @@
     win: function () {}
   };
 
+  var LIMITER = { threshold: -6, knee: 4, ratio: 20, attack: 0.002, release: 0.2 };
+  /**
+   * 限幅器在門檻以下的自動補償增益（dB），實測值（12/08 #17 審查後）。
+   * Chrome 158（headless）OfflineAudioContext 48 kHz、440 Hz 正弦、振幅 0.01～0.5，照上面 LIMITER 的參數量：+2.718 dB。
+   * 以前用硬膝公式 −0.6 × threshold × (1 − 1/ratio) 算出 3.42 dB，忽略膝部，扣過頭約 0.7 dB。
+   * 改了 LIMITER 任何一個參數都要重量：node prototypes/layer-ride/measure-limiter.mjs。沒有實聽過。
+   */
+  var LIMITER_MAKEUP_DB = 2.718;
+  function limiterMakeupDb() { return LIMITER_MAKEUP_DB; }
+  /** 滑桿數值：0 是合法值，只有不是數字時才用預設（以前用 ||，拉到 0 會被換回預設） */
+  function num(v, def) { return typeof v === 'number' && isFinite(v) ? v : def; }
+
   /** 建立音訊核心模組 */
   function createAudio(ctx, opts) {
     opts = opts || {};
@@ -80,15 +92,20 @@
     var master = ctx.createGain();
     master.gain.value = opts.master != null ? opts.master : 0.85;
     // 保護耳朵的限幅器（遊戲要求戴耳機）：門檻高，平常聽不出差別，只壓住疊音時的尖峰
+    // DynamicsCompressor 會自動加補償增益（Chrome 實測 +2.7 dB），平常音量反而變大；後面接 limiterTrim 扣回來（12/08 #17；值是實測的，但沒有實聽）
     var limiter = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : null;
+    var limiterTrim = null;
     if (limiter) {
-      limiter.threshold.value = -6;
-      limiter.knee.value = 4;
-      limiter.ratio.value = 20;
-      limiter.attack.value = 0.002;
-      limiter.release.value = 0.2;
+      limiter.threshold.value = LIMITER.threshold;
+      limiter.knee.value = LIMITER.knee;
+      limiter.ratio.value = LIMITER.ratio;
+      limiter.attack.value = LIMITER.attack;
+      limiter.release.value = LIMITER.release;
+      limiterTrim = ctx.createGain();
+      limiterTrim.gain.value = Math.pow(10, -limiterMakeupDb() / 20);
       master.connect(limiter);
-      limiter.connect(ctx.destination);
+      limiter.connect(limiterTrim);
+      limiterTrim.connect(ctx.destination);
     } else {
       master.connect(ctx.destination);
     }
@@ -97,6 +114,11 @@
     var drumBus = ctx.createGain();
     drumBus.gain.value = 1.0;
     drumBus.connect(master);
+
+    // 每局一條的打擊匯流排（拍子都排進這裡）。重來時把舊局這條拉到 0，已預排還沒響的拍子就不會疊到新局（12/08 #17）
+    var beatBus = ctx.createGain();
+    beatBus.connect(drumBus);
+    var retiredBuses = [];   // { bus, until }：靜音後過一陣子再斷開
 
     // 音效匯流排
     var sfxBus = ctx.createGain();
@@ -161,22 +183,22 @@
     // ---------- 四種打擊音色（隨 u / LAYERS 平滑過渡） ----------
     // 0: 低鼓 (90 Hz)
     function synthLowDrum(t, gain) {
-      playTone(drumBus, t, 'sine', 96, 42, 0.22, 0.95 * gain, 0.003, 0.45);
-      playNoise(drumBus, t, 'lowpass', 240, 0.8, 0.3 * gain, 0.002, 0.08);
+      playTone(beatBus, t, 'sine', 96, 42, 0.22, 0.95 * gain, 0.003, 0.45);
+      playNoise(beatBus, t, 'lowpass', 240, 0.8, 0.3 * gain, 0.002, 0.08);
     }
 
     // 1: 框鼓 (250 Hz)
     function synthFrameDrum(t, gain) {
-      playTone(drumBus, t, 'sine', 260, 160, 0.12, 0.6 * gain, 0.002, 0.22);
-      playNoise(drumBus, t, 'bandpass', 750, 1.2, 0.5 * gain, 0.001, 0.06);
+      playTone(beatBus, t, 'sine', 260, 160, 0.12, 0.6 * gain, 0.002, 0.22);
+      playNoise(beatBus, t, 'bandpass', 750, 1.2, 0.5 * gain, 0.001, 0.06);
     }
 
     // 2: 手拍 (900 Hz)
     function synthHandClap(t, gain) {
       for (var k = 0; k < 3; k++) {
-        playNoise(drumBus, t + k * 0.012, 'bandpass', 920, 1.4, 0.45 * gain, 0.001, 0.015);
+        playNoise(beatBus, t + k * 0.012, 'bandpass', 920, 1.4, 0.45 * gain, 0.001, 0.015);
       }
-      playNoise(drumBus, t + 0.035, 'bandpass', 880, 1.0, 0.35 * gain, 0.002, 0.08);
+      playNoise(beatBus, t + 0.035, 'bandpass', 880, 1.0, 0.35 * gain, 0.002, 0.08);
     }
 
     // 3: 金屬 (3 kHz 附近)
@@ -185,9 +207,9 @@
       var ratios = [1, 1.45, 1.95, 2.52];
       var amps = [0.8, 0.6, 0.4, 0.3];
       for (var m = 0; m < ratios.length; m++) {
-        playTone(drumBus, t, 'sine', base * ratios[m], 0, 0, 0.1 * gain * amps[m], 0.001, 0.25 - m * 0.04);
+        playTone(beatBus, t, 'sine', base * ratios[m], 0, 0, 0.1 * gain * amps[m], 0.001, 0.25 - m * 0.04);
       }
-      playNoise(drumBus, t, 'highpass', 4500, 0.8, 0.12 * gain, 0.001, 0.012);
+      playNoise(beatBus, t, 'highpass', 4500, 0.8, 0.12 * gain, 0.001, 0.012);
     }
 
     var INSTRUMENTS = [synthLowDrum, synthFrameDrum, synthHandClap, synthMetal];
@@ -211,8 +233,8 @@
     /** 剛進場聲部的中頻木頭敲擊（喇叭可聽度強化，400～800 Hz） */
     function playEnterKnock(t, gain) {
       if (gain < 0.005) return;
-      playTone(drumBus, t, 'triangle', 620, 380, 0.04, 0.6 * gain, 0.002, 0.05);
-      playNoise(drumBus, t, 'bandpass', 580, 2.5, 0.7 * gain, 0.001, 0.04);
+      playTone(beatBus, t, 'triangle', 620, 380, 0.04, 0.6 * gain, 0.002, 0.05);
+      playNoise(beatBus, t, 'bandpass', 580, 2.5, 0.7 * gain, 0.001, 0.04);
     }
 
     // ---------- 音效合成（依據規格第 5 節清單） ----------
@@ -322,7 +344,7 @@
 
       var beats = rules.beatsBetween(lastScheduledT, targetT, currentGame);
       var rideId = currentGame.ride ? currentGame.ride.id : null;
-      var boostMul = Math.pow(10, (currentGame.T.RIDE_BOOST_DB || 2) / 20);
+      var boostMul = Math.pow(10, num(currentGame.T.RIDE_BOOST_DB, 2) / 20);
 
       for (var b = 0; b < beats.length; b++) {
         var item = beats[b];
@@ -335,7 +357,7 @@
 
         // 剛進場聲部 (u < 1.3) 疊加中頻木頭敲擊
         if (u < 1.3) {
-          var knockGain = item.gain * (currentGame.T.ENTER_KNOCK_GAIN || 0.5);
+          var knockGain = item.gain * num(currentGame.T.ENTER_KNOCK_GAIN, 0.5);
           playEnterKnock(item.t, knockGain);
         }
       }
@@ -345,7 +367,31 @@
 
     timerId = setInterval(scheduleBeats, 25);
 
+    /** 換了一局（重來）：舊局的打擊匯流排馬上靜音、換新的一條；排程從現在起算，不沿用舊局排到的時間 */
+    function switchGame(game) {
+      var now = ctx.currentTime;
+      var old = beatBus;
+      old.gain.setValueAtTime(old.gain.value, now);
+      old.gain.linearRampToValueAtTime(0, now + 0.008);
+      retiredBuses.push({ bus: old, until: now + 0.5 });
+      beatBus = ctx.createGain();
+      beatBus.connect(drumBus);
+      lastScheduledT = now;
+      currentGame = game;
+    }
+    function dropRetired() {
+      var now = ctx.currentTime;
+      for (var i = retiredBuses.length - 1; i >= 0; i--) {
+        if (now >= retiredBuses[i].until) {
+          try { retiredBuses[i].bus.disconnect(); } catch (e) {}
+          retiredBuses.splice(i, 1);
+        }
+      }
+    }
+
     function update(game) {
+      if (currentGame && game && game !== currentGame) switchGame(game);
+      dropRetired();
       currentGame = game;
       // 每一幀檢查並及時推進排程
       scheduleBeats();
@@ -365,6 +411,7 @@
       try {
         master.disconnect();
         if (limiter) limiter.disconnect();
+        if (limiterTrim) limiterTrim.disconnect();
       } catch (e) {}
     }
 
@@ -384,6 +431,8 @@
 
   return {
     createAudio: createAudio,
-    CUES: CUES
+    CUES: CUES,
+    LIMITER: LIMITER,
+    limiterMakeupDb: limiterMakeupDb
   };
 });

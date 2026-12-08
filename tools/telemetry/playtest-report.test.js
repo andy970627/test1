@@ -52,3 +52,60 @@ test('被抓位置：有玩家座標就用玩家的，沒有才退回衛兵近�
   assert.match(posNote(S), /你在.*衛兵在/);
   assert.match(posNote({ rows: [{ fails: [{ src: 'player' }] }] }), /^位置是玩家被抓時的座標/);
 });
+
+// ---------- 12/08 #24：多局時挑最新的一局（不是事件最多的）；同日同代號不覆蓋前一份 ----------
+const mkRun = (id, startedAt, nEvents) => ({ runId: id, startedAt, result: { outcome: 'win' },
+  events: [{ name: 'zone', gt: 0, data: { to: 1 } }, ...Array.from({ length: nEvents }, (_, i) => ({ name: 'out', gt: 1 + i, data: { type: 'sfx' } })), { name: 'win', gt: nEvents + 2, data: {} }] });
+
+test('12/08 #24：pickRun 預設挑最新的一局；--run 可指定第幾局或 runId', async () => {
+  const { pickRun } = await import('./playtest-summary.mjs');
+  const old = mkRun('aaa', '2026-12-03T09:00:00Z', 50), mid = mkRun('bbb', '2026-12-03T10:00:00Z', 5), late = mkRun('ccc', '2026-12-03T11:00:00Z', 2);
+  const runs = [mid, old, late, { runId: 'empty', startedAt: '2026-12-03T12:00:00Z' }];
+  assert.strictEqual(pickRun(runs).runId, 'ccc', '要挑最新那局，不是事件最多的');
+  assert.strictEqual(pickRun(runs, 'latest').runId, 'ccc');
+  assert.strictEqual(pickRun(runs, '1').runId, 'bbb', '第 1 局＝匯出檔裡的第 1 筆');
+  assert.strictEqual(pickRun(runs, 'aaa').runId, 'aaa');
+  assert.throws(() => pickRun(runs, 'zzz'), /找不到/);
+  assert.throws(() => pickRun([], undefined), /沒有/);
+});
+
+test('12/08 #24：同日同代號、不同局各寫一份，不覆蓋；同一局重跑仍只有一份', async () => {
+  const M = await import('./playtest-report.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptr24-'));
+  const a = mkRun('run-a', '2026-12-05T09:00:00Z', 3), b = mkRun('run-b', '2026-12-05T15:00:00Z', 4);
+  const r1 = M.writeReport({ run: a, who: 'P1', map: 'default', level: null, root, version: 'v' });
+  const r2 = M.writeReport({ run: b, who: 'P1', map: 'default', level: null, root, version: 'v' });
+  const r3 = M.writeReport({ run: b, who: 'P1', map: 'default', level: null, root, version: 'v' });
+  assert.notStrictEqual(r1.dir, r2.dir, '第二局不能蓋掉第一局');
+  assert.strictEqual(r2.dir, r3.dir, '同一局重跑寫回同一份');
+  assert.ok(fs.existsSync(path.join(r1.dir, 'summary.md')) && fs.existsSync(path.join(r2.dir, 'summary.md')));
+  const idx = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  assert.strictEqual(idx.split('\n').filter((l) => l.includes('/summary.md)')).length, 2, '總表兩局各一行');
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('12/08 #24：指令列多局匯出檔預設寫最新那局，--run 可改', async () => {
+  const { execFileSync } = require('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ptr24cli-'));
+  const f = path.join(tmp, 'export.json');
+  fs.writeFileSync(f, JSON.stringify({ runs: [mkRun('long-old', '2026-12-06T09:00:00Z', 40), mkRun('short-new', '2026-12-06T11:00:00Z', 2)] }));
+  const run = (...extra) => execFileSync(process.execPath, [path.join(__dirname, 'playtest-report.mjs'), f, '--who', 'P3', '--map', 'default', '--out-root', path.join(tmp, 'out'), ...extra], { encoding: 'utf8' });
+  run();
+  const dirs = () => fs.readdirSync(path.join(tmp, 'out')).filter((d) => d.startsWith('2026-12-06'));
+  const md0 = fs.readFileSync(path.join(tmp, 'out', dirs()[0], 'summary.md'), 'utf8');
+  assert.match(md0, /short-new/, '預設要寫最新那局');
+  run('--run', 'long-old');
+  assert.strictEqual(dirs().length, 2, '--run 指定另一局，另寫一份');
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+// ---------- 12/08 #23：匯出檔帶的丟局數要寫進試玩報告 ----------
+test('12/08 #23：匯出時已丟掉舊局，報告寫出丟了幾局；沒丟就不寫', async () => {
+  const M = await import('./playtest-report.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptr23-'));
+  const run = mkRun('a', '2026-12-08T10:00:00Z', 2);
+  const md = (r) => fs.readFileSync(path.join(r.dir, 'summary.md'), 'utf8');
+  assert.match(md(M.writeReport({ run, who: 'P1', map: 'default', level: null, root, version: 'v', droppedRuns: 3 })), /丟掉 3 局/);
+  assert.doesNotMatch(md(M.writeReport({ run: mkRun('b', '2026-12-08T11:00:00Z', 2), who: 'P2', map: 'default', level: null, root, version: 'v' })), /丟掉/);
+  fs.rmSync(root, { recursive: true, force: true });
+});

@@ -24,12 +24,14 @@
   'use strict';
 
   const SCHEMA = 'odyssey-telemetry/1';
-  const STORE_KEY = 'odyssey.telemetry.v1';        // 最近 MAX_RUNS 局
+  const STORE_KEY = 'odyssey.telemetry.v1';        // 最近 MAX_RUNS 局（開局、結束、快問時整串寫入）
+  const LIVE_KEY = STORE_KEY + '.live';            // 進行中那一局的定期存檔（只有這一局；結束時併進 STORE_KEY 後刪掉）
+  const DROP_KEY = STORE_KEY + '.dropped';         // 累計丟掉幾局（空間不夠或超過 MAX_RUNS 被丟掉；清除存檔時歸零）
   const DEVICE_KEY = 'odyssey.telemetry.device';   // 上次選的播放裝置
   const MAX_RUNS = 20;
   const MAX_EVENTS = 8000;                         // 一局最多記幾筆事件／輸入（約 15 分鐘；超過就只計數不存，免得塞爆 localStorage）
   const MAX_INPUTS = 8000;
-  const SAVE_EVERY_MS = 5000;                      // 遊玩中每 5 秒存一次（分頁被關也只少最後幾秒）
+  const SAVE_EVERY_MS = 5000;                      // 遊玩中有新事件時最多每 5 秒存一次，只寫進行中這一局（分頁被關也只少最後幾秒）
   const BLIND_OFF_MAX = 1.0;                       // Shift／E 離最近盲區開頭超過 1 秒就不算「對盲區按」，不進時間差分布
   const BLIND_FAIL_WIN = 1.5;                      // 盲區行動後這麼多秒內被追殺／抓到，就算這次行動失敗
   const DEVICES = { speaker: '喇叭', wired: '耳機（有線）', bt: '耳機（藍牙）', unknown: '未選' };
@@ -246,51 +248,86 @@
       if (t0 == null && t != null) t0 = t;
       return { t: r4(t), gt: t != null && t0 != null ? r4(t - t0) : null, ci: Number.isFinite(c.ci) ? c.ci : null, p: r3(c.p), z: Number.isFinite(c.z) ? c.z : null };
     }
-    function loadRuns() {
-      if (!storage) return [];
-      try { const a = JSON.parse(storage.getItem(STORE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    function readJSON(key) {
+      if (!storage) return null;
+      try { const s = storage.getItem(key); return s ? JSON.parse(s) : null; } catch (e) { return null; }
     }
-    let droppedRuns = 0;   // 存不下而被丟掉的舊局數（累計；頁面可用 api.droppedRuns() 提示先匯出）
-    let others = null;     // 遊玩中定期存檔用：其他局已序列化好的字串（{ runId, json }），不用每 5 秒把整個存檔讀出、解析、再序列化
-    let lastWritten = null; // 上次寫進存檔的整串字串：快取路徑寫入前比對，存檔被別處（其他分頁、其他實例、clear）改過就走完整流程，不蓋掉
-    function writeRuns(list) {
-      others = null; lastWritten = null;
+    /** STORE_KEY 裡已整串存好的局（不含進行中那一局的定期存檔）。 */
+    function loadStored() { const a = readJSON(STORE_KEY); return Array.isArray(a) ? a : []; }
+    /** 進行中那一局的定期存檔（分頁被關、沒跑到 endRun 時，靠它救回最後幾秒前的進度）。 */
+    function loadLive() { const r = readJSON(LIVE_KEY); return r && typeof r === 'object' && r.runId ? r : null; }
+    /** 全部的局：STORE_KEY 加上定期存檔；同一局以定期存檔為準（比較新）。 */
+    function loadRuns() {
+      const list = loadStored(), live = loadLive();
+      if (!live) return list;
+      const i = list.findIndex((x) => x && x.runId === live.runId);
+      if (i >= 0) list[i] = live; else list.push(live);
+      return list;
+    }
+    let droppedMem = 0;    // 這一頁丟掉的局數（storage 不能用時的備援）
+    let dirty = false;     // 目前這一局在上次寫入後有沒有新東西；沒有就不寫
+    function storedDropped() {
+      if (!storage) return 0;
+      try { const n = Number(storage.getItem(DROP_KEY)); return Number.isFinite(n) && n > 0 ? n : 0; } catch (e) { return 0; }
+    }
+    function addDropped(n, why) {
+      droppedMem += n;
+      try { if (storage) storage.setItem(DROP_KEY, String(storedDropped() + n)); } catch (e) { /* 存不下就只記在這一頁 */ }
+      try { if (typeof console !== 'undefined') console.warn('試玩數據：' + why + '，丟掉最舊的 ' + n + ' 局（請先匯出）'); } catch (e2) { /* 略過 */ }
+    }
+    /** once：只試一次整串、不丟局（失敗回傳 false，不警告）。 */
+    function writeRuns(list, once) {
       if (!storage) return false;
+      const over = Math.max(0, list.length - MAX_RUNS);   // 超過 MAX_RUNS 局：最舊的被丟掉，也算丟局
       list = list.slice(-MAX_RUNS);
       let shifted = 0;
       while (list.length) {
         try {
-          const s = JSON.stringify(list);
-          storage.setItem(STORE_KEY, s); lastWritten = s;
-          if (shifted) {   // 只有真的寫進去了，才把這輪丟掉的局算進計數（全部失敗時存檔沒變，舊局還在）
-            droppedRuns += shifted;
-            try { if (typeof console !== 'undefined') console.warn('試玩數據：儲存空間不夠，丟掉最舊的 ' + shifted + ' 局（請先匯出）'); } catch (e2) { /* 略過 */ }
-          }
+          storage.setItem(STORE_KEY, JSON.stringify(list));
+          // 只有真的寫進去了，才把這輪丟掉的局算進計數（全部失敗時存檔沒變，舊局還在）
+          if (over) addDropped(over, '超過 ' + MAX_RUNS + ' 局');
+          if (shifted) addDropped(shifted, '儲存空間不夠');
           return list;
-        } catch (e) { list.shift(); shifted++; }   // 滿了：丟最舊的一局再試（成功時回傳實際寫進去的清單）
+        } catch (e) { if (once) return false; list.shift(); shifted++; }   // 滿了：丟最舊的一局再試（成功時回傳實際寫進去的清單）
       }
       try { if (typeof console !== 'undefined') console.warn('試玩數據：儲存空間不夠，這一局沒有存到（請先匯出）'); } catch (e2) { /* 略過 */ }
       return false;
     }
+    /** 整串寫入（開局、結束、快問）：讀回存檔合併（其他分頁寫的局不會被蓋掉），定期存檔也一併收進來後刪掉。 */
     function persist(r) {
       r = r || run; if (!r) return false;
       lastSave = wall();
-      const list = loadRuns().filter((x) => x && x.runId !== r.runId);
+      if (!storage) return false;
+      const list = loadStored().filter((x) => x && x.runId !== r.runId);
+      const live = loadLive();
+      if (live && live.runId !== r.runId) {   // 上次沒結束就被關掉的那一局：live 比整串裡的開局版本新，以 live 為準（同 loadRuns）
+        const i = list.findIndex((x) => x && x.runId === live.runId);
+        if (i >= 0) list[i] = live; else list.push(live);
+      }
       list.push(r);
-      const saved = writeRuns(list);
-      if (saved && r === run && saved[saved.length - 1] === r) others = { runId: r.runId, json: saved.slice(0, -1).map((x) => JSON.stringify(x)) };
+      // 寫成功才刪 live（12/08 #23 審查）：live 裡可能是上次沒結束那一局唯一的最新進度，整串寫不進去時不能先刪。
+      // 先留著 live 試一次整串；不行才暫時移走 live 空出位置、走會丟最舊局的流程；還是全部寫不進去就把 live 放回去。
+      let saved = writeRuns(list, true);
+      if (!saved) {
+        let liveRaw = null;
+        try { liveRaw = storage.getItem(LIVE_KEY); storage.removeItem(LIVE_KEY); } catch (e) { /* 略過 */ }
+        saved = writeRuns(list);
+        if (!saved && liveRaw != null) { try { storage.setItem(LIVE_KEY, liveRaw); } catch (e) { /* 放不回去就只剩記憶體裡的 */ } }
+      }
+      if (saved) { try { storage.removeItem(LIVE_KEY); } catch (e) { /* 略過 */ } }   // 已收進整串存檔
+      if (saved && r === run) dirty = false;
       return !!saved;
     }
-    function maybeSave() {
-      if (!run || wall() - lastSave < SAVE_EVERY_MS) return;
-      if (!storage || !others || others.runId !== run.runId) { persist(run); return; }
-      let cur = null;
-      try { cur = storage.getItem(STORE_KEY); } catch (e) { cur = null; }
-      if (cur !== lastWritten) { persist(run); return; }   // 存檔被別處改過：讀回合併，不用舊快照覆蓋
+    /** 定期存檔：只把進行中這一局寫進 LIVE_KEY，不讀、不重寫其他局；沒有新東西就不寫。寫不進去（滿了）才走整串流程（會丟最舊的局）。 */
+    function saveLive() {
+      if (!run || !dirty) return true;
       lastSave = wall();
-      // 只序列化目前這一局，其他局沿用上次的字串；寫不進去（滿了）就走完整流程（會丟最舊的一局）
-      const s = '[' + others.json.concat(JSON.stringify(run)).join(',') + ']';
-      try { storage.setItem(STORE_KEY, s); lastWritten = s; } catch (e) { persist(run); }
+      if (!storage) return false;
+      try { storage.setItem(LIVE_KEY, JSON.stringify(run)); dirty = false; return true; } catch (e) { return persist(run); }
+    }
+    function maybeSave() {
+      if (!run || !dirty || wall() - lastSave < SAVE_EVERY_MS) return;
+      saveLive();
     }
     function curZone() { return run && run.zones.length ? run.zones[run.zones.length - 1] : null; }
     function openZone(z, gt) {
@@ -315,6 +352,7 @@
           result: null, survey: null, events: [], inputs: [], zones: [],
           stats: { time: { total: 0, active: 0, byState: {} }, dtHist: {}, dropped: 0 }
         };
+        lastSave = wall();   // 開局馬上會整串存一次，'start' 事件不必先觸發定期存檔
         const c = ctxNow();
         if (c.z != null) openZone(c.z, c.gt || 0);
         api.event('start', { device: run.device });
@@ -322,7 +360,7 @@
         return run.runId;
       },
       /** 補記環境（例如音訊開好後才讀得到 outputLatency）。 */
-      env(extra) { if (run) Object.assign(run.env, cleanData(extra || {})); },
+      env(extra) { if (run) { Object.assign(run.env, cleanData(extra || {})); dirty = true; } },
       event(name, data) {
         if (!run) return null;
         const c = ctxNow();
@@ -334,7 +372,7 @@
         }
         if (run.events.length >= MAX_EVENTS) { run.stats.dropped++; return null; }
         const rec = Object.assign(c, { name: String(name), data: cleanData(data) });
-        run.events.push(rec);
+        run.events.push(rec); dirty = true;
         maybeSave();
         return rec;
       },
@@ -347,7 +385,7 @@
         const rec = Object.assign(c, { key: String(key), down: ctx.down !== false, actAt: r4(actAt), state: ctx.state || null, off });
         // actAt 也換成本局時間（gt 同基準），分析時不用知道音訊時鐘起點
         if (Number.isFinite(actAt) && t0 != null) rec.agt = r4(actAt - t0);
-        run.inputs.push(rec);
+        run.inputs.push(rec); dirty = true;
         maybeSave();
         return rec;
       },
@@ -355,6 +393,8 @@
         if (!run || !(dt > 0) || dt > 1) return;   // 超過 1 秒的幀（分頁休眠）不算
         ctx = ctx || {};
         const tm = run.stats.time;
+        // 不設 dirty（12/08 #23 審查）：時間與幀率統計每幀都在變，若算「有新東西」，分頁切走的 save() 就每次都會寫。
+        // 這些統計跟著下一次有事件的定期存檔、以及結束（endRun）一起寫；分頁被關時只少最後一次事件之後的時間。
         tm.total += dt;
         if (ctx.active) tm.active += dt;
         const st = ctx.state || 'other';
@@ -406,21 +446,25 @@
         if (run && !list.some((x) => x.runId === run.runId)) list.push(run);
         return list.map((x) => (run && x.runId === run.runId ? run : x));
       },
-      save() { return persist(run || lastRun); },
-      clear() { others = null; lastWritten = null; try { if (storage) storage.removeItem(STORE_KEY); } catch (e) { /* 略過 */ } },
-      /** 存不下而被丟掉的舊局數（這一頁累計）；大於 0 時頁面可提醒先匯出。 */
-      droppedRuns() { return droppedRuns; },
+      /** 分頁切走、匯出前呼叫：進行中的局有新東西才寫（只寫這一局）；沒有進行中的局就把剛結束那局整串存一次。 */
+      save() { return run ? saveLive() : persist(lastRun); },
+      clear() {
+        droppedMem = 0;
+        try { if (storage) { storage.removeItem(STORE_KEY); storage.removeItem(LIVE_KEY); storage.removeItem(DROP_KEY); } } catch (e) { /* 略過 */ }
+      },
+      /** 累計丟掉的舊局數（空間不夠或超過 MAX_RUNS 被丟掉；跨頁面記在存檔裡，清除時歸零）；大於 0 時頁面提醒先匯出，匯出檔也帶著。 */
+      droppedRuns() { return Math.max(droppedMem, storedDropped()); },
       summary() { const r = run || lastRun; return r ? summarizeRun(r) : null; },
       lastDevice() { try { return (storage && storage.getItem(DEVICE_KEY)) || null; } catch (e) { return null; } },
       rememberDevice(d) { try { if (storage) storage.setItem(DEVICE_KEY, d); } catch (e) { /* 略過 */ } },
-      setDevice(d) { if (run) { run.device = d; } },
+      setDevice(d) { if (run) { run.device = d; dirty = true; } },
       exportJSON(o) {
         o = o || {};
         const list = api.runs();
         const latest = list[list.length - 1];
         const proto = (latest && latest.proto) || 'unknown';
         const filename = 'telemetry_' + proto + '_' + stamp(new Date(wall())) + '_' + ((latest && latest.runId) || 'none') + '.json';
-        const text = JSON.stringify({ schema: SCHEMA, exportedAt: new Date(wall()).toISOString(), runs: list.map((r) => Object.assign({}, r, { summary: r.summary || summarizeRun(r) })) }, null, 1);
+        const text = JSON.stringify({ schema: SCHEMA, exportedAt: new Date(wall()).toISOString(), droppedRuns: api.droppedRuns(), runs: list.map((r) => Object.assign({}, r, { summary: r.summary || summarizeRun(r) })) }, null, 1);
         if (o.download !== false) download(filename, text, 'application/json');
         return { filename, text, count: list.length };
       },

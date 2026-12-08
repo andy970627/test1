@@ -214,6 +214,12 @@
     n.step = step;
     return normalize(n);
   }
+  /** 存檔是否已經走過 chapter 這一章（step 排在它後面）。重開舊章時用來改成唯讀重看，不讓進度倒退、覆寫後面的存檔（12/08 #22）。 */
+  function passed(s, chapter) {
+    var c = STEPS.indexOf(chapter);
+    if (c < 0) throw new Error('未知的步驟：' + chapter);
+    return STEPS.indexOf(normalize(s).step) > c;
+  }
   function nextStep(step) {
     var i = STEPS.indexOf(step);
     return i < 0 || i === STEPS.length - 1 ? 'ending' : STEPS[i + 1];
@@ -236,7 +242,7 @@
   }
 
   return {
-    KEY: KEY, STEPS: STEPS, CREW: CREW, CREW_DEFAULT: CREW_DEFAULT, SHORE_DEATH: SHORE_DEATH, SHORE_TIME: SHORE_TIME,
+    KEY: KEY, STEPS: STEPS, passed: passed, CREW: CREW, CREW_DEFAULT: CREW_DEFAULT, SHORE_DEATH: SHORE_DEATH, SHORE_TIME: SHORE_TIME,
     wrathFromShore: wrathFromShore, yearsFromWrath: yearsFromWrath, beggarTuning: beggarTuning, bowSwayMul: bowSwayMul,
     crewNames: crewNames, resolveShore: resolveShore, ensureShoreRoll: ensureShoreRoll, lostFromRoll: lostFromRoll, createRng: createRng,
     STEP_KINDS: STEP_KINDS, VOICE_KINDS: VOICE_KINDS, CREW_TRAITS: CREW_TRAITS, traitsOf: traitsOf, rollCall: rollCall, reefFigures: reefFigures,

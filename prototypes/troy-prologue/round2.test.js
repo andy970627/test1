@@ -192,7 +192,8 @@ test('第二輪 存檔：遊玩中定期存檔只序列化目前這一局，結�
     for (let i = 0; i < 4; i++) { now += 6000; T.event('tick', { i }); }   // 每次都超過 SAVE_EVERY_MS
   } finally { JSON.parse = realParse; }
   assert.equal(parses, 0, '定期存檔不再把整個存檔讀出來解析');
-  const saved = realParse(st.getItem(T.STORE_KEY));
+  // 12/08 #23 起定期存檔另寫進行中這一局（LIVE_KEY），整串存檔在結束時才更新；從新開的頁面讀回來驗證
+  const saved = Telemetry.create({ storage: st, wall: () => now }).runs();
   assert.deepEqual(saved.map((r) => r.runId), ['old', 'cur']);
   assert.equal(saved[1].events.filter((e) => e.name === 'tick').length, 4, '目前這一局的新事件都存進去了');
   assert.equal(saved[0].result.outcome, 'fail', '其他局原樣保留');
@@ -209,6 +210,7 @@ test('Fable 審查後 存檔：遊玩中存檔被別處改過，定期存檔讀�
   const list = JSON.parse(st.getItem(T.STORE_KEY)); list.splice(1, 0, JSON.parse(JSON.stringify(list[0]))); list[1].runId = 'other';
   st.setItem(T.STORE_KEY, JSON.stringify(list));
   now += 6000; T.event('tick', { i: 1 });
+  T.endRun({ outcome: 'win' });   // 12/08 #23 起整串存檔在結束時才更新（定期存檔只寫進行中這一局）
   const saved = JSON.parse(st.getItem(T.STORE_KEY));
   assert.deepEqual(saved.map((r) => r.runId).sort(), ['cur', 'old', 'other'], '別處寫進的局沒有被蓋掉');
   assert.equal(saved.find((r) => r.runId === 'cur').events.filter((e) => e.name === 'tick').length, 2);
@@ -231,6 +233,127 @@ test('Fable 審查後 存檔：目前這一局單獨就放不下（全部寫不�
   } finally { console.warn = warn; }
   assert.equal(big.getItem(T.STORE_KEY), before, '全部寫不進去時存檔不變');
   assert.equal(T2.droppedRuns(), 0, '舊局其實還在，不算丟掉');
+});
+
+// ---------------- 12/08 #23：定期存檔不再整串重寫；丟局（含超過 20 局的截斷）記進 droppedRuns 並跟著匯出 ----------------
+const countingStorage = () => {
+  const st = fakeStorage(); const writes = {};
+  const set = st.setItem; st.setItem = (k, v) => { writes[k] = (writes[k] || 0) + 1; return set(k, v); };
+  st.writes = writes; return st;
+};
+
+test('12/08 #23 存檔：遊玩中定期存檔不重寫整個存檔，只寫目前這一局；關掉分頁也救得回來', () => {
+  const st = countingStorage();
+  let now = Date.UTC(2026, 11, 8);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  for (let i = 0; i < 3; i++) { T.start({ proto: 'troy-prologue', runId: 'old' + i, clock: () => ({ t: 1, ci: 0, p: 0, z: 1 }) }); T.endRun({ outcome: 'fail' }); }
+  T.start({ proto: 'troy-prologue', runId: 'cur', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+  const before = st.writes[T.STORE_KEY];
+  for (let i = 0; i < 4; i++) { now += 6000; T.event('tick', { i }); }   // 每次都超過 SAVE_EVERY_MS
+  assert.equal(st.writes[T.STORE_KEY], before, '定期存檔沒有再寫整串（其他 3 局不跟著重寫）');
+  // 分頁被關（沒有 endRun）：下次開頁讀得到這一局的進度
+  const again = Telemetry.create({ storage: st, wall: () => now });
+  const cur = again.runs().find((r) => r.runId === 'cur');
+  assert.ok(cur, '進行中的那一局救得回來');
+  assert.equal(cur.events.filter((e) => e.name === 'tick').length, 4, '最後一次定期存檔的事件都在');
+  assert.deepEqual(again.runs().map((r) => r.runId), ['old0', 'old1', 'old2', 'cur']);
+  // 結束時才併進存檔
+  T.endRun({ outcome: 'win' });
+  const saved = JSON.parse(st.getItem(T.STORE_KEY));
+  assert.deepEqual(saved.map((r) => r.runId), ['old0', 'old1', 'old2', 'cur']);
+  assert.equal(saved[3].events.filter((e) => e.name === 'tick').length, 4);
+  assert.equal(Telemetry.create({ storage: st, wall: () => now }).runs().length, 4, '結束後不會重複算');
+});
+
+test('12/08 #23 存檔：沒有新東西就不寫（save() 連按、分頁切走都不重寫）', () => {
+  const st = countingStorage();
+  let now = Date.UTC(2026, 11, 8);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  T.start({ proto: 'troy-prologue', runId: 'cur', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+  now += 6000; T.event('tick', { i: 0 });
+  T.save();
+  const total = () => Object.values(st.writes).reduce((a, b) => a + b, 0);
+  const n = total();
+  T.save(); T.save(); now += 6000; T.save();
+  assert.equal(total(), n, '沒有新事件時 save() 不寫');
+  T.event('tick', { i: 1 }); T.save();
+  assert.ok(total() > n, '有新事件就寫');
+});
+
+test('12/08 #23 審查後 存檔：空間全滿、整串寫不進去時，上次沒結束那一局的定期存檔不會跟著消失', () => {
+  const st = fakeStorage();
+  let now = Date.UTC(2026, 11, 8);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  T.start({ proto: 'troy-prologue', runId: 'old', clock: () => ({ t: 1, ci: 0, p: 0, z: 1 }) }); T.endRun({ outcome: 'fail' });
+  T.start({ proto: 'troy-prologue', runId: 'lost', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+  now += 6000; T.event('hit', { i: 0 });   // 定期存檔寫進 live；接著分頁被關，沒跑到 endRun
+  const storedBefore = st.getItem(T.STORE_KEY);
+  assert.ok(st.getItem(T.STORE_KEY + '.live'), '前提：live 裡有沒結束的那一局');
+  // 下一次開頁時空間全滿：整串存檔怎麼寫都丟 QuotaExceededError
+  const set = st.setItem;
+  st.setItem = (k, v) => { if (k === T.STORE_KEY) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } return set(k, v); };
+  const T2 = Telemetry.create({ storage: st, wall: () => now });
+  const warn = console.warn; console.warn = () => {};
+  try { T2.start({ proto: 'troy-prologue', runId: 'cur', clock: () => ({ t: 3, ci: 0, p: 0, z: 1 }) }); } finally { console.warn = warn; }
+  assert.equal(st.getItem(T.STORE_KEY), storedBefore, '整串存檔沒寫進去（維持原樣）');
+  // 開局時整串存檔已有 'lost' 的開局版本；遊玩中的進度（hit 事件）只在 live 裡
+  const lost = Telemetry.create({ storage: st, wall: () => now }).runs().find((r) => r.runId === 'lost');
+  assert.ok(st.getItem(T.STORE_KEY + '.live'), '寫失敗時不刪 live');
+  assert.equal(lost.events.filter((e) => e.name === 'hit').length, 1, '沒結束那一局遊玩中的進度還讀得回來');
+  // 空間恢復後下一次整串寫入成功，才把 live 收進存檔並刪掉
+  st.setItem = set;
+  T2.endRun({ outcome: 'win' });
+  const saved = JSON.parse(st.getItem(T.STORE_KEY));
+  assert.deepEqual(saved.map((r) => r.runId), ['old', 'lost', 'cur']);
+  assert.equal(saved[1].events.filter((e) => e.name === 'hit').length, 1, 'live 的進度收進整串存檔');
+  assert.equal(st.getItem(T.STORE_KEY + '.live'), null, '寫成功後才刪 live');
+});
+
+test('12/08 #23 審查後 存檔：只有畫面在跑（tick）、沒有新事件時不寫；時間統計跟著下一次有事件的存檔與結束一起寫', () => {
+  const st = countingStorage();
+  let now = Date.UTC(2026, 11, 8);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  T.start({ proto: 'troy-prologue', runId: 'cur', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+  const total = () => Object.values(st.writes).reduce((a, b) => a + b, 0);
+  const n = total();
+  for (let i = 0; i < 600; i++) { now += 1000 / 60; T.tick(1 / 60, { active: true, state: 'normal' }); }   // 10 秒只有畫面
+  T.save();
+  assert.equal(total(), n, '只有 tick、沒有新事件時 save()（分頁切走）不寫');
+  T.event('hit', { i: 0 });   // 距上次寫入已超過 5 秒 → 定期存檔
+  assert.ok(total() > n, '有新事件就寫');
+  const live = JSON.parse(st.getItem(T.STORE_KEY + '.live'));
+  assert.ok(Math.abs(live.stats.time.total - 10) < 0.01, 'tick 累計的時間跟著這次存檔寫進去：' + live.stats.time.total);
+  const m = total();
+  for (let i = 0; i < 60; i++) T.tick(1 / 60, { active: true });
+  T.save();
+  assert.equal(total(), m, '寫過之後再只有 tick 也不寫');
+  T.endRun({ outcome: 'win' });
+  const saved = JSON.parse(st.getItem(T.STORE_KEY))[0];
+  assert.ok(Math.abs(saved.stats.time.total - 11) < 0.01, '結束時時間統計完整寫進去：' + saved.stats.time.total);
+});
+
+test('12/08 #23 丟局：超過 20 局被截掉的也算進 droppedRuns()，重開頁面、匯出檔都看得到；清除後歸零', () => {
+  const st = fakeStorage();
+  let now = Date.UTC(2026, 11, 8);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  for (let i = 0; i < 23; i++) { T.start({ proto: 'troy-prologue', runId: 'r' + i, clock: () => ({ t: 1, ci: 0, p: 0, z: 1 }) }); T.endRun({ outcome: 'fail' }); now += 1000; }
+  assert.equal(JSON.parse(st.getItem(T.STORE_KEY)).length, 20);
+  assert.equal(T.droppedRuns(), 3, '第 21～23 局各擠掉一局最舊的');
+  const again = Telemetry.create({ storage: st, wall: () => now });
+  assert.equal(again.droppedRuns(), 3, '重開頁面後還記得');
+  assert.equal(JSON.parse(again.exportJSON({ download: false }).text).droppedRuns, 3, '匯出檔帶著丟局數');
+  again.clear();
+  assert.equal(again.droppedRuns(), 0, '清除存檔後歸零');
+  assert.equal(Telemetry.create({ storage: st, wall: () => now }).droppedRuns(), 0);
+});
+
+test('12/08 #23 丟局：troy-prologue、vengeance 的存檔數提示會顯示丟掉幾局', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  for (const rel of ['index.html', '../vengeance/index.html']) {
+    const html = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+    const body = html.slice(html.indexOf('function telCount()'), html.indexOf('function telExport'));
+    assert.match(body, /TEL\.droppedRuns\(\)/, rel + ' 的 telCount 讀 droppedRuns()');
+  }
 });
 
 // ---------------- 拍帶：顏色快取、stop() 移除監聽 ----------------
