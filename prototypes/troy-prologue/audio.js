@@ -2542,7 +2542,7 @@
     // 三擊落閂（12/08）：一擊＝一記木頭重擊＋主題的一句；最後一擊收尾和弦疊在句首（和城門打開同一刻）
     function latchHitPhrase(t, d) {
       var r = latchHitSteps(d && d.index, d && d.of), G = C.LATCH_HIT_GAIN, at = 0, U = C.LATCH_HIT_UNIT, acc = r.last ? 1.2 : 1;
-      tone(cueBus, t, 'sine', 150, 70, 0.2, 0.28 * G * acc, 0.002, 0.25);        // 木樁撞進門閂槽：低沉一頓
+      tone(cueBus, t, 'sine', 150, 70, 0.2, 0.28 * G * acc, 0.002, 0.25);        // 門閂撞進槽裡：低沉一頓
       noise(cueBus, t, 'bandpass', 700, 1.2, 0.22 * G * acc, 0.001, 0.07);       // 木頭撞擊
       noise(cueBus, t + 0.01, 'lowpass', 260, 0.8, 0.18 * G * acc, 0.003, 0.18);
       var times = [];
