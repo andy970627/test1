@@ -902,13 +902,15 @@ function updateHud(t) {
 let locked = false, lockFailed = false, lockFailedAt = 0, drag = null;
 const LOCK_RETRY_MS = 1500;
 function lockFail() { lockFailed = true; lockFailedAt = performance.now(); }
+// 回傳 true＝這次有送出鎖定要求（結果要等一下才知道）
 function lockPointer() {
-  if (!canvas.requestPointerLock) { lockFailed = true; return; }   // 瀏覽器根本不支援：整場拖曳
-  if (lockFailed && performance.now() - lockFailedAt < LOCK_RETRY_MS) return;
+  if (!canvas.requestPointerLock) { lockFailed = true; return false; }   // 瀏覽器根本不支援：整場拖曳
+  if (lockFailed && performance.now() - lockFailedAt < LOCK_RETRY_MS) return false;
   try {
     const r = canvas.requestPointerLock();
     if (r && r.catch) r.catch(lockFail);
-  } catch (e) { lockFail(); }
+    return true;
+  } catch (e) { lockFail(); return false; }
 }
 function unlockPointer() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} }
 document.addEventListener('pointerlockerror', lockFail);
@@ -933,10 +935,10 @@ canvas.addEventListener('mousedown', e => {
   if (e.button === 2) { teleNow(); telInput('Mouse2', true); return; }   // 右鍵＝舉盾（右手按節奏、左手走位）
   if (locked) { if (e.button === 0) shootNow(); return; }
   drag = { x: e.clientX, y: e.clientY, moved: 0, button: e.button };
-  lockPointer();
+  drag.relock = lockPointer();   // 這一下是拿來重新鎖定的：鎖定是非同步的，放開時 locked 還是 false，不能當成放箭
 });
 window.addEventListener('mouseup', e => {
-  if (drag && !locked && drag.button === 0 && drag.moved < 5 && lockFailed) shootNow();   // 鎖不住滑鼠時：拖曳＝看，點一下＝放箭
+  if (drag && !locked && !drag.relock && drag.button === 0 && drag.moved < 5 && lockFailed) shootNow();   // 鎖不住滑鼠時：拖曳＝看，點一下＝放箭
   drag = null;
 });
 window.addEventListener('mousemove', e => {
