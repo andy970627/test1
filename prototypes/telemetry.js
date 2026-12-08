@@ -275,7 +275,8 @@
       try { if (storage) storage.setItem(DROP_KEY, String(storedDropped() + n)); } catch (e) { /* 存不下就只記在這一頁 */ }
       try { if (typeof console !== 'undefined') console.warn('試玩數據：' + why + '，丟掉最舊的 ' + n + ' 局（請先匯出）'); } catch (e2) { /* 略過 */ }
     }
-    function writeRuns(list) {
+    /** once：只試一次整串、不丟局（失敗回傳 false，不警告）。 */
+    function writeRuns(list, once) {
       if (!storage) return false;
       const over = Math.max(0, list.length - MAX_RUNS);   // 超過 MAX_RUNS 局：最舊的被丟掉，也算丟局
       list = list.slice(-MAX_RUNS);
@@ -287,7 +288,7 @@
           if (over) addDropped(over, '超過 ' + MAX_RUNS + ' 局');
           if (shifted) addDropped(shifted, '儲存空間不夠');
           return list;
-        } catch (e) { list.shift(); shifted++; }   // 滿了：丟最舊的一局再試（成功時回傳實際寫進去的清單）
+        } catch (e) { if (once) return false; list.shift(); shifted++; }   // 滿了：丟最舊的一局再試（成功時回傳實際寫進去的清單）
       }
       try { if (typeof console !== 'undefined') console.warn('試玩數據：儲存空間不夠，這一局沒有存到（請先匯出）'); } catch (e2) { /* 略過 */ }
       return false;
@@ -299,10 +300,21 @@
       if (!storage) return false;
       const list = loadStored().filter((x) => x && x.runId !== r.runId);
       const live = loadLive();
-      if (live && live.runId !== r.runId && !list.some((x) => x && x.runId === live.runId)) list.push(live);   // 上次沒結束就被關掉的那一局
+      if (live && live.runId !== r.runId) {   // 上次沒結束就被關掉的那一局：live 比整串裡的開局版本新，以 live 為準（同 loadRuns）
+        const i = list.findIndex((x) => x && x.runId === live.runId);
+        if (i >= 0) list[i] = live; else list.push(live);
+      }
       list.push(r);
-      try { storage.removeItem(LIVE_KEY); } catch (e) { /* 略過 */ }   // 先空出位置；這一局已在 list 裡
-      const saved = writeRuns(list);
+      // 寫成功才刪 live（12/08 #23 審查）：live 裡可能是上次沒結束那一局唯一的最新進度，整串寫不進去時不能先刪。
+      // 先留著 live 試一次整串；不行才暫時移走 live 空出位置、走會丟最舊局的流程；還是全部寫不進去就把 live 放回去。
+      let saved = writeRuns(list, true);
+      if (!saved) {
+        let liveRaw = null;
+        try { liveRaw = storage.getItem(LIVE_KEY); storage.removeItem(LIVE_KEY); } catch (e) { /* 略過 */ }
+        saved = writeRuns(list);
+        if (!saved && liveRaw != null) { try { storage.setItem(LIVE_KEY, liveRaw); } catch (e) { /* 放不回去就只剩記憶體裡的 */ } }
+      }
+      if (saved) { try { storage.removeItem(LIVE_KEY); } catch (e) { /* 略過 */ } }   // 已收進整串存檔
       if (saved && r === run) dirty = false;
       return !!saved;
     }
@@ -381,7 +393,8 @@
         if (!run || !(dt > 0) || dt > 1) return;   // 超過 1 秒的幀（分頁休眠）不算
         ctx = ctx || {};
         const tm = run.stats.time;
-        dirty = true;
+        // 不設 dirty（12/08 #23 審查）：時間與幀率統計每幀都在變，若算「有新東西」，分頁切走的 save() 就每次都會寫。
+        // 這些統計跟著下一次有事件的定期存檔、以及結束（endRun）一起寫；分頁被關時只少最後一次事件之後的時間。
         tm.total += dt;
         if (ctx.active) tm.active += dt;
         const st = ctx.state || 'other';

@@ -280,6 +280,58 @@ test('12/08 #23 存檔：沒有新東西就不寫（save() 連按、分頁切走
   assert.ok(total() > n, '有新事件就寫');
 });
 
+test('12/08 #23 審查後 存檔：空間全滿、整串寫不進去時，上次沒結束那一局的定期存檔不會跟著消失', () => {
+  const st = fakeStorage();
+  let now = Date.UTC(2026, 11, 8);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  T.start({ proto: 'troy-prologue', runId: 'old', clock: () => ({ t: 1, ci: 0, p: 0, z: 1 }) }); T.endRun({ outcome: 'fail' });
+  T.start({ proto: 'troy-prologue', runId: 'lost', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+  now += 6000; T.event('hit', { i: 0 });   // 定期存檔寫進 live；接著分頁被關，沒跑到 endRun
+  const storedBefore = st.getItem(T.STORE_KEY);
+  assert.ok(st.getItem(T.STORE_KEY + '.live'), '前提：live 裡有沒結束的那一局');
+  // 下一次開頁時空間全滿：整串存檔怎麼寫都丟 QuotaExceededError
+  const set = st.setItem;
+  st.setItem = (k, v) => { if (k === T.STORE_KEY) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } return set(k, v); };
+  const T2 = Telemetry.create({ storage: st, wall: () => now });
+  const warn = console.warn; console.warn = () => {};
+  try { T2.start({ proto: 'troy-prologue', runId: 'cur', clock: () => ({ t: 3, ci: 0, p: 0, z: 1 }) }); } finally { console.warn = warn; }
+  assert.equal(st.getItem(T.STORE_KEY), storedBefore, '整串存檔沒寫進去（維持原樣）');
+  // 開局時整串存檔已有 'lost' 的開局版本；遊玩中的進度（hit 事件）只在 live 裡
+  const lost = Telemetry.create({ storage: st, wall: () => now }).runs().find((r) => r.runId === 'lost');
+  assert.ok(st.getItem(T.STORE_KEY + '.live'), '寫失敗時不刪 live');
+  assert.equal(lost.events.filter((e) => e.name === 'hit').length, 1, '沒結束那一局遊玩中的進度還讀得回來');
+  // 空間恢復後下一次整串寫入成功，才把 live 收進存檔並刪掉
+  st.setItem = set;
+  T2.endRun({ outcome: 'win' });
+  const saved = JSON.parse(st.getItem(T.STORE_KEY));
+  assert.deepEqual(saved.map((r) => r.runId), ['old', 'lost', 'cur']);
+  assert.equal(saved[1].events.filter((e) => e.name === 'hit').length, 1, 'live 的進度收進整串存檔');
+  assert.equal(st.getItem(T.STORE_KEY + '.live'), null, '寫成功後才刪 live');
+});
+
+test('12/08 #23 審查後 存檔：只有畫面在跑（tick）、沒有新事件時不寫；時間統計跟著下一次有事件的存檔與結束一起寫', () => {
+  const st = countingStorage();
+  let now = Date.UTC(2026, 11, 8);
+  const T = Telemetry.create({ storage: st, wall: () => now });
+  T.start({ proto: 'troy-prologue', runId: 'cur', clock: () => ({ t: 2, ci: 0, p: 0, z: 1 }) });
+  const total = () => Object.values(st.writes).reduce((a, b) => a + b, 0);
+  const n = total();
+  for (let i = 0; i < 600; i++) { now += 1000 / 60; T.tick(1 / 60, { active: true, state: 'normal' }); }   // 10 秒只有畫面
+  T.save();
+  assert.equal(total(), n, '只有 tick、沒有新事件時 save()（分頁切走）不寫');
+  T.event('hit', { i: 0 });   // 距上次寫入已超過 5 秒 → 定期存檔
+  assert.ok(total() > n, '有新事件就寫');
+  const live = JSON.parse(st.getItem(T.STORE_KEY + '.live'));
+  assert.ok(Math.abs(live.stats.time.total - 10) < 0.01, 'tick 累計的時間跟著這次存檔寫進去：' + live.stats.time.total);
+  const m = total();
+  for (let i = 0; i < 60; i++) T.tick(1 / 60, { active: true });
+  T.save();
+  assert.equal(total(), m, '寫過之後再只有 tick 也不寫');
+  T.endRun({ outcome: 'win' });
+  const saved = JSON.parse(st.getItem(T.STORE_KEY))[0];
+  assert.ok(Math.abs(saved.stats.time.total - 11) < 0.01, '結束時時間統計完整寫進去：' + saved.stats.time.total);
+});
+
 test('12/08 #23 丟局：超過 20 局被截掉的也算進 droppedRuns()，重開頁面、匯出檔都看得到；清除後歸零', () => {
   const st = fakeStorage();
   let now = Date.UTC(2026, 11, 8);
