@@ -1,5 +1,11 @@
 # 角色筆記：畫面
 
+## 12/08 火把光暈（美術尾巴，分支 thread/torch-halo-1208）
+- 參考圖 02「後街衛兵」的米白圓：`A3HALO`＋`a3HaloFrame()`（index.html 約 30 行，a3Frame 在 a3Res 後呼叫）。硬邊米白圓盤（`C_CREAM`，MeshBasic、吃霧），每幀面向鏡頭、沿視線放在火焰後 0.3 公尺；衛兵火把半徑 0.34、牆上火把 0.3，火盆不畫。倒下的衛兵不畫（`F.a3down`）。S.fires 項目多了 `torch` 旗標。`?halo=0` 關掉對照；`TroyDebug.halo`。
+- 不動任何光源、規則與數值；不動畫、不閃。量閃爍（第 6 段走路、減少動態）：四分之一畫面每秒 1.5 次，關光暈 2.5 次，沒變多。462 項測試全過。
+- 看到的問題：衛兵身體也是米白，光暈疊在身上會融在一起（第 6 段對照圖最明顯），參考圖是黑剪影疊米白圓。這跟「衛兵黑剪影」那項是同一件事，等使用者決定。
+- 對照圖：`/mnt/project-files/torch-halo-1208/`（第 3、5、6 段左舊右新＋參考圖）。
+
 ## 12/08 新功能檔接法＋試玩數據告知文字（分支 thread/newfile-consent-1208）
 - **新功能檔約定**（architecture.md 第 6 節，正本）：新功能寫 `troy-prologue/feat-<名稱>.js`，只登記 `TroyFeatures.<名稱> = { init(host) }`，回傳 `start`／`frame`／`event`／`menu` 鉤子。主檔的 `FEAT` 區塊（檔尾 `TroyDebug` 前）建 `host`、在 `newGame` 尾、`drain` 每個事件後、`loopFrame` 算圖前、`backToIntro` 叫鉤子；鉤子丟例外就停用那個功能、遊戲照跑。
 - 三個空殼已接好：`feat-lobby.js`（城牆火把大廳）、`feat-frieze.js`（介面飾帶）、`feat-stills.js`（開場六定格）。接手的串只改自己的檔，不動 `index.html`。開關：`?lobby=0`、`?feat=lobby`、`?feat=0`；`TroyDebug.feats()` 列出開著的。
