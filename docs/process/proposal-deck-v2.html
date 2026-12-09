@@ -456,6 +456,19 @@ body.playing.idle{cursor:none}
 .dec8 small{font-size:26px;font-weight:700;color:var(--bronze)} .dec8 b{font-size:34px;line-height:1.4}
 .dec8 div.own{border-top-color:var(--blood)} .dec8 div.own small{color:var(--blood)}
 .dec8 em{font-style:normal;font-size:20px;font-weight:700;color:#FFF6E3;background:var(--blood);border-radius:4px;padding:1px 10px;align-self:flex-start}
+/* 12/09 使用者留言「加更多素材拿來說明」：8 題卡片加設計稿／實機圖，另加閃爍與石縫兩頁過程圖 */
+.dec8.pic{gap:20px;margin-top:6px} .dec8.pic div{min-height:0;padding:0 0 16px;gap:6px;overflow:hidden}
+.dec8.pic img,.dec8.pic .gl{width:100%;height:158px;object-fit:cover;display:block;background:#1E1611}
+.dec8.pic .gl{display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:900;color:#F3E6CC;letter-spacing:2px;padding:0;border:0;border-radius:0}
+.dec8.pic .gl kbd{font:inherit;font-size:54px;color:#F3E6CC;background:transparent;box-shadow:none;border:4px solid #F3E6CC;border-bottom-width:9px;border-radius:12px;padding:4px 30px}
+.dec8.pic small,.dec8.pic b,.dec8.pic i{padding:0 20px} .dec8.pic small{font-size:22px} .dec8.pic b{font-size:27px;line-height:1.35}
+.dec8.pic i{font-style:normal;font-size:19px;color:var(--mute);margin-top:auto} .dec8.pic em{position:absolute;top:10px;right:10px}
+.w14tri{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:22px}
+.w14tri figure{margin:0} .w14tri img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block;background:#111}
+.w14tri figcaption{font-size:26px;margin-top:10px;line-height:1.45} .w14tri figcaption b{display:block;font-size:30px}
+.w14tri .big{color:var(--blood);font-weight:900} .w14note{font-size:25px;color:var(--mute);margin-top:22px;line-height:1.5}
+.w14wide img{width:100%;border-radius:6px;display:block;margin-top:18px}
+.w14wide .cap3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:14px;font-size:26px;line-height:1.45} .w14wide .cap3 b{display:block;font-size:29px}
 /* 12/08 報告角色：第 14 週架構頁（來源 docs/process/architecture.md） */
 .archsvg{display:block;width:1664px;height:430px}
 .archsvg text{font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;fill:#2B1A12}
@@ -481,34 +494,42 @@ body.playing.idle{cursor:none}
   <span class="eyebrow">第 14 週進度｜整合：陶瓶畫套到整關</span>
   <h2>陶瓶畫從兩段擴到<span class="hl">整關七段</span></h2>
   <figure class="w14full"><img src="proposal-assets/w14-full-1204.jpg" alt="陶瓶畫整關一覽：木馬腹中、七段起點與開場鏡頭"><figcaption><b>整關一覽</b>第 6 段定用乙版（暗處只留描邊）、地板閃爍修好、牆面加上石縫</figcaption></figure>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>1 / 7</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>1 / 9</span></div>
+</section>
+
+<section class="slide" id="w14stone">
+  <span class="eyebrow">第 14 週進度｜整合：牆面石縫</span>
+  <h2>牆太平看不出深度，<span class="hl">照參考圖加上石縫</span></h2>
+  <figure class="w14wide"><img src="proposal-assets/w14-stone.jpg" alt="左：AI 生成的參考圖；中：改前平牆；右：改後加上石縫">
+  <div class="cap3"><span><b>參考圖</b>AI（Gamma）照陶瓶畫風格生的圖：牆有石縫、地上有亮池</span><span><b>改前</b>第 6 段衛兵前 8 公尺，牆是一整片平色</span><span><b>改後</b>牆面加上石縫：暗處用米白細線、亮處用黑線，跟參考圖同一套</span></div></figure>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>2 / 9</span></div>
 </section>
 
 <section class="slide" id="w14c">
   <span class="eyebrow">第 14 週進度｜本週目標與進度</span>
-  <h2>本週：做完 9 件，3 件延到下週</h2>
+  <h2>本週：做完 11 件，3 件延到下週</h2>
   <p class="wkgoal"><b>本週目標</b>陶瓶畫與節拍鍵試做定案、開場第二批、標題畫面換陶瓶畫、照試玩調難度</p>
   <div class="prog2">
-    <div class="bignum"><div><b>9</b><span>做完</span></div><div class="w"><b>3</b><span>延到下週</span></div></div>
-    <ul class="chk w14chk"><li class="ok">陶瓶畫套到整關，第 6 段定用乙版</li><li class="ok">地板閃爍修好、牆面加上石縫</li><li class="ok">燈號重做第一輪：火把三種火焰、上下飾帶</li><li class="ok">紅光閃爍降到每秒 3 次以下，加「減少動態」</li><li class="ok">修好甩掉追兵後卡關</li><li class="ok">聲音：腹中只剩低鼓、結尾三層退聲</li><li class="ok">整份程式審查：修 12 項</li><li class="ok">定下 8 個畫面與操作設計</li><li class="ok">開發換到 Mac，AI 分角色交接</li><li class="wip">節拍鍵：規則做好，還沒接上按鍵</li><li class="wip">開場六定格、介面飾帶、標題畫面：還沒做</li><li class="wip">照試玩調難度：還沒有新的真人數據</li></ul>
+    <div class="bignum"><div><b>11</b><span>做完</span></div><div class="w"><b>3</b><span>延到下週</span></div></div>
+    <ul class="chk w14chk"><li class="ok">陶瓶畫套到整關，第 6 段定用乙版</li><li class="ok">地板閃爍修好、牆面加上石縫</li><li class="ok">燈號重做第一輪：火把三種火焰、上下飾帶</li><li class="ok">紅光閃爍降到每秒 3 次以下，加「減少動態」</li><li class="ok">修好甩掉追兵後卡關</li><li class="ok">聲音：腹中只剩低鼓、結尾三層退聲</li><li class="ok">整份程式審查：修 12 項</li><li class="ok">定下 8 個畫面與操作設計</li><li class="ok">地面改成只亮衛兵正前方扇形</li><li class="ok">城門新玩法「踩重拍撞三下落閂」試驗場可玩</li><li class="ok">開發換到 Mac，AI 分角色交接</li><li class="wip">節拍鍵：規則做好，還沒接上按鍵</li><li class="wip">開場六定格、介面飾帶、標題畫面：還沒做</li><li class="wip">照試玩調難度：還沒有新的真人數據</li></ul>
   </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>2 / 7</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>3 / 9</span></div>
 </section>
 
 <section class="slide" id="w14dec">
   <span class="eyebrow">第 14 週進度｜本週定下的設計</span>
   <h2>8 個設計問題，這週都定了</h2>
-  <div class="dec8">
-    <div><small>地面亮區</small><b>只畫衛兵正前方的視野扇形</b></div>
-    <div><small>燈號</small><b>看衛兵火把的火焰，加上畫面上下飾帶變色</b></div>
-    <div><small>開場鏡頭</small><b>木馬到城門六個定格，約 20 秒</b></div>
-    <div><small>介面文字</small><b>字收進畫面上下的回紋帶</b></div>
-    <div class="own"><small>大廳與結束畫面</small><b>城牆下一排火把，一支一個選項</b><em>沒照 AI 建議</em></div>
-    <div><small>紅光閃爍</small><b>燈號重做時降到每秒 3 次以下</b></div>
-    <div><small>試玩數據</small><b>開場寫明會上傳到專題資料庫</b></div>
-    <div><small>蹲的按鍵</small><b>維持 Alt</b></div>
+  <div class="dec8 pic">
+    <div><img src="proposal-assets/w14-dec-ground.jpg" alt="改前：陶瓶畫套到整關後整條街亮成一片"><small>地面亮區</small><b>只畫衛兵正前方的視野扇形</b><i>圖：改前整條街亮成一片｜12/07 改好</i></div>
+    <div><img src="proposal-assets/w14-dec-signal.jpg" alt="實機畫面：衛兵火把火焰與畫面上下飾帶"><small>燈號</small><b>看衛兵火把的火焰，加上畫面上下飾帶</b><i>圖：實機畫面，第 6 段</i></div>
+    <div><img src="proposal-assets/w14-dec-intro.jpg" alt="開場鏡頭分鏡：木馬到城門六個定格"><small>開場鏡頭</small><b>木馬到城門六個定格，約 20 秒</b><i>圖：AI 畫的分鏡示意</i></div>
+    <div><img src="proposal-assets/w14-dec-ui.jpg" alt="介面甲：字收進畫面上下的回紋帶"><small>介面文字</small><b>字收進畫面上下的回紋帶</b><i>圖：介面甲的版面示意</i></div>
+    <div class="own"><img src="proposal-assets/w14-dec-lobby.jpg" alt="大廳方向丙：城牆下一排火把"><em>沒照 AI 建議</em><small>大廳與結束畫面</small><b>城牆下一排火把，一支一個選項</b><i>AI 原本推薦陶瓶畫選單</i></div>
+    <div><span class="gl">4 → &lt;3 次/秒</span><small>紅光閃爍</small><b>降到每秒 3 次以下，加「減少動態」</b><i>怕光敏的人不舒服</i></div>
+    <div><span class="gl">開場先告知</span><small>試玩數據</small><b>開場寫明會上傳到專題資料庫</b><i>不記姓名、帳號</i></div>
+    <div><span class="gl"><kbd>Alt</kbd></span><small>蹲的按鍵</small><b>維持 Alt</b><i>試玩清單頁投票後不改</i></div>
   </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>3 / 7</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>4 / 9</span></div>
 </section>
 
 <section class="slide" id="w14arch">
@@ -554,22 +575,34 @@ body.playing.idle{cursor:none}
     <div><b>事件都經過總機</b><span>加一種新事件要規則、畫面、聲音三塊一起改，所以 AI 分這三個角色各改各的檔</span></div>
     <div><b>時間聽聲音的</b><span>每一幀先問聲音現在幾秒，畫面卡一下，節拍判定也不會跑掉</span></div>
   </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>4 / 7</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>5 / 9</span></div>
 </section>
 
 <section class="slide" id="w14d">
   <span class="eyebrow">第 14 週進度｜AI 協作與應用</span>
   <h2>AI 審查和提案，<span class="hl">我查證、我選</span></h2>
   <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>整份程式審查，找出 20 個較嚴重的問題</div><i>↓</i><div class="fb"><small>我判斷</small>每項先查證再修；牽涉玩法的 3 項由我決定</div><i>↓</i><div class="fc"><small>結果</small>修 12 項、5 項查證不成立，245 項測試全過</div></div><div class="flow"><div class="fa"><small>AI 說</small>大廳畫成一只陶瓶，選項畫在瓶上</div><i>↓</i><div class="fb"><small>我判斷</small>火把能直接呈現 3D 場景，又對上「火把＝衛兵燈號」的提示主軸；陶瓶不確定看不看得懂</div><i>↓</i><div class="fc"><small>結果</small>選城牆下的火把；大廳細節以後再做</div></div><div class="flow"><div class="fa"><small>AI 說</small>紅光一秒閃 4 次太快，發表前先單獨降下來</div><i>↓</i><div class="fb"><small>我判斷</small>跟燈號重做一起改，但一定要降到每秒 3 次以下</div><i>↓</i><div class="fc"><small>結果</small>燈號重做第一輪一起改好，喊人時改成一次亮起</div></div></div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>5 / 7</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>6 / 9</span></div>
 </section>
 
 <section class="slide" id="w14p">
   <span class="eyebrow">第 14 週進度｜遇到的問題與處理</span>
   <h2>整合後冒出來的問題，和怎麼解</h2>
   <div class="prh"><span>問題</span><span>怎麼處理</span><span>結果</span></div>
-  <div class="prs"><div class="pr"><b class="p1">陶瓶畫的地板會閃</b><span class="p2">我看影片發現；AI 找出五個原因（色階邊太硬、光源切換、地面疊在一起等），逐項修</span><span class="p3">第 6 段閃動 6.5% → 0.4%</span></div><div class="pr"><b class="p1">整關套用後整條街都亮成一片</b><span class="p2">亮圈照衛兵察覺範圍畫，範圍跟著鼓聲在 6.6～12 公尺間變；我選只畫正前方扇形</span><span class="p3">排在下週做</span></div><div class="pr"><b class="p1">自動檢查把硬碟塞滿</b><span class="p2">每次檢查留下瀏覽器暫存，一天留了 66 份；改成結束時先關瀏覽器再刪</span><span class="p3">8 支檢查程式都已套用</span></div><div class="pr"><b class="p1">甩掉追兵後卡在原地</b><span class="p2">AI 深度審查找到：被追時穿過出口缺口，區號沒換、下一區衛兵不動；改成被追時缺口像牆</span><span class="p3">新測試擋住，過關率不變</span></div></div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>6 / 7</span></div>
+  <div class="prs"><div class="pr"><b class="p1">陶瓶畫的地板會閃</b><span class="p2">我看影片發現；AI 找出五個原因（色階邊太硬、光源切換、地面疊在一起等），逐項修</span><span class="p3">第 6 段閃動 6.5% → 0.4%</span></div><div class="pr"><b class="p1">整關套用後整條街都亮成一片</b><span class="p2">亮圈照衛兵察覺範圍畫，範圍跟著鼓聲在 6.6～12 公尺間變；我選只畫正前方扇形</span><span class="p3">12/07 改好</span></div><div class="pr"><b class="p1">自動檢查把硬碟塞滿</b><span class="p2">每次檢查留下瀏覽器暫存，一天留了 66 份；改成結束時先關瀏覽器再刪</span><span class="p3">8 支檢查程式都已套用</span></div><div class="pr"><b class="p1">甩掉追兵後卡在原地</b><span class="p2">AI 深度審查找到：被追時穿過出口缺口，區號沒換、下一區衛兵不動；改成被追時缺口像牆</span><span class="p3">新測試擋住，過關率不變</span></div></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>7 / 9</span></div>
+</section>
+
+<section class="slide" id="w14flk">
+  <span class="eyebrow">第 14 週進度｜問題與處理：過程</span>
+  <h2>地板閃爍：<span class="hl">把前後兩格相減</span>，白的地方就是在閃</h2>
+  <div class="w14tri">
+    <figure><img src="proposal-assets/w14-flk-scene.jpg" alt="第 6 段原畫面"><figcaption><b>原畫面</b>第 6 段，站著不動</figcaption></figure>
+    <figure><img src="proposal-assets/w14-flk-before.jpg" alt="修前差異圖：地上光圈整片發白"><figcaption><b>修前</b>地上光圈整片發白，閃動 <span class="big">6.5%</span></figcaption></figure>
+    <figure><img src="proposal-assets/w14-flk-after.jpg" alt="修後差異圖：只剩衛兵本身在動"><figcaption><b>修後</b>只剩衛兵自己在動，閃動 <span class="big">0.4%</span></figcaption></figure>
+  </div>
+  <p class="w14note">做法：同一個位置隔 0.1 秒截兩張，算亮度差很大的像素佔多少（閃動比例）。我看示範影片發現地板在閃，AI 照差異圖找出五個原因逐項修，每修一項就重算一次。</p>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>8 / 9</span></div>
 </section>
 
 <section class="slide" id="w14n">
@@ -577,14 +610,14 @@ body.playing.idle{cursor:none}
   <h2>下週要做完的事</h2>
   <div class="plan1">
     <ol>
-      <li><b>地面亮區</b><span>只亮衛兵正前方的視野扇形</span></li>
+      <li><b>城門新玩法</b><span>試玩「撞三下落閂」，再決定要不要正式換上</span></li>
       <li><b>介面與開場</b><span>字收進上下飾帶，開場改六個定格</span></li>
       <li><b>大廳</b><span><span class="hl">城牆下的火把</span>當開始選單</span></li>
       <li><b>真人試玩</b><span>找人試玩，照結果調難度</span></li>
     </ol>
     <div class="span">進行中：節拍鍵接上按鍵、腹中換步的提示聲</div>
   </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>7 / 7</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>9 / 9</span></div>
 </section>
 
 <!-- ===== 第 13 週進度（12/3 報告；11/26 晚先做骨架） ===== -->
