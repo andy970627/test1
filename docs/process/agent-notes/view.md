@@ -437,3 +437,7 @@ ode_modules`，再設 FFMPEG、FFPROBE。
 
 - 12/6 外部生圖：Gamma 出了 4 張陶瓶畫參考圖，放在 `docs/process/art-ref-2026-12-06/`（含三色版、`quant3.py`），之後拿它取代 Three.js 示意圖當對照基準；Vercel AI Gateway 回 401，用不了。還沒提交，等總控處理。
 - 12/6 牆面石縫：a3Toon 對 C_WALL 直立面加世界座標錯縫線（A3.STONE，?a3=nostone 關），亮黑暗淡赤陶；靜止截圖過，走動閃爍未驗。改 HTML 時 Python 字串裡的 \n 要用 chr(92)+"n"，heredoc 會被吃成真換行。
+
+## 12/09 claude.ai 試玩頁打包工具＋預設最新設定
+- `node tools/claude-artifact/build-troy.mjs <輸出資料夾>`：包 doctype 外殼、`../` 檔改同層、帶 feat-*.js／關卡檔／字體。發布時把輸出資料夾每個檔照相對路徑傳 publish_files，capabilities 省略。
+- 使用者 12/09：試玩頁預設用最新進度的設定。claude.ai 網址傳不進參數，所以網址沒帶參數時自動補 `?map=final&art=3&gate=hits`（腳本開頭 `DEFAULT_Q`，最新設定變了就改這裡再發布）；帶了參數（試驗場）照原樣。沙盒 iframe 裡也實測有效。
