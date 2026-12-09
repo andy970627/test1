@@ -462,6 +462,7 @@ body.playing.idle{cursor:none}
 .dec8.pic .gl{display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:900;color:#F3E6CC;letter-spacing:2px;padding:0;border:0;border-radius:0}
 .dec8.pic .gl kbd{font:inherit;font-size:54px;color:#F3E6CC;background:transparent;box-shadow:none;border:4px solid #F3E6CC;border-bottom-width:9px;border-radius:12px;padding:4px 30px}
 .dec8.pic small,.dec8.pic b,.dec8.pic i{padding:0 20px} .dec8.pic small{font-size:22px} .dec8.pic b{font-size:27px;line-height:1.35}
+.dec8.pic.five{display:flex;flex-wrap:wrap;justify-content:center} .dec8.pic.five>div{width:calc((100% - 40px)/3)} .dec8.pic.five img{height:200px} .dec8.pic.five b{font-size:30px}
 .dec8.pic i{font-style:normal;font-size:19px;color:var(--mute);margin-top:auto} .dec8.pic em{position:absolute;top:10px;right:10px}
 .w14tri{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:22px}
 .w14tri figure{margin:0} .w14tri img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block;background:#111}
@@ -514,7 +515,7 @@ body.playing.idle{cursor:none}
   <span class="eyebrow">第 14 週進度｜整合：牆面石縫</span>
   <h2>牆太平看不出深度，<span class="hl">照參考圖加上石縫</span></h2>
   <figure class="w14wide"><img src="proposal-assets/w14-stone.jpg" alt="左：AI 生成的參考圖；中：改前平牆；右：改後加上石縫">
-  <div class="cap3"><span><b>參考圖</b>AI（Gamma）照陶瓶畫風格生的圖：牆有石縫、地上有亮池</span><span><b>改前</b>第 6 段衛兵前 8 公尺，牆是一整片平色</span><span><b>改後</b>牆面加上石縫：暗處用米白細線、亮處用黑線，跟參考圖同一套</span></div></figure>
+  <div class="cap3"><span><b>參考圖（AI 生成）</b>用 Gamma 照陶瓶畫風格生成，不是遊戲畫面：牆有石縫、地上有亮池</span><span><b>改前</b>第 6 段衛兵前 8 公尺，牆是一整片平色</span><span><b>改後</b>牆面加上石縫：暗處用米白細線、亮處用黑線，跟參考圖同一套</span></div></figure>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>2 / 10</span></div>
 </section>
 
@@ -522,22 +523,19 @@ body.playing.idle{cursor:none}
   <span class="eyebrow">第 14 週進度｜本週目標與進度</span>
   <h2>本週目標對照：<span class="hl">陶瓶畫定案</span>，其他延到下週</h2>
   <div class="prh"><span>本週目標</span><span>做到哪</span><span>狀態</span></div>
-  <div class="prs w14goal"><div class="pr"><b class="p1">陶瓶畫試做定案</b><span class="p2">套到整關七段，加石縫、修好地板閃爍（第 1、2、9 頁）</span><span class="p3">達成</span></div><div class="pr"><b class="p1">節拍鍵試做定案</b><span class="p2">規則做好、測試通過，還沒接上按鍵</span><span class="p3 w">做一半</span></div><div class="pr"><b class="p1">開場第二批、標題畫面</b><span class="p2">設計定了：六個定格、城牆火把大廳（第 4 頁）</span><span class="p3 w">下週做</span></div><div class="pr"><b class="p1">照試玩調難度</b><span class="p2">這週沒有新的真人試玩數據</span><span class="p3 w">延到下週</span></div><div class="pr extra"><b class="p1">目標外多做的</b><span class="p2">燈號重做、紅光降頻、地面扇形、城門撞三下落閂、整理遊戲架構（第 4～6 頁）</span><span class="p3">完成</span></div></div>
+  <div class="prs w14goal"><div class="pr"><b class="p1">陶瓶畫試做定案</b><span class="p2">套到整關七段，加石縫、修好地板閃爍（第 1、2、9 頁）</span><span class="p3">達成</span></div><div class="pr"><b class="p1">節拍鍵試做定案</b><span class="p2">規則做好、測試通過，還沒接上按鍵</span><span class="p3 w">做一半</span></div><div class="pr"><b class="p1">開場第二批、標題畫面</b><span class="p2">設計定了：六個定格、城牆火把大廳（第 4 頁）</span><span class="p3 w">下週做</span></div><div class="pr"><b class="p1">照試玩調難度</b><span class="p2">這週沒有新的真人試玩數據</span><span class="p3 w">延到下週</span></div><div class="pr extra"><b class="p1">目標外多做的</b><span class="p2">燈號重做、地面扇形、城門撞三下落閂、整理遊戲架構（第 4～6 頁）</span><span class="p3">完成</span></div></div>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>3 / 10</span></div>
 </section>
 
 <section class="slide" id="w14dec">
   <span class="eyebrow">第 14 週進度｜本週定下的設計</span>
-  <h2>8 個設計問題，這週都定了</h2>
-  <div class="dec8 pic">
+  <h2>5 個主要設計，這週都定了</h2>
+  <div class="dec8 pic five">
     <div><img src="proposal-assets/w14-dec-ground.jpg" alt="改前：陶瓶畫套到整關後整條街亮成一片"><small>地面亮區</small><b>只畫衛兵正前方的視野扇形</b></div>
-    <div><img src="proposal-assets/w14-dec-signal.jpg" alt="實機畫面：衛兵火把火焰與畫面上下飾帶"><small>燈號</small><b>看衛兵火把的火焰，加上畫面上下飾帶</b></div>
+    <div><img src="proposal-assets/w14-dec-signal.jpg" alt="實機畫面：衛兵火把火焰與畫面上下飾帶"><small>燈號</small><b>看衛兵火把的火焰和上下飾帶</b></div>
     <div><img src="proposal-assets/w14-dec-intro.jpg" alt="開場鏡頭分鏡：木馬到城門六個定格"><small>開場鏡頭</small><b>木馬到城門六個定格，約 20 秒</b></div>
     <div><img src="proposal-assets/w14-dec-ui.jpg" alt="介面甲：字收進畫面上下的回紋帶"><small>介面文字</small><b>字收進畫面上下的回紋帶</b></div>
     <div class="own"><img src="proposal-assets/w14-dec-lobby.jpg" alt="大廳方向丙：城牆下一排火把"><em>沒照 AI 建議</em><small>大廳與結束畫面</small><b>城牆下一排火把，一支一個選項</b></div>
-    <div><span class="gl">4 → &lt;3 次/秒</span><small>紅光閃爍</small><b>降到每秒 3 次以下，加「減少動態」</b></div>
-    <div><span class="gl">開場先告知</span><small>試玩數據</small><b>開場寫明會上傳到專題資料庫</b></div>
-    <div><span class="gl"><kbd>Alt</kbd></span><small>蹲的按鍵</small><b>維持 Alt</b></div>
   </div>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>4 / 10</span></div>
 </section>
