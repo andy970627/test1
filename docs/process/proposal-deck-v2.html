@@ -401,6 +401,7 @@ body.playing .slide.cur{display:flex;position:fixed;left:50%;top:50%;margin:0;zo
 body.playing .dn-bar{display:none}
 body.playing.idle #decknav{opacity:0;transition:opacity .4s}
 body.playing.idle{cursor:none}
+body.playing.lz:not(.idle){cursor:w-resize}
 @media print{#decknav{display:none}}
 /* 12/2 遊戲截圖加米白襯框（和發想頁側邊圖同一套），試做標籤內移 */
 .scn2 img,.role2 img,.feat2 video,.art4 img,.introv video{border:6px solid #FFFBF0;border-radius:12px;box-shadow:0 8px 24px rgba(60,30,10,.22)}
@@ -1092,7 +1093,10 @@ body.playing.idle{cursor:none}
   var sx = null;
   document.addEventListener('touchstart', function (e) { if (document.body.classList.contains('playing')) sx = e.touches[0].clientX; }, { passive: true });
   document.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); });
-  document.addEventListener('click', function (e) { if (document.body.classList.contains('playing') && e.target.closest('section.slide')) show(cur + 1); });
+  /* 12/09 換頁操作：點畫面左邊四分之一回上一張、其他地方下一張（電子書與限時動態的慣例）；滾輪往下下一張、往上上一張（PowerPoint 慣例，觸控板連發用 0.45 秒節流）；點到按鈕、連結、影片、可放大的圖不換頁 */
+  document.addEventListener('click', function (e) { if (!document.body.classList.contains('playing') || e.target.closest('#decknav,#dnHelp,#dnBlank,#zoomov,a,button,video,input,.archwrap,[data-noadv]')) return; show(cur + (e.clientX < window.innerWidth * 0.25 ? -1 : 1)); });
+  var wheelT = 0; document.addEventListener('wheel', function (e) { if (!document.body.classList.contains('playing') || document.getElementById('zoomov').classList.contains('on')) return; e.preventDefault(); var t = Date.now(); if (t - wheelT < 450 || Math.abs(e.deltaY) < 8) return; wheelT = t; show(cur + (e.deltaY > 0 ? 1 : -1)); }, { passive: false });
+  document.addEventListener('mousemove', function (e) { document.body.classList.toggle('lz', document.body.classList.contains('playing') && e.clientX < window.innerWidth * 0.25); }, { passive: true });
   if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.classList.contains('slide')) setTimeout(function () { t.scrollIntoView({ block: 'start' }); }, 300); }
 })();
 </script>
@@ -1103,13 +1107,14 @@ body.playing.idle{cursor:none}
   function api() { return window.deckApi; }
   function blank(c) { var o = document.getElementById('dnBlank'); if (!o) { o = document.createElement('div'); o.id = 'dnBlank'; document.body.appendChild(o); o.addEventListener('click', function (e) { e.stopPropagation(); o.className = ''; }); } o.className = o.className === c ? '' : c; }
   function help() { var h = document.getElementById('dnHelp'); if (h) { h.remove(); return; } h = document.createElement('div'); h.id = 'dnHelp';
-    h.innerHTML = '<p><b>下一張</b>→ ↓ 空白鍵 Enter N PageDown</p><p><b>上一張</b>← ↑ Backspace P PageUp</p><p><b>跳到第幾張</b>輸入數字再按 Enter</p><p><b>第一張／最後一張</b>Home／End</p><p><b>黑畫面／白畫面</b>B 或 .／W 或 ,（再按一次回來）</p><p><b>從頭／從這張播放</b>F5／Shift+F5</p><p><b>結束</b>Esc</p><i>按法照 PowerPoint 播放快捷鍵；點一下關閉</i>';
+    h.innerHTML = '<p><b>下一張</b>→ ↓ 空白鍵 Enter N PageDown</p><p><b>上一張</b>← ↑ Backspace P PageUp</p><p><b>跳到第幾張</b>輸入數字再按 Enter</p><p><b>第一張／最後一張</b>Home／End</p><p><b>黑畫面／白畫面</b>B 或 .／W 或 ,（再按一次回來）</p><p><b>從頭／從這張播放</b>F5／Shift+F5</p><p><b>點畫面</b>左邊四分之一上一張，其他地方下一張</p><p><b>滑鼠滾輪</b>往下下一張，往上上一張</p><p><b>結束</b>Esc</p><i>按法照 PowerPoint 播放快捷鍵；點一下關閉</i>';
     document.body.appendChild(h); h.addEventListener('click', function (e) { e.stopPropagation(); h.remove(); }); }
   window.deckKeys = function (e, p) {
     var a = api(); if (!a) return false; var k = e.key;
     if (k === 'F5') { e.preventDefault(); if (!p) { a.start(); if (!e.shiftKey) a.show(0); } return true; }
     if (!p) return false;
-    var o = document.getElementById('dnBlank'), h = document.getElementById('dnHelp');
+    var o = document.getElementById('dnBlank'), h = document.getElementById('dnHelp'), z = document.getElementById('zoomov');
+    if (z && z.classList.contains('on') && k !== 'Escape') { z.classList.remove('on'); e.preventDefault(); return true; }
     if (o && o.className && !/^[bBwW.,]$/.test(k)) { o.className = ''; e.preventDefault(); return true; }
     if (h && k !== '?') { h.remove(); e.preventDefault(); return true; }
     if (/^[0-9]$/.test(k)) { buf += k; clearTimeout(bufT); bufT = setTimeout(function () { buf = ''; a.show(a.cur()); }, 2000); a.no.textContent = '跳到第 ' + buf + ' 張'; return true; }

@@ -28,6 +28,8 @@
 ## 工具與功能
 14. **工具功能一開始就照成功產品的做法**（12/09）：換頁、播放、目錄、縮放這類簡報工具，先查 PowerPoint、Google Slides、Keynote 怎麼做，照它們的慣例設計，不要自己發明按法。12/09 播放模式照 [PowerPoint 官方播放快捷鍵](https://support.microsoft.com/en-us/office/use-keyboard-shortcuts-to-deliver-powerpoint-presentations-1524ffce-bd2a-45f4-9a7f-f18b992b93a0)補齊：F5 從頭、Shift+F5 從這張、數字＋Enter 跳頁、Home／End、B／W 黑白畫面、? 看說明。
 
+15. **常用功能先分析使用情境再取捨**（12/09）：使用者在教室用筆電放、偶爾用翻頁器，所以留：點畫面右邊下一張、左邊四分之一上一張（電子書慣例，不用鍵盤也能退回）、滾輪換頁（PowerPoint 慣例）、翻頁器送的 PageDown／PageUp。不做：雷射筆、縮圖總覽（已有目錄）、簡報者檢視（講稿另一頁）。點到按鈕、影片、可放大的圖不換頁。
+
 ## 做完自查
 - [ ] 每頁至少一張圖或圖表，除非該頁本身就是表格
 - [ ] 沒有超過 6 項的清單；沒有注釋小字、待確認、日期
