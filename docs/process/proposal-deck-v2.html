@@ -386,6 +386,9 @@ body.playing{background:#111;overflow:hidden}
 body.playing .slide{display:none}
 body.playing .slide.cur{display:flex;position:fixed;left:50%;top:50%;margin:0;zoom:1;transform:translate(-50%,-50%) scale(var(--pz,1));transform-origin:center}
 #decknav [hidden]{display:none!important}
+/* 12/09 照 PowerPoint 播放快捷鍵：黑白畫面、快捷鍵說明 */
+#dnBlank{position:fixed;inset:0;z-index:9998;display:none} #dnBlank.black{display:block;background:#000} #dnBlank.white{display:block;background:#fff} body:not(.playing) #dnBlank{display:none!important}
+#dnHelp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;background:#FFFBF0;color:#2B1A12;border-radius:12px;padding:20px 30px;font-size:17px;line-height:1.9;box-shadow:0 8px 24px rgba(0,0,0,.45)} #dnHelp p{margin:0} #dnHelp b{display:inline-block;min-width:9.5em;color:#9A4A1C} #dnHelp i{display:block;font-style:normal;font-size:14px;color:#7A6A5A;margin-top:8px}
 .dn-bar.shut button:not(#dnMore){display:none}
 #decknav button{font-size:13px;padding:7px 11px;min-height:34px;min-width:36px}
 body.playing .dn-bar{display:none}
@@ -1028,7 +1031,7 @@ body.playing.idle{cursor:none}
     <button type="button" id="dnOut" aria-label="縮小">−</button>
     <button type="button" id="dnIn" aria-label="放大">＋</button>
   </div>
-  <div class="dn-play" hidden><button type="button" id="dnPrev" aria-label="上一張">‹</button><span id="dnNo"></span><button type="button" id="dnNext" aria-label="下一張">›</button><button type="button" id="dnExit">結束</button></div>
+  <div class="dn-play" hidden><button type="button" id="dnPrev" aria-label="上一張">‹</button><span id="dnNo"></span><button type="button" id="dnNext" aria-label="下一張">›</button><button type="button" id="dnHelpBtn" aria-label="快捷鍵說明">?</button><button type="button" id="dnExit">結束</button></div>
 </nav>
 <script>
 /* 目錄跳頁、播放模式（一次一張、填滿畫面；左右鍵、空白鍵、滑動換頁；Esc 結束）、縮放（只縮小不放大，避免左右捲） */
@@ -1058,7 +1061,7 @@ body.playing.idle{cursor:none}
   function stopPlay() { document.body.classList.remove('playing'); play.hidden = true; slides.forEach(function (sl) { sl.classList.remove('cur'); }); try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} slides[cur].scrollIntoView({ block: 'start' }); }
   document.getElementById('dnToc').addEventListener('click', openToc);
   document.getElementById('dnMore').addEventListener('click', function () { var b = document.querySelector('#decknav .dn-bar'); var shut = b.classList.toggle('shut'); this.textContent = shut ? '工具' : '收起'; if (shut) closeToc(); });
-  document.getElementById('dnPlay').addEventListener('click', startPlay);
+  document.getElementById('dnPlay').addEventListener('click', startPlay); window.deckApi = { show: show, cur: function () { return cur; }, n: slides.length, start: startPlay, stop: stopPlay, no: no };
   document.getElementById('dnExit').addEventListener('click', stopPlay);
   document.getElementById('dnPrev').addEventListener('click', function () { show(cur - 1); });
   document.getElementById('dnNext').addEventListener('click', function () { show(cur + 1); });
@@ -1066,7 +1069,7 @@ body.playing.idle{cursor:none}
   document.getElementById('dnOut').addEventListener('click', function () { window.deckZoom(-0.1); });
   document.addEventListener('keydown', function (e) {
     if (document.body.classList.contains('editing') || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    var p = document.body.classList.contains('playing');
+    var p = document.body.classList.contains('playing'); if (window.deckKeys && window.deckKeys(e, p)) return;
     if (p && (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ')) { e.preventDefault(); show(cur + 1); }
     else if (p && (e.key === 'ArrowLeft' || e.key === 'PageUp')) { e.preventDefault(); show(cur - 1); }
     else if (p && e.key === 'Escape') stopPlay();
@@ -1079,6 +1082,36 @@ body.playing.idle{cursor:none}
   document.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); });
   document.addEventListener('click', function (e) { if (document.body.classList.contains('playing') && e.target.closest('section.slide')) show(cur + 1); });
   if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.classList.contains('slide')) setTimeout(function () { t.scrollIntoView({ block: 'start' }); }, 300); }
+})();
+</script>
+<script>
+/* 12/09 播放快捷鍵，照 PowerPoint 官方播放快捷鍵：F5 從頭、Shift+F5 從這張；數字＋Enter 跳頁；Home／End；B 或 . 黑畫面、W 或 , 白畫面；? 看說明 */
+(function () {
+  var buf = '', bufT = null;
+  function api() { return window.deckApi; }
+  function blank(c) { var o = document.getElementById('dnBlank'); if (!o) { o = document.createElement('div'); o.id = 'dnBlank'; document.body.appendChild(o); o.addEventListener('click', function (e) { e.stopPropagation(); o.className = ''; }); } o.className = o.className === c ? '' : c; }
+  function help() { var h = document.getElementById('dnHelp'); if (h) { h.remove(); return; } h = document.createElement('div'); h.id = 'dnHelp';
+    h.innerHTML = '<p><b>下一張</b>→ ↓ 空白鍵 Enter N PageDown</p><p><b>上一張</b>← ↑ Backspace P PageUp</p><p><b>跳到第幾張</b>輸入數字再按 Enter</p><p><b>第一張／最後一張</b>Home／End</p><p><b>黑畫面／白畫面</b>B 或 .／W 或 ,（再按一次回來）</p><p><b>從頭／從這張播放</b>F5／Shift+F5</p><p><b>結束</b>Esc</p><i>按法照 PowerPoint 播放快捷鍵；點一下關閉</i>';
+    document.body.appendChild(h); h.addEventListener('click', function (e) { e.stopPropagation(); h.remove(); }); }
+  window.deckKeys = function (e, p) {
+    var a = api(); if (!a) return false; var k = e.key;
+    if (k === 'F5') { e.preventDefault(); if (!p) { a.start(); if (!e.shiftKey) a.show(0); } return true; }
+    if (!p) return false;
+    var o = document.getElementById('dnBlank'), h = document.getElementById('dnHelp');
+    if (o && o.className && !/^[bBwW.,]$/.test(k)) { o.className = ''; e.preventDefault(); return true; }
+    if (h && k !== '?') { h.remove(); e.preventDefault(); return true; }
+    if (/^[0-9]$/.test(k)) { buf += k; clearTimeout(bufT); bufT = setTimeout(function () { buf = ''; a.show(a.cur()); }, 2000); a.no.textContent = '跳到第 ' + buf + ' 張'; return true; }
+    if (k === 'Enter' && buf) { e.preventDefault(); clearTimeout(bufT); a.show(+buf - 1); buf = ''; return true; }
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n', 'N'].indexOf(k) >= 0) { e.preventDefault(); a.show(a.cur() + 1); return true; }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p', 'P'].indexOf(k) >= 0) { e.preventDefault(); a.show(a.cur() - 1); return true; }
+    if (k === 'Home') { e.preventDefault(); a.show(0); return true; }
+    if (k === 'End') { e.preventDefault(); a.show(a.n - 1); return true; }
+    if (k === 'b' || k === 'B' || k === '.') { blank('black'); return true; }
+    if (k === 'w' || k === 'W' || k === ',') { blank('white'); return true; }
+    if (k === '?') { help(); return true; }
+    return false;
+  };
+  var hb = document.getElementById('dnHelpBtn'); if (hb) hb.addEventListener('click', function (e) { e.stopPropagation(); help(); });
 })();
 </script>
 <div id="editbar" hidden>編輯模式：直接點文字修改　｜　Ctrl+S 存檔　｜　F2 結束編輯</div>

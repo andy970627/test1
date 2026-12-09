@@ -22,6 +22,9 @@
 12. 圖要夠大，邊框好看（12/02、12/03）：截圖加米白襯框；能放大就放大。
 13. 頁面不要留大片空白：內容少就放大字或放圖。
 
+## 工具與功能
+14. **工具功能一開始就照成功產品的做法**（12/09）：換頁、播放、目錄、縮放這類簡報工具，先查 PowerPoint、Google Slides、Keynote 怎麼做，照它們的慣例設計，不要自己發明按法。12/09 播放模式照 [PowerPoint 官方播放快捷鍵](https://support.microsoft.com/en-us/office/use-keyboard-shortcuts-to-deliver-powerpoint-presentations-1524ffce-bd2a-45f4-9a7f-f18b992b93a0)補齊：F5 從頭、Shift+F5 從這張、數字＋Enter 跳頁、Home／End、B／W 黑白畫面、? 看說明。
+
 ## 做完自查
 - [ ] 每頁至少一張圖或圖表，除非該頁本身就是表格
 - [ ] 沒有超過 6 項的清單；沒有注釋小字、待確認、日期
