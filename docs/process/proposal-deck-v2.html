@@ -396,7 +396,8 @@ body.playing .slide.cur{display:flex;position:fixed;left:50%;top:50%;margin:0;zo
 /* 12/09 照 PowerPoint 播放快捷鍵：黑白畫面、快捷鍵說明 */
 #dnBlank{position:fixed;inset:0;z-index:9998;display:none} #dnBlank.black{display:block;background:#000} #dnBlank.white{display:block;background:#fff} body:not(.playing) #dnBlank{display:none!important}
 #dnHelp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;background:#FFFBF0;color:#2B1A12;border-radius:12px;padding:20px 30px;font-size:17px;line-height:1.9;box-shadow:0 8px 24px rgba(0,0,0,.45)} #dnHelp p{margin:0} #dnHelp b{display:inline-block;min-width:9.5em;color:#9A4A1C} #dnHelp i{display:block;font-style:normal;font-size:14px;color:#7A6A5A;margin-top:8px}
-.dn-bar.shut button:not(#dnMore){display:none}
+.dn-bar.shut button:not(#dnMore):not(#dnPlay){display:none}
+#decknav #dnPlay{background:#9A4A1C}
 #decknav button{font-size:13px;padding:7px 11px;min-height:34px;min-width:36px}
 body.playing .dn-bar{display:none}
 body.playing.idle #decknav{opacity:0;transition:opacity .4s}
@@ -1038,9 +1039,9 @@ body.playing.lz:not(.idle){cursor:w-resize}
 <nav id="decknav" aria-label="簡報工具">
   <div id="decktoc" hidden></div>
   <div class="dn-bar shut">
+    <button type="button" id="dnPlay" aria-label="從這張開始播放">▶ 播放</button>
     <button type="button" id="dnMore" aria-label="展開簡報工具">工具</button>
     <button type="button" id="dnToc">目錄</button>
-    <button type="button" id="dnPlay">播放</button>
     <button type="button" id="dnOut" aria-label="縮小">−</button>
     <button type="button" id="dnIn" aria-label="放大">＋</button>
   </div>
@@ -1073,6 +1074,8 @@ body.playing.lz:not(.idle){cursor:w-resize}
   function startPlay() { closeToc(); cur = nearest(); document.body.classList.add('playing'); play.hidden = false; show(cur); wake(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {} }
   function stopPlay() { document.body.classList.remove('playing'); play.hidden = true; slides.forEach(function (sl) { sl.classList.remove('cur'); }); try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} slides[cur].scrollIntoView({ block: 'start' }); }
   document.getElementById('dnToc').addEventListener('click', openToc);
+  /* 12/09 照一般選單慣例：點工具列以外的地方就收起 */
+  document.addEventListener('click', function (e) { if (e.target.closest('#decknav')) return; var b = document.querySelector('#decknav .dn-bar'); if (!b.classList.contains('shut')) { b.classList.add('shut'); document.getElementById('dnMore').textContent = '工具'; } closeToc(); });
   document.getElementById('dnMore').addEventListener('click', function () { var b = document.querySelector('#decknav .dn-bar'); var shut = b.classList.toggle('shut'); this.textContent = shut ? '工具' : '收起'; if (shut) closeToc(); });
   document.getElementById('dnPlay').addEventListener('click', startPlay); window.deckApi = { show: show, cur: function () { return cur; }, n: slides.length, start: startPlay, stop: stopPlay, no: no };
   document.getElementById('dnExit').addEventListener('click', stopPlay);
@@ -1086,7 +1089,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
     if (p && (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ')) { e.preventDefault(); show(cur + 1); }
     else if (p && (e.key === 'ArrowLeft' || e.key === 'PageUp')) { e.preventDefault(); show(cur - 1); }
     else if (p && e.key === 'Escape') stopPlay();
-    else if (!p && e.key === 'Escape') closeToc();
+    else if (!p && e.key === 'Escape') { closeToc(); var b = document.querySelector('#decknav .dn-bar'); if (!b.classList.contains('shut')) { b.classList.add('shut'); document.getElementById('dnMore').textContent = '工具'; } }
   });
   var idleT = null; function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); if (document.body.classList.contains('playing')) idleT = setTimeout(function () { document.body.classList.add('idle'); }, 2000); }
   ['mousemove', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, wake, { passive: true }); });
