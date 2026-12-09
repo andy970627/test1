@@ -1,0 +1,118 @@
+{
+  "mode": "lab",
+  "killFreezeHooked": true,
+  "start": {
+    "fan": {
+      "lv": 0,
+      "op": 0.1,
+      "vis": true
+    },
+    "panel": "背刺試驗場\n（?lab=backstab，第 2 區）\n測：背後扇形看不看得出「站對了」；放倒時的定格演出播幾次會嫌煩\n操作：WASD 繞到衛兵背後・扇形變亮後等最響的一擊按 E・B 讓衛兵站回去・右上滑桿即時調常數\n看：面板「距離」「夾角」「inZone」「ready」和「這次定格幾秒」\n\n距離 3.00 公尺（扇形半徑 1.5）\n夾角 0°（0＝正後方；扇形左右各 90°）\ninZone：不在\n時機：等最響一擊（還有 6.6 秒）\nready：還不行\n扇形：淡（不透明度 0.10）\n\n這次定格：還沒放倒\n定格秒數：0.60／0.60／0.30（第 3 次起用最後一個）",
+    "ctl": true
+  },
+  "inZone": {
+    "fan": {
+      "lv": 1,
+      "op": 0.18,
+      "vis": true
+    },
+    "panel": "背刺試驗場\n（?lab=backstab，第 2 區）\n測：背後扇形看不看得出「站對了」；放倒時的定格演出播幾次會嫌煩\n操作：WASD 繞到衛兵背後・扇形變亮後等最響的一擊按 E・B 讓衛兵站回去・右上滑桿即時調常數\n看：面板「距離」「夾角」「inZone」「ready」和「這次定格幾秒」\n\n距離 1.00 公尺（扇形半徑 1.5）\n夾角 0°（0＝正後方；扇形左右各 90°）\ninZone：在扇形裡\n時機：等最響一擊（還有 5.7 秒）\nready：還不行\n扇形：亮（不透明度 0.18）\n\n這次定格：還沒放倒\n定格秒數：0.60／0.60／0.30（第 3 次起用最後一個）"
+  },
+  "outArc": {
+    "fan": {
+      "lv": 0,
+      "op": 0.1,
+      "vis": true
+    },
+    "panel": "背刺試驗場\n（?lab=backstab，第 2 區）\n測：背後扇形看不看得出「站對了」；放倒時的定格演出播幾次會嫌煩\n操作：WASD 繞到衛兵背後・扇形變亮後等最響的一擊按 E・B 讓衛兵站回去・右上滑桿即時調常數\n看：面板「距離」「夾角」「inZone」「ready」和「這次定格幾秒」\n\n距離 1.00 公尺（扇形半徑 1.5）\n夾角 100°（0＝正後方；扇形左右各 90°）\ninZone：不在\n時機：等最響一擊（還有 4.8 秒）\nready：還不行\n扇形：淡（不透明度 0.10）\n\n這次定格：還沒放倒\n定格秒數：0.60／0.60／0.30（第 3 次起用最後一個）"
+  },
+  "freezes": [
+    {
+      "last": {
+        "id": "g2b",
+        "dur": 0.6,
+        "n": 1
+      },
+      "takedowns": 1,
+      "freeze": {
+        "guardId": "g2b",
+        "dur": 0.6,
+        "at": 10.637333333333334
+      },
+      "activeMs": 863
+    },
+    {
+      "last": {
+        "id": "g2b",
+        "dur": 0.6,
+        "n": 2
+      },
+      "takedowns": 2,
+      "freeze": {
+        "guardId": "g2b",
+        "dur": 0.6,
+        "at": 20.336
+      },
+      "activeMs": 858
+    },
+    {
+      "last": {
+        "id": "g2b",
+        "dur": 0.3,
+        "n": 3
+      },
+      "takedowns": 3,
+      "freeze": {
+        "guardId": "g2b",
+        "dur": 0.3,
+        "at": 30.352
+      },
+      "activeMs": 548
+    }
+  ],
+  "ready": {
+    "fan": {
+      "lv": 2,
+      "op": 0.21,
+      "vis": true
+    },
+    "panel": "背刺試驗場\n（?lab=backstab，第 2 區）\n測：背後扇形看不看得出「站對了」；放倒時的定格演出播幾次會嫌煩\n操作：WASD 繞到衛兵背後・扇形變亮後等最響的一擊按 E・B 讓衛兵站回去・右上滑桿即時調常數\n看：面板「距離」「夾角」「inZone」「ready」和「這次定格幾秒」\n\n距離 1.00 公尺（扇形半徑 1.5）\n夾角 0°（0＝正後方；扇形左右各 90°）\ninZone：在扇形裡\n時機：最響一擊的掩護中\nready：可以出手，按 E\n扇形：更亮（不透明度 0.21）\n\n這次定格：還沒放倒\n定格秒數：0.60／0.60／0.30（第 3 次起用最後一個）"
+  },
+  "freezeShot": {
+    "side": 1,
+    "last": {
+      "id": "g2b",
+      "dur": 0.6,
+      "n": 4
+    },
+    "td": true,
+    "table": [
+      0.6,
+      0.6,
+      0.6
+    ]
+  },
+  "flicker": {
+    "frames": 722,
+    "changes": 27,
+    "maxChangesPerSec": 3,
+    "maxOp": 0.26,
+    "minOp": 0.1,
+    "maxFrameDeltaOp": 0.0145,
+    "maxOpPerSec": 0.777
+  },
+  "kfProbe": {
+    "own": true,
+    "src": "function(d,t){window.__kf.push(d);return o.apply(this,arguments)}",
+    "seen": true,
+    "log": "nolog"
+  },
+  "killFreezeCalls": [
+    0.6,
+    0.6,
+    0.3,
+    0.6
+  ],
+  "audioAtEnd": true,
+  "errors": []
+}
