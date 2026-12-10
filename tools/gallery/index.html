@@ -101,6 +101,7 @@ dialog::backdrop{background:rgba(0,0,0,.85)}
  <span class="sep"></span>
  <div class="chips" id="tyChips" role="group" aria-label="類型"></div>
  <span class="sep"></span>
+ <select class="chip" id="tp" aria-label="主題"><option value="">全部主題</option></select>
  <button class="chip" id="unseen" aria-pressed="false">只看沒看過</button>
 </div></div>
 <main><div class="wrap" id="list"><p class="loading" id="loading">載入素材清單…</p></div></main>
@@ -122,7 +123,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let S={seen:{},note:{},pick:{}};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v)S=Object.assign(S,v)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let G=[],fSt=new Set(),fTy=new Set(),onlyUnseen=false,lbList=[],lbI=0;
+let G=[],fSt=new Set(),fTy=new Set(),fTp='',onlyUnseen=false,lbList=[],lbI=0;
 const list=document.getElementById('list');
 
 function chips(){
@@ -157,7 +158,7 @@ function docs(g){
  return d.length?`<ul class="docs">${d.map(i=>`<li><span>${esc(i.label)}</span><code>${esc(i.path)}</code></li>`).join('')}</ul>`:'';
 }
 function render(){
- const vis=G.filter(g=>(!fSt.size||fSt.has(g.status))&&(!fTy.size||g.items.some(i=>fTy.has(i.type)))&&(!onlyUnseen||!S.seen[g.id]));
+ const vis=G.filter(g=>(!fSt.size||fSt.has(g.status))&&(!fTy.size||g.items.some(i=>fTy.has(i.type)))&&(!fTp||g.topic===fTp)&&(!onlyUnseen||!S.seen[g.id]));
  list.innerHTML=vis.length?vis.map(g=>`<section class="g${S.seen[g.id]?' seen':''}" id="g-${esc(g.id)}">
   <div class="ghead"><span class="st ${esc(g.status)}">${ST[g.status]||''}</span><h2>${esc(g.title)}</h2></div>
   <p class="meta"><span>${esc(g.date)}</span><span>${esc(g.topic)}</span>${g.decision?`<span>決定：${esc(g.decision)}</span>`:''}${g.pr?`<span>${esc(g.pr)}</span>`:''}${g.src?`<span>來源：${esc(g.src)}</span>`:''}</p>
@@ -198,6 +199,7 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('.thumb');
  if(t){const g=G.find(x=>x.id===t.dataset.g);lbList=g.items.filter(i=>i.type==='img');lbI=lbList.indexOf(g.items[+t.dataset.i]);showLb();return}
 });
+document.getElementById('tp').onchange=e=>{fTp=e.target.value;render()};
 document.getElementById('unseen').onclick=e=>{onlyUnseen=!onlyUnseen;e.currentTarget.setAttribute('aria-pressed',onlyUnseen);render()};
 list.addEventListener('change',e=>{
  const el=e.target;
@@ -222,6 +224,7 @@ lb.addEventListener('click',e=>{if(e.target===lb)lb.close()});
 document.addEventListener('keydown',e=>{if(!lb.open)return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
 fetch('manifest.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
  G=d.sort((a,b)=>ORDER[a.status]-ORDER[b.status]);
+ const tp=document.getElementById('tp');[...new Set(G.map(g=>g.topic))].forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=`${t}（${G.filter(g=>g.topic===t).length}）`;tp.append(o)});
  chips();render();
 }).catch(err=>{list.innerHTML=`<p class="empty">素材清單載入失敗（${esc(err.message)}），請重新整理。</p>`});
 }
