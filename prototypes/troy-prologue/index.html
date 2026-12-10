@@ -4021,7 +4021,7 @@ function loopFrame() {
   }
   failDuckFrame();
   FEAT.call('frame', { dt, nowMs, playing });   // 新功能檔：每幀（開場選單沒開局時也叫），在算圖前
-  if (game && S) { sync(dt, nowMs / 1000); renderer.render(scene, camera); ghostFrame(dt); renderDashFx(dt); if (playing) hud(dt); }
+  if (game && S) { sync(dt, nowMs / 1000); FEAT.call('view', { dt, nowMs, playing }); renderer.render(scene, camera); ghostFrame(dt); renderDashFx(dt); if (playing) hud(dt); }
   telHud(nowMs);
 }
 
@@ -6325,7 +6325,8 @@ if (DEMO_ON) {
 }
 // ============================================================
 // 新功能外掛檔（12/08 架構決定 A：12/24 前不大拆，新功能各開新檔）。約定全文：docs/process/architecture.md 第 6 節
-//   新檔 feat-<名稱>.js 放本資料夾，只做一件事：TroyFeatures.<名稱> = { init(host) { …; return { start, frame, event, menu } } }
+//   新檔 feat-<名稱>.js 放本資料夾，只做一件事：TroyFeatures.<名稱> = { init(host) { …; return { start, frame, view, event, menu } } }
+//   view：每幀在畫面同步（sync，含開場鏡頭動畫）之後、算圖之前，要覆寫鏡頭的功能用這個（12/10 第 2 版）
 //   這裡在頁面建好後依序呼叫 init，之後在固定時機叫回傳的鉤子；新檔只透過 host 碰頁面，不直接呼叫規則 step、不直接叫聲音模組。
 //   任何一個鉤子丟例外：console 印一次、停掉那個新檔，遊戲照跑。?feat=名稱,名稱 只開這幾個；?feat=0 全關（對照用）；?<名稱>=0 只關那一個。
 // ============================================================
@@ -6344,7 +6345,7 @@ const FEAT = (() => {
     if (pick === '0' || (only && !only.has(name)) || URLQ.get(name) === '0') continue;
     const F = { name, on: true, hooks: {}, group: null, layer: null };
     const host = {
-      version: 1, name,
+      version: 2, name,                                      // 第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars
       rules: Rules,                                          // 規則的純函式與常數 T（唯讀）
       game: () => game,                                      // 目前這局；只讀，不改欄位、不呼叫 step（沒開局時是 null）
       view: () => ({ THREE, scene, camera, renderer }),      // 3D：自己的物件掛 host.group，別碰 world（換局會重建）
@@ -6358,6 +6359,12 @@ const FEAT = (() => {
       storyCue: (n, dur) => storyCue(n, dur),                // 序的聲音（聲音角色 audio.raw.storyCue 的包裝，沒有就略過）
       msg: text => showMsg(text),                            // 畫面中間的短訊息
       warn: (...a) => console.warn('[feat:' + name + ']', ...a),
+      cam: {                                                 // 開場鏡頭動畫（?intro=cam）：在演嗎、演了幾秒、提早收掉（等於按略過）
+        active: () => !!CAMI.active,
+        elapsed: () => (CAMI.active ? (performance.now() - CAMI.t0) / 1000 : 0),
+        end: () => camEnd(),
+      },
+      bars: () => (A3.bars ? { top: A3.bars.top, bot: A3.bars.bot } : null),   // 陶瓶畫上下回紋節拍條的兩張 canvas（沒開陶瓶畫時 null）；只改位置，不改畫法
     };
     try { F.hooks = def.init(host) || {}; list.push(F); } catch (e) { console.error('[feat:' + name + '] init 失敗，這個新檔已停用', e); }
   }
