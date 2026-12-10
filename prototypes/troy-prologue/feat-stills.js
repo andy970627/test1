@@ -92,8 +92,7 @@
           const g = host.game();
           if (!host.cam.active() || !g || !g.level) { if (ST.on) stop(); return; }
           if (!ST.on) { ST.on = true; ST.i = -1; ST.cuts = []; L.classList.add('on'); }
-          const t = host.cam.elapsed();
-          if (t >= ST.total) { host.cam.end(); stop(); return; }
+          const t = Math.min(host.cam.elapsed(), ST.total);
           let i = 0; while (i + 1 < SHOTS.length && t >= startAt[i + 1]) i++;
           if (i !== ST.i) {                       // 硬切：換鏡位、換旁白
             ST.i = i; ST.pose = shotPose(SHOTS[i].id, g);
@@ -104,6 +103,8 @@
           ST.tmp.copy(P.look).sub(P.pos).multiplyScalar(k).add(P.pos);
           camera.position.copy(ST.tmp);
           camera.lookAt(P.look);
+          // 演完：這一幀仍用最後一格的鏡位算圖（不然會閃一幀沿街飛的高處畫面），收掉之後主檔下一幀換回腹中
+          if (host.cam.elapsed() >= ST.total) { host.cam.end(); stop(); }
         },
         menu() { stop(); },
       };
