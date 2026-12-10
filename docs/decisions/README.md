@@ -94,3 +94,4 @@
 ## 來源與範圍
 
 12/08 一次補齊 12/07 以來的決定，來源：專案聊天的決定卡與回覆、`/mnt/project-files/` 的 decisions-1207.md、gate-design-1207.md、arch-decisions-1208.md、review-1208/、listen-1207/、listen-1208/，repo 的 `docs/design/2026-12-08-architecture-decisions.md`、`docs/design/concepts-overview.md` 第 6 節、進度分支合併紀錄。12/07 以前的決定散在各設計文件與 `concepts-overview.md` 第 6 節「歷史決定」，沒有補進來。
+| 2026-12-10 | [先實作六定格與回紋帶字](2026-12-10-先實作六定格與回紋帶字.md) | 已定，待執行 |
