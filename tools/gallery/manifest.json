@@ -378,6 +378,30 @@
   ]
  },
  {
+  "id": "stills",
+  "title": "開場六定格（做好了，已放進第 14 週簡報）",
+  "topic": "畫面",
+  "date": "2026-12-10",
+  "status": "done",
+  "desc": "開場改成六個遊戲內截圖定格硬切，演完接回紋帶字幕。影片 37 秒，這裡是縮小預覽，原檔 1080p 在專案檔案。",
+  "pr": "PR 54",
+  "decision": "開場六定格、圖用遊戲內截圖（已定）",
+  "src": "stills-frieze-1210/",
+  "items": [
+   {
+    "type": "video",
+    "src": "media/stills-open.mp4",
+    "poster": "media/stills-open-poster.webp",
+    "label": "開場六定格接回紋帶（37 秒）"
+   },
+   {
+    "type": "img",
+    "src": "media/stills-grid.webp",
+    "label": "六格一覽"
+   }
+  ]
+ },
+ {
   "id": "rt-lobby",
   "title": "大廳路線三選一：選城牆下的火把",
   "topic": "路線比較",
@@ -503,10 +527,15 @@
   "date": "2026-12-03",
   "status": "done",
   "desc": "甲：區名、旁白收進畫面上下兩條回紋飾帶；乙：區名直排在左緣、旁白直排在右緣，像陶瓶上的題字。第三張看手機寬度：乙在橫向手機一欄只放得下 7 個字。",
-  "pr": "空殼 PR 32，內容還沒做",
-  "decision": "甲 上下飾帶（已定，待執行）",
+  "pr": "PR 54（開關 ?frieze=1）",
+  "decision": "甲 上下飾帶（已定，PR 54 已做好）",
   "src": "repo docs/process/design-ideation-2026-12-03/",
   "items": [
+   {
+    "type": "img",
+    "src": "media/ui-frieze-z5.webp",
+    "label": "實機：回紋帶上的字（第 5 段）"
+   },
    {
     "type": "img",
     "src": "media/rt-ui-A.webp",
@@ -709,13 +738,13 @@
  },
  {
   "id": "cam",
-  "title": "開場鏡頭（改六定格前的版本）",
+  "title": "開場鏡頭（改六定格前的舊版）",
   "topic": "畫面",
   "date": "2026-12-03",
   "status": "ref",
-  "desc": "開場目前是沿街飛的鏡頭動畫。已決定改成六個定格硬切、圖用遊戲內截圖，還沒做。",
-  "pr": "空殼 PR 32",
-  "decision": "開場六定格（已定，待執行）",
+  "desc": "舊版開場是沿街飛的鏡頭動畫，已改成六個定格硬切，新版見「開場六定格」那組。",
+  "pr": "已被取代",
+  "decision": "已改成六定格",
   "src": "repo docs/process/art3-full-2026-12-03/",
   "items": [
    {
