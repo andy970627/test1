@@ -535,7 +535,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
     <figure class="now"><img src="proposal-assets/w14-open-board.jpg" alt="六個定格的俯視分鏡：木馬到城門"><figcaption><b>這週：六個定格硬切，木馬 → 城門</b>順著玩家要走的方向，每格只教一件事：② 火把照到哪就察覺到哪、④ 可以從背後、⑤ 沒火的地方靠聽、⑥ 目標是城門。約 20 秒</figcaption></figure>
   </div>
   <p class="w14note">靈感來自希臘陶瓶：瓶上的故事是一格一格定住的畫面。另外比較過「倒著飛加三個停點」（最省，但還是高空俯看）和「跟著一支火把交棒」（最貼燈號，但成本高、可能超過 30 秒）。</p>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>1 / 10</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>1 / 7</span></div>
 </section>
 
 <section class="slide" id="w14stone">
@@ -543,7 +543,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
   <h2>牆面石縫：<span class="hl">照參考圖補上深度</span></h2>
   <figure class="w14wide"><img src="proposal-assets/w14-stone.jpg" alt="左：AI 生成的參考圖；中：改前平牆；右：改後加上石縫">
   <div class="cap3"><span><b>參考圖（AI 生成）</b>用 Gamma 照陶瓶畫風格生成，不是遊戲畫面：牆有石縫、地上有亮池</span><span><b>改前</b>第 6 段衛兵前 8 公尺，牆是一整片平色</span><span><b>改後</b>牆面加上石縫：暗處用米白細線、亮處用黑線，跟參考圖同一套</span></div></figure>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>2 / 10</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>2 / 7</span></div>
 </section>
 
 <section class="slide" id="w14route">
@@ -551,7 +551,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
   <h2>大廳路線：<span class="hl">三選一，選城牆火把</span></h2>
   <figure class="w14route"><img src="proposal-assets/w14-route-lobby.jpg" alt="大廳三個方向：甲木馬腹中、乙一只陶瓶、丙城牆下的火把"></figure>
   <p class="w14note">選丙的理由：火把直接呈現 3D 場景，又跟「看火把判斷衛兵」的提示對得上。乙成本最低，但陶瓶跟遊戲場景是兩回事，內涵難懂；甲最貼劇情，但設定有十幾項，木板上排不下。</p>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>3 / 10</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>3 / 7</span></div>
 </section>
 
 <section class="slide" id="w14dec">
@@ -563,144 +563,18 @@ body.playing.lz:not(.idle){cursor:w-resize}
     
     <div><img src="proposal-assets/w14-dec-ui.jpg" alt="介面甲：字收進畫面上下的回紋帶"><small>介面文字</small><b>字收進畫面上下的回紋帶</b></div>
   </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>4 / 10</span></div>
-</section>
-
-<section class="slide" id="w14arch">
-  <span class="eyebrow">第 14 週進度｜① 整合：遊戲架構</span>
-  <h2>遊戲架構：<span class="hl">規則只管算，主畫面當總機</span></h2>
-  <svg class="archsvg" viewBox="0 0 1664 430" role="img" aria-label="架構圖：按鍵進規則，規則丟出發生了什麼，主畫面當總機轉給聲音和畫面，時間以聲音時鐘為準">
-    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9A4A1C"/></marker>
-    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2F6F73"/></marker></defs>
-    <g stroke-width="3" fill="#FFFBF0">
-      <rect x="0" y="120" width="190" height="110" rx="8" stroke="#6A5A48"/>
-      <rect x="290" y="95" width="340" height="160" rx="8" stroke="#2B1A12" stroke-width="5"/>
-      <rect x="820" y="95" width="360" height="160" rx="8" stroke="#9A4A1C" stroke-width="5"/>
-      <rect x="1362" y="10" width="298" height="130" rx="8" stroke="#2F6F73" stroke-width="5"/>
-      <rect x="1362" y="210" width="298" height="130" rx="8" stroke="#C4561E" stroke-width="5"/>
-      <rect x="260" y="330" width="400" height="90" rx="8" stroke="#6A5A48" stroke-dasharray="10 8"/>
-    </g>
-    <text x="95" y="188" font-size="32" font-weight="700" text-anchor="middle">玩家按鍵</text>
-    <text x="460" y="162" font-size="40" font-weight="900" text-anchor="middle">規則</text>
-    <text x="460" y="210" font-size="27" text-anchor="middle" style="fill:#6A5A48">只算狀態：被看到了沒、</text>
-    <text x="460" y="242" font-size="27" text-anchor="middle" style="fill:#6A5A48">有沒有踩在鼓點上</text>
-    <text x="1000" y="162" font-size="40" font-weight="900" text-anchor="middle">主畫面＝總機</text>
-    <text x="1000" y="210" font-size="27" text-anchor="middle" style="fill:#6A5A48">收到小紙條，決定</text>
-    <text x="1000" y="242" font-size="27" text-anchor="middle" style="fill:#6A5A48">播哪個聲音、亮哪個效果</text>
-    <text x="1514" y="68" font-size="36" font-weight="900" text-anchor="middle">聲音</text>
-    <text x="1514" y="110" font-size="26" text-anchor="middle" style="fill:#6A5A48">鼓聲和各種音效</text>
-    <text x="1514" y="268" font-size="36" font-weight="900" text-anchor="middle">畫面</text>
-    <text x="1514" y="310" font-size="26" text-anchor="middle" style="fill:#6A5A48">火把燈號、飾帶、字</text>
-    <text x="460" y="385" font-size="26" text-anchor="middle">程式玩家：不開畫面跑幾百局</text>
-    <g stroke="#9A4A1C" stroke-width="4" fill="none" marker-end="url(#ah)">
-      <path d="M190 175H284"/>
-      <path d="M630 175H814"/>
-      <path d="M1180 150L1358 85"/>
-      <path d="M1180 200L1358 265"/>
-      <path d="M460 330V261"/>
-    </g>
-    <text x="722" y="150" font-size="27" font-weight="700" text-anchor="middle" style="fill:#9A4A1C">「發生了什麼」</text>
-    <text x="722" y="212" font-size="24" text-anchor="middle" style="fill:#6A5A48">例：衛兵發現你</text>
-    <path d="M1362 62C1240 56 1040 48 1000 89" stroke="#2F6F73" stroke-width="4" stroke-dasharray="12 8" fill="none" marker-end="url(#ahb)"/>
-    <text x="1180" y="30" font-size="27" font-weight="700" text-anchor="middle" style="fill:#2F6F73">現在幾秒：以聲音時鐘為準</text>
-  </svg>
-  <div class="arch3">
-    <div><b>規則不知道畫面和聲音</b><span>只收「幾秒、按了什麼」，所以能讓程式玩家不開畫面跑幾百局檢查</span></div>
-    <div><b>事件都經過總機</b><span>加一種新事件要規則、畫面、聲音三塊一起改，所以 AI 分這三個角色各改各的檔</span></div>
-    <div><b>時間聽聲音的</b><span>每一幀先問聲音現在幾秒，畫面卡一下，節拍判定也不會跑掉</span></div>
-  </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>5 / 10</span></div>
-</section>
-
-<section class="slide" id="w14arch2">
-  <span class="eyebrow">第 14 週進度｜① 整合：遊戲架構原版</span>
-  <h2>架構原版：<span class="hl">各檔案怎麼傳資料</span></h2>
-  <div class="archwrap" title="點一下放大">
-    <svg class="archorig" viewBox="0 0 1700 830" role="img" aria-label="原版架構圖：各檔案之間怎麼傳資料（出自 docs/process/architecture.md）">
-    <defs><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6A5A48"/></marker><marker id="aob" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2F6F73"/></marker></defs>
-    <rect x="20" y="40" width="300" height="330" rx="10" fill="#F3E6CC" stroke="#C4A574" stroke-width="2"/><text x="36" y="72" class="gt">資料</text>
-    <rect x="760" y="40" width="570" height="780" rx="10" fill="#F3E6CC" stroke="#C4A574" stroke-width="2"/><text x="776" y="72" class="gt">遊戲頁 index.html（畫面）</text>
-    <rect x="40" y="90" width="260" height="90" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
-    <text x="170.0" y="129.0" class="nt">關卡編輯器</text><text x="170.0" y="159.0" class="ns">level-editor/</text>
-    <rect x="40" y="250" width="260" height="100" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
-    <text x="170.0" y="294.0" class="nt">關卡資料</text><text x="170.0" y="324.0" class="ns">level-troy*.js（規則）</text>
-    <rect x="400" y="70" width="280" height="90" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
-    <text x="540.0" y="109.0" class="nt">開場校準</text><text x="540.0" y="139.0" class="ns">calibration.js（規則）</text>
-    <rect x="400" y="250" width="280" height="110" rx="8" fill="#FFFBF0" stroke="#2B1A12" stroke-width="5"/>
-    <text x="540.0" y="299.0" class="nt">規則</text><text x="540.0" y="329.0" class="ns">risset.js（規則）</text>
-    <rect x="40" y="470" width="280" height="90" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
-    <text x="180.0" y="509.0" class="nt">程式玩家</text><text x="180.0" y="539.0" class="ns">troy-bots.js（量測）</text>
-    <rect x="40" y="650" width="280" height="100" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
-    <text x="180.0" y="694.0" class="nt">錄影與分析工具</text><text x="180.0" y="724.0" class="ns">playtest-recorder（量測）</text>
-    <rect x="790" y="95" width="220" height="80" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
-    <text x="900.0" y="129.0" class="nt">輸入</text><text x="900.0" y="159.0" class="ns">鍵盤滑鼠</text>
-    <rect x="1060" y="90" width="240" height="100" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
-    <text x="1180.0" y="134.0" class="nt">開場與教學</text><text x="1180.0" y="164.0" class="ns">序字卡、腹中三步、鏡頭</text>
-    <rect x="1060" y="560" width="240" height="110" rx="8" fill="#FFFBF0" stroke="#C4561E" stroke-width="5"/>
-    <text x="1180.0" y="609.0" class="nt">畫面與燈號</text><text x="1180.0" y="639.0" class="ns">three.js、陶瓶畫、火把</text>
-    <rect x="790" y="690" width="240" height="100" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
-    <text x="910.0" y="734.0" class="nt">介面</text><text x="910.0" y="764.0" class="ns">選單、設定、提示、字卡</text>
-    <rect x="1400" y="40" width="270" height="90" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
-    <text x="1535.0" y="79.0" class="nt">自動檢查與打包</text><text x="1535.0" y="109.0" class="ns">CI、build-itch（量測）</text>
-    <rect x="1400" y="210" width="270" height="100" rx="8" fill="#FFFBF0" stroke="#2F6F73" stroke-width="5"/>
-    <text x="1535.0" y="254.0" class="nt">聲音</text><text x="1535.0" y="284.0" class="ns">audio.js（聲音）</text>
-    <rect x="1400" y="560" width="270" height="90" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
-    <text x="1535.0" y="599.0" class="nt">試玩數據</text><text x="1535.0" y="629.0" class="ns">telemetry.js</text>
-    <circle cx="900" cy="400" r="105" fill="#FFF6E3" stroke="#9A4A1C" stroke-width="5"/><text x="900" y="394" class="nt">每幀主迴圈</text><text x="900" y="424" class="ns">loopFrame</text>
-    <path d="M170 180V244" class="ed" marker-end="url(#ao)"/>
-    <text x="178" y="222" class="el" text-anchor="start">存成</text>
-    <path d="M300 300H394" class="ed" marker-end="url(#ao)"/>
-    <text x="306" y="290" class="el" text-anchor="start">createLevel</text>
-    <path d="M900 175V289" class="ed" marker-end="url(#ao)"/>
-    <text x="910" y="240" class="el" text-anchor="start">按鍵</text>
-    <path d="M800 365L686 292" class="ed" marker-end="url(#ao)"/>
-    <text x="692" y="272" class="el" text-anchor="start">game.step(時間, 按鍵)</text>
-    <path d="M686 335L806 440" class="ed" marker-end="url(#ao)"/>
-    <text x="728" y="448" class="el" text-anchor="end">事件 game.out</text>
-    <path d="M990 345L1394 250" class="ed" marker-end="url(#ao)"/>
-    <text x="1180" y="280" class="el" text-anchor="middle">audio.update／cue</text>
-    <path d="M1300 160L1394 228" class="ed" marker-end="url(#ao)"/>
-    <text x="1350" y="250" class="el" text-anchor="middle">setIntroStep</text>
-    <path d="M540 160V244" class="ed" marker-end="url(#ao)"/>
-    <text x="550" y="212" class="el" text-anchor="start">延遲補正</text>
-    <path d="M960 485L1054 585" class="ed" marker-end="url(#ao)"/>
-    <path d="M900 505V684" class="ed" marker-end="url(#ao)"/>
-    <path d="M1000 430L1394 600" class="ed" marker-end="url(#ao)"/>
-    <text x="1370" y="545" class="el" text-anchor="middle">TEL.event／input／tick</text>
-    <path d="M320 500L420 366" class="ed" marker-end="url(#ao)"/>
-    <text x="330" y="445" class="el" text-anchor="start">直接驅動，不開畫面</text>
-    <path d="M180 560V644" class="ed" marker-end="url(#ao)"/>
-    <text x="190" y="612" class="el" text-anchor="start">送進頁面</text>
-    <path d="M320 700L815 470" class="ed" marker-end="url(#ao)"/>
-    <text x="520" y="630" class="el" text-anchor="middle">錄影、截圖</text>
-    <path d="M1535 130V204" class="ed" marker-end="url(#ao)"/>
-    <text x="1545" y="175" class="el" text-anchor="start">跑測試</text>
-    <path d="M1400 70C1100 0 720 0 640 244" class="ed" marker-end="url(#ao)"/>
-    <text x="1000" y="24" class="el" text-anchor="middle">跑測試</text>
-    <path d="M1400 290L1003 415" class="ed b" marker-end="url(#aob)"/><text x="1200" y="392" class="el b" text-anchor="middle">audio.now() 音訊時鐘</text>
-    </svg>
-    <span class="zhint">點圖放大</span>
-  </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>6 / 10</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>4 / 7</span></div>
 </section>
 
 <section class="slide" id="w14d">
   <span class="eyebrow">第 14 週進度｜② 測試：AI 協作與應用</span>
   <h2>AI 協作：<span class="hl">AI 提案，我查證再選</span></h2>
   <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>審查說門閂按住時，一直拿「剛按下那一刻」的節拍來判定，會誤判</div><i>↓</i><div class="fb"><small>我判斷</small>不直接改，先查程式再實測：畫面每一幀都會清掉按鍵時間</div><i>↓</i><div class="fc"><small>結果</small>查證不成立，維持原樣，沒有白改一次手感</div></div><div class="flow"><div class="fa"><small>AI 說</small>地板閃有五個可能原因：色階邊太硬、光源切換、地面疊在一起等</div><i>↓</i><div class="fb"><small>我判斷</small>我看影片發現在閃；要求每修一項就用差異圖重量一次，看數字有沒有降</div><i>↓</i><div class="fc"><small>結果</small>五項修完，閃動 6.5% → 0.4%</div></div><div class="flow"><div class="fa"><small>AI 說</small>深度審查：被追時穿過出口缺口，區號沒換，下一區衛兵不動</div><i>↓</i><div class="fb"><small>我判斷</small>先重現確認屬實再修；改成被追時缺口像牆，並加測試擋住</div><i>↓</i><div class="fc"><small>結果</small>不再卡關，過關率不變</div></div></div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>7 / 10</span></div>
-</section>
-
-<section class="slide" id="w14p">
-  <span class="eyebrow">第 14 週進度｜③ 修正：遇到的問題與處理</span>
-  <h2>遇到的問題：<span class="hl">整合後冒出的三件事</span></h2>
-  <div class="prh"><span>問題</span><span>怎麼處理</span><span>結果</span></div>
-  <div class="prs"><div class="pr"><b class="p1">陶瓶畫的地板會閃</b><span class="p2">我看影片發現；AI 找出五個原因（色階邊太硬、光源切換、地面疊在一起等），逐項修</span><span class="p3">閃動 6.5% → 0.4%</span></div><div class="pr"><b class="p1">整條街亮成一片</b><span class="p2">亮圈照衛兵察覺範圍畫，範圍跟著鼓聲在 6.6～12 公尺間變；我選只畫正前方扇形</span><span class="p3">已改好，只亮正前方</span></div><div class="pr"><b class="p1">甩掉追兵後卡在原地</b><span class="p2">AI 深度審查找到：被追時穿過出口缺口，區號沒換、下一區衛兵不動；改成被追時缺口像牆</span><span class="p3">新測試擋住，過關率不變</span></div></div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>8 / 10</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>5 / 7</span></div>
 </section>
 
 <section class="slide" id="w14flk">
-  <span class="eyebrow">第 14 週進度｜④ 再測試：閃爍修前修後</span>
+  <span class="eyebrow">第 14 週進度｜③ 修正、④ 再測試：地板閃爍</span>
   <h2>地板閃爍：<span class="hl">前後兩格相減找出閃處</span></h2>
   <div class="w14tri">
     <figure><img src="proposal-assets/w14-flk-scene.jpg" alt="第 6 段原畫面"><figcaption><b>原畫面</b>第 6 段，站著不動</figcaption></figure>
@@ -708,7 +582,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
     <figure><img src="proposal-assets/w14-flk-after.jpg" alt="修後差異圖：只剩衛兵本身在動"><figcaption><b>修後</b>只剩衛兵自己在動，閃動 <span class="big">0.4%</span></figcaption></figure>
   </div>
   <p class="w14note">做法：同一個位置隔 0.1 秒截兩張，算亮度差很大的像素佔多少（閃動比例）。我看示範影片發現地板在閃，AI 照差異圖找出五個原因逐項修，每修一項就重算一次。</p>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>9 / 10</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>6 / 7</span></div>
 </section>
 
 <section class="slide" id="w14n">
@@ -722,7 +596,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
     </ol>
     <figure><img src="proposal-assets/w14-next-ground.jpg" alt="地面四個方向：甲格子當尺、乙波浪紋聲圈、丙石縫傳聲、丁重力井地板"><figcaption>地面四個方向：發想中，還沒選</figcaption></figure>
   </div>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>10 / 10</span></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>7 / 7</span></div>
 </section>
 
 <!-- 收尾頁（使用者 12/09：放在報告頁面最後） -->
@@ -922,6 +796,134 @@ body.playing.lz:not(.idle){cursor:w-resize}
 
 
 
+<!-- 備用：第 14 週（12/10 報告縮短時移出：架構延到下週、問題頁與上下頁重複） -->
+<section class="slide" id="w14arch">
+  <span class="eyebrow">備用｜第 14 週：遊戲架構</span>
+  <h2>遊戲架構：<span class="hl">規則只管算，主畫面當總機</span></h2>
+  <svg class="archsvg" viewBox="0 0 1664 430" role="img" aria-label="架構圖：按鍵進規則，規則丟出發生了什麼，主畫面當總機轉給聲音和畫面，時間以聲音時鐘為準">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9A4A1C"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2F6F73"/></marker></defs>
+    <g stroke-width="3" fill="#FFFBF0">
+      <rect x="0" y="120" width="190" height="110" rx="8" stroke="#6A5A48"/>
+      <rect x="290" y="95" width="340" height="160" rx="8" stroke="#2B1A12" stroke-width="5"/>
+      <rect x="820" y="95" width="360" height="160" rx="8" stroke="#9A4A1C" stroke-width="5"/>
+      <rect x="1362" y="10" width="298" height="130" rx="8" stroke="#2F6F73" stroke-width="5"/>
+      <rect x="1362" y="210" width="298" height="130" rx="8" stroke="#C4561E" stroke-width="5"/>
+      <rect x="260" y="330" width="400" height="90" rx="8" stroke="#6A5A48" stroke-dasharray="10 8"/>
+    </g>
+    <text x="95" y="188" font-size="32" font-weight="700" text-anchor="middle">玩家按鍵</text>
+    <text x="460" y="162" font-size="40" font-weight="900" text-anchor="middle">規則</text>
+    <text x="460" y="210" font-size="27" text-anchor="middle" style="fill:#6A5A48">只算狀態：被看到了沒、</text>
+    <text x="460" y="242" font-size="27" text-anchor="middle" style="fill:#6A5A48">有沒有踩在鼓點上</text>
+    <text x="1000" y="162" font-size="40" font-weight="900" text-anchor="middle">主畫面＝總機</text>
+    <text x="1000" y="210" font-size="27" text-anchor="middle" style="fill:#6A5A48">收到小紙條，決定</text>
+    <text x="1000" y="242" font-size="27" text-anchor="middle" style="fill:#6A5A48">播哪個聲音、亮哪個效果</text>
+    <text x="1514" y="68" font-size="36" font-weight="900" text-anchor="middle">聲音</text>
+    <text x="1514" y="110" font-size="26" text-anchor="middle" style="fill:#6A5A48">鼓聲和各種音效</text>
+    <text x="1514" y="268" font-size="36" font-weight="900" text-anchor="middle">畫面</text>
+    <text x="1514" y="310" font-size="26" text-anchor="middle" style="fill:#6A5A48">火把燈號、飾帶、字</text>
+    <text x="460" y="385" font-size="26" text-anchor="middle">程式玩家：不開畫面跑幾百局</text>
+    <g stroke="#9A4A1C" stroke-width="4" fill="none" marker-end="url(#ah)">
+      <path d="M190 175H284"/>
+      <path d="M630 175H814"/>
+      <path d="M1180 150L1358 85"/>
+      <path d="M1180 200L1358 265"/>
+      <path d="M460 330V261"/>
+    </g>
+    <text x="722" y="150" font-size="27" font-weight="700" text-anchor="middle" style="fill:#9A4A1C">「發生了什麼」</text>
+    <text x="722" y="212" font-size="24" text-anchor="middle" style="fill:#6A5A48">例：衛兵發現你</text>
+    <path d="M1362 62C1240 56 1040 48 1000 89" stroke="#2F6F73" stroke-width="4" stroke-dasharray="12 8" fill="none" marker-end="url(#ahb)"/>
+    <text x="1180" y="30" font-size="27" font-weight="700" text-anchor="middle" style="fill:#2F6F73">現在幾秒：以聲音時鐘為準</text>
+  </svg>
+  <div class="arch3">
+    <div><b>規則不知道畫面和聲音</b><span>只收「幾秒、按了什麼」，所以能讓程式玩家不開畫面跑幾百局檢查</span></div>
+    <div><b>事件都經過總機</b><span>加一種新事件要規則、畫面、聲音三塊一起改，所以 AI 分這三個角色各改各的檔</span></div>
+    <div><b>時間聽聲音的</b><span>每一幀先問聲音現在幾秒，畫面卡一下，節拍判定也不會跑掉</span></div>
+  </div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>備用</span></div>
+</section>
+
+<section class="slide" id="w14arch2">
+  <span class="eyebrow">備用｜第 14 週：遊戲架構原版</span>
+  <h2>架構原版：<span class="hl">各檔案怎麼傳資料</span></h2>
+  <div class="archwrap" title="點一下放大">
+    <svg class="archorig" viewBox="0 0 1700 830" role="img" aria-label="原版架構圖：各檔案之間怎麼傳資料（出自 docs/process/architecture.md）">
+    <defs><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6A5A48"/></marker><marker id="aob" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2F6F73"/></marker></defs>
+    <rect x="20" y="40" width="300" height="330" rx="10" fill="#F3E6CC" stroke="#C4A574" stroke-width="2"/><text x="36" y="72" class="gt">資料</text>
+    <rect x="760" y="40" width="570" height="780" rx="10" fill="#F3E6CC" stroke="#C4A574" stroke-width="2"/><text x="776" y="72" class="gt">遊戲頁 index.html（畫面）</text>
+    <rect x="40" y="90" width="260" height="90" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
+    <text x="170.0" y="129.0" class="nt">關卡編輯器</text><text x="170.0" y="159.0" class="ns">level-editor/</text>
+    <rect x="40" y="250" width="260" height="100" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
+    <text x="170.0" y="294.0" class="nt">關卡資料</text><text x="170.0" y="324.0" class="ns">level-troy*.js（規則）</text>
+    <rect x="400" y="70" width="280" height="90" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
+    <text x="540.0" y="109.0" class="nt">開場校準</text><text x="540.0" y="139.0" class="ns">calibration.js（規則）</text>
+    <rect x="400" y="250" width="280" height="110" rx="8" fill="#FFFBF0" stroke="#2B1A12" stroke-width="5"/>
+    <text x="540.0" y="299.0" class="nt">規則</text><text x="540.0" y="329.0" class="ns">risset.js（規則）</text>
+    <rect x="40" y="470" width="280" height="90" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
+    <text x="180.0" y="509.0" class="nt">程式玩家</text><text x="180.0" y="539.0" class="ns">troy-bots.js（量測）</text>
+    <rect x="40" y="650" width="280" height="100" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
+    <text x="180.0" y="694.0" class="nt">錄影與分析工具</text><text x="180.0" y="724.0" class="ns">playtest-recorder（量測）</text>
+    <rect x="790" y="95" width="220" height="80" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
+    <text x="900.0" y="129.0" class="nt">輸入</text><text x="900.0" y="159.0" class="ns">鍵盤滑鼠</text>
+    <rect x="1060" y="90" width="240" height="100" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
+    <text x="1180.0" y="134.0" class="nt">開場與教學</text><text x="1180.0" y="164.0" class="ns">序字卡、腹中三步、鏡頭</text>
+    <rect x="1060" y="560" width="240" height="110" rx="8" fill="#FFFBF0" stroke="#C4561E" stroke-width="5"/>
+    <text x="1180.0" y="609.0" class="nt">畫面與燈號</text><text x="1180.0" y="639.0" class="ns">three.js、陶瓶畫、火把</text>
+    <rect x="790" y="690" width="240" height="100" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
+    <text x="910.0" y="734.0" class="nt">介面</text><text x="910.0" y="764.0" class="ns">選單、設定、提示、字卡</text>
+    <rect x="1400" y="40" width="270" height="90" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
+    <text x="1535.0" y="79.0" class="nt">自動檢查與打包</text><text x="1535.0" y="109.0" class="ns">CI、build-itch（量測）</text>
+    <rect x="1400" y="210" width="270" height="100" rx="8" fill="#FFFBF0" stroke="#2F6F73" stroke-width="5"/>
+    <text x="1535.0" y="254.0" class="nt">聲音</text><text x="1535.0" y="284.0" class="ns">audio.js（聲音）</text>
+    <rect x="1400" y="560" width="270" height="90" rx="8" fill="#FFFBF0" stroke="#6A5A48" stroke-width="3"/>
+    <text x="1535.0" y="599.0" class="nt">試玩數據</text><text x="1535.0" y="629.0" class="ns">telemetry.js</text>
+    <circle cx="900" cy="400" r="105" fill="#FFF6E3" stroke="#9A4A1C" stroke-width="5"/><text x="900" y="394" class="nt">每幀主迴圈</text><text x="900" y="424" class="ns">loopFrame</text>
+    <path d="M170 180V244" class="ed" marker-end="url(#ao)"/>
+    <text x="178" y="222" class="el" text-anchor="start">存成</text>
+    <path d="M300 300H394" class="ed" marker-end="url(#ao)"/>
+    <text x="306" y="290" class="el" text-anchor="start">createLevel</text>
+    <path d="M900 175V289" class="ed" marker-end="url(#ao)"/>
+    <text x="910" y="240" class="el" text-anchor="start">按鍵</text>
+    <path d="M800 365L686 292" class="ed" marker-end="url(#ao)"/>
+    <text x="692" y="272" class="el" text-anchor="start">game.step(時間, 按鍵)</text>
+    <path d="M686 335L806 440" class="ed" marker-end="url(#ao)"/>
+    <text x="728" y="448" class="el" text-anchor="end">事件 game.out</text>
+    <path d="M990 345L1394 250" class="ed" marker-end="url(#ao)"/>
+    <text x="1180" y="280" class="el" text-anchor="middle">audio.update／cue</text>
+    <path d="M1300 160L1394 228" class="ed" marker-end="url(#ao)"/>
+    <text x="1350" y="250" class="el" text-anchor="middle">setIntroStep</text>
+    <path d="M540 160V244" class="ed" marker-end="url(#ao)"/>
+    <text x="550" y="212" class="el" text-anchor="start">延遲補正</text>
+    <path d="M960 485L1054 585" class="ed" marker-end="url(#ao)"/>
+    <path d="M900 505V684" class="ed" marker-end="url(#ao)"/>
+    <path d="M1000 430L1394 600" class="ed" marker-end="url(#ao)"/>
+    <text x="1370" y="545" class="el" text-anchor="middle">TEL.event／input／tick</text>
+    <path d="M320 500L420 366" class="ed" marker-end="url(#ao)"/>
+    <text x="330" y="445" class="el" text-anchor="start">直接驅動，不開畫面</text>
+    <path d="M180 560V644" class="ed" marker-end="url(#ao)"/>
+    <text x="190" y="612" class="el" text-anchor="start">送進頁面</text>
+    <path d="M320 700L815 470" class="ed" marker-end="url(#ao)"/>
+    <text x="520" y="630" class="el" text-anchor="middle">錄影、截圖</text>
+    <path d="M1535 130V204" class="ed" marker-end="url(#ao)"/>
+    <text x="1545" y="175" class="el" text-anchor="start">跑測試</text>
+    <path d="M1400 70C1100 0 720 0 640 244" class="ed" marker-end="url(#ao)"/>
+    <text x="1000" y="24" class="el" text-anchor="middle">跑測試</text>
+    <path d="M1400 290L1003 415" class="ed b" marker-end="url(#aob)"/><text x="1200" y="392" class="el b" text-anchor="middle">audio.now() 音訊時鐘</text>
+    </svg>
+    <span class="zhint">點圖放大</span>
+  </div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>備用</span></div>
+</section>
+
+<section class="slide" id="w14p">
+  <span class="eyebrow">備用｜第 14 週：遇到的問題與處理</span>
+  <h2>遇到的問題：<span class="hl">整合後冒出的三件事</span></h2>
+  <div class="prh"><span>問題</span><span>怎麼處理</span><span>結果</span></div>
+  <div class="prs"><div class="pr"><b class="p1">陶瓶畫的地板會閃</b><span class="p2">我看影片發現；AI 找出五個原因（色階邊太硬、光源切換、地面疊在一起等），逐項修</span><span class="p3">閃動 6.5% → 0.4%</span></div><div class="pr"><b class="p1">整條街亮成一片</b><span class="p2">亮圈照衛兵察覺範圍畫，範圍跟著鼓聲在 6.6～12 公尺間變；我選只畫正前方扇形</span><span class="p3">已改好，只亮正前方</span></div><div class="pr"><b class="p1">甩掉追兵後卡在原地</b><span class="p2">AI 深度審查找到：被追時穿過出口缺口，區號沒換、下一區衛兵不動；改成被追時缺口像牆</span><span class="p3">新測試擋住，過關率不變</span></div></div>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>備用</span></div>
+</section>
+
+
 <!-- 備用：第 13 週自己加的兩張（試玩報告、美術方向），老師要求的部分做完再考慮放回 -->
 <section class="slide" id="w13e">
   <span class="eyebrow">第 13 週進度｜試玩報告</span>
@@ -1058,6 +1060,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
 <script>
 /* 目錄跳頁、播放模式（一次一張、填滿畫面；左右鍵、空白鍵、滑動換頁；Esc 結束）、縮放（只縮小不放大，避免左右捲） */
 (function () {
+  (function () { var t = document.getElementById('w14p'); ['w14arch', 'w14arch2'].forEach(function (id) { var e = document.getElementById(id); if (e && t) t.parentNode.insertBefore(e, t); }); })();   // 12/10 縮短：架構兩頁搬到備用區
   var slides = [].slice.call(document.querySelectorAll('section.slide'));
   var toc = document.getElementById('decktoc'), play = document.querySelector('#decknav .dn-play'), no = document.getElementById('dnNo');
   var cur = 0;
