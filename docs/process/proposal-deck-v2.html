@@ -569,7 +569,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
 <section class="slide" id="w14d">
   <span class="eyebrow">第 14 週進度｜② 測試：AI 協作與應用</span>
   <h2>AI 協作：<span class="hl">AI 提案，我查證再選</span></h2>
-  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>審查說門閂按住時，一直拿「剛按下那一刻」的節拍來判定，會誤判</div><i>↓</i><div class="fb"><small>我判斷</small>不直接改，先查程式再實測：畫面每一幀都會清掉按鍵時間</div><i>↓</i><div class="fc"><small>結果</small>查證不成立，維持原樣，沒有白改一次手感</div></div><div class="flow"><div class="fa"><small>AI 說</small>地板閃有五個可能原因：色階邊太硬、光源切換、地面疊在一起等</div><i>↓</i><div class="fb"><small>我判斷</small>我看影片發現在閃；要求每修一項就用差異圖重量一次，看數字有沒有降</div><i>↓</i><div class="fc"><small>結果</small>五項修完，閃動 6.5% → 0.4%</div></div><div class="flow"><div class="fa"><small>AI 說</small>深度審查：被追時穿過出口缺口，區號沒換，下一區衛兵不動</div><i>↓</i><div class="fb"><small>我判斷</small>先重現確認屬實再修；改成被追時缺口像牆，並加測試擋住</div><i>↓</i><div class="fc"><small>結果</small>不再卡關，過關率不變</div></div></div>
+  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>審查說門閂按住時，一直拿「剛按下那一刻」的節拍來判定，會誤判</div><i>↓</i><div class="fb"><small>我判斷</small>不直接改，先查程式再實測：畫面每一幀都會清掉按鍵時間</div><i>↓</i><div class="fc"><small>結果</small>查證不成立，維持原樣，沒有白改一次手感</div></div><div class="flow"><div class="fa"><small>AI 說</small>地板閃有五個可能原因：色階邊太硬、光源切換、地面疊在一起等</div><i>↓</i><div class="fb"><small>我判斷</small>我看影片發現在閃；要求每修一項就用差異圖重量一次，看數字有沒有降</div><i>↓</i><div class="fc"><small>結果</small>光圈邊緣加 1 像素平滑過渡、換燈改交叉淡入淡出、藏掉疊在一起的地面、木馬燈抹平；閃動 6.5% → 0.4%</div></div><div class="flow"><div class="fa"><small>AI 說</small>深度審查：被追時穿過出口缺口，區號沒換，下一區衛兵不動</div><i>↓</i><div class="fb"><small>我判斷</small>先重現確認屬實再修；改成被追時缺口像牆，並加測試擋住</div><i>↓</i><div class="fc"><small>結果</small>不再卡關，過關率不變</div></div></div>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>5 / 7</span></div>
 </section>
 
