@@ -3,6 +3,7 @@
 一頁看完截圖、影片、試聽音檔，每組標日期、狀態、相關決定與 PR，可以在對照音檔裡勾一版、寫備註，再按「複製審查意見」貼回聊天。
 
 - 發布頁：https://claude.ai/artifact/CQ6vYcrRyrMCmF4cRPQgHm（claude-artifacts slug `5c4e4842-a13f-41b2-bd97-bd61384f2080`，只有擁有者看得到）
+- 瀏覽工具（12/10）：狀態、類型、主題篩選；「只看比較圖」看 `"compare":true` 的組（新的對照組記得加這個欄位）；排序可選要處理的在前、最新、最舊、依主題；搜尋標題與說明。主題篩選與排序會記在瀏覽器。
 - 主題篩選：頁面上方的下拉選單（例如只看「路線比較」），主題就是每組的 `topic` 欄位，新主題會自動出現。
 - 正本（發布用）：專案共用資料夾 `/mnt/project-files/gallery/`：`index.html`、`manifest.json`、`media/`（預覽檔）、`tools/preview.sh`
 - repo 這裡的 `tools/gallery/` 只放頁面、清單、腳本的備份，不放影音（太大）。
