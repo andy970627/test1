@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>木馬之夜素材審查</title>
+<meta name="claude:search" content="木馬之夜遊戲開發的素材總覽與審查頁：截圖對照、示範影片、試聽音檔依主題分組，每組標日期、狀態（待選、待複確認、已定、參考）、相關 PR 與決定。可以篩選狀態與類型、直接看圖播影片聽音檔、在對照音檔裡選一版、寫備註，最後複製成一段審查意見。黑底赤陶線條的希臘陶瓶風格，像素材庫或審片平台的格狀檢視。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  安靜、工作用：審片室，不是展示櫥窗
+   IDEA   希臘陶瓶的帶狀紋飾：每一組素材像瓶身上一圈畫帶，回紋邊框收住
+   PICTURE 素材本身（圖、影片、波形播放列）就是畫面；頂端一條回紋飾帶
+   COLOUR and TYPE 黑、赤陶、骨白，取自遊戲的陶瓶畫；標題霞鶩文楷（遊戲同款），內文思源黑體
+   LAYOUT 標題＋篩選列 → 依狀態排序的分組卡 → 底部審查列（已看、已選、複製意見） */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fbfaf8,#0f0c0a);--ink:light-dark(#17120e,#efe6d8);--mute:light-dark(#6b5f55,#a89a8a);
+ --clay:light-dark(#b0502a,#d0703f);--clayInk:#fff7ee;--line:light-dark(#e4dbd1,#2d2520);
+ --card:light-dark(#ffffff,#18130f);--soft:light-dark(#f4ece4,#231b16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2{font-family:"LXGW WenKai TC","Noto Sans TC",serif;font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,46px)}h2{font-size:clamp(20px,2.4vw,24px)}
+.frieze{height:22px;background:var(--clay);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M0 2h20v18H6V8h8v6h-2v-4H8v8h10V4H0z' fill='black'/%3E%3C/svg%3E") repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M0 2h20v18H6V8h8v6h-2v-4H8v8h10V4H0z' fill='black'/%3E%3C/svg%3E") repeat-x}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header .wrap{padding-top:28px;padding-bottom:18px}
+.lede{color:var(--mute);margin:10px 0 0;max-width:68ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-top:10px;padding-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:14px;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip b{font-weight:700;margin-inline-start:4px}
+.chip[type=search]{font-size:16px;border-radius:999px}
+.chip:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+.sep{width:1px;height:24px;background:var(--line)}
+main .wrap{padding-top:22px;display:grid;gap:22px}
+.g{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px clamp(14px,2.4vw,26px)}
+.g.seen{opacity:.72}
+.ghead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.ghead h2{flex:1 1 320px}
+.st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:4px;white-space:nowrap}
+.st.pick{background:var(--clay);color:var(--clayInk)}
+.st.recheck{border:1.5px solid var(--clay);color:var(--clay)}
+.st.done{background:var(--soft);color:var(--mute)}
+.st.ref{border:1px dashed var(--line);color:var(--mute)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:8px 0 0}
+.meta span{white-space:nowrap}
+.ask{margin:12px 0 0;padding:10px 14px;background:var(--soft);border-radius:4px;border-inline-start:3px solid var(--clay)}
+.desc{margin:10px 0 0;color:var(--mute);max-width:80ch}
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-top:14px}
+.media.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))}
+figure{margin:0}
+.thumb{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:4px;background:#000;cursor:zoom-in;aspect-ratio:16/9;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:4px;display:block}
+figcaption{font-size:14px;margin-top:6px}
+.aud{display:grid;gap:8px;margin-top:14px}
+.arow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 14px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:4px}
+.arow.on{border-color:var(--clay);box-shadow:inset 3px 0 0 var(--clay)}
+.arow audio{width:100%;height:40px}
+.alab{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+.alab input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--clay);flex:none}
+.alab small{display:block;color:var(--mute);font-size:13px}
+.cur{font-size:12px;color:var(--clay);font-weight:700;white-space:nowrap}
+.pair{font-size:13px;color:var(--mute);margin:6px 0 -2px}
+.docs{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.docs li{display:flex;flex-wrap:wrap;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.docs code{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.rev{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.rev label.chk{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;white-space:nowrap}
+.rev input[type=checkbox]{width:20px;height:20px;accent-color:var(--clay)}
+.rev textarea{flex:1 1 300px;min-height:44px;font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);resize:vertical}
+.empty{color:var(--mute);padding:40px 0;text-align:center}
+.foot{position:fixed;inset:auto 0 0 0;z-index:6;background:var(--ink);color:var(--bg)}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-top:10px;padding-bottom:10px}
+.foot .sum{flex:1 1 220px;font-size:15px}
+.btn{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;border-radius:4px;border:0;background:var(--clay);color:var(--clayInk);cursor:pointer}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor;font-weight:500}
+dialog{border:0;padding:0;background:#000;color:#fff;max-width:96vw;max-height:94vh;width:96vw}
+dialog::backdrop{background:rgba(0,0,0,.85)}
+.lb{display:grid;grid-template-rows:minmax(0,1fr) auto;height:min(94vh,900px)}
+.lb img{width:100%;height:100%;object-fit:contain}
+.lbbar{display:flex;gap:10px;align-items:center;padding:10px 14px}
+.lbbar span{flex:1;font-size:15px}
+.lbbar button{font:inherit;min-width:44px;min-height:44px;background:#222;color:#fff;border:1px solid #555;border-radius:4px;cursor:pointer}
+#out{width:100%;min-height:160px;font:14px/1.5 ui-monospace,monospace;margin-top:8px;display:none}
+.loading{color:var(--mute);padding:30px 0}
+@media(max-width:600px){.arow{grid-template-columns:1fr}.sep{display:none}.bar{position:static}.foot .sum{font-size:13px;flex-basis:100%}.foot .btn{min-height:40px;padding:6px 14px}.foot .wrap{gap:6px 10px}}
+@media(prefers-reduced-motion:no-preference){.g{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<div class="frieze" aria-hidden="true"></div>
+<header><div class="wrap">
+ <h1>木馬之夜素材審查</h1>
+ <p class="lede">截圖、影片、試聽音檔依主題分組，要你處理的排在最前面。對照音檔可以直接勾一版，寫完備註按下方「複製審查意見」貼回聊天就好。影片是縮小預覽，原檔在專案檔案。</p>
+</div></header>
+<div class="bar"><div class="wrap">
+ <div class="chips" id="stChips" role="group" aria-label="狀態"></div>
+ <span class="sep"></span>
+ <div class="chips" id="tyChips" role="group" aria-label="類型"></div>
+ <span class="sep"></span>
+ <select class="chip" id="tp" aria-label="主題"><option value="">全部主題</option></select>
+ <button class="chip" id="cmp" aria-pressed="false">只看比較圖</button>
+ <select class="chip" id="sort" aria-label="排序"><option value="status">排序：要處理的在前</option><option value="new">排序：最新在前</option><option value="old">排序：最舊在前</option><option value="topic">排序：依主題</option></select>
+ <input class="chip" id="q" type="search" placeholder="搜尋標題或說明" aria-label="搜尋" style="min-width:12em">
+ <button class="chip" id="unseen" aria-pressed="false">只看沒看過</button>
+</div></div>
+<main><div class="wrap" id="list"><p class="loading" id="loading">載入素材清單…</p></div></main>
+<div class="foot"><div class="wrap">
+ <span class="sum" id="sum">—</span>
+ <button class="btn ghost" id="clear">清除我的勾選</button>
+ <button class="btn" id="copy">複製審查意見</button>
+</div><div class="wrap"><textarea id="out" readonly aria-label="審查意見文字"></textarea></div></div>
+<dialog id="lb"><div class="lb"><img id="lbImg" alt=""><div class="lbbar">
+ <button id="lbPrev" aria-label="上一張">‹</button><span id="lbCap"></span>
+ <button id="lbNext" aria-label="下一張">›</button><button id="lbClose" aria-label="關閉">✕</button></div></div></dialog>
+<script>
+{
+const ST={pick:'待選',recheck:'待複確認',done:'已定',ref:'參考'};
+const ORDER={pick:0,recheck:1,done:2,ref:3};
+const TY={img:'圖片',video:'影片',audio:'音檔',doc:'文件'};
+const KEY='mmzy-review-v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={seen:{},note:{},pick:{}};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v)S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let G=[],fSt=new Set(),fTy=new Set(),fTp='',onlyCmp=false,sortBy='status',q='',onlyUnseen=false,lbList=[],lbI=0;
+const list=document.getElementById('list');
+
+function chips(){
+ const cnt=k=>G.filter(g=>g.status===k).length;
+ document.getElementById('stChips').innerHTML=Object.keys(ST).map(k=>`<button class="chip" data-st="${k}" aria-pressed="${fSt.has(k)}">${ST[k]}<b>${cnt(k)}</b></button>`).join('');
+ const tc=k=>G.filter(g=>g.items.some(i=>i.type===k)).length;
+ document.getElementById('tyChips').innerHTML=Object.keys(TY).map(k=>`<button class="chip" data-ty="${k}" aria-pressed="${fTy.has(k)}">${TY[k]}<b>${tc(k)}</b></button>`).join('');
+}
+function audioRows(g){
+ let out='',lastPair=null;
+ g.items.forEach((it,i)=>{
+  if(it.type!=='audio')return;
+  const grp=g.choose?(g.chooseBy==='pair'?g.id+'-'+it.pair:g.id):null;
+  if(g.chooseBy==='pair'&&it.pair!==lastPair){out+=`<p class="pair">第 ${esc(it.pair)} 組</p>`;lastPair=it.pair}
+  const on=grp&&S.pick[grp]===i;
+  out+=`<div class="arow${on?' on':''}"><label class="alab">${grp?`<input type="radio" name="${esc(grp)}" data-g="${esc(grp)}" data-i="${i}"${on?' checked':''}>`:''}<span>${esc(it.label)} ${it.cur?'<span class="cur">現行</span>':''}${it.note?`<small>${esc(it.note)}</small>`:''}</span></label><audio controls preload="none" src="${esc(it.src)}"></audio></div>`;
+ });
+ return out?`<div class="aud">${out}</div>`:'';
+}
+function visual(g){
+ const v=g.items.map((it,i)=>{
+  if(it.type==='img')return `<figure><button class="thumb" data-g="${esc(g.id)}" data-i="${i}" aria-label="放大：${esc(it.label)}"><img loading="lazy" src="${esc(it.src)}" alt="${esc(it.label)}"></button><figcaption>${esc(it.label)}</figcaption></figure>`;
+  if(it.type==='video')return `<figure><video controls preload="none" playsinline poster="${esc(it.poster||'')}" src="${esc(it.src)}"></video><figcaption>${esc(it.label)}</figcaption></figure>`;
+  return '';
+ }).join('');
+ if(!v)return '';
+ const wide=g.items.filter(i=>i.type==='img'||i.type==='video').length<=2;
+ return `<div class="media${wide?' wide':''}">${v}</div>`;
+}
+function docs(g){
+ const d=g.items.filter(i=>i.type==='doc');
+ return d.length?`<ul class="docs">${d.map(i=>`<li><span>${esc(i.label)}</span><code>${esc(i.path)}</code></li>`).join('')}</ul>`:'';
+}
+function render(){
+ const ql=q.trim().toLowerCase();
+ const vis=G.filter(g=>(!fSt.size||fSt.has(g.status))&&(!fTy.size||g.items.some(i=>fTy.has(i.type)))&&(!fTp||g.topic===fTp)&&(!onlyCmp||g.compare)&&(!onlyUnseen||!S.seen[g.id])&&(!ql||[g.title,g.desc,g.ask,g.decision,g.pr,...g.items.map(i=>i.label)].join(' ').toLowerCase().includes(ql)));
+ const so={status:(a,b)=>ORDER[a.status]-ORDER[b.status],new:(a,b)=>String(b.date).localeCompare(String(a.date)),old:(a,b)=>String(a.date).localeCompare(String(b.date)),topic:(a,b)=>String(a.topic).localeCompare(String(b.topic),'zh-Hant')||ORDER[a.status]-ORDER[b.status]}[sortBy];
+ vis.sort(so);
+ list.innerHTML=vis.length?vis.map(g=>`<section class="g${S.seen[g.id]?' seen':''}" id="g-${esc(g.id)}">
+  <div class="ghead"><span class="st ${esc(g.status)}">${ST[g.status]||''}</span><h2>${esc(g.title)}</h2></div>
+  <p class="meta"><span>${esc(g.date)}</span><span>${esc(g.topic)}</span>${g.decision?`<span>決定：${esc(g.decision)}</span>`:''}${g.pr?`<span>${esc(g.pr)}</span>`:''}${g.src?`<span>來源：${esc(g.src)}</span>`:''}</p>
+  ${g.ask?`<p class="ask">${esc(g.ask)}</p>`:''}${g.desc?`<p class="desc">${esc(g.desc)}</p>`:''}
+  ${visual(g)}${audioRows(g)}${docs(g)}
+  <div class="rev"><label class="chk"><input type="checkbox" data-seen="${esc(g.id)}"${S.seen[g.id]?' checked':''}>看過了</label>
+  <textarea data-note="${esc(g.id)}" rows="1" placeholder="備註（可留空）">${esc(S.note[g.id]||'')}</textarea></div>
+ </section>`).join(''):'<p class="empty">這個篩選下沒有素材。</p>';
+ summary();
+}
+function picks(){
+ const out=[];
+ G.forEach(g=>{
+  if(!g.choose)return;
+  const keys=g.chooseBy==='pair'?[...new Set(g.items.map(i=>i.pair))].map(p=>[g.id+'-'+p,p]):[[g.id,null]];
+  keys.forEach(([k,p])=>{if(S.pick[k]!=null&&g.items[S.pick[k]])out.push({g,p,it:g.items[S.pick[k]]})});
+ });
+ return out;
+}
+function summary(){
+ const seen=G.filter(g=>S.seen[g.id]).length,todo=G.filter(g=>g.status==='pick'||g.status==='recheck');
+ const left=todo.filter(g=>!S.seen[g.id]).length;
+ document.getElementById('sum').textContent=`看過 ${seen}／${G.length} 組・要你處理的還有 ${left} 組沒看・已勾 ${picks().length} 版`;
+}
+function reportText(){
+ const d=new Date(),day=`${d.getMonth()+1}/${d.getDate()}`;
+ const lines=[`素材審查意見（${day}）`];
+ picks().forEach(({g,p,it})=>lines.push(`- ${g.title}${p?`（第 ${p} 組）`:''}：選「${it.label}」${it.cur?'（＝現行）':''}`));
+ G.forEach(g=>{const n=(S.note[g.id]||'').trim();if(n)lines.push(`- ${g.title} 備註：${n}`)});
+ const un=G.filter(g=>(g.status==='pick'||g.status==='recheck')&&!S.seen[g.id]).map(g=>g.title);
+ if(un.length)lines.push(`還沒看：${un.join('、')}`);
+ if(lines.length===1)lines.push('（還沒有勾選或備註）');
+ return lines.join('\n');
+}
+document.addEventListener('click',e=>{
+ const c=e.target.closest('[data-st],[data-ty]');
+ if(c){const s=c.dataset.st?fSt:fTy,k=c.dataset.st||c.dataset.ty;s.has(k)?s.delete(k):s.add(k);chips();render();return}
+ const t=e.target.closest('.thumb');
+ if(t){const g=G.find(x=>x.id===t.dataset.g);lbList=g.items.filter(i=>i.type==='img');lbI=lbList.indexOf(g.items[+t.dataset.i]);showLb();return}
+});
+document.getElementById('tp').onchange=e=>{fTp=e.target.value;savePrefs();render()};
+document.getElementById('cmp').onclick=e=>{onlyCmp=!onlyCmp;e.currentTarget.setAttribute('aria-pressed',onlyCmp);savePrefs();render()};
+document.getElementById('sort').onchange=e=>{sortBy=e.target.value;savePrefs();render()};
+document.getElementById('q').addEventListener('input',e=>{q=e.target.value;render()});
+function savePrefs(){try{localStorage.setItem(KEY+'-view',JSON.stringify({fTp,onlyCmp,sortBy}))}catch(e){}}
+document.getElementById('unseen').onclick=e=>{onlyUnseen=!onlyUnseen;e.currentTarget.setAttribute('aria-pressed',onlyUnseen);render()};
+list.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.dataset.seen){S.seen[el.dataset.seen]=el.checked;save();el.closest('.g').classList.toggle('seen',el.checked);summary()}
+ if(el.type==='radio'){S.pick[el.dataset.g]=+el.dataset.i;save();el.closest('.aud').querySelectorAll(`input[name="${CSS.escape(el.name)}"]`).forEach(r=>r.closest('.arow').classList.toggle('on',r.checked));summary()}
+});
+list.addEventListener('input',e=>{if(e.target.dataset.note){S.note[e.target.dataset.note]=e.target.value;save()}});
+document.addEventListener('play',e=>{document.querySelectorAll('audio,video').forEach(m=>{if(m!==e.target)m.pause()})},true);
+document.getElementById('copy').onclick=async()=>{
+ const txt=reportText(),out=document.getElementById('out'),b=document.getElementById('copy');
+ try{await navigator.clipboard.writeText(txt);b.textContent='已複製，貼回聊天';out.style.display='none'}
+ catch(err){out.value=txt;out.style.display='block';out.select();b.textContent='請手動複製下方文字'}
+ setTimeout(()=>b.textContent='複製審查意見',2500);
+};
+document.getElementById('clear').onclick=()=>{S={seen:{},note:{},pick:{}};save();render()};
+const lb=document.getElementById('lb');
+function showLb(){const it=lbList[lbI];document.getElementById('lbImg').src=it.src;document.getElementById('lbImg').alt=it.label;document.getElementById('lbCap').textContent=`${it.label}（${lbI+1}／${lbList.length}）`;if(!lb.open)lb.showModal()}
+const step=d=>{lbI=(lbI+d+lbList.length)%lbList.length;showLb()};
+document.getElementById('lbPrev').onclick=()=>step(-1);document.getElementById('lbNext').onclick=()=>step(1);
+document.getElementById('lbClose').onclick=()=>lb.close();
+lb.addEventListener('click',e=>{if(e.target===lb)lb.close()});
+document.addEventListener('keydown',e=>{if(!lb.open)return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+fetch('manifest.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+ G=d.sort((a,b)=>ORDER[a.status]-ORDER[b.status]);
+ const tp=document.getElementById('tp');[...new Set(G.map(g=>g.topic))].forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=`${t}（${G.filter(g=>g.topic===t).length}）`;tp.append(o)});
+ try{const v=JSON.parse(localStorage.getItem(KEY+'-view'))||{};if(v.sortBy)sortBy=v.sortBy;onlyCmp=!!v.onlyCmp;if(v.fTp&&G.some(g=>g.topic===v.fTp))fTp=v.fTp}catch(e){}
+ document.getElementById('sort').value=sortBy;tp.value=fTp;document.getElementById('cmp').setAttribute('aria-pressed',onlyCmp);
+ chips();render();
+}).catch(err=>{list.innerHTML=`<p class="empty">素材清單載入失敗（${esc(err.message)}），請重新整理。</p>`});
+}
+</script>
+</body>
+</html>
