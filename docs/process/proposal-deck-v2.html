@@ -395,10 +395,10 @@ body.playing .slide.cur{display:flex;position:fixed;left:50%;top:50%;margin:0;zo
 .dec8.pic.four img{height:440px} .dec8.pic.four b{font-size:32px}
 .dec8.pic.three{grid-template-columns:repeat(3,1fr)}
 .dec8.pic em.tag{position:absolute;top:16px;left:16px;font-size:22px} .dec8.pic img.fit{object-fit:contain;background:#0D0705}
-.w14ob{display:grid;grid-template-columns:1fr 2.3fr;gap:30px;margin-top:16px;align-items:start}
+.w14ob{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:16px;align-items:start}
 .w14ob figure{margin:0} .w14ob img{width:100%;border-radius:6px;display:block;background:#111} .w14ob .was img{height:400px;object-fit:cover;filter:saturate(.7)}
 .w14ob figcaption{font-size:24px;line-height:1.45;margin-top:12px} .w14ob figcaption b{display:block;font-size:29px}
-.w14ob .was figcaption b{color:var(--mute)} .w14ob .was video{width:100%;height:400px;object-fit:cover;border-radius:6px;display:block;background:#111}
+.w14ob .was figcaption b{color:var(--mute)} .w14ob video{width:100%;height:400px;object-fit:cover;border-radius:6px;display:block;background:#111}
 /* 12/09 照 PowerPoint 播放快捷鍵：黑白畫面、快捷鍵說明 */
 #dnBlank{position:fixed;inset:0;z-index:9998;display:none} #dnBlank.black{display:block;background:#000} #dnBlank.white{display:block;background:#fff} body:not(.playing) #dnBlank{display:none!important}
 #dnHelp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;background:#FFFBF0;color:#2B1A12;border-radius:12px;padding:20px 30px;font-size:17px;line-height:1.9;box-shadow:0 8px 24px rgba(0,0,0,.45)} #dnHelp p{margin:0} #dnHelp b{display:inline-block;min-width:9.5em;color:#9A4A1C} #dnHelp i{display:block;font-style:normal;font-size:14px;color:#7A6A5A;margin-top:8px}
@@ -532,7 +532,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
   <h2>開場鏡頭：<span class="hl">從一路飛改成六個定格</span></h2>
   <div class="w14ob">
     <figure class="was"><video src="proposal-assets/w14-open-flyover.mp4" poster="proposal-assets/w14-open-flyover.jpg" autoplay muted loop playsinline controls aria-label="上週版本：在 12 公尺高沿街飛（12/09 實錄）"></video><figcaption><b>上週：沿街一路飛</b>26 秒、12 公尺高往下看；最該看懂的窄巷、後街、慶宴街各只閃過 2～3 秒，還會貼牆</figcaption></figure>
-    <figure class="now"><img src="proposal-assets/w14-open-board.jpg" alt="六個定格的俯視分鏡：木馬到城門"><figcaption><b>這週：六個定格硬切，木馬 → 城門</b>順著玩家要走的方向，每格只教一件事：② 火把照到哪就察覺到哪、④ 可以從背後、⑤ 沒火的地方靠聽、⑥ 目標是城門。約 20 秒</figcaption></figure>
+    <figure class="now"><video src="proposal-assets/w14-open-stills.mp4" poster="proposal-assets/w14-open-stills.jpg" autoplay muted loop playsinline controls aria-label="這週版本：六個定格（12/10 實錄）"></video><figcaption><b>這週：六個定格硬切，木馬 → 城門（已做進遊戲）</b>順著玩家要走的方向，每格只教一件事：② 火把照到哪就察覺到哪、④ 可以從背後、⑤ 沒火的地方靠聽、⑥ 目標是城門。約 20 秒</figcaption></figure>
   </div>
   <p class="w14note">靈感來自希臘陶瓶：瓶上的故事是一格一格定住的畫面。另外比較過「倒著飛加三個停點」（最省，但還是高空俯看）和「跟著一支火把交棒」（最貼燈號，但成本高、可能超過 30 秒）。</p>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>1 / 7</span></div>
@@ -556,12 +556,12 @@ body.playing.lz:not(.idle){cursor:w-resize}
 
 <section class="slide" id="w14dec">
   <span class="eyebrow">第 14 週進度｜① 整合：定下的設計</span>
-  <h2>其他設計：<span class="hl">地面和燈號已做進遊戲</span></h2>
+  <h2>其他設計：<span class="hl">三項都已做進遊戲</span></h2>
   <div class="dec8 pic four three">
     <div><img class="fit" src="proposal-assets/w14-dec-ground2.jpg" alt="上：改前整條街亮成一片；下：做好後只亮衛兵正前方扇形"><small>地面亮區</small><b>改成只畫衛兵正前方的視野扇形</b></div>
     <div><img class="fit" src="proposal-assets/w14-dec-signal3.jpg" alt="上：設計稿火焰四種形狀；下：實機巡邏、起疑、追殺"><small>燈號</small><b>火焰形狀分四種狀態，加上下飾帶看整體危險</b></div>
     
-    <div><img src="proposal-assets/w14-dec-ui.jpg" alt="介面甲：字收進畫面上下的回紋帶"><small>介面文字</small><b>字收進畫面上下的回紋帶</b></div>
+    <div><img class="fit" src="proposal-assets/w14-dec-frieze.jpg" alt="實機：區名、提示收進畫面上下的回紋帶"><small>介面文字</small><b>區名、提示收進畫面上下的回紋帶</b></div>
   </div>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>4 / 7</span></div>
 </section>
