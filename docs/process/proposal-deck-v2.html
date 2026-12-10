@@ -538,19 +538,19 @@ body.playing.lz:not(.idle){cursor:w-resize}
   <div class="foot"><span>第 14 週進度（12/10）</span><span>1 / 7</span></div>
 </section>
 
-<section class="slide" id="w14stone">
-  <span class="eyebrow">第 14 週進度｜① 整合：牆面石縫</span>
-  <h2>牆面石縫：<span class="hl">照參考圖補上深度</span></h2>
-  <figure class="w14wide"><img src="proposal-assets/w14-stone.jpg" alt="左：AI 生成的參考圖；中：改前平牆；右：改後加上石縫">
-  <div class="cap3"><span><b>參考圖（AI 生成）</b>用 Gamma 照陶瓶畫風格生成，不是遊戲畫面：牆有石縫、地上有亮池</span><span><b>改前</b>第 6 段衛兵前 8 公尺，牆是一整片平色</span><span><b>改後</b>牆面加上石縫：暗處用米白細線、亮處用黑線，跟參考圖同一套</span></div></figure>
-  <div class="foot"><span>第 14 週進度（12/10）</span><span>2 / 7</span></div>
-</section>
-
 <section class="slide" id="w14route">
   <span class="eyebrow">第 14 週進度｜① 整合：大廳路線比較</span>
   <h2>大廳路線：<span class="hl">三選一，選城牆火把</span></h2>
   <figure class="w14route"><img src="proposal-assets/w14-route-lobby3.jpg" alt="大廳三個方向：甲木馬腹中、乙一只陶瓶、丙城牆下的火把（選丙，框起來）"></figure>
   <p class="w14note">選丙的理由：火把直接呈現 3D 場景，又跟「看火把判斷衛兵」的提示對得上。乙成本最低，但陶瓶跟遊戲場景是兩回事，內涵難懂；甲最貼劇情，但設定有十幾項，木板上排不下。</p>
+  <div class="foot"><span>第 14 週進度（12/10）</span><span>2 / 7</span></div>
+</section>
+
+<section class="slide" id="w14stone">
+  <span class="eyebrow">第 14 週進度｜① 整合：牆面石縫</span>
+  <h2>牆面石縫：<span class="hl">照參考圖補上深度</span></h2>
+  <figure class="w14wide"><img src="proposal-assets/w14-stone.jpg" alt="左：AI 生成的參考圖；中：改前平牆；右：改後加上石縫">
+  <div class="cap3"><span><b>參考圖（AI 生成）</b>用 Gamma 照陶瓶畫風格生成，不是遊戲畫面：牆有石縫、地上有亮池</span><span><b>改前</b>第 6 段衛兵前 8 公尺，牆是一整片平色</span><span><b>改後</b>牆面加上石縫：暗處用米白細線、亮處用黑線，跟參考圖同一套</span></div></figure>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>3 / 7</span></div>
 </section>
 
@@ -1060,7 +1060,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
 <script>
 /* 目錄跳頁、播放模式（一次一張、填滿畫面；左右鍵、空白鍵、滑動換頁；Esc 結束）、縮放（只縮小不放大，避免左右捲） */
 (function () {
-  (function () { var t = document.getElementById('w14p'); ['w14arch', 'w14arch2'].forEach(function (id) { var e = document.getElementById(id); if (e && t) t.parentNode.insertBefore(e, t); }); })();   // 12/10 縮短：架構兩頁搬到備用區
+  (function () { var t = document.getElementById('w14p'); ['w14arch', 'w14arch2'].forEach(function (id) { var e = document.getElementById(id); if (e && t) t.parentNode.insertBefore(e, t); }); })(); (function () { var r = document.getElementById('w14route'), st = document.getElementById('w14stone'); if (r && st) st.parentNode.insertBefore(r, st); })();   // 12/10 縮短：架構兩頁搬到備用區
   var slides = [].slice.call(document.querySelectorAll('section.slide'));
   var toc = document.getElementById('decktoc'), play = document.querySelector('#decknav .dn-play'), no = document.getElementById('dnNo');
   var cur = 0;
