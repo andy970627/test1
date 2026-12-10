@@ -569,7 +569,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
 <section class="slide" id="w14d">
   <span class="eyebrow">第 14 週進度｜② 測試：AI 協作與應用</span>
   <h2>AI 協作：<span class="hl">AI 提案，我查證再選</span></h2>
-  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>城門開門提了四個方案，建議「三擊落閂」，並建議 12/10 報告後再做</div><i>↓</i><div class="fb"><small>我判斷</small>選三擊落閂，另外加「被追殺時不能推門閂」；時間不照建議，決定現在就動工</div><i>↓</i><div class="fc"><small>結果</small>已做好，先放在開關後面，舊玩法保留</div></div><div class="flow"><div class="fa"><small>AI 說</small>地板閃有五個可能原因：色階邊太硬、光源切換、地面疊在一起等</div><i>↓</i><div class="fb"><small>我判斷</small>我看影片發現在閃；要求每修一項就用差異圖重量一次，看數字有沒有降</div><i>↓</i><div class="fc"><small>結果</small>光圈邊緣加 1 像素平滑過渡、換燈改交叉淡入淡出、藏掉疊在一起的地面、木馬燈抹平；閃動 6.5% → 0.4%</div></div><div class="flow"><div class="fa"><small>AI 說</small>地面亮圈照衛兵的察覺範圍畫，套到整關</div><i>↓</i><div class="fb"><small>我判斷</small>整條街亮成一片，看不出哪裡危險；我在幾個做法裡選只畫衛兵正前方的扇形</div><i>↓</i><div class="fc"><small>結果</small>已改好，亮的地方就是衛兵正在看的方向</div></div></div>
+  <div class="flows"><div class="flow"><div class="fa"><small>AI 說</small>城門開門提了四個方案，建議「三擊落閂」，並建議 12/10 報告後再做</div><i>↓</i><div class="fb"><small>我判斷</small>選三擊落閂，另外加「被追殺時不能推門閂」；時間不照建議，決定現在就動工</div><i>↓</i><div class="fc"><small>結果</small>已做好，先放在開關後面，舊玩法保留</div></div><div class="flow"><div class="fa"><small>AI 說</small>地板閃有五個可能原因：色階邊太硬、光源切換、地面疊在一起等</div><i>↓</i><div class="fb"><small>我判斷</small>要求每修一項就用差異圖重量一次，看數字有沒有降</div><i>↓</i><div class="fc"><small>結果</small>光圈邊緣加 1 像素平滑過渡、換燈改交叉淡入淡出、藏掉疊在一起的地面、木馬燈抹平；閃動 6.5% → 0.4%</div></div><div class="flow"><div class="fa"><small>AI 說</small>地面亮圈照衛兵的察覺範圍畫，套到整關</div><i>↓</i><div class="fb"><small>我判斷</small>整條街亮成一片，看不出哪裡危險；我在幾個做法裡選只畫衛兵正前方的扇形</div><i>↓</i><div class="fc"><small>結果</small>已改好，亮的地方就是衛兵正在看的方向</div></div></div>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>5 / 7</span></div>
 </section>
 
@@ -581,7 +581,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
     <figure><img src="proposal-assets/w14-flk-before.jpg" alt="修前差異圖：地上光圈整片發白"><figcaption><b>修前</b>地上光圈整片發白，閃動 <span class="big">6.5%</span></figcaption></figure>
     <figure><img src="proposal-assets/w14-flk-after.jpg" alt="修後差異圖：只剩衛兵本身在動"><figcaption><b>修後</b>只剩衛兵自己在動，閃動 <span class="big">0.4%</span></figcaption></figure>
   </div>
-  <p class="w14note">做法：同一個位置隔 0.1 秒截兩張，算亮度差很大的像素佔多少（閃動比例）。我看示範影片發現地板在閃，AI 照差異圖找出五個原因逐項修，每修一項就重算一次。</p>
+  <p class="w14note">做法：同一個位置隔 0.1 秒截兩張，算亮度差很大的像素佔多少（閃動比例）。地板在閃，AI 照差異圖找出五個原因逐項修，每修一項就重算一次。</p>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>6 / 7</span></div>
 </section>
 
@@ -919,7 +919,7 @@ body.playing.lz:not(.idle){cursor:w-resize}
   <span class="eyebrow">備用｜第 14 週：遇到的問題與處理</span>
   <h2>遇到的問題：<span class="hl">整合後冒出的三件事</span></h2>
   <div class="prh"><span>問題</span><span>怎麼處理</span><span>結果</span></div>
-  <div class="prs"><div class="pr"><b class="p1">陶瓶畫的地板會閃</b><span class="p2">我看影片發現；AI 找出五個原因（色階邊太硬、光源切換、地面疊在一起等），逐項修</span><span class="p3">閃動 6.5% → 0.4%</span></div><div class="pr"><b class="p1">整條街亮成一片</b><span class="p2">亮圈照衛兵察覺範圍畫，範圍跟著鼓聲在 6.6～12 公尺間變；我選只畫正前方扇形</span><span class="p3">已改好，只亮正前方</span></div><div class="pr"><b class="p1">甩掉追兵後卡在原地</b><span class="p2">AI 深度審查找到：被追時穿過出口缺口，區號沒換、下一區衛兵不動；改成被追時缺口像牆</span><span class="p3">新測試擋住，過關率不變</span></div></div>
+  <div class="prs"><div class="pr"><b class="p1">陶瓶畫的地板會閃</b><span class="p2">AI 找出五個原因（色階邊太硬、光源切換、地面疊在一起等），逐項修</span><span class="p3">閃動 6.5% → 0.4%</span></div><div class="pr"><b class="p1">整條街亮成一片</b><span class="p2">亮圈照衛兵察覺範圍畫，範圍跟著鼓聲在 6.6～12 公尺間變；我選只畫正前方扇形</span><span class="p3">已改好，只亮正前方</span></div><div class="pr"><b class="p1">甩掉追兵後卡在原地</b><span class="p2">AI 深度審查找到：被追時穿過出口缺口，區號沒換、下一區衛兵不動；改成被追時缺口像牆</span><span class="p3">新測試擋住，過關率不變</span></div></div>
   <div class="foot"><span>第 14 週進度（12/10）</span><span>備用</span></div>
 </section>
 
