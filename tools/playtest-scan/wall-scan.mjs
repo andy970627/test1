@@ -77,6 +77,9 @@ function samplePoints(Z) {
 }
 
 // ---------- 開頁 ----------
+const REPORT_ONLY = 'report-only' in args;   // --report-only：讀既有 results.json 只重做報告頁
+let results, flags;
+if (REPORT_ONLY) { results = JSON.parse(fs.readFileSync(path.join(OUT, 'results.json'), 'utf8')); flags = results.summary; } else {
 fs.mkdirSync(path.join(OUT, 'thumbs'), { recursive: true });
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
@@ -120,7 +123,7 @@ await page.evaluate(() => {
   };
 });
 
-const results = { url, when: new Date().toISOString(), step: STEP, size: [W, H], zones: [] };
+results = { url, when: new Date().toISOString(), step: STEP, size: [W, H], zones: [] };
 for (const zid of ZONES) {
   const Z = LEVEL.zones.find(q => q.id === zid); const pts = samplePoints(Z);
   console.log(`第 ${zid} 區 ${Z.name}：${pts.length} 點`);
@@ -146,8 +149,8 @@ for (const zid of ZONES) {
 await browser.close();
 
 // ---------- 判定 ----------
-const JUMP_MEAN = 18, JUMP_FULL = .3, NEAR = STEP * 1.3;
-const flags = [];
+var JUMP_MEAN = 18, JUMP_FULL = .3, NEAR = STEP * 1.3;
+flags = [];
 for (const Z of results.zones) {
   for (const p of Z.points) {
     p.flags = [];
@@ -172,6 +175,7 @@ for (const Z of results.zones) {
 }
 results.summary = flags; results.pageErrors = errs;
 fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 1));
+}
 
 // ---------- 報告頁 ----------
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -190,6 +194,16 @@ let html = `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>貼
 <h1>貼牆掃描報告（陶瓶畫 map=final&amp;art=3）</h1><p>${esc(results.when)}　取樣間距 ${STEP} 公尺、每點 8 方向、畫面 ${W}×${H}。衛兵已移出地圖、規則凍結，只看場景火光。</p>
 <p>俯視圖：<span style="color:#ff8030">● 借燈（別區或隔牆）</span>　<span style="color:#6090ff">● 牆整片全黑</span>　<span style="color:#ff3060">● 兩者都有</span>　<span style="color:#ffe040">— 換燈跳亮的相鄰兩點</span>　<span style="color:#50c070">● 沒問題</span>　大點＝角落。點一下跳到該點。</p>${svg}
 <h2>各區統計</h2><table><tr><th>區</th><th>點數</th><th>借燈點</th><th>有全黑牆的點</th><th>全黑的方向數</th><th>換燈跳亮</th></tr>${flags.map(s => `<tr><td>${s.zone} ${esc(s.name)}</td><td>${s.points}</td><td>${s.borrow}</td><td>${s.black}</td><td>${s.blackViews}</td><td>${s.jump}</td></tr>`).join('')}</table>`;
+// 重點：最嚴重的換燈跳亮（同方向亮度差前 6）、每區一張牆全黑的例子
+const top = [];
+for (const Z of results.zones) for (const j of Z.jumps || []) { const a = Z.points[j.a], b = Z.points[j.b]; top.push({ Z, j, a, b, d: Math.abs(a.views[j.k].mean - b.views[j.k].mean) }); }
+top.sort((x, y) => y.d - x.d);
+const fig = (v, cap) => `<figure><img src="${v.file}"><figcaption>${cap}</figcaption></figure>`;
+html += `<h2>重點一：走兩公尺，整面牆從黑跳到全亮（換燈跳亮，最嚴重 6 組）</h2><p>每組左右兩張是相鄰兩點、同一個方向；中間只走了約 2 公尺，代理火源換了一盞。</p>`;
+for (const t of top.slice(0, 6)) html += `<h3>第 ${t.Z.id} 區 ${esc(t.Z.name)}：朝${DIRS[t.j.k]}</h3><div class="strip">${fig(t.a.views[t.j.k], `(${t.a.x}, ${t.a.z}) 亮 ${t.a.views[t.j.k].mean}`)}${fig(t.b.views[t.j.k], `(${t.b.x}, ${t.b.z}) 亮 ${t.b.views[t.j.k].mean}`)}</div><p style="font-size:12px;color:#b8a890">${esc(t.j.text)}</p>`;
+html += `<h2>重點二：牆就在眼前 1 公尺內，畫面卻全黑（每區一例）</h2><div class="strip">`;
+for (const Z of results.zones) { let best = null; for (const p of Z.points) for (const v of p.views) if (v.wall && v.wall.d <= 1 && v.cBlack >= .98 && (!best || v.cBlack > best.v.cBlack)) best = { p, v }; if (best) html += fig(best.v, `第 ${Z.id} 區 (${best.p.x}, ${best.p.z}) 朝${best.v.dir}：${esc(best.v.wall.name)} ${best.v.wall.d} 公尺`); }
+html += `</div>`;
 for (const Z of results.zones) {
   html += `<h2 id="z${Z.id}">第 ${Z.id} 區 ${esc(Z.name)}</h2>`;
   for (const p of Z.points) {
@@ -200,4 +214,4 @@ for (const Z of results.zones) {
   }
 }
 fs.writeFileSync(path.join(OUT, 'report.html'), html + '</html>\n');
-console.log(JSON.stringify(flags), errs.length ? `頁面錯誤 ${errs.length}` : '頁面錯誤 0');
+const nErr = (results.pageErrors || []).length; console.log(JSON.stringify(flags), `頁面錯誤 ${nErr}`);
