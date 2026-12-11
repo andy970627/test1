@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L0 試玩清單：Mac 操作</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&family=Noto+Sans+TC:wght@400;500&display=swap">
+<link rel="stylesheet" href="ui-tokens.css">
+<style>
+  /* 底層試玩 L0（12/11 量測角色，路線 A）：照 playtest-today.html 範本；連結由 troy-links.js 產生（本機與 claude.ai 試玩頁都通） */
+  main { max-width:980px; margin:0 auto; padding:28px var(--gutter-r) 96px var(--gutter-l); }
+  header .ui-title { margin:0 0 6px; }
+  .lead { color:var(--muted); margin:10px 0 18px; max-width:var(--measure); }
+  .card { background:var(--stone); border-left:3px solid var(--rule); border-radius:var(--r-panel); padding:16px 18px; margin:12px 0; }
+  .card.done { border-left-color:var(--beat); }
+  .card h2 { font:900 var(--fs-20)/1.3 var(--font-title); letter-spacing:.04em; margin:0 0 6px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .card h2 .n { color:var(--muted); }
+  .card h2 .st { margin-left:auto; font:500 var(--fs-14)/1.4 var(--font-body); color:var(--muted); }
+  .card.done h2 .st { color:var(--beat); }
+  .how { margin:4px 0 10px; max-width:var(--measure); }
+  .links { display:flex; flex-wrap:wrap; gap:6px 8px; }
+  .links a { display:inline-block; padding:5px 12px; border:1px solid var(--bronze); border-radius:var(--r-btn); color:var(--bronze); text-decoration:none; font-weight:500; font-size:var(--fs-14); }
+  fieldset { border:0; border-top:1px solid var(--rule); padding:10px 0 0; margin:14px 0 0; }
+  legend { font-weight:500; padding:0; float:left; width:100%; margin-bottom:2px; }
+  .qh { clear:both; color:var(--muted); font-size:var(--fs-14); margin:0 0 6px; max-width:var(--measure); }
+  label { display:inline-flex; align-items:center; gap:6px; margin:2px 16px 2px 0; cursor:pointer; font-size:var(--fs-14); }
+  textarea { width:100%; min-height:48px; margin-top:10px; padding:8px; resize:vertical; box-sizing:border-box; }
+  .bar { position:sticky; bottom:0; background:var(--night); padding:12px 0; border-top:1px solid var(--rule); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  #msg { color:var(--beat); font-size:var(--fs-14); }
+  #out { display:none; min-height:140px; }
+  /* 按鍵檢查 */
+  #kc { background:var(--night); border:1px dashed var(--rule); border-radius:var(--r-panel); padding:12px; margin:8px 0; outline:none; }
+  #kc:focus { border-color:var(--bronze); }
+  .keys { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  .keys span { min-width:44px; text-align:center; padding:4px 8px; border:1px solid var(--rule); border-radius:3px; font-size:var(--fs-14); }
+  .keys span.on { background:var(--beat); color:var(--night); border-color:var(--beat); }
+  .keys span.ok { border-color:var(--beat); color:var(--beat); }
+  .keys span.stuck { background:var(--blood); color:var(--parchment); border-color:var(--blood); }
+  #kcLog { font:12px/1.5 ui-monospace, monospace; color:var(--muted); max-height:7.5em; overflow:auto; white-space:pre-wrap; margin:6px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="ui-title lg">L0 試玩清單：Mac 操作</h1>
+    <p class="lead">2026-12-11。底層試玩的第一層：先確定在你的 MacBook Air 上，按鍵、觸控板和瀏覽器不會搶鍵或卡鍵，上面幾層才試得準。全部約 5～10 分鐘。<br>
+    一項一項做：點連結（同一分頁打開）→ 照「怎麼試」玩 → 按上一頁回來點選答案。做完按最下面「複製結果」，貼回對話。<a href="switch.html">← 試玩切換台</a></p>
+  </header>
+  <div id="list"></div>
+  <div class="bar">
+    <button class="ui-btn primary" id="copy">複製結果</button>
+    <button class="ui-btn" id="reset">清除答案</button>
+    <span id="msg"></span>
+  </div>
+  <textarea id="out" readonly></textarea>
+</main>
+<script src="troy-links.js"></script>
+<script>
+const TL = window.TroyLinks;
+const KC_HTML = `<div id="kc" tabindex="0">先點一下這個框，再照順序按：
+<div class="keys" id="kcKeys"></div>
+<div id="kcSum" class="qh">還沒有按鍵紀錄。</div><div id="kcLog"></div></div>`;
+const ITEMS = [
+  { id:'keys', title:'按鍵檢查（這頁上直接按，約 2 分鐘）',
+    how:'這一格會記下每個鍵的「按下」和「放開」。照順序：(1) <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 各按一下；(2) 按住 <kbd>Shift</kbd> 再按 <kbd>W</kbd>；(3) 按住 <kbd>⌥ Option</kbd>（遊戲裡的蹲，Windows 叫 Alt）；(4) <kbd>空白鍵</kbd>、<kbd>E</kbd>、<kbd>T</kbd>；(5) 觸控板兩指「壓下不放」再放開（右鍵）；(6) <b>最重要</b>：按住 <kbd>W</kbd> 不放，再按一下 <kbd>⌘ Command</kbd>，然後放開 <kbd>W</kbd>。<br>格子變綠＝收到按下和放開；變紅＝「卡住」（按下了卻沒收到放開，遊戲裡角色會一直走）。',
+    links:[], widget:KC_HTML,
+    qs:[
+      ['第 (6) 步之後，W 有沒有變紅（卡住）？', '這題在看 Mac 的已知問題：按著 ⌘ 時，網頁常收不到其他鍵的放開，遊戲裡角色就會一直往前走。下面的紀錄會自動判斷，照它勾就好。',['沒有卡住','W 卡住變紅','其他鍵也卡住']],
+      ['觸控板兩指壓下有沒有收到「右鍵」？', '遊戲裡按住右鍵也是屏息。這題在看觸控板能不能穩定做出「按住右鍵」：要兩指壓下不放。',['收得到，也按得住','收得到，但很難一直按住','收不到']],
+      ['按 Option 時，手會不會順便碰到 ⌘？', '這題在看蹲鍵放在 Option 安不安全：Option 就在 ⌘ 旁邊，誤按 ⌘＋W 會關掉分頁、⌘＋Q 會關掉瀏覽器，網頁擋不掉。',['不會','偶爾會','很容易碰到']],
+    ]},
+  { id:'run', title:'跑：Shift＋觸控板轉頭（約 2 分鐘）',
+    how:'開「跑」試驗場（正式畫面）。點一下畫面鎖住滑鼠，用觸控板轉頭；<kbd>W A S D</kbd> 走，按住 <kbd>Shift</kbd> 跑。試著一邊跑一邊轉彎繞一圈。按 <kbd>Esc</kbd> 放開滑鼠。',
+    links:[['跑試驗場', TL.labUrl('run')]],
+    qs:[
+      ['用觸控板轉頭順不順？', '這題在看要不要加「轉頭靈敏度」或改操作：觸控板一次能滑的距離有限，轉一大圈要滑好幾次。',['順，沒問題','可以，但要滑很多次','很難轉']],
+      ['點畫面鎖滑鼠有沒有成功？', '這題在看瀏覽器的鎖滑鼠：鎖住後游標會消失、滑觸控板就轉頭。Safari 第一次會在上面跳一條提示。',['一次就鎖住','要點好幾次','鎖不住，要按著拖']],
+      ['跑步中角色有沒有自己一直走、停不下來？', '這題在看實際遊戲裡會不會卡鍵（上一項是在這頁上測，這題是在遊戲裡）。',['沒有','有，放開了還在走','有，停不下來要切視窗']],
+    ]},
+  { id:'crouch', title:'蹲：按住 Option（約 1 分鐘）',
+    how:'開「蹲」試驗場（正式畫面）。按住 <kbd>⌥ Option</kbd> 蹲著走（<kbd>W A S D</kbd>），走到矮東西後面。也試一次「跑步中（按著 Shift）再按 Option」。',
+    links:[['蹲試驗場', TL.labUrl('crouch')]],
+    qs:[
+      ['Option 蹲好不好按？', '這題在看要不要把蹲改成別的鍵（例如 C）：左手要同時按 W 和 Option，指頭會不會打結。',['好按','可以但不順','很難按，想換鍵']],
+      ['按 Option 有沒有跳出別的東西？', '這題在看 Mac 會不會把 Option 拿去做別的事，例如打出特殊符號、跳出選單或切換輸入法。',['沒有','有（寫在備註）']],
+    ]},
+  { id:'breath', title:'屏息：空白鍵 vs 觸控板右鍵（約 1 分鐘）',
+    how:'開「屏息聽」試驗場（正式畫面）。先按住 <kbd>空白鍵</kbd> 屏息（最多 6 秒），再試觸控板兩指壓下不放（右鍵屏息）。',
+    links:[['屏息聽試驗場', TL.labUrl('listen')]],
+    qs:[
+      ['你會用哪一個屏息？', '這題在看提示要主推哪個：Windows 滑鼠用右鍵很順，Mac 觸控板可能空白鍵比較好。',['空白鍵','觸控板右鍵','都可以']],
+    ]},
+  { id:'browser', title:'瀏覽器與聲音（不用另外玩，回想上面三項）',
+    how:'回想剛才玩的時候用的是哪個瀏覽器、聲音有沒有跟上畫面。戴耳機的話寫在備註。',
+    links:[],
+    qs:[
+      ['你剛才用哪個瀏覽器？', '這題在看要不要分開處理 Safari：鎖滑鼠和聲音延遲在 Safari、Chrome 上可能不一樣（還沒在 Mac 實機確認過）。',['Chrome','Safari','claude.ai App 內','其他']],
+      ['腳步聲、鼓聲跟畫面同步嗎？', '按 W 起步時，腳步聲是不是馬上出來；鼓聲最響那一下和畫面上的回紋花是不是同時。',['同步','聲音慢一點','差很多']],
+    ]},
+];
+const KEY = 'playtest-2026-12-11-L0';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+const list = document.getElementById('list');
+ITEMS.forEach((it, i) => {
+  const c = document.createElement('section'); c.className = 'card'; c.id = 'c-' + it.id;
+  let h = `<h2><span class="n">${i + 1}.</span>${it.title}<span class="st"></span></h2><div class="how">${it.how}</div>`;
+  if (it.links.length) h += '<div class="links">' + it.links.map(([t, u]) => `<a href="${u}">${t} ↗</a>`).join('') + '</div>';
+  if (it.widget) h += it.widget;
+  it.qs.forEach(([q, hint, opts], k) => {
+    const name = it.id + '-' + k;
+    h += `<fieldset><legend>${q}</legend><div class="qh">${hint}</div>`;
+    opts.forEach(o => { h += `<label><input type="radio" name="${name}" value="${o}"${saved[name] === o ? ' checked' : ''}>${o}</label>`; });
+    h += '</fieldset>';
+  });
+  h += `<textarea placeholder="備註（選填）：任何感覺、問題、原話" data-note="${it.id}"></textarea>`;
+  c.innerHTML = h; list.appendChild(c);
+  c.querySelector('textarea').value = saved['note-' + it.id] || '';
+});
+function refresh() {
+  ITEMS.forEach(it => {
+    const n = it.qs.filter((_, k) => saved[it.id + '-' + k]).length, c = document.getElementById('c-' + it.id);
+    c.classList.toggle('done', n === it.qs.length);
+    c.querySelector('.st').textContent = n === it.qs.length ? '✓ 完成' : `${n}／${it.qs.length} 題`;
+  });
+}
+list.addEventListener('change', e => { if (e.target.type === 'radio') { saved[e.target.name] = e.target.value; save(); refresh(); } });
+list.addEventListener('input', e => { if (e.target.dataset.note) { saved['note-' + e.target.dataset.note] = e.target.value; save(); } });
+refresh();
+
+// ---------- 按鍵檢查：記按下／放開，⌘ 放開時還沒收到放開的鍵＝卡住 ----------
+const KC_KEYS = [['KeyW', 'W'], ['KeyA', 'A'], ['KeyS', 'S'], ['KeyD', 'D'], ['ShiftLeft', 'Shift'], ['AltLeft', '⌥ Option'], ['Space', '空白'], ['KeyE', 'E'], ['KeyT', 'T'], ['MetaLeft', '⌘'], ['mouse2', '右鍵']];
+const kcBox = document.getElementById('kc'), kcKeys = document.getElementById('kcKeys'), kcLog = document.getElementById('kcLog'), kcSum = document.getElementById('kcSum');
+const KS = {};   // code → { down, up, stuck }
+KC_KEYS.forEach(([code, name]) => { const s = document.createElement('span'); s.dataset.code = code; s.textContent = name; kcKeys.appendChild(s); KS[code] = { down: false, gotDown: false, gotUp: false, stuck: false }; });
+const norm = c => (c === 'AltRight' ? 'AltLeft' : c === 'ShiftRight' ? 'ShiftLeft' : c === 'MetaRight' ? 'MetaLeft' : c);
+let lines = [];
+function log(t) { lines.push(t); if (lines.length > 40) lines.shift(); kcLog.textContent = lines.join('\n'); kcLog.scrollTop = 1e9; }
+function paint() {
+  let stuck = [];
+  kcKeys.querySelectorAll('span').forEach(s => { const k = KS[s.dataset.code]; s.className = k.stuck ? 'stuck' : k.down ? 'on' : k.gotDown && k.gotUp ? 'ok' : ''; if (k.stuck) stuck.push(s.textContent); });
+  const okN = Object.values(KS).filter(k => k.gotDown && k.gotUp).length;
+  kcSum.textContent = `收到按下＋放開：${okN}／${KC_KEYS.length} 個鍵。` + (stuck.length ? `卡住：${stuck.join('、')}（⌘ 放開時還按著、之後也沒收到放開）。` : '目前沒有卡住。');
+  saved.kc = { ok: okN, stuck };
+  save();
+}
+function down(code, label) { code = norm(code); const k = KS[code]; if (!k) return; if (!k.down) log(`按下 ${label}`); k.down = true; k.gotDown = true; k.stuck = false; paint(); }
+function up(code, label) { code = norm(code); const k = KS[code]; if (!k) return; log(`放開 ${label}`); k.down = false; k.gotUp = true; k.stuck = false; paint(); }
+kcBox.addEventListener('keydown', e => { e.preventDefault(); down(e.code, e.code); });
+kcBox.addEventListener('keyup', e => {
+  e.preventDefault(); up(e.code, e.code);
+  if (norm(e.code) === 'MetaLeft') setTimeout(() => {   // ⌘ 放開後 0.3 秒，其他還「按著」的鍵如果實際已經放開，就是沒收到放開＝卡住
+    Object.entries(KS).forEach(([c, k]) => { if (c !== 'MetaLeft' && c !== 'mouse2' && k.down) { k.metaSuspect = true; } });
+    paint();
+  }, 300);
+});
+kcBox.addEventListener('pointerdown', e => { if (e.button === 2) down('mouse2', '右鍵'); });
+kcBox.addEventListener('pointerup', e => { if (e.button === 2) up('mouse2', '右鍵'); });
+kcBox.addEventListener('contextmenu', e => e.preventDefault());
+kcBox.addEventListener('blur', () => { log('（離開這一格）'); });
+// 卡住判定：⌘ 放開後，那些鍵 1.5 秒內都沒收到放開＝卡住（真人按住 W 超過 1.5 秒才放開也會誤判，所以照步驟「放開 W」要在 ⌘ 放開後馬上做）
+setInterval(() => {
+  const now = performance.now();
+  Object.entries(KS).forEach(([c, k]) => {
+    if (k.metaSuspect && k.down) { k.suspectAt = k.suspectAt || now; if (now - k.suspectAt > 1500 && !k.stuck) { k.stuck = true; log(`⚠ ${c} 沒收到放開（卡住）`); paint(); } }
+    if (!k.down) { k.metaSuspect = false; k.suspectAt = 0; }
+  });
+}, 200);
+paint();
+
+// ---------- 複製結果 ----------
+document.getElementById('copy').onclick = async () => {
+  let out = '試玩結果（2026-12-11 L0 Mac 操作）\n';
+  if (saved.kc) out += `按鍵檢查自動紀錄：收到 ${saved.kc.ok}／${KC_KEYS.length} 個鍵；卡住：${saved.kc.stuck.length ? saved.kc.stuck.join('、') : '沒有'}\n`;
+  out += `瀏覽器：${navigator.userAgent}\n`;
+  ITEMS.forEach((it, i) => {
+    out += `\n${i + 1}. ${it.title}\n`;
+    it.qs.forEach(([q], k) => { out += `- ${q}：${saved[it.id + '-' + k] || '（未答）'}\n`; });
+    if (saved['note-' + it.id]) out += `- 備註：${saved['note-' + it.id]}\n`;
+  });
+  const msg = document.getElementById('msg'), box = document.getElementById('out');
+  try { await navigator.clipboard.writeText(out); msg.textContent = '已複製，貼回對話即可。'; }
+  catch (e) { box.style.display = 'block'; box.value = out; box.select(); msg.textContent = '這個頁面不能直接複製：下面的文字已選取，按 ⌘C 複製。'; }
+};
+let resetArm = false;
+document.getElementById('reset').onclick = e => {
+  if (!resetArm) { resetArm = true; e.target.textContent = '再按一次確定清除'; setTimeout(() => { resetArm = false; e.target.textContent = '清除答案'; }, 3000); return; }
+  saved = {}; save(); location.reload();
+};
+</script>
+</body>
+</html>
