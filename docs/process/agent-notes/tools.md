@@ -487,4 +487,4 @@
 - `speed-table.mjs [--md 檔]`：Node 跑規則 `lab=hunt`，四種走法直線逃、繞圈逃。
 - 切換台連結表 `prototypes/troy-links.js`（切換台、層級清單頁、`smoke-full.mjs` 共用）。陷阱：hunt、check、walk、backstab 試驗場的場景寫死在舊地圖（g2b、座標），配 `map=final` 沒有衛兵；先連舊地圖、標「舊地圖」，要規則串改。
 - 陷阱：index.html 主程式包在 IIFE 裡，`paused` 等變數從外面拿不到，只能用 `window.TroyDebug`。
-- claude.ai 打包（`build-troy.mjs`）：多放 switch.html、playtest-<日期>-L<n>.html、troy-links.js；頁頭加 `window.ODY_BUNDLE=1`；連結參數另放 `#q=`，遊戲頁外殼網址沒參數時從 `#q=` 補。file:// 實測補得回來；claude.ai 上網址到底傳不傳得進參數還沒實測（重新發布要先問使用者）。
+- claude.ai 打包（`build-troy.mjs`）：多放 switch.html、playtest-<日期>-L<n>.html、troy-links.js；頁頭加 `window.ODY_BUNDLE=1`；連結參數另放 `#q=`，遊戲頁外殼網址沒參數時從 `#q=` 補。file:// 實測補得回來；12/12 發布到試玩頁（版本 1797083066-b88f），在 artifact 檢視器模擬環境實測：框架內換頁 ?參數照樣傳進遊戲（lab=gate 讀得到），#q= 是備援。真 claude.ai 還要使用者實機確認。
