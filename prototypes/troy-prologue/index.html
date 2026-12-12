@@ -2165,7 +2165,9 @@ function a3Frame(dt, now, g, fireMul) {
 // ============================================================
 const SIG = {
   on: URLQ.get('sig') === 'old' ? false : URLQ.get('sig') === 'new' || A3.on,
-  DWELL: .34, COL: [0xe6dcc4, 0xb8643a, 0x8a1e14],          // 火把三階：米白、赤陶、暗紅
+  DWELL: .34, COL: [0xe6dcc4, 0xffd23f, 0x8a1e14],          // 火把三階：米白、亮黃（12/12 起疑由赤陶 0xb8643a 改，亮處牆地對比太低）、暗紅
+  LIGHT: [0xffc070, 0xff8a40, 0xd8402a],                    // 火把光（地上光圈）三階
+  force: null,                                              // 除錯：TroyDebug.sig.force = 0／1／2 強制所有衛兵的火把階（截圖對照用），null＝照規則
   SCALE: [[.8, .8], [.85, 1.55], [1.35, 1.9]],              // [寬, 高]
   bandLv: 0, bandAt: -1e9, bandSide: 0, slipT: 0, killT: 0, stats: { lvChanges: 0, bandChanges: 0 },
 };
@@ -2179,10 +2181,11 @@ function sigTorch(F, G, lv, dt) {                  // 每幀：火把階（留 D
   const now = performance.now() / 1000;
   if (F.sigLv == null) { F.sigLv = lv; F.sigAt = now; }
   if (lv !== F.sigLv && now - F.sigAt >= SIG.DWELL) { F.sigLv = lv; F.sigAt = now; SIG.stats.lvChanges++; }
+  if (SIG.force != null) { F.sigLv = SIG.force; F.sigAt = now; }
   const L = F.sigLv, col = SIG.COL[L], sc = SIG.SCALE[L];
   if (!F.sigHull && A3.on) { F.tf.children.forEach(m => { if (m.isMesh) a3Hull(m, 0x0a0705, .025); }); F.sigHull = true; }   // 黑描邊：火焰在亮赤陶牆前也分得出來
   if (F.torchMats) F.torchMats.forEach((tm, i) => tm.mat.color.setHex(i === 2 ? (L === 0 ? SIG.COL[1] : SIG.COL[0]) : col));   // 外兩層＝階色，火心對比色
-  F.light.color.setHex(L === 0 ? 0xffc070 : L === 1 ? 0xff8a40 : 0xd8402a);
+  F.light.color.setHex(SIG.LIGHT[L]);
   F.tf.scale.x *= sc[0]; F.tf.scale.z *= sc[0]; F.tf.scale.y *= sc[1];
   if (F.glow) F.glow.visible = false; if (F.halo) F.halo.visible = false;
   // 查看：火舌倒向要去的點（規則的 q.lookAt 或 q.target；沒有就不倒）
