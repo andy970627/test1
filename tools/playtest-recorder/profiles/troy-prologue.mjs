@@ -219,10 +219,10 @@ export default {
     });
   },
 
-  // 錄影何時算結束（record.mjs --after-win，12/13）：過關、而且「回頭看木馬」演出播完（演出會停在一個機位等節拍那一擊，
-  //   靜止幾秒是演出本身，不是錄影卡住）；之後才是「終」字卡與過關字卡，再錄 --after-win 秒
-  done: function () { const D = window.TroyDebug, g = D && D.game, C = D && D.cin;
-    return !!g && (g.phase === 'win' || g.phase === 'done') && !!C && (C.done || !C.pending); },
+  // 錄影何時算結束（record.mjs --after-win，12/13）：過關後依序是「終」故事字卡 →「回頭看木馬」演出（會停在一個機位等節拍那一擊，
+  //   靜止幾秒是演出本身，不是錄影卡住）→ 轉成黑底過關字卡（#win.dark）。黑底字卡出現才算，之後再錄 --after-win 秒
+  done: function () { const D = window.TroyDebug, g = D && D.game, w = document.getElementById('win');
+    return !!g && g.phase === 'win' && !!w && !w.hidden && w.classList.contains('dark'); },
   probe: function () {
     const D = window.TroyDebug, g = D && D.game, a = D && D.audio;
     if (!g || g.time == null || !a) return null;

@@ -17,7 +17,7 @@
  *   --dir <資料夾> --page <檔名>   覆寫設定檔的服務資料夾與入口頁
  *   --scenario <file.json>  劇本（見 README）
  *   --duration <秒>          最長錄多久；固定時間步時是遊戲秒數，--no-lockstep 時是牆上時間；預設取設定檔 defaults.duration，否則 60
- *   --after-win <秒>         設定檔的 done() 成立（木馬之夜＝過關且回頭演出播完）後再錄幾秒就停（預設 8，0＝照 --duration 錄完）
+ *   --after-win <秒>         設定檔的 done() 成立（木馬之夜＝黑底過關字卡出現）後再錄幾秒就停（預設 8，0＝照 --duration 錄完）
  *   --no-lockstep           改回即時錄（畫面串流照牆上時間）；預設用固定時間步：每格遊戲時間固定前進 1/fps 秒，
  *                           算圖再慢影片也順（12/13；遊戲時鐘＝音訊時鐘，每步暫停 AudioContext 再截圖）。給 --scenario 時自動改回即時錄
  *   --cycle <秒>             放慢遊戲循環（交給設定檔的 prepare；木馬之夜＝規則與聲音的 CYCLE）
@@ -263,7 +263,7 @@ if (LOCK) {
       nextShot += shotsEvery;
     }
     stepWall.push(Date.now() - w0);
-    if (r.done && doneAt == null) { doneAt = el; log(`過關演出結束（遊戲第 ${el.toFixed(1)} 秒）`, AFTER_WIN ? `，再錄 ${AFTER_WIN} 秒` : ''); }
+    if (r.done && doneAt == null) { doneAt = el; log(`過關字卡出現（遊戲第 ${el.toFixed(1)} 秒）`, AFTER_WIN ? `，再錄 ${AFTER_WIN} 秒` : ''); }
     if (doneAt != null && AFTER_WIN && el >= doneAt + AFTER_WIN) break;
     if (el >= nextLog) { log(`遊戲 ${Math.round(el)} 秒／牆上 ${((Date.now() - startWall) / 1000).toFixed(0)} 秒`); nextLog += 10; }
   }
@@ -286,7 +286,7 @@ while (!LOCK && Date.now() - startWall < duration * 1000) {
   }
   if (P.done && AFTER_WIN) {
     const d = await page.evaluate(() => { try { return !!window.__rec.lockstep.done(); } catch (e) { return false; } }).catch(() => false);
-    if (d && doneAt == null) { doneAt = el; log(`過關演出結束（牆上第 ${el.toFixed(1)} 秒），再錄 ${AFTER_WIN} 秒`); }
+    if (d && doneAt == null) { doneAt = el; log(`過關字卡出現（牆上第 ${el.toFixed(1)} 秒），再錄 ${AFTER_WIN} 秒`); }
     if (doneAt != null && el >= doneAt + AFTER_WIN) break;
   }
   await page.waitForTimeout(250);

@@ -484,5 +484,5 @@
 - **record.mjs 預設 lockstep**：遊戲時鐘＝音訊時鐘，每步恢復 AudioContext 走 1/fps 秒→暫停→讓遊戲畫一幀→CDP 截圖。雲端每格約 140 ms 牆上時間（整關約 11 分鐘），但影片每格都剛好 1/30 秒遊戲時間；之前即時錄中位 23.8 fps、最長卡 876 ms。`--no-lockstep` 改回即時；`--scenario` 自動用即時。
 - inject.js 的做法：performance.now／Date.now 跟音訊時鐘；requestAnimationFrame 回呼排隊、每步只跑一次（等音訊時主執行緒是空的，才不會被算圖拖過目標）；遊戲自己叫 ctx.resume() 會被擋；CSS 動畫只在遊戲時間前進時跑（CDP Animation.setPlaybackRate）。
 - **陷阱**：每次 suspend，Chrome 偶爾讓 currentTime 跳 128～幾千樣本（那段沒算圖，兩側波形本來連續）。**不能把缺口接起來縮短時間軸**：試過，Risset 起音誤差中位變 12 ms、命中 71%；改成原位鏡像交叉淡化補上後 1.6 ms、89%（即時錄法 1.6 ms、88%）。latencyHint 0（固定時間步預設）讓跳的次數少約 4/5（`--latency-hint` 可改）。
-- `--after-win <秒>`（預設 8）：設定檔 `done()` 成立後再錄幾秒。木馬之夜＝過關且「回頭看木馬」演出播完；只從過關算會切掉演出與字卡。
+- `--after-win <秒>`（預設 8）：設定檔 `done()` 成立後再錄幾秒。木馬之夜＝黑底過關字卡（#win.dark）出現；過關後依序是「終」字卡→回頭看木馬演出→黑底字卡，只從過關算會切掉演出與字卡（12/13 第一次整關就切掉了：演出還沒排程時 CIN.pending 是 false）。
 - 舊影片 2:11～2:16 停 4 秒：是演出停在機位等節拍那一擊（index.html cinFrame「那一擊前停穩，之後不動」），固定時間步重錄一樣會靜止，不是瀏覽器卡住。
