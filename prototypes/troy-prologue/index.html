@@ -327,6 +327,20 @@ body.a3 #breath i b { background: #e6dcc4; }
 }
 .palA :is(#intro, #pause, #fail, #win.dark, #story.demoCard, #calib:not(.inBelly)) { background: var(--band) top left / 100% 8px no-repeat local, #EFDDC3; }   /* local：飾帶跟著內容捲走，不壓在捲動中的字上 */
 .palA #win:not(.dark) { background: transparent; }
+/* 12/13 過關字卡回到黑底故事字卡：上面選單樣式把 #win 轉成米白底、字靠左又小；這裡把顏色換回深底版，字置中放大（玩法不動） */
+:root.palA #win { --night: #000; --stone: #1b1712; --parchment: #F2ECDD; --ash: #F2ECDD; --muted: rgba(242, 236, 221, .68); --dim: rgba(242, 236, 221, .68);
+  --bronze: #E0865A; --fire: #E0865A; --torch: #E0865A; --torch-rgb: 224, 134, 90; --rule: rgba(242, 236, 221, .18); --line: rgba(242, 236, 221, .18);
+  --bronze-wash: rgba(224, 134, 90, .14); --panel: rgba(27, 23, 18, .9); --ember: rgba(224, 134, 90, .28); --ember-line: rgba(224, 134, 90, .32); color-scheme: dark; }
+.palA #win.dark { background: radial-gradient(90% 60% at 50% 120%, rgba(224, 134, 90, .12), transparent 60%), #000; }
+.palA #win button.primary { color: #000; }
+.palA #win button:not(.primary) { border-color: rgba(242, 236, 221, .4); }
+.palA #win :is(fieldset, #survey) { background: rgba(242, 236, 221, .04); }
+#win .card { max-width: min(960px, 100%); justify-items: center; text-align: center; gap: 18px; }
+#win .card h2 { font-size: clamp(40px, 6vw, 80px); }
+#win #winText { font-size: clamp(18px, 2.1vw, 28px); line-height: 1.7; max-width: 30em; }
+#win .card .later { font-size: clamp(28px, 4vw, 52px); margin-top: .4em; }
+#win .card .row { justify-content: center; }
+#win #survey { text-align: left; }
 .palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) :is(.card h1, .card h2, #storyTitle, #calibTitle, #storyText p) { text-shadow: none; }
 .palA :is(#intro, #pause, #fail, #win) .card h1::after { width: 6em; height: 6px; margin-top: .3em; background: repeating-linear-gradient(90deg, #1E1611 0 12px, #9A3412 12px 24px); }
 .palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) :is(.card h3.sect, legend) { color: var(--bronze); }
