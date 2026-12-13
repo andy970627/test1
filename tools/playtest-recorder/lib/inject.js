@@ -54,6 +54,13 @@
       }
     }
     registerProcessor('rec-tap', RecTap);`;
+  // 錄影時音訊緩衝放大（latencyHint 'playback'）：雲端算圖把 CPU 吃滿時，音訊執行緒來不及算會掉一段（12/13 整關約 80 處）
+  if (window.__recLatencyHint != null) {
+    const Orig = AC, LH = window.__recLatencyHint;
+    const Wrapped = function (opts) { return new Orig(Object.assign({ latencyHint: LH }, opts || {})); };
+    Wrapped.prototype = Orig.prototype;
+    window.AudioContext = Wrapped; if (window.webkitAudioContext) window.webkitAudioContext = Wrapped;
+  }
   const workletURL = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
 
   const origConnect = AudioNode.prototype.connect;
@@ -173,6 +180,51 @@
     }
   };
 
+  // 固定時間步（12/13，record.mjs --lockstep，預設開）：雲端算圖慢時影片會卡，改成「遊戲時間只在 advance() 裡前進」。
+  //   advance(dt)：恢復音訊時鐘 → 等 currentTime 走到目標（絕對目標，不累積誤差）→ 暫停 → 讓遊戲畫一幀 → 回 Node 截圖。
+  //   performance.now／Date.now 跟著音訊時鐘走；requestAnimationFrame 的回呼先排隊，只在每步停住後跑一次，
+  //   所以等待音訊時主執行緒是空的、不會因為算圖拖過目標。遊戲自己呼叫 ctx.resume() 會被擋下（不然截圖時時間會偷跑）。
+  const realPerfNow = performance.now.bind(performance), realDateNow = Date.now, realRAF = window.requestAnimationFrame.bind(window),
+    realCAF = window.cancelAnimationFrame.bind(window);
+  const LS = rec.lockstep = { on: false, ctx: null, perf0: 0, ct0: 0, date0: 0, target: 0, steps: 0, inAdvance: false, done: null, blockedResumes: 0 };
+  const vnow = () => LS.perf0 + (LS.ctx.currentTime - LS.ct0) * 1000;
+  performance.now = function () { return LS.on ? vnow() : realPerfNow(); };
+  Date.now = function () { return LS.on ? Math.round(LS.date0 + vnow() - LS.perf0) : realDateNow(); };
+  let rafQ = [], rafSeq = 1e9;
+  window.requestAnimationFrame = function (cb) { if (!LS.on) return realRAF(cb); const id = ++rafSeq; rafQ.push({ id, cb }); return id; };
+  window.cancelAnimationFrame = function (id) { const i = rafQ.findIndex(f => f.id === id); if (i >= 0) rafQ.splice(i, 1); else realCAF(id); };
+  const flushFrame = () => new Promise(res => realRAF(() => {
+    const q = rafQ; rafQ = []; const t = performance.now();
+    for (const f of q) { try { f.cb(t); } catch (err) { if (rec.errors.length < 50) rec.errors.push('raf: ' + (err && err.stack || err)); } }
+    realRAF(() => res());          // 再等一幀讓畫面送出，截圖才是這一步的畫面
+  }));
+  LS.start = async () => {
+    const e = rec.ctxs[0]; if (!e) throw new Error('lockstep：沒有 AudioContext');
+    const c = LS.ctx = e.ctx;
+    if (!c.__lsResume) { const rr = c.resume.bind(c); c.__lsResume = rr;
+      c.resume = function () { if (LS.on && !LS.inAdvance) { LS.blockedResumes++; return Promise.resolve(); } return rr(); }; }
+    await c.suspend();
+    LS.perf0 = realPerfNow(); LS.date0 = realDateNow(); LS.ct0 = LS.target = c.currentTime; LS.on = true;
+    return LS.ct0;
+  };
+  LS.advance = async (dt) => {
+    const c = LS.ctx; LS.target += dt; LS.inAdvance = true;
+    if (LS.settleMs) await new Promise(r => setTimeout(r, LS.settleMs));
+    const ctB = c.currentTime; await c.__lsResume(); const ctR = c.currentTime;
+    while (c.currentTime < LS.target - 0.001) await new Promise(r => setTimeout(r, 1));
+    const ctS = c.currentTime; await c.suspend(); LS.inAdvance = false;
+    if (LS.dbg) LS.dbg.push([ctB, ctR, ctS, c.currentTime]);
+    await flushFrame();
+    LS.steps++;
+    let done = false; try { done = LS.done ? !!LS.done() : false; } catch (err) {}
+    return { ct: c.currentTime, done };
+  };
+  LS.stop = async () => {
+    if (!LS.on) return; LS.on = false;
+    const q = rafQ; rafQ = []; for (const f of q) realRAF(f.cb);
+    try { await LS.ctx.__lsResume(); } catch (err) {}
+  };
+
   // 每幀取樣
   let lastWall = null;
   const tick = () => {
@@ -212,9 +264,15 @@
       const f0 = e.chunks[0].frame, last = e.chunks[e.chunks.length - 1];
       const total = last.frame + last.ch[0].length - f0;
       const pcm = new Int16Array(total * 2);
-      let gaps = 0, clip = 0, peak = 0, expect = f0; const gapList = [];
+      let gaps = 0, clip = 0, peak = 0, expect = f0; const gapList = [], holes = [];
+      // 固定時間步：每次暫停 AudioContext，Chrome 偶爾讓 currentTime 往前跳幾毫秒（那段沒有算圖，缺口兩側的波形本來是連續的；12/13 實測）。
+      //   排程的聲音都照 currentTime 響，所以時間軸不能縮（縮了節拍會忽快忽慢）：缺口留在原位，用兩側的鏡像波形交叉淡化補上，不補 0（補 0 會喀一聲）。
+      const lsFrom = LS.steps > 0 && LS.ctx === e.ctx ? Math.round(LS.ct0 * e.sampleRate) : Infinity;
       for (const c of e.chunks) {
-        if (c.frame > expect) { gaps += c.frame - expect; if (gapList.length < 50) gapList.push([+(expect / e.sampleRate).toFixed(3), c.frame - expect]); }
+        if (c.frame > expect) {
+          if (expect >= lsFrom) holes.push([expect - f0, c.frame - expect]);
+          else { gaps += c.frame - expect; if (gapList.length < 50) gapList.push([+(expect / e.sampleRate).toFixed(3), c.frame - expect]); }
+        }
         const off = c.frame - f0, L = c.ch[0], R = c.ch[1] || c.ch[0];
         for (let i = 0; i < L.length; i++) {
           const l = L[i], r = R[i];
@@ -224,11 +282,21 @@
           pcm[(off + i) * 2] = Math.max(-32768, Math.min(32767, Math.round(l * 32767)));
           pcm[(off + i) * 2 + 1] = Math.max(-32768, Math.min(32767, Math.round(r * 32767)));
         }
-        expect = c.frame + L.length;
+        expect = Math.max(expect, c.frame + L.length);
+      }
+      let holeFrames = 0, holesFilled = 0;
+      for (const [o, g] of holes) {
+        holeFrames += g;
+        if (o < g || o + 2 * g > total) continue;
+        for (let ch = 0; ch < 2; ch++) for (let i = 0; i < g; i++) {
+          const a = pcm[(o - 1 - i) * 2 + ch], b = pcm[(o + 2 * g - 1 - i) * 2 + ch], w = (i + 0.5) / g;
+          pcm[(o + i) * 2 + ch] = Math.round(a * (1 - w) + b * w);
+        }
+        holesFilled++;
       }
       e.pcm = pcm;
       out.push({ frames: total, firstFrame: f0, startTime: f0 / e.sampleRate, sampleRate: e.sampleRate,
-        gapFrames: gaps, gapList, clipSamplesFloat: clip, peakFloat: peak, mode: e.mode, stamps: e.stamps });
+        gapFrames: gaps, gapList, lockHoles: holes.length, lockHoleFrames: holeFrames, lockHolesFilled: holesFilled, clipSamplesFloat: clip, peakFloat: peak, mode: e.mode, stamps: e.stamps });
     }
     return out;
   };

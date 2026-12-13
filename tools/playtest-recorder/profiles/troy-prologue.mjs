@@ -219,6 +219,10 @@ export default {
     });
   },
 
+  // 錄影何時算結束（record.mjs --after-win，12/13）：過關、而且「回頭看木馬」演出播完（演出會停在一個機位等節拍那一擊，
+  //   靜止幾秒是演出本身，不是錄影卡住）；之後才是「終」字卡與過關字卡，再錄 --after-win 秒
+  done: function () { const D = window.TroyDebug, g = D && D.game, C = D && D.cin;
+    return !!g && (g.phase === 'win' || g.phase === 'done') && !!C && (C.done || !C.pending); },
   probe: function () {
     const D = window.TroyDebug, g = D && D.game, a = D && D.audio;
     if (!g || g.time == null || !a) return null;

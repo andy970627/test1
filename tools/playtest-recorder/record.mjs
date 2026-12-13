@@ -16,7 +16,10 @@
  *   --profile <名稱或路徑>   profiles/<名稱>.mjs；沒有設定檔時用 --dir/--page 錄（只錄聲音與畫面，沒有時間軸）
  *   --dir <資料夾> --page <檔名>   覆寫設定檔的服務資料夾與入口頁
  *   --scenario <file.json>  劇本（見 README）
- *   --duration <秒>          開始後錄多久（牆上時間）；預設取設定檔 defaults.duration，否則 60
+ *   --duration <秒>          最長錄多久；固定時間步時是遊戲秒數，--no-lockstep 時是牆上時間；預設取設定檔 defaults.duration，否則 60
+ *   --after-win <秒>         設定檔的 done() 成立（木馬之夜＝過關且回頭演出播完）後再錄幾秒就停（預設 8，0＝照 --duration 錄完）
+ *   --no-lockstep           改回即時錄（畫面串流照牆上時間）；預設用固定時間步：每格遊戲時間固定前進 1/fps 秒，
+ *                           算圖再慢影片也順（12/13；遊戲時鐘＝音訊時鐘，每步暫停 AudioContext 再截圖）。給 --scenario 時自動改回即時錄
  *   --cycle <秒>             放慢遊戲循環（交給設定檔的 prepare；木馬之夜＝規則與聲音的 CYCLE）
  *   --out <資料夾>           輸出位置；預設 tools/playtest-recorder/out/<設定檔名>-<時間>
  *   --no-bot  --no-video  --no-analyze  --no-phase-bar
@@ -77,6 +80,8 @@ const duration = +(opt.duration || (P.defaults && P.defaults.duration) || 60);
 const vp = { width: +(opt.width || (P.viewport && P.viewport.width) || 1920), height: +(opt.height || (P.viewport && P.viewport.height) || 1080) };
 const HQ = opt.video !== false && opt.capture !== 'playwright';
 const OUT_FPS = +(opt.fps || 30), OUT_CRF = String(opt.crf || 18);
+const LOCK = HQ && opt.lockstep !== false && !opt.scenario;
+const AFTER_WIN = opt.afterWin == null ? 8 : Math.max(0, +opt.afterWin || 0);
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-');
 const outDir = path.resolve(opt.out || path.join(HERE, 'out', (P.name || path.basename(serveDir)) + '-' + stamp));
 const cacheDir = path.join(HERE, 'out', '.cache');
@@ -139,6 +144,7 @@ const LAUNCH_ARGS = ['--autoplay-policy=no-user-gesture-required', '--disable-ac
 // 本機錄製不從使用者喇叭出聲（使用者 11/10 瀏覽器規矩）：--mute-audio 只靜音輸出裝置，Web Audio 照常算、分接點照常錄。
 // 要真的聽（除錯）時加 --audible。
 if (!opt.audible) LAUNCH_ARGS.push('--mute-audio');
+if (opt.audioBuffer) LAUNCH_ARGS.push('--audio-buffer-size=' + opt.audioBuffer);
 const browser = await chromium.launch({ args: LAUNCH_ARGS });
 const renderScale = opt.renderScale != null ? +opt.renderScale : (P.renderScale || null);
 const videoDir = path.join(outDir, '.video');
@@ -157,6 +163,9 @@ await context.route('**/*', async (route) => {
   const headers = { 'content-type': ct, 'access-control-allow-origin': '*' };
   return route.fulfill({ status: r.meta.status, headers, body: r.body });
 });
+// 固定時間步預設把音訊緩衝調到最小（latencyHint 0）：暫停時時鐘跳過的量跟緩衝大小有關，12/13 實測 15 秒從 116 次 0.49 秒降到 25 次 0.16 秒
+const LH = opt.latencyHint != null ? opt.latencyHint : LOCK ? 0 : null;
+if (LH != null && LH !== false) await context.addInitScript(`window.__recLatencyHint = ${isNaN(+LH) ? JSON.stringify(String(LH)) : +LH};`);
 await context.addInitScript({ path: path.join(HERE, 'lib', 'inject.js') });
 // 降低內部算圖解析度：覆寫 devicePixelRatio（three.js 等以 setPixelRatio(devicePixelRatio) 算圖的遊戲會變快，HUD 文字不受影響）
 // 預設關掉 WebGL 反鋸齒（SwiftShader 的 MSAA 很貴）；--antialias 保留遊戲原設定
@@ -173,6 +182,8 @@ let hqCdp = null;
 if (HQ) {
   fs.mkdirSync(hqDir, { recursive: true });
   hqCdp = await context.newCDPSession(page);
+}
+if (HQ && !LOCK) {
   hqCdp.on('Page.screencastFrame', (f) => {
     const file = path.join(hqDir, String(hqFrames.length).padStart(6, '0') + '.jpg');
     fs.writeFileSync(file, Buffer.from(f.data, 'base64'));
@@ -190,11 +201,13 @@ await page.goto(base + entryUrl, { waitUntil: 'load', timeout: 60000 });
 log('已載入', entry);
 let prepared = null;
 if (P.prepare) prepared = await P.prepare(page, opt);
-if (opt.syncMarker === false) await page.evaluate(() => { window.__rec.sync.on = false; });
+// 固定時間步不需要同步方塊：每張圖都知道自己的音訊時間
+if (opt.syncMarker === false || LOCK) await page.evaluate(() => { window.__rec.sync.on = false; });
+if (P.done) await page.evaluate(`window.__rec.lockstep.done = (${P.done.toString()});`);
 if (P.probe) await page.evaluate(`window.__rec.probe = (${P.probe.toString()});`);
 if (P.bot && opt.bot !== false) await page.evaluate(`window.__rec.bot = (${P.bot.toString()});`);
 const startWall = Date.now();
-log('開始錄製', duration, '秒', opt.cycle ? `（CYCLE=${opt.cycle}）` : '');
+log('開始錄製', duration, LOCK ? `遊戲秒（固定時間步 1/${OUT_FPS} 秒）` : '秒（即時）', AFTER_WIN && P.done ? `；過關後 ${AFTER_WIN} 秒停` : '', opt.cycle ? `（CYCLE=${opt.cycle}）` : '');
 
 // ---------- 劇本 ----------
 async function runScenario(file) {
@@ -222,7 +235,47 @@ const shotsDir = path.join(outDir, 'shots');
 if (shotsEvery > 0) fs.mkdirSync(shotsDir, { recursive: true });
 const shots = [];
 let nextShot = shotsEvery > 0 ? 2 : Infinity;
-while (Date.now() - startWall < duration * 1000) {
+let lockMeta = null, doneAt = null;
+if (LOCK) {
+  // ---------- 固定時間步 ----------
+  const ct0 = await page.evaluate(() => window.__rec.lockstep.start());
+  if (opt.lsDebug) await page.evaluate(() => { window.__rec.lockstep.dbg = []; });
+  if (opt.settle) await page.evaluate((m) => { window.__rec.lockstep.settleMs = m; }, +opt.settle);
+  await hqCdp.send('Animation.enable').catch(() => {});
+  const dt = 1 / OUT_FPS, stepWall = [];
+  let ct = ct0, nextLog = 10;
+  while (ct - ct0 < duration) {
+    const w0 = Date.now();
+    // CSS 動畫（提示淡入淡出等）只在遊戲時間前進時跑，截圖時停住
+    await hqCdp.send('Animation.setPlaybackRate', { playbackRate: 1 }).catch(() => {});
+    const r = await page.evaluate((d) => window.__rec.lockstep.advance(d), dt);
+    await hqCdp.send('Animation.setPlaybackRate', { playbackRate: 0 }).catch(() => {});
+    ct = r.ct;
+    const shot = await hqCdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 92 });
+    const file = path.join(hqDir, String(hqFrames.length).padStart(6, '0') + '.jpg');
+    fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
+    hqFrames.push({ file, ts: ct });
+    const el = ct - ct0;
+    if (el >= nextShot) {
+      const f = path.join(shotsDir, `shot-${String(Math.round(el)).padStart(3, '0')}s.png`);
+      await page.screenshot({ path: f }).catch(() => {});
+      shots.push({ file: path.relative(outDir, f), gameSec: +el.toFixed(1), audioT: ct });
+      nextShot += shotsEvery;
+    }
+    stepWall.push(Date.now() - w0);
+    if (r.done && doneAt == null) { doneAt = el; log(`過關演出結束（遊戲第 ${el.toFixed(1)} 秒）`, AFTER_WIN ? `，再錄 ${AFTER_WIN} 秒` : ''); }
+    if (doneAt != null && AFTER_WIN && el >= doneAt + AFTER_WIN) break;
+    if (el >= nextLog) { log(`遊戲 ${Math.round(el)} 秒／牆上 ${((Date.now() - startWall) / 1000).toFixed(0)} 秒`); nextLog += 10; }
+  }
+  await page.evaluate(() => window.__rec.lockstep.stop());
+  await hqCdp.send('Animation.setPlaybackRate', { playbackRate: 1 }).catch(() => {});
+  const sw = [...stepWall].sort((a, b) => a - b);
+  const blocked = await page.evaluate(() => window.__rec.lockstep.blockedResumes);
+  lockMeta = { stepSec: dt, steps: hqFrames.length, gameSec: +(ct - ct0).toFixed(3), wallSec: +((Date.now() - startWall) / 1000).toFixed(1),
+    wallPerStepMedianMs: sw[Math.floor(sw.length / 2)], wallPerStepMaxMs: sw[sw.length - 1], blockedResumes: blocked, doneAtGameSec: doneAt };
+  log('固定時間步', lockMeta.steps, '格；遊戲', lockMeta.gameSec, '秒，花牆上', lockMeta.wallSec, '秒（每格中位', lockMeta.wallPerStepMedianMs, 'ms）');
+}
+while (!LOCK && Date.now() - startWall < duration * 1000) {
   const el = (Date.now() - startWall) / 1000;
   if (el >= nextShot) {
     const f = path.join(shotsDir, `shot-${String(Math.round(el)).padStart(3, '0')}s.png`);
@@ -231,6 +284,11 @@ while (Date.now() - startWall < duration * 1000) {
     shots.push({ file: path.relative(outDir, f), wallSec: +el.toFixed(1), audioT: t });
     nextShot += shotsEvery;
   }
+  if (P.done && AFTER_WIN) {
+    const d = await page.evaluate(() => { try { return !!window.__rec.lockstep.done(); } catch (e) { return false; } }).catch(() => false);
+    if (d && doneAt == null) { doneAt = el; log(`過關演出結束（牆上第 ${el.toFixed(1)} 秒），再錄 ${AFTER_WIN} 秒`); }
+    if (doneAt != null && el >= doneAt + AFTER_WIN) break;
+  }
   await page.waitForTimeout(250);
 }
 await Promise.race([scenarioDone, page.waitForTimeout(100)]);
@@ -238,6 +296,7 @@ await page.evaluate(() => { window.__rec.bot = null; window.__rec.api.releaseAll
 
 // ---------- 收資料 ----------
 const stats = await page.evaluate(() => window.__rec.finish());
+if (opt.lsDebug) { const d = await page.evaluate(() => ({ dbg: window.__rec.lockstep.dbg, ch: window.__rec.ctxs[0].chunks.map(c => [c.frame, c.ch[0].length]) })); fs.writeFileSync(path.join(outDir, 'lsdebug.json'), JSON.stringify(d)); }
 const syncMarks = await page.evaluate(() => window.__rec.sync.marks);
 const recInfo = await page.evaluate(() => ({ timeline: window.__rec.timeline, events: window.__rec.events, starts: window.__rec.starts,
   startsDropped: window.__rec.startsDropped, errors: window.__rec.errors, frames: window.__rec.frames }));
@@ -269,10 +328,10 @@ if (main >= 0 && opt.audio !== false) {
   const wallAtAudio0 = offs.length ? offs[Math.floor(offs.length / 2)] : null;
   const audioStartWall = wallAtAudio0 != null ? wallAtAudio0 + s.startTime * 1000 : null;
   audioMeta = { file: 'audio.wav', sampleRate: s.sampleRate, channels: 2, frames: s.frames, seconds: s.frames / s.sampleRate,
-    startAudioTime: s.startTime, captureMode: s.mode, gapFrames: s.gapFrames, gapList: s.gapList, clipSamplesFloat: s.clipSamplesFloat,
+    startAudioTime: s.startTime, captureMode: s.mode, gapFrames: s.gapFrames, gapList: s.gapList, lockstepHoles: s.lockHoles || 0, lockstepHoleSec: s.lockHoleFrames ? +(s.lockHoleFrames / s.sampleRate).toFixed(3) : 0, lockstepHolesFilled: s.lockHolesFilled || 0, clipSamplesFloat: s.clipSamplesFloat,
     peakFloat: s.peakFloat, audioStartWall, wallJitterMs: offs.length ? offs[offs.length - 1] - offs[0] : null,
     outputLatency: s.stamps.length ? s.stamps[s.stamps.length - 1].out : null, baseLatency: s.stamps.length ? s.stamps[0].base : null };
-  log('音訊', audioMeta.seconds.toFixed(1), '秒', s.sampleRate, 'Hz', s.mode, '缺塊樣本', s.gapFrames);
+  log('音訊', audioMeta.seconds.toFixed(1), '秒', s.sampleRate, 'Hz', s.mode, '缺塊樣本', s.gapFrames, s.lockHoles ? `；暫停時時鐘跳過 ${s.lockHoles} 次共 ${(s.lockHoleFrames / s.sampleRate).toFixed(2)} 秒，原位補上 ${s.lockHolesFilled} 處` : '');
 } else log(opt.audio === false ? '已設 --no-audio，不錄聲音' : '沒有錄到任何 AudioContext 輸出');
 
 const video = opt.video === false || HQ ? null : page.video();
@@ -305,7 +364,7 @@ if (HQ && hqFrames.length > 1) {
   if (r.status === 0) {
     videoStartWall = t0 * 1000;
     fs.rmSync(hqDir, { recursive: true, force: true });
-    log('畫面串流', hqMeta.frames, '幀，平均', hqMeta.captureFps, 'fps；幀間隔中位', hqMeta.gapMedianMs, 'ms、p95', hqMeta.gapP95Ms, 'ms、最長', hqMeta.gapMaxMs, 'ms；超過 0.1 秒的', hqMeta.gapsOver100ms, '次');
+    if (!LOCK) log('畫面串流', hqMeta.frames, '幀，平均', hqMeta.captureFps, 'fps；幀間隔中位', hqMeta.gapMedianMs, 'ms、p95', hqMeta.gapP95Ms, 'ms、最長', hqMeta.gapMaxMs, 'ms；超過 0.1 秒的', hqMeta.gapsOver100ms, '次');
   } else { log('畫面串流組影片失敗（圖片留在 .frames）', r.stderr); hqMeta.error = r.stderr; }
 }
 if (video || (hqMeta && !hqMeta.error)) {
@@ -344,8 +403,10 @@ if (video || (hqMeta && !hqMeta.error)) {
     }
     if (syncFound.length) { const s2 = [...syncFound].sort((a, b) => a - b); offSync = s2[Math.floor(s2.length / 2)]; }
   }
-  const offset = offSync != null ? offSync : offStart;
-  videoMeta = { webm: path.basename(webmOut), capture: hqMeta || 'playwright', durationSec: vdur, offsetSec: +offset.toFixed(3), offsetMethod: offSync != null ? 'sync-marker' : 'wall-clock',
+  // 固定時間步：影片第 0 秒＝第一張圖的音訊時間，WAV 第 0 秒＝startAudioTime，位移直接相減
+  const offLock = LOCK && audioMeta ? audioMeta.startAudioTime - hqFrames[0].ts : null;
+  const offset = offLock != null ? offLock : offSync != null ? offSync : offStart;
+  videoMeta = { webm: path.basename(webmOut), capture: hqMeta || 'playwright', durationSec: vdur, offsetSec: +offset.toFixed(3), offsetMethod: offLock != null ? 'lockstep' : offSync != null ? 'sync-marker' : 'wall-clock',
     offsetFromStartSec: +offStart.toFixed(3), offsetFromEndSec: offEnd == null ? null : +offEnd.toFixed(3),
     syncMarks: syncMarks.length, syncOffsets: syncFound };
   if (audioMeta) {
@@ -385,7 +446,7 @@ const meta = {
   renderScale, antialiasForcedOff: forceNoAA, launchArgs: LAUNCH_ARGS,
   bot: !!(P.bot && opt.bot !== false), scenario: opt.scenario || null, prepared,
   wall: { videoStart: videoStartWall, start: startWall, end: endWall, close: closeWall },
-  audio: audioMeta, video: videoMeta, shots,
+  audio: audioMeta, video: videoMeta, lockstep: lockMeta, afterWinSec: P.done ? AFTER_WIN : null, doneAtSec: doneAt, shots,
   frames: { samples: tl.length, medianFps: fps ? +fps.toFixed(1) : null, p95FrameMs: fdts.length ? fdts[Math.floor(fdts.length * 0.95)] : null,
     maxFrameMs: fdts.length ? fdts[fdts.length - 1] : null },
   scheduledStarts: recInfo.starts.length, scheduledStartsDropped: recInfo.startsDropped,
