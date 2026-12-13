@@ -165,6 +165,14 @@ button.primary:hover { background: var(--parchment); border-color: var(--parchme
 #story.demoCard .storyArt, #story.demoCard #storyPage { display: none; }
 #story.demoCard .storyCard { width: min(620px, 100%); }
 #storyKeys { font-size: 16px; gap: 8px 16px; }
+/* 12/13 沒插圖的翻頁字卡（終）：不畫空框，標題與旁白置中放大，跟過關黑底字卡同一個樣子 */
+#story.noArt .storyArt { display: none; }
+#story.noArt .storyCard { justify-items: center; text-align: center; gap: 22px; }
+#story.noArt #storyTitle { font-size: clamp(40px, 6vw, 80px); }
+#story.noArt #storyText { display: grid; gap: .4em; justify-items: center; }
+#story.noArt #storyText p { font-size: clamp(20px, 2.4vw, 30px); max-width: 30em; }
+#story.noArt .storyFoot { justify-content: center; margin-top: 18px; }
+#story.noArt #storyPage:empty { display: none; }
 /* 短展示關卡：結束畫面只留再玩一次，不放試玩數據、切換台等開發用按鈕 */
 body.demoMode #opts, body.demoMode #survey, body.demoMode .btnExport, body.demoMode .btnHub, body.demoMode .btnSwitch, body.demoMode #pause p.dim, body.demoMode #fail > .card > p.dim { display: none !important; }
 body.demoMode #fail .btnIntro, body.demoMode #win .btnIntro { display: none !important; }
@@ -3565,9 +3573,10 @@ function storyRender() {
   $('storyText').replaceChildren(...c.lines.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
   const demo = STORY.kind === 'demo';
   $('story').classList.toggle('demoCard', demo);    // 展示字卡沒有插圖框
+  $('story').classList.toggle('noArt', !demo && !c.art);   // 12/13 還沒有插圖的字卡（終、舊的序三張）：藏起「插圖待放」空框，字置中放大，跟過關黑底字卡一致
   $('storyKeys').hidden = !c.keys;
   $('storyKeys').replaceChildren(...(c.keys || []).flatMap(([k, t]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); const m = /^(.*?)( 按住)$/.exec(k), b = document.createElement('kbd'); b.textContent = m ? m[1] : k; dt.appendChild(b); if (m) dt.appendChild(document.createTextNode(m[2])); dd.textContent = t; return [dt, dd]; }));
-  $('storyPage').textContent = demo ? '' : (STORY.i + 1) + ' / ' + n;
+  $('storyPage').textContent = demo || n < 2 ? '' : (STORY.i + 1) + ' / ' + n;   // 只有一張（終）不寫 1 / 1
   $('storyNext').textContent = demo ? '開始（空白鍵）' : STORY.i + 1 < n ? '下一張（空白鍵）' : (STORY.kind === 'intro' ? '進木馬（空白鍵）' : '繼續（空白鍵）');
   $('storySkip').hidden = STORY.i + 1 >= n;
 }
@@ -3584,7 +3593,7 @@ function storyEnd() {
   if (game) { game.story = null; game.storyCue = null; }
   if (STORY.cues.length && STORY.skipped) storyCueStop();
   STORY.skipped = false;
-  $('story').classList.remove('seqCard');
+  $('story').classList.remove('seqCard', 'noArt');
   $('story').hidden = true;
   if (done) done(); else if (game && game.phase === 'play') { lockPointer(); if (MAP_FINAL_Q && !LEVEL_FINAL) showMsg('期末七段版的地圖檔還沒到，先用原本的地圖。'); }   // 字卡蓋住了開局的訊息，翻完再說一次
 }
