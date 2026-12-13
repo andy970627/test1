@@ -4019,6 +4019,7 @@ function loopFrame() {
   const playing = !!(game && !paused && (game.phase === 'play' || game.phase === 'intro'));
   document.body.classList.toggle('playing', playing);
   if (playing) {
+    freeLookEdge(dt);
     const t = audio.now();
     if (game.player) { prePos.x = game.player.x; prePos.z = game.player.z; }   // 追殺殘影用：這一步之前的位置
     game.step(t, game.story ? { yaw: V.yaw, mx: 0, mz: 0 } : readInput());   // 序、終字卡開著：遊戲照跑、不收輸入
@@ -6154,7 +6155,14 @@ function showOver() {
 //   現在：只有「點擊當下」叫的鎖定、又不是剛解除時失敗，才當作這個頁面鎖不了（例如 claude.ai 試玩頁不給鎖），改用拖曳；
 //   其他失敗只是這次沒鎖到，畫面中間出現「點一下畫面」的提示，點一下（點擊算數）就鎖回來。
 //   pointerlockchange：自己放開（字卡、校準、鏡頭動畫、失敗畫面）不算玩家按 Esc，不暫停；鎖定晚到、字卡已經蓋上就放開。
-let locked = false, lockFailed = NOLOCK, drag = null, lockSelfExit = false, lockLostAt = -1e9, lockReqClick = false, clickAt = -1e9, pausedAt = -1e9;
+// 12/13 使用者回報「claude.ai 試玩頁一開始還是要按著滑鼠移動才會轉視角」：試玩頁的框架不給鎖滑鼠，
+//   以前要先點一次、鎖不到才改拖曳。現在打包版（window.ODY_BUNDLE）一開始就當作鎖不了，並改成「自由看」：
+//   不用按鍵，滑鼠移動就轉頭；游標靠近左右邊緣時持續轉（游標出不了框架，靠邊才能一直轉）。
+//   ?freelook=1 在一般網址也開；?freelook=0 關掉（回到拖曳）。自動檢查（?nolock=1）不開，避免游標位置影響程式玩家。
+const FREELOOK_Q = new URLSearchParams(location.search).get('freelook');
+const FREELOOK = !NOLOCK && (FREELOOK_Q === '1' || (FREELOOK_Q !== '0' && !!window.ODY_BUNDLE));
+const FREE = { x: null, y: null, edge: 0, EDGE: .08, TURN: 1.8 };   // EDGE：左右邊緣寬（畫面寬的比例）；TURN：貼邊時每秒轉幾弧度
+let locked = false, lockFailed = NOLOCK || FREELOOK, drag = null, lockSelfExit = false, lockLostAt = -1e9, lockReqClick = false, clickAt = -1e9, pausedAt = -1e9;
 const LOCK_COOLDOWN_MS = 1500, LOCK = { req: 0, err: 0, lost: 0, self: 0, hintShown: 0 };   // LOCK：自動檢查讀的計數
 ['mousedown', 'pointerdown', 'click'].forEach(t => window.addEventListener(t, () => { clickAt = performance.now(); }, true));
 function lockBlocked() { return !!(STORY.kind || CAL.open || CAMI.active); }   // 這些畫面要滑鼠點按鈕，不鎖
@@ -6206,7 +6214,9 @@ window.addEventListener('blur', () => { mouseBreath = false; });
 const MOUSE_SKIP = 2, MOUSE_SPIKE = 400, MOUSE_JUMP = 150, MOUSE_JUMP_X = 8;
 const MOUSE = { skip: 0, avg: 0, dropped: 0 };
 document.addEventListener('pointerlockchange', () => { MOUSE.skip = MOUSE_SKIP; MOUSE.avg = 0; });
-window.addEventListener('blur', () => { drag = null; });
+window.addEventListener('blur', () => { drag = null; FREE.x = null; FREE.edge = 0; });
+document.addEventListener('mouseleave', () => { FREE.x = null; FREE.edge = 0; });   // 游標離開框架：不再貼邊轉，回來時不跳
+function freeLookEdge(dt) { if (FREELOOK && FREE.edge && !drag) V.yaw -= FREE.edge * FREE.TURN * dt; }
 window.addEventListener('mousemove', e => {
   if (!active()) return;
   let dx = 0, dy = 0;
@@ -6220,6 +6230,12 @@ window.addEventListener('mousemove', e => {
   } else if (drag) {
     if (!(e.buttons & 1)) { drag = null; return; }
     dx = e.clientX - drag.x; dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    if (FREELOOK) { FREE.x = e.clientX; FREE.y = e.clientY; }
+  } else if (FREELOOK) {
+    if (FREE.x != null) { dx = e.clientX - FREE.x; dy = e.clientY - FREE.y; }
+    FREE.x = e.clientX; FREE.y = e.clientY;
+    const w = window.innerWidth || 1, ex = FREE.EDGE * w;
+    FREE.edge = e.clientX < ex ? -(1 - e.clientX / ex) : e.clientX > w - ex ? (e.clientX - (w - ex)) / ex : 0;
   }
   V.yaw -= dx * .0024;
   V.pitch = clamp(V.pitch - dy * .0024, -1.45, 1.2);
