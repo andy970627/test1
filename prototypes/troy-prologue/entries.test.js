@@ -35,7 +35,7 @@ test('12/14 入口：每個試驗場開正式畫面、有「測」「看」、�
   for (const [id, L] of Object.entries(TL.LABS)) {
     assert.equal(L.final, true, `${id} 沒開正式畫面`);
     assert.ok(L.test && L.look, `${id} 少了「測」或「看」的說明`);
-    assert.ok(inMech.has(id), `${id} 沒放進 MECH 任何一層`);
+    assert.ok(inMech.has(id) || TL.BASIC[id], `${id} 沒放進 MECH 任何一層，也沒列在 BASIC（基礎不必測）`);
   }
   assert.deepEqual(TL.MECH.map((L) => L.no), [0, 1, 2, 3, 4, 5, 6, 7], '八層照底層到上層排');
   assert.ok(TL.MECH.some((L) => L.full), '主關卡（整關、發表入口）要在測試入口');
@@ -55,7 +55,7 @@ test('12/14 入口：claude.ai 試玩頁剛打開先到測試入口，入口頁�
   assert.ok(/location\.replace\('switch\.html'\)/.test(idx.slice(0, 4000)), '沒參數時要導去 switch.html');
   const sw = fs.readFileSync(path.join(out, 'switch.html'), 'utf8');
   const refs = [...sw.matchAll(/(?:src|href)="([^"#?:]+\.(?:js|css|webp|png|html))"/g)].map((x) => x[1]).filter((f) => !/^layer-ride|level-editor|playtest-today|^index\.html$/.test(f));
-  for (const f of new Set([...refs, 'troy-links.js', 'audio-test.html', 'playtest-1211-L0.html', 'playtest-1211-L1.html'])) assert.ok(fs.existsSync(path.join(out, f)), `打包少了 ${f}`);
+  for (const f of new Set([...refs, 'troy-links.js', 'audio-test.html', 'playtest-1211-L1.html'])) assert.ok(fs.existsSync(path.join(out, f)), `打包少了 ${f}`);
   global.window = { ODY_BUNDLE: 1 }; delete require.cache[require.resolve(path.join(ROOT, 'troy-links.js'))];
   require(path.join(ROOT, 'troy-links.js'));
   assert.ok(/^index\.html\?map=final&art=3/.test(global.window.TroyLinks.game('')), '打包版「回遊戲首頁」要帶正式設定，否則會被導回入口');

@@ -63,27 +63,28 @@
   // 12/14 底層機制八層（越底層越優先，切換台由上往下排）。labs 照這層裡的急迫度排；note 可以覆寫試驗場在這層要看什麼。
   //   todo：這層缺、還沒做的試驗場（只列出來，不連）；sheet：這層的試玩清單頁；zones：整關從某區開始的連結。
   var MECH = [
-    { no: 0, name: '時鐘與輸入', what: '聲音時鐘、按鍵時間、延遲校準、Mac 按鍵', why: '全部都靠它',
-      sheet: 'L0', labs: [['run', 'Mac：Shift 會不會卡鍵'], ['crouch', 'Mac：Option 蹲'], ['listen', 'Mac：空白鍵／觸控板屏息']],
-      todo: ['校準單獨頁（只做「跟著敲」，顯示量到的延遲）'] },
+    { no: 0, name: '時鐘與輸入', what: '聲音時鐘、按鍵時間、延遲校準、Mac 按鍵', why: 'Mac 操作 12/14 確認沒問題，這層只剩校準要補',
+      labs: [], todo: ['校準單獨頁（只做「跟著敲」，顯示量到的延遲）'] },
     { no: 1, name: '節奏本體', what: '一圈多長、動態循環、最響一擊與掩護窗、DRIVE', why: '第 2～7 層的時機都靠它',
-      labs: [['belly', '最響一擊好不好認、第一步能不能踩上'], ['drive', '越來越急：各段夠不夠急'], ['flash', '最響一擊照亮場景']],
+      labs: [['drive', '整關七段各自的急度沒人從頭聽完評過'], ['flash', '照亮場景版要不要留']],
       todo: ['節拍試驗場（只有鼓、離拍毫秒、假衛兵距離切固定／動態循環）'] },
-    { no: 2, name: '踩拍動作與回饋', what: '走路落拍、衝刺、跑、蹲、屏息、小衝、步子跟鼓', why: '設計題 A（走路手上要不要有事做）還沒定',
-      sheet: 'L1', labs: ['beatkey', 'walkP1', 'walkP2', 'walkP0', 'listen', 'run', 'crouch'],
+    { no: 2, name: '踩拍動作與回饋', what: '走路落拍、衝刺、跑、小衝、步子跟鼓', why: '設計題 A（走路手上要不要有事做）還沒定',
+      labs: ['beatkey', 'walkP1', 'walkP2', ['run', '跑的數字全是假設']],
       todo: ['走法對照（同一條街按數字鍵切四種走法）'] },
     { no: 3, name: '衛兵感知', what: '感知半徑跟著節奏長大、視野、呼吸聽力、過來查看', why: '玩家知不知道為什麼被聽到',
-      labs: [['check', '讓他過來查看、躲過他'], ['listen', '屏息聽方向']],
+      labs: [['check', '讓他過來查看、躲過他；按 V 試弓弦引開'], ['listen', '屏息時聽得出方向嗎']],
       todo: ['感知圈顯示（把衛兵此刻聽得到的範圍畫在地上）'] },
     { no: 4, name: '追殺與脫身', what: '追、搜影子、甩掉、被追時出口像牆', why: '12/11 回饋「追不上、一直被追」；設計題 C',
       labs: ['hunt'] },
-    { no: 5, name: '互動機制', what: '腹中教學、背刺、城門、木馬共鳴與敲暗號、弓弦引開', why: '',
-      labs: [['gate', ''], ['backstab', ''], ['horse', '11/14 回饋「不知道怎麼敲」'], ['belly', '腹中教學：四格起步學不學得會'], ['check', '按 V 彈弓弦引開']] },
+    { no: 5, name: '互動機制', what: '背刺、城門、木馬共鳴與敲暗號', why: '',
+      labs: [['gate', ''], ['backstab', ''], ['horse', '11/14 回饋「不知道怎麼敲」']] },
     { no: 6, name: '關卡與空間', what: '七段地圖、牆與影子、區界、光影', why: '',
-      sheet: 'L2', zones: true, labs: [] },
+      sheet: 'L1', zones: true, labs: [] },
     { no: 7, name: '呈現與整關', what: '燈號、飾帶、提示、字卡、開場與終章、從序玩到終', why: '',
       full: true, labs: [] },
   ];
+  // 12/14 使用者「很基础，基本不会错的就不用问了」：不放進測試卡，只在測試入口最下面「其他試驗場」留連結（理由寫給之後的人看）
+  var BASIC = { belly: '腹中起步：11/11 已聽過「很好認」', crouch: '蹲：基本操作', walkP0: '走法 P0：就是現行走法，P1、P2 對照時自然會比到' };
 
-  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH };
+  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH, BASIC: BASIC };
 })(typeof window !== 'undefined' ? window : this);

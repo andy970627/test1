@@ -117,7 +117,7 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
         <a class="bigbtn" id="present"><b>發表入口</b><span>12/24 用：錄影模式＋視覺輔助全開</span></a>
       </div>
       <div class="zrow"><span>從某一區開始：</span><span id="heroZones"></span></div>
-      <details>
+      <details id="optsBox">
         <summary>整關選項與其他模式</summary>
         <div class="opts">
           <label><input type="checkbox" id="formal" checked> 正式畫面（map=final&amp;art=3）</label>
@@ -183,6 +183,11 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
         <a class="ui-btn" href="layer-ride/index.html">有聲部譜（先玩這個）</a>
         <a class="ui-btn" href="layer-ride/index.html?aid=0">沒有聲部譜</a>
       </div>
+    </section>
+    <section class="ui-panel">
+      <h2>其他試驗場</h2>
+      <small>很基礎、不必另外測的，留著連結要用時開。</small>
+      <div class="row" id="basicLabs"></div>
     </section>
     <section class="ui-panel">
       <h2>其他</h2>
@@ -305,6 +310,13 @@ $('copyBtn').addEventListener('click', () => {
   const shown = () => { box.value = t; box.style.display = 'block'; box.focus(); box.select(); $('copied').textContent = '複製不了：已經選好下面的文字，按 ⌘C／Ctrl+C'; };
   try { navigator.clipboard.writeText(t).then(() => { $('copied').textContent = '已複製，貼回對話就好'; box.style.display = 'none'; }, shown); } catch (e) { shown(); }
 });
+
+$('basicLabs').innerHTML = Object.keys(TL.BASIC).map(id => `<a class="ui-btn sm" href="${TL.labUrl(id)}" title="${esc(TL.BASIC[id])}">${esc(TL.LABS[id].name)}</a>`).join('');
+// 12/14 使用者「各个选择要存起来」：「只看還沒過的」、選項摺疊開關也記住（測試結果、整關選項本來就存）
+const UKEY = 'test-hub-ui-1214';
+try { const u = JSON.parse(localStorage.getItem(UKEY) || '{}'); if (u.onlyLeft) { $('onlyLeft').checked = true; document.body.classList.add('only-left'); } if (u.opts) $('optsBox').open = true; } catch (e) {}
+const saveUi = () => { try { localStorage.setItem(UKEY, JSON.stringify({ onlyLeft: $('onlyLeft').checked, opts: $('optsBox').open })); } catch (e) {} };
+$('onlyLeft').addEventListener('change', saveUi); $('optsBox').addEventListener('toggle', saveUi);
 
 // ---------- 整關網址 ----------
 function gameQ(zone) {

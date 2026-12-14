@@ -2552,6 +2552,10 @@ window.addEventListener('keyup', e => {
 });
 window.addEventListener('mousedown', e => { if (LAB === 'beatkey' && e.button === 2) BK.sp.rmb++; });
 BK_CTL.forEach(([id, k]) => { const i = $(id); if (i) i.addEventListener('input', () => { BK.tune[k] = parseFloat(i.value); }); });
+// 12/14 使用者「各个选择要存起来」：節拍鍵、背刺試驗場調過的滑桿與模式（1／2／3 鍵、只對蹲著）記在這台電腦，下次打開帶回；?tune=reset 清掉回預設
+const LAB_TUNE_KEY = 'troy-lab-tune-1214';
+try { if (URLQ.get('tune') === 'reset') localStorage.removeItem(LAB_TUNE_KEY); const o = JSON.parse(localStorage.getItem(LAB_TUNE_KEY) || '{}'); if (o.bk) Object.assign(BK.tune, o.bk); if (o.bs) Object.assign(BS.tune, o.bs); } catch (e) {}
+{ let last = ''; setInterval(() => { if (LAB !== 'beatkey' && LAB !== 'backstab') return; const t = JSON.stringify({ bk: BK.tune, bs: BS.tune }); if (t !== last) { last = t; try { localStorage.setItem(LAB_TUNE_KEY, t); } catch (e) {} } }, 1000); }
 function bkLabLines() {
   const g = game, K0 = K(), tu = BK.tune, P = g && g.player, H = (g && g.hop) || {}, RB = (g && g.runBind) || {};
   const ms = v => (v == null || !Number.isFinite(v) ? '—' : (v > 0 ? '早 ' : v < 0 ? '晚 ' : '') + Math.abs(Math.round(v * 1000)) + ' 毫秒');
