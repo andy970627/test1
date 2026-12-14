@@ -6165,7 +6165,9 @@ function showOver() {
 const FREELOOK_Q = new URLSearchParams(location.search).get('freelook');
 const FREELOOK = !NOLOCK && (FREELOOK_Q === '1' || (FREELOOK_Q !== '0' && !!window.ODY_BUNDLE));
 const FREE = { x: null, y: null, edge: 0, EDGE: .08, TURN: 1.8 };   // EDGE：左右邊緣寬（畫面寬的比例）；TURN：貼邊時每秒轉幾弧度
-let locked = false, lockFailed = NOLOCK || FREELOOK, drag = null, lockSelfExit = false, lockLostAt = -1e9, lockReqClick = false, clickAt = -1e9, pausedAt = -1e9;
+// 12/14 使用者「滑鼠直接锁在游戏内，不要有鼠标」：試玩頁也先照一般做法鎖滑鼠（Pointer Lock，點一下開始／點畫面時要求；
+//   claude.ai 的框架允許在點擊當下鎖）。點擊當下也鎖不了才當作這頁鎖不了，改用上面的「自由看」頂著（不再一開始就放棄鎖）。
+let locked = false, lockFailed = NOLOCK, drag = null, lockSelfExit = false, lockLostAt = -1e9, lockReqClick = false, clickAt = -1e9, pausedAt = -1e9;
 const LOCK_COOLDOWN_MS = 1500, LOCK = { req: 0, err: 0, lost: 0, self: 0, hintShown: 0 };   // LOCK：自動檢查讀的計數
 ['mousedown', 'pointerdown', 'click'].forEach(t => window.addEventListener(t, () => { clickAt = performance.now(); }, true));
 function lockBlocked() { return !!(STORY.kind || CAL.open || CAMI.active); }   // 這些畫面要滑鼠點按鈕，不鎖
@@ -6217,20 +6219,25 @@ window.addEventListener('blur', () => { mouseBreath = false; });
 const MOUSE_SKIP = 2, MOUSE_SPIKE = 400, MOUSE_JUMP = 150, MOUSE_JUMP_X = 8;
 const MOUSE = { skip: 0, avg: 0, dropped: 0 };
 document.addEventListener('pointerlockchange', () => { MOUSE.skip = MOUSE_SKIP; MOUSE.avg = 0; });
-window.addEventListener('blur', () => { drag = null; FREE.x = null; FREE.edge = 0; });
+window.addEventListener('blur', () => { drag = null; FREE.x = null; FREE.edge = 0; FREE.vedge = 0; });
 // 12/14 使用者回報「滑到邊框時，視角就無法再往更外轉」：游標一衝出框架（試玩頁的框架常比螢幕小），以前就停轉。
 //   現在：從左右邊緣（或邊緣帶）離開框架，照離開那一邊全速持續轉，直到游標回到框架、點到框架外（失焦）或暫停；
 //   從上下離開才停。回來時 FREE.x 清掉，不會因為游標位置跳一下。
 function freeLookLeave(e) {
   FREE.x = null;
-  if (!FREELOOK) { FREE.edge = 0; return; }
+  if (!FREELOOK) { FREE.edge = 0; FREE.vedge = 0; return; }
   const w = window.innerWidth || 1, h = window.innerHeight || 1, x = num(e && e.clientX, w / 2), y = num(e && e.clientY, h / 2), ex = FREE.EDGE * w;
   const side = x <= ex ? -1 : x >= w - ex ? 1 : 0;
   FREE.edge = side && y > 0 && y < h - 1 ? side : (x <= 0 ? -1 : x >= w - 1 ? 1 : 0);
+  FREE.vedge = y <= 0 ? -1 : y >= h - 1 ? 1 : 0;   // 從上下衝出去：照那一邊慢慢抬頭／低頭（到頂就停）
 }
 document.addEventListener('mouseleave', freeLookLeave);   // 游標離開框架
 window.addEventListener('mouseout', e => { if (!e.relatedTarget && !e.toElement) freeLookLeave(e); });   // 有的瀏覽器 document 收不到 mouseleave
-function freeLookEdge(dt) { if (FREELOOK && FREE.edge && !drag) V.yaw -= FREE.edge * FREE.TURN * dt; }
+function freeLookEdge(dt) {
+  if (!FREELOOK || locked || drag) return;
+  if (FREE.edge) V.yaw -= FREE.edge * FREE.TURN * dt;
+  if (FREE.vedge) V.pitch = clamp(num(V.pitch, 0) - FREE.vedge * FREE.TURN * .5 * dt, -1.45, 1.2);   // 12/14：貼上下邊也慢慢抬頭／低頭（只在鎖不了時）
+}
 window.addEventListener('mousemove', e => {
   if (!active()) return;
   let dx = 0, dy = 0;
@@ -6250,6 +6257,8 @@ window.addEventListener('mousemove', e => {
     FREE.x = e.clientX; FREE.y = e.clientY;
     const w = window.innerWidth || 1, ex = FREE.EDGE * w;
     FREE.edge = e.clientX < ex ? -(1 - e.clientX / ex) : e.clientX > w - ex ? (e.clientX - (w - ex)) / ex : 0;
+    const hh = window.innerHeight || 1, ey = FREE.EDGE * hh;
+    FREE.vedge = e.clientY < ey ? -(1 - e.clientY / ey) : e.clientY > hh - ey ? (e.clientY - (hh - ey)) / ey : 0;
   }
   V.yaw -= dx * .0024;
   V.pitch = clamp(V.pitch - dy * .0024, -1.45, 1.2);
