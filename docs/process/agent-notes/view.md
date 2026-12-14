@@ -1,5 +1,11 @@
 # 角色筆記：畫面
 
+## 12/13 腹中同伴改黑繪剪影（分支 thread/companion-face-1211，使用者選甲）
+- 原因：`a3Apply` 木馬整組換赤陶分階並對每個零件 `a3Hull`（固定 PAD 0.055），鼻樑、頭冠、矛比外殼還細，黑邊插穿頭球，臉上一團黑塊。
+- 做法：`buildHorse` 同伴群組的 mesh 標 `userData.a3comp`；`a3Companion()` 改不吃光黑剪影，最短邊 ≥ `A3.COMP_MIN`（0.12）的頭與身體套 `A3.COMP_PAD`（0.012）米白外殼，小零件不描，鼻樑 `C_COMP_FACE` 暗褐。`?a3=compold` 回舊畫法。只動陶瓶畫，其他美術不變。
+- 驗證：無頭瀏覽器腹中近 0.9、中 2.5 公尺截圖，0 頁面錯誤；484 項測試全過。對照圖 `/mnt/project-files/companion-face-1211/`。
+- 沒做：落地動畫的站立同伴（`cinFigure`）在 a3Apply 之後才建，沒換材質，這次沒動。
+
 ## 12/08 城門三擊落閂的畫面（分支 thread/gate-view-1208，基於規則 PR 43）
 - 只在 `game.gate.mode === 'hits'` 執行（`gateHits()`），hold 預設畫面不變（刻痕建了但隱藏）。程式在 index.html `gateProg` 下方的「城門三擊落閂的畫面」區塊：`GV`、`gateHitsFrame`、`gateEvent`、`gateLabLines`、`gateRingLow`。
 - 門閂：`latch_hit` 一次滑一格（progress÷need 先快後慢約 0.25 秒）、往下一沉、門板往外一頂；窗外推響（sfx `latch`）門閂在托架裡晃一下不滑。減少動態只滑不沉不震。中間鐵托架上方三個刻痕亮到第幾下（暗鐵→米白），門開就收掉。

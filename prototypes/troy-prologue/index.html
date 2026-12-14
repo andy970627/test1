@@ -1491,6 +1491,7 @@ function buildHorse(H, L) {
         arm.rotation.y = Math.atan2(-wz, wx); arm.rotation.z = -Math.atan2(.7, Math.hypot(wx, wz));
       }
     }
+    p.traverse(o => { if (o.isMesh) o.userData.a3comp = true; });   // 12/11 陶瓶畫：同伴走黑繪剪影（a3Apply 木馬那段讀這個旗標）
   });
 }
 
@@ -1689,6 +1690,7 @@ const A3 = {
   TF: [.9, 1.6, 99], SF: [.6, 1, 1], GUARD_D: 1.3, GUARD_DPAD: 1.5, GUARD_DMIN: 11, R_HOLD: 2.5, R_DECAY: 2, GUARD_IMAX: 400,   // 12/3 地面另一組分階：全亮要 1.6（衛兵火把校準到感知半徑 r 的邊剛好 1.6）；火盆最亮約 1.5，地上只到半亮
   DUSK_AMB: .5, camAmb: false, uiIn: null, flashT: 0, wasBlind: false, skyIn: null, sky0: null,   // 第 6 段兩版：a 遠處街口火光投出硬邊光帶、b 整段黑底只靠米白描邊和最響一擊照亮
   STONE: { h: .42, l: .9, px: 1.4, dark: .38 },
+  COMP_MIN: .12, COMP_PAD: .012, C_COMP_FACE: 0x3a2416, compMats: [],   // 12/11 腹中同伴黑繪剪影（a3Companion）
   RES_SCALE: .6, RES_PROBE: 3, RES_FPS: 24, resOn: null, resApplied: false, soft: null,
   FM_K: .5, SPARE: 1, snapIn: false, PAD: .055, POS_K: 1.5, TORCH_Y: 1.9, REACH: 10, KEEP: 4, NL: +((String(URLQ.get('a3') || '').match(/nl(\d)/) || [])[1] || (URLQ.get('lit') === 'circle' ? 5 : 3)),   // 12/07 扇形：衛兵火把移到自己的聚光燈池（NG），火盆這池從 5 降到 3，總燈數 8（舊 6），軟體算圖第 5 區約 16 幀（舊 18）
   FADE: .9, pool: [], gpool: [], NG: +((String(URLQ.get('a3') || '').match(/ng(\d)/) || [])[1] || 3), FAN: URLQ.get('lit') !== 'circle', FAN_BACK: .5, FAN_PAD: .06, lightsIn: null, lightsOff: 0, FIRE_K: 2.2, DWELL: .34, BAR_H: 16, BAR_CELL: 2.6,
@@ -1769,6 +1771,20 @@ function a3Hull(m, hex, pad) {                     // 反面外殼：同一個�
   h.userData.a3hull = true; m.add(h); A3.stats.hulls++;
   return h;
 }
+// 12/11 腹中同伴改黑繪剪影（使用者選甲）：原本跟木馬一起換赤陶分階、每個零件套 PAD 外殼，鼻樑、頭冠、矛比外殼還細，
+//   黑邊插穿頭部，臉上一團黑塊。改成不吃光的黑剪影；只有頭和身體（最短邊 ≥ A3.COMP_MIN）套 COMP_PAD 公尺的米白細外殼，小零件不描。
+//   鼻樑留暗褐，近看仍分得出臉朝哪。?a3=compold 回舊畫法對照。
+function a3Companion(o) {
+  A3.stats.meshes++;
+  if (A3.opt.includes('compold')) { o.material = a3Toon(A3.C_WOOD, o.material.side); if (!A3.opt.includes('nohull')) a3Hull(o, A3.C_LINE); return; }
+  const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+  const b = g.boundingBox, minD = Math.min(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z);
+  const nose = g.type === 'BoxGeometry' && Math.abs(g.parameters.width - .07) < 1e-3;
+  o.material = A3.compMats[nose ? 1 : 0] || (A3.compMats[nose ? 1 : 0] = new THREE.MeshBasicMaterial({ color: nose ? A3.C_COMP_FACE : A3.C_DARK }));
+  if (minD < A3.COMP_MIN || A3.opt.includes('nohull')) return;
+  const h = a3Hull(o, 0, A3.COMP_PAD);
+  if (h) h.material = A3.compMats[2] || (A3.compMats[2] = new THREE.MeshBasicMaterial({ color: A3.C_LINE_DARKZONE, side: THREE.BackSide }));
+}
 const a3In = (x, z) => !!A3.region && x >= A3.region.x0 && x <= A3.region.x1 && (z == null || A3.region.z0 == null || (z >= A3.region.z0 && z <= A3.region.z1));
 function a3Col(c) {                                // 原本的顏色 → 陶土色票（很暗的門窗留暗）
   const hsl = {}; c.getHSL(hsl);
@@ -1811,7 +1827,9 @@ function a3Apply(L) {
   const inHorse = o => { for (let p = o.parent; p; p = p.parent) if (p === S.horseGroup) return true; return false; };
   if (A3.region.full && S.horseGroup) {            // 整關模式（含開場鏡頭動畫）：木馬也換成赤陶分階＋深色外殼（乙方向造型稿的木馬是赤陶色）；不吃光的木板一起換，腹中照木馬裡的燈分階
     const hm = []; S.horseGroup.traverse(o => { if (o.isMesh && o.material && !o.material.transparent && (o.material.isMeshBasicMaterial || o.material.isMeshLambertMaterial) && !o.userData.a3hull) hm.push(o); });
-    for (const o of hm) { const lum = o.material.color.getHSL({}).l; o.material = a3Toon(lum < .04 ? A3.C_DARK : A3.C_WOOD, o.material.side); A3.stats.meshes++; if (!A3.opt.includes('nohull')) a3Hull(o, A3.C_LINE); }
+    for (const o of hm) {
+      if (o.userData.a3comp) { a3Companion(o); continue; }
+      const lum = o.material.color.getHSL({}).l; o.material = a3Toon(lum < .04 ? A3.C_DARK : A3.C_WOOD, o.material.side); A3.stats.meshes++; if (!A3.opt.includes('nohull')) a3Hull(o, A3.C_LINE); }
   }
   const wp = new THREE.Vector3();
   for (const o of nested) {
