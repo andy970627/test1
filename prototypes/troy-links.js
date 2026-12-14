@@ -37,6 +37,8 @@
     hunt:     { name: '追殺', final: true, q: 'lab=hunt', what: '聽追兵的腳步，躲開他的搜索', test: '被追時能不能躲開追兵的搜索', look: '追兵「離你 n 公尺」、腳下圈有沒有變紅' },
     check:    { name: '查看', final: true, q: 'lab=check', what: '<kbd>N</kbd>／<kbd>M</kbd> 製造聲響、<kbd>V</kbd> 彈弓弦，讓查看的衛兵找不到你', test: '讓過來查看的衛兵找不到你、走回去', look: '「衛兵：查看・」哪一段、「疑心 n%」' },
     backstab: { name: '背刺', final: true, q: 'lab=backstab', what: '繞到衛兵背後，最響的一擊按 <kbd>E</kbd> 放倒；<kbd>B</kbd> 讓衛兵站回去', test: '背後扇形看不看得出「站對了」', look: '扇形亮兩階、面板「ready」' },
+    beat:     { name: '節拍試驗場', final: true, q: 'lab=beat', what: '只有鼓。<kbd>1</kbd> 切一圈固定／跟衛兵距離・<kbd>,</kbd> <kbd>.</kbd> 假衛兵距離・<kbd>空白鍵</kbd> 跟著鼓點一下・走動、躲影子會換處境', test: '一圈長度固定好，還是跟衛兵距離變好？哪一種聽久了不煩、又抓得到最響一擊？', look: '「一圈 n 秒」「下一次最響一擊 n 秒」、處境與急度、每一下離拍幾毫秒' },
+    walkCmp:  { name: '走法對照', final: true, q: 'lab=walk&step=glide', what: '同一條街、同一名衛兵，<kbd>1</kbd>～<kbd>4</kbd> 切 現行按住走／小衝／P1 步子跟鼓／P2 圈內自己踩（切了從起點重來）', test: '四種走法裡，哪一種走過衛兵時最好玩、又不會太忙？', look: '面板最上面【】框起來的是現在的走法；各踩準幾步、出聲幾步' },
     walkP0:   { name: '走法 P0 現狀', final: true, q: 'lab=walk&step=glide', what: '按住滑著走', test: '現行走法：按住就滑著走', look: '「按住走的步」踩準幾步、出聲幾步' },
     walkP1:   { name: '走法 P1 步子跟著鼓', final: true, q: 'lab=walk&step=stride', what: '按住走，一步落在一個鼓點', test: '步子跟著鼓，手感比現行好嗎', look: '「按住走的步」踩準幾步、出聲幾步' },
     walkP2:   { name: '走法 P2 圈內自己踩', final: true, q: 'lab=walk&step=manual', what: '靠近衛兵時一步按一下', test: '靠近衛兵時自己一步按一下，會不會太忙', look: '「圈內自己踩的步」踩準幾步' },
@@ -66,11 +68,9 @@
     { no: 0, name: '時鐘與輸入', what: '聲音時鐘、按鍵時間、延遲校準、Mac 按鍵', why: 'Mac 操作 12/14 確認沒問題，這層只剩校準要補',
       labs: [], todo: ['校準單獨頁（只做「跟著敲」，顯示量到的延遲）'] },
     { no: 1, name: '節奏本體', what: '一圈多長、動態循環、最響一擊與掩護窗、DRIVE', why: '第 2～7 層的時機都靠它',
-      labs: [['drive', '整關七段各自的急度沒人從頭聽完評過'], ['flash', '照亮場景版要不要留']],
-      todo: ['節拍試驗場（只有鼓、離拍毫秒、假衛兵距離切固定／動態循環）'] },
+      labs: [['beat', '新節奏（四階漸變）抓不抓得到下一擊'], ['drive', '整關七段各自的急度沒人從頭聽完評過'], ['flash', '照亮場景版要不要留']] },
     { no: 2, name: '踩拍動作與回饋', what: '走路落拍、衝刺、跑、小衝、步子跟鼓', why: '設計題 A（走路手上要不要有事做）還沒定',
-      labs: ['beatkey', 'walkP1', 'walkP2', ['run', '跑的數字全是假設']],
-      todo: ['走法對照（同一條街按數字鍵切四種走法）'] },
+      labs: ['walkCmp', 'beatkey', ['run', '跑的數字全是假設']] },
     { no: 3, name: '衛兵感知', what: '感知半徑跟著節奏長大、視野、呼吸聽力、過來查看', why: '玩家知不知道為什麼被聽到',
       labs: [['check', '讓他過來查看、躲過他；按 V 試弓弦引開'], ['listen', '屏息時聽得出方向嗎']],
       todo: ['感知圈顯示（把衛兵此刻聽得到的範圍畫在地上）'] },
@@ -84,7 +84,7 @@
       full: true, labs: [] },
   ];
   // 12/14 使用者「很基础，基本不会错的就不用问了」：不放進測試卡，只在測試入口最下面「其他試驗場」留連結（理由寫給之後的人看）
-  var BASIC = { belly: '腹中起步：11/11 已聽過「很好認」', crouch: '蹲：基本操作', walkP0: '走法 P0：就是現行走法，P1、P2 對照時自然會比到' };
+  var BASIC = { belly: '腹中起步：11/11 已聽過「很好認」', crouch: '蹲：基本操作', walkP0: '走法 P0：就是現行走法', walkP1: '走法 P1：走法對照裡按數字鍵就能切', walkP2: '走法 P2：走法對照裡按數字鍵就能切' };
 
   g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH, BASIC: BASIC };
 })(typeof window !== 'undefined' ? window : this);

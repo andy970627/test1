@@ -75,3 +75,10 @@
 - `game.gate`：`{progress, need, pushing, open, hits, lastHitAt, mode: 'hits'}`。`progress`＝`hits`、`need`＝`GATE_HITS`，所以照舊用 `progress ÷ need` 畫進度的地方不必改。`pushing` 只在推成功那一幀是 `true`（hold 模式是按住時每幀 `true`）。
 - `hintSignals(game).latch`：`{near, low, d, hits, need}`；hits 模式的 `low`＝現在在掩護窗裡而且沒被追（推得動、不會響）。
 - hold 模式（預設）不變：沒有 `hits`、`mode` 欄位，`latch_step` 照舊。
+
+### 試驗場資料（12/14 節拍試驗場、走法對照；給畫面讀，不是事件）
+
+- `?lab=beat`：`game.beatInfo` 每幀更新：`cycle`（ `'fixed'`／`'dynamic'`）、`dist`（假衛兵距離，公尺）、`tier`／`why`（新節奏現在哪一階與原因）、`highZone`（DRIVE ≥ 0.7 或一圈 < 5 秒）、`T`／`targetT`（一圈實際／目標秒數）、`p`、`cover`（在掩護窗裡）、`hitIn`（下一次最響一擊幾秒後，掩護窗裡＝0）、`beatIn`／`beatPeriod`（下一個低鼓拍）、`driveV`（＝`game.drive`）、`taps`（最近 12 下：`{at, beatMs, beatOk, hitMs, cover}`，毫秒正＝早按）、`stats {n, ok, meanAbsMs}`。
+  切換：`game.labBeat({cycle, dist, clearTaps})` 只給要改的欄位；段用 `labDriveSeg(n)`（和 `?lab=drive` 同一組函式）。空白鍵照常送 `beatTap`／`beatTapAt`。
+- `?lab=walk`：`game.walkMode`（`'glide'`／`'hop'`／`'stride'`／`'manual'`）、`game.labWalkMode(m)` 切走法並從起點重來。
+- 整關（12/14 新節奏，`PACE_MODE 'tier'`）：`game.pace = {tier: 'low'|'mid'|'high'|'top'|'hold', why, cycleGoal, drive, high}` 每幀更新，除錯文字可直接顯示。
