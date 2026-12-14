@@ -529,7 +529,7 @@ body.a3 #breath i b { background: #e6dcc4; }
   <!-- 核心方向甲（docs/design/2026-11-10-core-direction-illusion.md 第 1 節）：設定規則的 T.COVER_MODE；規則檔還沒有這個常數時停用 -->
   <label>鼓聲 <select id="oCover"><option value="cover">不停（趁最響的一擊行動）</option><option value="gap">留空檔（舊版：趁安靜行動）</option></select> <span class="dim" id="oCoverNote" hidden>（規則檔還沒支援，先用舊版）</span></label>
   <!-- 試驗場入口（專案規則：每個機制都要有試驗場）：木馬第 1 批，docs/design/2026-11-11-trojan-horse-directions.md 方向 A -->
-  <div class="dim" id="labLinks">試驗場：<a href="?lab=belly" id="labBellyLink">木馬腹中練習</a>（只有腹中、沒有衛兵、循環固定）・<a href="?lab=horse" id="labHorseLink">木馬共鳴</a>（第 2 區自由走、沒有衛兵）・<a href="?lab=backstab" id="labBackstabLink">背刺</a>（第 2 區，一名衛兵背對你）・<a href="?lab=beatkey" id="labBeatkeyLink">節拍鍵</a>（第 2 區，空白鍵點一下小衝、按住屏息）・<a href="?lab=gate&amp;map=final&amp;art=3" id="labGateLink">城門三擊落閂</a>（終章城門，站在門閂旁）<span id="labMoves" hidden>・<a href="?lab=run" id="labRunLink">跑</a>（第 2 區）・<a href="?lab=crouch" id="labCrouchLink">蹲走與矮掩體</a>（第 3 區）・<a href="?lab=listen" id="labListenLink">屏息聽衛兵</a>（第 3 區）・<a href="?lab=hunt" id="labHuntLink">追殺</a>（第 2 區，追兵從背後追）・<a href="?lab=flash" id="labFlashLink">最響一擊照亮場景</a>（第 2 區，調暗）・<a href="?lab=check" id="labCheckLink">查看</a>（第 2 區，按 N 製造聲響）・<a href="?lab=drive" id="labDriveLink">越來越急（DRIVE）</a>（第 2 區，沒有衛兵）・走法 <a href="?lab=walk&amp;step=glide" id="labWalk0Link">P0</a>／<a href="?lab=walk&amp;step=stride" id="labWalk1Link">P1</a>／<a href="?lab=walk&amp;step=manual" id="labWalk2Link">P2</a>（第 2 區）</span></div>
+  <div class="dim" id="labLinks">試驗場：<a href="?lab=belly" id="labBellyLink">木馬腹中練習</a>（只有腹中、沒有衛兵、循環固定）・<a href="?lab=horse" id="labHorseLink">木馬共鳴</a>（第 2 區自由走、沒有衛兵）・<a href="?lab=backstab" id="labBackstabLink">背刺</a>（第 3 區，一名衛兵背對你）・<a href="?lab=beatkey" id="labBeatkeyLink">節拍鍵</a>（第 3 區，空白鍵點一下小衝、按住屏息）・<a href="?lab=gate&amp;map=final&amp;art=3" id="labGateLink">城門三擊落閂</a>（終章城門，站在門閂旁）<span id="labMoves" hidden>・<a href="?lab=run" id="labRunLink">跑</a>（第 2 區）・<a href="?lab=crouch" id="labCrouchLink">蹲走與矮掩體</a>（第 3 區）・<a href="?lab=listen" id="labListenLink">屏息聽衛兵</a>（第 3 區）・<a href="?lab=hunt" id="labHuntLink">追殺</a>（第 3 區，追兵從背後追）・<a href="?lab=flash" id="labFlashLink">最響一擊照亮場景</a>（第 2 區，調暗）・<a href="?lab=check" id="labCheckLink">查看</a>（第 3 區，按 N 製造聲響）・<a href="?lab=drive" id="labDriveLink">越來越急（DRIVE）</a>（第 2 區，沒有衛兵）・走法 <a href="?lab=walk&amp;step=glide" id="labWalk0Link">P0</a>／<a href="?lab=walk&amp;step=stride" id="labWalk1Link">P1</a>／<a href="?lab=walk&amp;step=manual" id="labWalk2Link">P2</a>（第 3 區）</span></div>
   <div id="music" role="group" aria-label="音樂層">
     <div class="mrow">
       <span class="mlabel">音樂層</span>
@@ -1039,7 +1039,10 @@ $('oCover').addEventListener('change', coverText); coverText();
   $('kCrouch').textContent = '蹲走，速度' + mul(num(T.CROUCH_SPEED_MUL, .5)) + '；起步不必那麼準，離拍的腳步聲傳得近。蹲著時水缸、貨堆這類矮東西擋得住視線。要暗殺、推門閂得先站起來。';
 })();
 $('labMoves').hidden = !MOVES_SUPPORTED;
-for (const [lab, id] of [['belly', 'labBellyLink'], ['horse', 'labHorseLink'], ['run', 'labRunLink'], ['crouch', 'labCrouchLink'], ['listen', 'labListenLink'], ['hunt', 'labHuntLink'], ['check', 'labCheckLink'], ['drive', 'labDriveLink'], ['flash', 'labFlashLink'], ['walk:glide', 'labWalk0Link'], ['walk:stride', 'labWalk1Link'], ['walk:manual', 'labWalk2Link']]) { const q = new URLSearchParams(); const [lb, st] = lab.split(':'); q.set('lab', lb); if (st) q.set('step', st); for (const k of ['mute', 'nolock']) if (URLQ.has(k)) q.set(k, URLQ.get(k)); $(id).href = '?' + q.toString(); }
+for (const [lab, id] of [['belly', 'labBellyLink'], ['horse', 'labHorseLink'], ['run', 'labRunLink'], ['crouch', 'labCrouchLink'], ['listen', 'labListenLink'], ['hunt', 'labHuntLink'], ['check', 'labCheckLink'], ['drive', 'labDriveLink'], ['flash', 'labFlashLink'], ['walk:glide', 'labWalk0Link'], ['walk:stride', 'labWalk1Link'], ['walk:manual', 'labWalk2Link']]) { const q = new URLSearchParams(); const [lb, st] = lab.split(':'); q.set('lab', lb); if (st) q.set('step', st); for (const k of ['mute', 'nolock']) if (URLQ.has(k)) q.set(k, URLQ.get(k)); labFormal(q); $(id).href = '?' + q.toString(); }
+// 12/14 試驗場一律開最新的正式畫面（map=final&art=3）；網址自己帶了 map 就照它（例如對照舊地圖）。
+function labFormal(q) { if (URLQ.has('map')) { q.set('map', URLQ.get('map')); if (URLQ.has('art')) q.set('art', URLQ.get('art')); } else { q.set('map', 'final'); q.set('art', '3'); } }
+for (const id of ['labBackstabLink', 'labBeatkeyLink']) { const a = $(id); if (a) { const q = new URLSearchParams(a.getAttribute('href').slice(1)); for (const k of ['mute', 'nolock']) if (URLQ.has(k)) q.set(k, URLQ.get(k)); labFormal(q); a.href = '?' + q.toString(); } }
 
 // ============================================================
 // three.js 場景
@@ -2552,7 +2555,7 @@ BK_CTL.forEach(([id, k]) => { const i = $(id); if (i) i.addEventListener('input'
 function bkLabLines() {
   const g = game, K0 = K(), tu = BK.tune, P = g && g.player, H = (g && g.hop) || {}, RB = (g && g.runBind) || {};
   const ms = v => (v == null || !Number.isFinite(v) ? '—' : (v > 0 ? '早 ' : v < 0 ? '晚 ' : '') + Math.abs(Math.round(v * 1000)) + ' 毫秒');
-  const lines = ['節拍鍵試驗場（?lab=beatkey，第 2 區大街）'];
+  const lines = ['節拍鍵試驗場（?lab=beatkey，第 ' + game.zone + ' 區）'];
   lines.push('1 小衝：' + (tu.HOP_MODE ? '開' : '關') + '・3 踩：' + ((tu.HOP_DIV || 1) === 1 ? '每拍（2.4 秒）' : '半拍（1.2 秒）') + '・2 跑的踩拍：' + ({ off: '關', mask: '踩準就不出聲（mask）', need: '沒踩準會變慢（need）' })[tu.RUN_BIND_MODE || 'off']);
   if (!movesOn()) lines.push('（搭配動作 MOVES_MODE 關著：跑的踩拍不會作用）');
   const hl = [...BK.log].reverse().find(x => x.a === 'hop');
@@ -2571,7 +2574,7 @@ function bsLabLines() {
   const sg = gs.find(q => BS.snap && q.id === BS.snap.id) || gs[0] || null;
   const R = num(K0.TAKEDOWN_R, 1.5), A = num(K0.TAKEDOWN_ANG, Math.PI / 2), deg = x => Math.round(x * 180 / Math.PI);
   const blind = !!(g && g.cycle && g.cycle.blind);
-  const lines = ['背刺試驗場（?lab=backstab，第 2 區）'];
+  const lines = ['背刺試驗場（?lab=backstab，第 ' + game.zone + ' 區）'];
   if (!sg) lines.push('衛兵：已放倒（按 B 讓他站回去）');
   else {
     const inZ = sg.inZone != null ? !!sg.inZone : !!sg.ready, F = S && S.guards.get(sg.id);
@@ -5162,8 +5165,8 @@ const CHECK_PHASE = { turn: '轉頭（這 0.5 秒不判定）', walk: '走過來
 const CHECK_CAUSE = { susp: '看見你一陣子', move_high: '節奏快時亂動', run: '跑步聲', loud: '大聲', call: '喊聲', hunt: '追殺中注意到', lab: '試驗場按鈕', step: '踩歪', breath: '呼吸', noise: '弓弦聲' };
 function checkLabLines() {
   const g = game, P = g.player || {}, T = K(), t = num(g.time, audio ? audio.now() : 0), n = HV.n;
-  const q = arr(g.guards).find(o => o && o.id === 'g2b') || arr(g.guards).find(o => o && o.active !== false);
-  const lines = ['查看試驗場（?lab=check，第 2 區）'];
+  const q = arr(g.guards).find(o => o && o.id === (g.labGuard || 'g2b')) || arr(g.guards).find(o => o && o.active !== false);
+  const lines = ['查看試驗場（?lab=check，第 ' + g.zone + ' 區）'];
   if (!q || q.state === 'down') { lines.push('衛兵：沒有'); return lines; }
   const d = Math.hypot(q.x - P.x, q.z - P.z);
   let st = { patrol: '巡邏', hunted: '追殺！' }[q.state] || q.state;
@@ -5328,8 +5331,8 @@ function stepRingFrame(show, alpha) {
 function walkLabLines() {
   const g = game, P = g.player || {}, T = K(), t = num(g.time, audio ? audio.now() : 0), n = WK.n, mode = stepMode();
   const NAME = { glide: 'P0 現狀（按住滑著走）', stride: 'P1 步子跟著鼓（按住，一步一段）', manual: 'P1＋P2 圈內自己踩（圈內一步按一下）' };
-  const lines = ['走法試驗場（?lab=walk，第 2 區）', '走法：' + (NAME[mode] || mode)];
-  const q = arr(g.guards).find(o => o && o.id === 'g2b') || arr(g.guards).find(o => o && o.active !== false);
+  const lines = ['走法試驗場（?lab=walk，第 ' + g.zone + ' 區）', '走法：' + (NAME[mode] || mode)];
+  const q = arr(g.guards).find(o => o && o.id === (g.labGuard || 'g2b')) || arr(g.guards).find(o => o && o.active !== false);
   if (q && q.state !== 'down') {
     const d = Math.hypot(q.x - P.x, q.z - P.z), st = { patrol: '巡邏', checking: '查看', hunted: '追殺' }[q.state] || q.state;
     lines.push('衛兵：' + st + '・離你 ' + d.toFixed(1) + ' 公尺' + (mode === 'manual' ? '・圈半徑 ' + walkR(q) + ' 公尺' : ''));
@@ -5346,9 +5349,9 @@ function walkLabLines() {
 function huntLabLines() {
   const g = game, P = g.player || {}, T = K(), t = num(g.time, audio ? audio.now() : 0), n = HV.n;
   const hs = arr(g.guards).filter(q => q && q.active !== false && q.state === 'hunted');
-  const lines = ['追殺試驗場（?lab=hunt，第 2 區）'];
+  const lines = ['追殺試驗場（?lab=hunt，第 ' + g.zone + ' 區）'];
   if (!hs.length) {
-    const q = arr(g.guards).find(o => o && o.id === 'g2b');
+    const q = arr(g.guards).find(o => o && o.id === (g.labGuard || 'g2b'));
     lines.push('追兵：' + (g.hunted ? '—' : q && q.state !== 'down' ? '還沒追（' + ({ patrol: '巡邏', suspicious: '起疑', alerted: '高度警覺', checking: '查看' }[q.state] || q.state) + '）' : '沒有'));
   }
   for (const q of hs) {
@@ -6215,7 +6218,18 @@ const MOUSE_SKIP = 2, MOUSE_SPIKE = 400, MOUSE_JUMP = 150, MOUSE_JUMP_X = 8;
 const MOUSE = { skip: 0, avg: 0, dropped: 0 };
 document.addEventListener('pointerlockchange', () => { MOUSE.skip = MOUSE_SKIP; MOUSE.avg = 0; });
 window.addEventListener('blur', () => { drag = null; FREE.x = null; FREE.edge = 0; });
-document.addEventListener('mouseleave', () => { FREE.x = null; FREE.edge = 0; });   // 游標離開框架：不再貼邊轉，回來時不跳
+// 12/14 使用者回報「滑到邊框時，視角就無法再往更外轉」：游標一衝出框架（試玩頁的框架常比螢幕小），以前就停轉。
+//   現在：從左右邊緣（或邊緣帶）離開框架，照離開那一邊全速持續轉，直到游標回到框架、點到框架外（失焦）或暫停；
+//   從上下離開才停。回來時 FREE.x 清掉，不會因為游標位置跳一下。
+function freeLookLeave(e) {
+  FREE.x = null;
+  if (!FREELOOK) { FREE.edge = 0; return; }
+  const w = window.innerWidth || 1, h = window.innerHeight || 1, x = num(e && e.clientX, w / 2), y = num(e && e.clientY, h / 2), ex = FREE.EDGE * w;
+  const side = x <= ex ? -1 : x >= w - ex ? 1 : 0;
+  FREE.edge = side && y > 0 && y < h - 1 ? side : (x <= 0 ? -1 : x >= w - 1 ? 1 : 0);
+}
+document.addEventListener('mouseleave', freeLookLeave);   // 游標離開框架
+window.addEventListener('mouseout', e => { if (!e.relatedTarget && !e.toElement) freeLookLeave(e); });   // 有的瀏覽器 document 收不到 mouseleave
 function freeLookEdge(dt) { if (FREELOOK && FREE.edge && !drag) V.yaw -= FREE.edge * FREE.TURN * dt; }
 window.addEventListener('mousemove', e => {
   if (!active()) return;

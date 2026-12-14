@@ -488,3 +488,10 @@
 - 切換台連結表 `prototypes/troy-links.js`（切換台、層級清單頁、`smoke-full.mjs` 共用）。陷阱：hunt、check、walk、backstab 試驗場的場景寫死在舊地圖（g2b、座標），配 `map=final` 沒有衛兵；先連舊地圖、標「舊地圖」，要規則串改。
 - 陷阱：index.html 主程式包在 IIFE 裡，`paused` 等變數從外面拿不到，只能用 `window.TroyDebug`。
 - claude.ai 打包（`build-troy.mjs`）：多放 switch.html、playtest-<日期>-L<n>.html、troy-links.js；頁頭加 `window.ODY_BUNDLE=1`；連結參數另放 `#q=`，遊戲頁外殼網址沒參數時從 `#q=` 補。file:// 實測補得回來；12/12 發布到試玩頁（版本 1797083066-b88f），在 artifact 檢視器模擬環境實測：框架內換頁 ?參數照樣傳進遊戲（lab=gate 讀得到），#q= 是備援。真 claude.ai 還要使用者實機確認。
+
+### 12/14 試驗場換最新版、切換台改八層（量測）
+- 分支 thread/labs-latest-1214（從進度分支，併了 thread/playtest-ladder-1211、thread/mouse-look-1213）。
+- risset.js `LAB_SCENES_ALT`：地圖沒有 g2b（正式地圖）時，hunt／check／walk／backstab／beatkey 改在第 3 區神殿廣場，主角衛兵 g3b（`g.labGuard` 給畫面層面板）；舊地圖不變。規則測試加一條 12/14。
+- 遊戲首頁的試驗場連結一律帶 map=final&art=3（網址自己帶 map 就照它）。
+- 自由看（試玩頁）：游標從左右邊衝出框架時照那一邊全速持續轉，回到框架、失焦或暫停才停。無頭實測：框架外 1 秒轉 1.81 弧度、回來後 0。
+- 切換台照 docs/design/2026-12-13-mechanism-layers.md 八層排（troy-links.js `MECH`），越底層越上面；層裡試驗場照急迫度排，缺的試驗場用虛線框列出；整關設定移到八層下面。

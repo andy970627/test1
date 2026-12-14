@@ -1042,7 +1042,21 @@
     }
     const t0 = opts.t0 || 0;
     const gateLabZone = lab === 'gate' ? level.zones.findIndex((Z) => Z && Z.exit && Z.exit.kind === 'gate') : -1;
-    const startZone = lab === 'gate' ? Math.max(1, gateLabZone) : lab ? LABS[lab] : Math.max(0, Math.min(level.zones.length - 1, opts.startZone | 0));
+    // 12/14 試驗場搬到正式地圖：hunt／check／walk／backstab／beatkey 的場景原本寫死舊地圖第 2 區（衛兵 g2b、東西向大街 z 20）。
+    //   地圖裡沒有 g2b（例如 map=final）時改用 LAB_SCENES_ALT：正式地圖第 3 區神殿廣場（東西 17.5～34、南北 0～30 的開闊廣場），
+    //   主角衛兵用 g3b，其他衛兵放倒；場景的相對擺法（距離、朝向、影子在哪一邊）照舊地圖版，只換座標。舊地圖一切照舊。
+    const labOld = (level.guards || []).some((q) => q.id === 'g2b');
+    const LAB_SCENES_ALT = {
+      zone: 3, guard: 'g3b',
+      hunt: { tx: 32.25, pz: 15 },          // 影子「廣場東南角」x 30.5～34、z 21～27：玩家在它南方 6 公尺，追兵再往南 6 公尺
+      check: { tx: 32.25, pz: 19 },         // 同一塊影子南方 2 公尺，衛兵再往南 6 公尺、背對玩家
+      walk: { px: 19, pz: 21, gx: 26, gz0: 19, gz1: 23 },   // 玩家往東走到廣場東牆，衛兵在路中間南北來回
+      backstab: { gx: 32.5, gz: 20, xMin: 18 },             // 衛兵站在東端面朝東；玩家在他正後方（太遠就停在廣場西緣）
+      beatkey: { px: 19, pz: 20 },          // 廣場西端面朝東，衛兵全部放倒
+    };
+    const altScene = !labOld && lab && LAB_SCENES_ALT[lab] && level.zones[LAB_SCENES_ALT.zone] ? LAB_SCENES_ALT[lab] : null;
+    const labGuard = altScene ? LAB_SCENES_ALT.guard : 'g2b';
+    const startZone = lab === 'gate' ? Math.max(1, gateLabZone) : altScene ? LAB_SCENES_ALT.zone : lab ? LABS[lab] : Math.max(0, Math.min(level.zones.length - 1, opts.startZone | 0));
     // 11/17 區號判斷改看資料：腹中＝有 belly 的區、城門＝出口是 gate 的區、教學＝zone.teach、難度＝zone.tier、DRIVE 段＝zone.driveSeg
     const zoneAt = (z) => level.zones[z] || {};
     const isBelly = (z) => !!zoneAt(z).belly;
@@ -1054,6 +1068,7 @@
     const g = {
       T: K,
       lab,
+      labGuard,   // 12/14：試驗場的主角衛兵 id（舊地圖 g2b、正式地圖 g3b），畫面層面板用
       // 木馬腹中練習（HORSE_MODE）：n 連續踩準幾步、need 要幾步、ready 達成（等下一個掩護窗）、open 暗門開了
       belly: { n: 0, need: K.BELLY_STEPS_NEED, ready: false, open: false },
       phase: startZone === 0 ? 'intro' : 'play',
@@ -1246,10 +1261,11 @@
     let huntLabPending = false;   // ?lab=hunt：第一個 play 幀開始追殺
     /** ?lab=hunt 的固定場景（第 12 節）：影子 x 26.5～30、z 23.5～27；玩家在它正南方 6 公尺，追兵再往南 6 公尺。 */
     function setupHuntLab() {
-      const tx = 28.25, pz = 17.5;
+      const A = altScene || { tx: 28.25, pz: 17.5 };
+      const tx = A.tx, pz = A.pz;
       g.player.x = tx; g.player.z = pz; g.player.yaw = 0;
       for (const q of g.guards) {
-        if (q.id === 'g2b') Object.assign(q, { x: tx, z: pz - 6, route: [{ x: tx, z: pz - 6 }], wp: 0, baseYaw: 0, yaw: 0, state: 'patrol', susp: 0 });
+        if (q.id === labGuard) Object.assign(q, { x: tx, z: pz - 6, route: [{ x: tx, z: pz - 6 }], wp: 0, baseYaw: 0, yaw: 0, state: 'patrol', susp: 0 });
         else { q.state = 'down'; q.active = false; }
       }
       huntLabPending = true;
@@ -1257,19 +1273,21 @@
     if (lab === 'hunt') setupHuntLab();
     /** ?lab=check 的固定場景：玩家在東南角影子（x 26.5～30、z 23.5～27）南方 2 公尺，衛兵再往南 6 公尺、面朝南。 */
     function setupCheckLab() {
-      const tx = 28.25, pz = 21.5;
+      const A = altScene || { tx: 28.25, pz: 21.5 };
+      const tx = A.tx, pz = A.pz;
       g.player.x = tx; g.player.z = pz; g.player.yaw = 0;
       const back = yawTo(0, -1);
       for (const q of g.guards) {
-        if (q.id === 'g2b') Object.assign(q, { x: tx, z: pz - 6, route: [{ x: tx, z: pz - 6 }], wp: 0, baseYaw: back, yaw: back, state: 'patrol', susp: 0, check: null, suspHist: [] });
+        if (q.id === labGuard) Object.assign(q, { x: tx, z: pz - 6, route: [{ x: tx, z: pz - 6 }], wp: 0, baseYaw: back, yaw: back, state: 'patrol', susp: 0, check: null, suspHist: [] });
         else { q.state = 'down'; q.active = false; }
       }
     }
     /** ?lab=walk 的場景：玩家在 (15, 20) 面朝東；衛兵 g2b 在 (22, 18)～(22, 22) 來回巡邏（路的正中間）。 */
     function setupWalkLab() {
-      g.player.x = 15; g.player.z = 20; g.player.yaw = yawTo(1, 0);
+      const A = altScene || { px: 15, pz: 20, gx: 22, gz0: 18, gz1: 22 };
+      g.player.x = A.px; g.player.z = A.pz; g.player.yaw = yawTo(1, 0);
       for (const q of g.guards) {
-        if (q.id === 'g2b') Object.assign(q, { x: 22, z: 18, route: [{ x: 22, z: 18 }, { x: 22, z: 22 }], wp: 1, yaw: yawTo(0, 1), baseYaw: null, state: 'patrol', susp: 0, check: null, suspHist: [] });
+        if (q.id === labGuard) Object.assign(q, { x: A.gx, z: A.gz0, route: [{ x: A.gx, z: A.gz0 }, { x: A.gx, z: A.gz1 }], wp: 1, yaw: yawTo(0, 1), baseYaw: null, state: 'patrol', susp: 0, check: null, suspHist: [] });
         else { q.state = 'down'; q.active = false; }
       }
     }
@@ -1284,18 +1302,20 @@
      * 畫面要顯示的數字（距離 d2、夾角 backAng、inZone、ready）從 hintSignals(g).guards 取；這次定格幾秒看 g.freeze。
      */
     function setupBackstabLab() {
-      const gx = 28, gz = 20, face = yawTo(1, 0);
+      const A = altScene || { gx: 28, gz: 20, xMin: -Infinity };
+      const gx = A.gx, gz = A.gz, face = yawTo(1, 0);
       const dist = radiusAt(1, false, K) + 1;
-      g.player.x = gx - dist; g.player.z = gz; g.player.yaw = face;
+      g.player.x = Math.max(A.xMin, gx - dist); g.player.z = gz; g.player.yaw = face;
       for (const q of g.guards) {
-        if (q.id === 'g2b') Object.assign(q, { x: gx, z: gz, route: [{ x: gx, z: gz }], wp: 0, baseYaw: face, yaw: face, state: 'patrol', susp: 0, check: null, suspHist: [] });
+        if (q.id === labGuard) Object.assign(q, { x: gx, z: gz, route: [{ x: gx, z: gz }], wp: 0, baseYaw: face, yaw: face, state: 'patrol', susp: 0, check: null, suspHist: [] });
         else { q.state = 'down'; q.active = false; }
       }
     }
     if (lab === 'backstab') setupBackstabLab();
     /** 12/2 ?lab=beatkey 的場景（約定第 6 節的簡化版）：第 2 區東西向大街（z 20）西端 (14, 20) 面朝東，衛兵全部放倒、出口擋住。巡邏衛兵、火盆之後再加。 */
     function setupBeatkeyLab() {
-      g.player.x = 14; g.player.z = 20; g.player.yaw = yawTo(1, 0);
+      const A = altScene || { px: 14, pz: 20 };
+      g.player.x = A.px; g.player.z = A.pz; g.player.yaw = yawTo(1, 0);
       for (const q of g.guards) { q.state = 'down'; q.active = false; }
     }
     if (lab === 'beatkey') setupBeatkeyLab();
@@ -1312,7 +1332,7 @@
       setupCheckLab();
       /** 試驗場按鈕：在 (x, z) 製造一次被聽到（巡邏中的衛兵過來查看）。 */
       g.labNotice = function (x, z) {
-        const q = g.guards.find((o) => o.id === 'g2b');
+        const q = g.guards.find((o) => o.id === labGuard);
         if (q && q.active && g.phase === 'play') enterCheck(q, g.time == null ? 0 : g.time, { x, z }, 'lab');
         return g;
       };
@@ -1689,7 +1709,7 @@
       const pl = g.player, c = g.cycle, p = c.p, blind = c.blind;
       if (huntLabPending) {
         huntLabPending = false;
-        const hq = g.guards.find((q) => q.id === 'g2b');
+        const hq = g.guards.find((q) => q.id === labGuard);
         if (hq && hq.active) startHunt(hq, 'seen', '追兵從背後衝過來了！');
       }
       if (inp.yaw != null) pl.yaw = inp.yaw;

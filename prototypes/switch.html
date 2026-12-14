@@ -9,6 +9,7 @@
 <script>if (new URLSearchParams(location.search).get('ui') !== '0') document.documentElement.classList.add('palA');</script>   <!-- 11/28 配色 A；?ui=0 舊樣子 -->
 <style>
 /* 試玩切換台：一頁切換木馬之夜整關、各試驗場與試聽頁。只產生連結，不改遊戲。
+ * 12/14 改版（量測角色）：試驗場改照底層機制八層分類、越底層越優先排越上面；整關設定移到八層下面；全部試驗場開正式畫面。
  * 12/11 改版（量測角色，底層試玩路線 A）：照試玩層級 L0 Mac 操作 → L1 移動與碰撞 → L2 光影 → L3 敵人追逐 → L4 整關 排；
  *   連結預設正式畫面（map=final&art=3）；補上節拍鍵、背刺、城門三擊；連結表在 troy-links.js（試玩清單頁共用）。
  *   claude.ai 試玩頁也打包這頁（tools/claude-artifact/build-troy.mjs），本機才有的頁面在那裡會藏起來。 */
@@ -24,21 +25,25 @@ h2.sect { font: 900 var(--fs-20)/1.3 var(--font-title); letter-spacing: .04em; m
 code { color: var(--muted); font-size: var(--fs-12); word-break: break-all; }
 details.old { margin-top: 8px; font-size: var(--fs-14); }
 details.old summary { cursor: pointer; color: var(--muted); }
-/* 層級：一層一欄，手機直排 */
-.ladder { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 14px; }
-@media (min-width: 1000px) { .ladder { grid-template-columns: repeat(5, 1fr); } }
-.lv { background: var(--stone); border-radius: var(--r-panel); padding: 12px 12px 14px; border-top: 3px solid var(--rule); }
+/* 12/14 底層機制八層：一層一列，越底層越優先、排越上面；層裡的試驗場橫排 */
+.ladder { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.lv { background: var(--stone); border-radius: var(--r-panel); padding: 12px 14px 14px; border-left: 4px solid var(--rule); display: grid; gap: 6px 20px; }
+@media (min-width: 900px) { .lv { grid-template-columns: 250px 1fr; } }
+.lv.hot { border-left-color: var(--torch); }
 .lv .no { font-size: var(--fs-12); color: var(--muted); }
+.lv .no b { color: var(--torch); font-weight: 500; }
 .lv h3 { margin: 0 0 2px; font: 900 var(--fs-20)/1.3 var(--font-title); letter-spacing: .04em; }
-.lv .what { font-size: var(--fs-12); color: var(--muted); margin: 0 0 8px; }
-.lv .sheet { display: inline-block; margin: 0 0 8px; font-size: var(--fs-14); }
-.labs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.labs a { display: block; padding: 7px 9px; background: var(--night); border-radius: var(--r-panel); text-decoration: none; border: 1px solid transparent; }
+.lv .what { font-size: var(--fs-12); color: var(--muted); margin: 0 0 4px; }
+.lv .why { font-size: var(--fs-12); color: var(--torch); margin: 0 0 4px; }
+.lv .sheet { display: inline-block; margin: 2px 0 0; font-size: var(--fs-14); }
+.labs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-content: start; }
+.labs a { display: block; height: 100%; box-sizing: border-box; padding: 7px 9px; background: var(--night); border-radius: var(--r-panel); text-decoration: none; border: 1px solid transparent; }
 .labs a:hover { border-color: var(--bronze); }
 .labs b { display: block; font-weight: 500; color: var(--bronze); }
 .labs span { display: block; font-size: var(--fs-12); color: var(--muted); line-height: 1.55; }
-.labs .tag { display: inline-block; font-size: 11px; color: var(--torch); border: 1px solid var(--torch); border-radius: 2px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
-.labs .group { font-size: var(--fs-12); color: var(--muted); margin: 6px 0 0; }
+.labs .todo { padding: 7px 9px; border: 1px dashed var(--rule); border-radius: var(--r-panel); font-size: var(--fs-12); color: var(--muted); line-height: 1.55; }
+.labs .todo b { color: var(--muted); }
+.labs .wide { grid-column: 1 / -1; }
 .zones { display: flex; flex-wrap: wrap; gap: 4px; }
 .zones a { font-size: var(--fs-12); padding: 3px 7px; border: 1px solid var(--bronze); border-radius: var(--r-btn); text-decoration: none; color: var(--bronze); }
 .more { display: grid; gap: 12px; margin-top: 24px; }
@@ -53,11 +58,18 @@ small { color: var(--muted); font-size: var(--fs-12); }
 <main>
   <header>
     <h1 class="ui-title lg">試玩切換台</h1>
-    <p class="note">連結都在同一分頁打開，試完按上一頁回來，選擇會保留。試驗場裡按 <kbd>H</kbd>（或畫面右邊的「說明」）打開說明欄。<span class="tag-old">標「舊地圖」的試驗場場景還綁在舊地圖，只能用舊美術開（等規則串改）。</span></p>
+    <p class="note">連結都在同一分頁打開，試完按上一頁回來，選擇會保留。試驗場裡按 <kbd>H</kbd>（或畫面右邊的「說明」）打開說明欄。</p>
   </header>
 
-  <section class="ui-panel" aria-labelledby="hFull">
-    <h2 class="sect" id="hFull">木馬之夜・整關</h2>
+
+  <section aria-labelledby="hLadder">
+    <h2 class="sect" id="hLadder">試驗場・底層機制八層（越上面越優先）</h2>
+    <p class="note">照 12/13 底層機制盤點分層：越底層會牽動越多上層，排越上面、越先試。每層裡的試驗場也照急迫度排（設計沒定、沒有真人紀錄的在前）。虛線框是這層還缺、還沒做的試驗場。全部試驗場都用正式畫面（陶瓶畫七段：map=final&amp;art=3）開。</p>
+    <ol class="ladder" id="ladder"></ol>
+  </section>
+
+  <section class="ui-panel" aria-labelledby="hFull" id="full" style="margin-top:12px">
+    <h2 class="sect" id="hFull">整關設定（第 7 層「從序玩到終」用這裡的設定）</h2>
     <div class="setup">
       <div class="opts">
         <label><input type="checkbox" id="formal" checked> 正式畫面（陶瓶畫七段：map=final&amp;art=3）</label>
@@ -79,12 +91,6 @@ small { color: var(--muted); font-size: var(--fs-12); }
       </div>
     </details>
     <p style="margin:8px 0 0"><code id="url"></code></p>
-  </section>
-
-  <section aria-labelledby="hLadder">
-    <h2 class="sect" id="hLadder" style="margin-top:24px">試驗場・底層試玩層級</h2>
-    <p class="note">由下往上：一層試過、沒問題再往上一層。每層有一頁 5～10 分鐘的試玩清單，作答會存在這台電腦的瀏覽器，最後一鍵複製結果貼回對話。</p>
-    <ol class="ladder" id="ladder"></ol>
   </section>
 
   <div class="more">
@@ -125,21 +131,27 @@ const TL = window.TroyLinks;
 if (TL.bundle) document.documentElement.classList.add('bundle');
 TL.ZONES.forEach((n, i) => { const o = document.createElement('option'); o.value = i ? String(i) : ''; o.textContent = `第 ${i} 區（${n}）`; $('zone').appendChild(o); });
 
-// ---------- 層級欄 ----------
-const SHEETS = { L0: 'playtest-1211-L0.html', L1: 'playtest-1211-L1.html' };   // 每層的試玩清單頁（先做 L0、L1）
+// ---------- 層級欄（12/14 改照底層機制八層，越上面越優先） ----------
+const SHEETS = { L0: 'playtest-1211-L0.html', L1: 'playtest-1211-L1.html' };   // 有做好的試玩清單頁
+const SHEET_NAME = { L0: 'L0 Mac 操作', L1: 'L1 移動與碰撞', L2: 'L2 光影' };
 const lad = $('ladder');
-TL.LEVELS.forEach(L => {
-  const li = document.createElement('li'); li.className = 'lv';
-  let h = `<span class="no">${L.id}</span><h3>${L.name}</h3><p class="what">${L.what}</p>`;
-  h += SHEETS[L.id] ? `<a class="sheet" href="${SHEETS[L.id]}">→ ${L.id} 試玩清單</a>` : `<span class="what">（試玩清單：這層之後做）</span>`;
-  if (L.id === 'L1' || L.id === 'L2') {
-    h += `<p class="what" style="margin:8px 0 4px">${L.id === 'L1' ? '整關從某一區開始（貼牆、過關口）' : '整關從某一區開始（看牆與角落）'}</p><div class="zones">`;
+TL.MECH.forEach((L, idx) => {
+  const li = document.createElement('li'); li.className = 'lv' + (idx < 3 ? ' hot' : '');
+  let h = `<div><span class="no"><b>優先 ${idx + 1}</b>・第 ${L.no} 層</span><h3>${L.name}</h3><p class="what">${L.what}</p>`;
+  if (L.why) h += `<p class="why">${L.why}</p>`;
+  if (L.sheet) h += SHEETS[L.sheet] ? `<a class="sheet" href="${SHEETS[L.sheet]}">→ ${SHEET_NAME[L.sheet]} 試玩清單</a>` : `<span class="what">（${SHEET_NAME[L.sheet]} 試玩清單之後做）</span>`;
+  h += '</div><ul class="labs">';
+  L.labs.forEach(it => {
+    const id = Array.isArray(it) ? it[0] : it, note = Array.isArray(it) && it[1] ? it[1] : '', B = TL.LABS[id];
+    h += `<li><a href="${TL.labUrl(id)}"><b>${B.name}</b><span>${note ? note + '・' : ''}${B.what}</span></a></li>`;
+  });
+  if (L.zones) {
+    h += '<li class="wide"><span class="what">整關從某一區開始（貼牆、過關口、看牆與角落）</span><div class="zones">';
     for (let i = 2; i < TL.ZONES.length; i++) h += `<a data-zone="${i}" href="#">${i} ${TL.ZONES[i]}</a>`;
-    h += '</div>';
+    h += '</div></li>';
   }
-  h += '<ul class="labs" style="margin-top:8px">';
-  L.labs.forEach(id => { const B = TL.LABS[id]; h += `<li><a href="${TL.labUrl(id)}"><b>${B.name}${B.final ? '' : '<span class="tag">舊地圖</span>'}</b><span>${B.what}</span></a></li>`; });
-  if (L.id === 'L4') h += `<li><a data-full="1" href="#"><b>整關，從序玩到終</b><span>照上面「整關」的設定</span></a></li><li><a href="${TL.game(TL.FORMAL + '&clean=1&aid=on')}"><b>發表入口</b><span>12/24 用：錄影模式＋視覺輔助全開</span></a></li>`;
+  if (L.full) h += `<li><a data-full="1" href="#"><b>整關，從序玩到終</b><span>照下面「整關設定」</span></a></li><li><a href="${TL.game(TL.FORMAL + '&clean=1&aid=on')}"><b>發表入口</b><span>12/24 用：錄影模式＋視覺輔助全開</span></a></li>`;
+  (L.todo || []).forEach(t => { h += `<li class="todo"><b>還沒做</b>${t}</li>`; });
   h += '</ul>';
   li.innerHTML = h; lad.appendChild(li);
 });

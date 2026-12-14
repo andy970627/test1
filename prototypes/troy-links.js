@@ -1,8 +1,10 @@
 // 木馬之夜：試玩切換台與試玩清單頁共用的連結表（12/11 量測角色，底層試玩路線 A）。
 // 做兩件事：
 //   1. 試驗場與整關入口的清單，照試玩層級 L0～L4 排；每一項記「能不能開正式畫面（map=final&art=3）」。
-//      12/11 實測：hunt、check、walk、backstab 四個試驗場的場景寫死在舊地圖的座標與衛兵 g2b，
-//      配 map=final 會沒有衛兵、玩家站到別區，所以這四個先連舊地圖（舊美術），等規則串改場景。
+//      12/11 實測：hunt、check、walk、backstab 四個試驗場的場景寫死在舊地圖的座標與衛兵 g2b，配 map=final 會沒有衛兵。
+//      12/14 規則改成沒有 g2b 的地圖搬到正式地圖第 3 區神殿廣場（risset.js LAB_SCENES_ALT），全部試驗場都開正式畫面。
+//   1b. 12/14 切換台改照底層機制八層（docs/design/2026-12-13-mechanism-layers.md）分類：MECH，越底層越優先、排越上面；
+//      每層裡的試驗場也照急迫度排（設計沒定、沒有真人紀錄的排前面）。
 //   2. 產生連結：本機（repo 或本機伺服器）連 troy-prologue/index.html?…；claude.ai 試玩頁（打包時設 window.ODY_BUNDLE）
 //      遊戲在同一層 index.html，另外把參數放在 #q=…：萬一試玩頁網址傳不進 ?參數，打包外殼會從 #q= 補回來（build-troy.mjs）。
 (function (g) {
@@ -29,12 +31,12 @@
     listen:   { name: '屏息聽', final: true, q: 'lab=listen', what: '<kbd>空白鍵</kbd> 按住：聽衛兵從哪個方向來' },
     horse:    { name: '木馬共鳴＋敲暗號', final: true, q: 'lab=horse', what: '<kbd>T</kbd> 跟著拍敲，三下＝引開、兩下＝現在' },
     drive:    { name: '越來越急（DRIVE）', final: true, q: 'lab=drive', what: '<kbd>0</kbd>～<kbd>8</kbd> 切段、<kbd>K</kbd> 假裝追殺' },
-    hunt:     { name: '追殺', final: false, q: 'lab=hunt', what: '聽追兵的腳步，躲開他的搜索' },
-    check:    { name: '查看', final: false, q: 'lab=check', what: '<kbd>N</kbd>／<kbd>M</kbd> 製造聲響、<kbd>V</kbd> 彈弓弦，讓查看的衛兵找不到你' },
-    backstab: { name: '背刺', final: false, q: 'lab=backstab', what: '繞到衛兵背後，最響的一擊按 <kbd>E</kbd> 放倒；<kbd>B</kbd> 讓衛兵站回去' },
-    walkP0:   { name: '走法 P0 現狀', final: false, q: 'lab=walk&step=glide', what: '按住滑著走' },
-    walkP1:   { name: '走法 P1 步子跟著鼓', final: false, q: 'lab=walk&step=stride', what: '按住走，一步落在一個鼓點' },
-    walkP2:   { name: '走法 P2 圈內自己踩', final: false, q: 'lab=walk&step=manual', what: '靠近衛兵時一步按一下' },
+    hunt:     { name: '追殺', final: true, q: 'lab=hunt', what: '聽追兵的腳步，躲開他的搜索' },
+    check:    { name: '查看', final: true, q: 'lab=check', what: '<kbd>N</kbd>／<kbd>M</kbd> 製造聲響、<kbd>V</kbd> 彈弓弦，讓查看的衛兵找不到你' },
+    backstab: { name: '背刺', final: true, q: 'lab=backstab', what: '繞到衛兵背後，最響的一擊按 <kbd>E</kbd> 放倒；<kbd>B</kbd> 讓衛兵站回去' },
+    walkP0:   { name: '走法 P0 現狀', final: true, q: 'lab=walk&step=glide', what: '按住滑著走' },
+    walkP1:   { name: '走法 P1 步子跟著鼓', final: true, q: 'lab=walk&step=stride', what: '按住走，一步落在一個鼓點' },
+    walkP2:   { name: '走法 P2 圈內自己踩', final: true, q: 'lab=walk&step=manual', what: '靠近衛兵時一步按一下' },
     gate:     { name: '城門三擊落閂', final: true, q: 'lab=gate', what: '<kbd>E</kbd> 在拍上敲三下落閂；加 gate=hold 對照舊的按住推' },
   };
   function labUrl(id, extra) {
@@ -55,5 +57,30 @@
     { id: 'L4', name: '整關', what: '從序玩到終、城門、發表入口', labs: ['gate'] },
   ];
 
-  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS };
+  // 12/14 底層機制八層（越底層越優先，切換台由上往下排）。labs 照這層裡的急迫度排；note 可以覆寫試驗場在這層要看什麼。
+  //   todo：這層缺、還沒做的試驗場（只列出來，不連）；sheet：這層的試玩清單頁；zones：整關從某區開始的連結。
+  var MECH = [
+    { no: 0, name: '時鐘與輸入', what: '聲音時鐘、按鍵時間、延遲校準、Mac 按鍵', why: '全部都靠它',
+      sheet: 'L0', labs: [['run', 'Mac：Shift 會不會卡鍵'], ['crouch', 'Mac：Option 蹲'], ['listen', 'Mac：空白鍵／觸控板屏息']],
+      todo: ['校準單獨頁（只做「跟著敲」，顯示量到的延遲）'] },
+    { no: 1, name: '節奏本體', what: '一圈多長、動態循環、最響一擊與掩護窗、DRIVE', why: '第 2～7 層的時機都靠它',
+      labs: [['belly', '最響一擊好不好認、第一步能不能踩上'], ['drive', '越來越急：各段夠不夠急'], ['flash', '最響一擊照亮場景']],
+      todo: ['節拍試驗場（只有鼓、離拍毫秒、假衛兵距離切固定／動態循環）'] },
+    { no: 2, name: '踩拍動作與回饋', what: '走路落拍、衝刺、跑、蹲、屏息、小衝、步子跟鼓', why: '設計題 A（走路手上要不要有事做）還沒定',
+      sheet: 'L1', labs: ['beatkey', 'walkP1', 'walkP2', 'walkP0', 'listen', 'run', 'crouch'],
+      todo: ['走法對照（同一條街按數字鍵切四種走法）'] },
+    { no: 3, name: '衛兵感知', what: '感知半徑跟著節奏長大、視野、呼吸聽力、過來查看', why: '玩家知不知道為什麼被聽到',
+      labs: [['check', '讓他過來查看、躲過他'], ['listen', '屏息聽方向']],
+      todo: ['感知圈顯示（把衛兵此刻聽得到的範圍畫在地上）'] },
+    { no: 4, name: '追殺與脫身', what: '追、搜影子、甩掉、被追時出口像牆', why: '12/11 回饋「追不上、一直被追」；設計題 C',
+      labs: ['hunt'] },
+    { no: 5, name: '互動機制', what: '腹中教學、背刺、城門、木馬共鳴與敲暗號、弓弦引開', why: '',
+      labs: [['gate', ''], ['backstab', ''], ['horse', '11/14 回饋「不知道怎麼敲」'], ['belly', '腹中教學：四格起步學不學得會'], ['check', '按 V 彈弓弦引開']] },
+    { no: 6, name: '關卡與空間', what: '七段地圖、牆與影子、區界、光影', why: '',
+      sheet: 'L2', zones: true, labs: [] },
+    { no: 7, name: '呈現與整關', what: '燈號、飾帶、提示、字卡、開場與終章、從序玩到終', why: '',
+      full: true, labs: [] },
+  ];
+
+  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH };
 })(typeof window !== 'undefined' ? window : this);

@@ -5228,3 +5228,35 @@ test('12/08 三擊落閂：期末七段地圖程式玩家（完美，40 局）hi
   assert.ok(res.hits.med >= res.hold.med * 0.5 && res.hits.med <= res.hold.med * 2, JSON.stringify(res));
   console.log('# 三擊落閂 final 程式玩家', JSON.stringify(res));
 });
+
+// ---------- 12/14 試驗場搬到正式地圖（量測角色；LAB_SCENES_ALT） ----------
+test('12/14 hunt／check／walk／backstab／beatkey 配正式地圖：在第 3 區神殿廣場、主角衛兵 g3b（beatkey 沒有衛兵）、玩家與衛兵都不在牆裡；舊地圖照舊用 g2b', () => {
+  const lv = () => R.resolveLevel(require('./level-troy-final.js'));
+  const inWall = (L, x, z) => L.walls.some((w) => x > w.x0 - 0.3 && x < w.x1 + 0.3 && z > w.z0 - 0.3 && z < w.z1 + 0.3);
+  for (const lab of ['hunt', 'check', 'walk', 'backstab', 'beatkey']) {
+    const L = lv(), g = R.createLevel({ lab, level: L });
+    assert.equal(g.zone, 3, lab + ' 在第 3 區'); assert.equal(g.labGuard, 'g3b'); assert.equal(g.T.DYNAMIC, false);
+    g.step(0, {});
+    const act = g.guards.filter((q) => q.active);
+    assert.deepEqual(act.map((q) => q.id), lab === 'beatkey' ? [] : ['g3b'], lab + ' 只留 g3b');
+    assert.ok(!inWall(L, g.player.x, g.player.z), lab + ' 玩家不在牆裡');
+    const a = L.zones[3].area; assert.ok(g.player.x > a.x0 && g.player.x < a.x1, lab + ' 玩家在廣場東西範圍內');
+    for (const q of act) assert.ok(!inWall(L, q.x, q.z), lab + ' 衛兵不在牆裡');
+    if (lab === 'hunt') {
+      assert.ok(g.hunted && act[0].state === 'hunted', '第一幀就開始追');
+      assert.ok(near(Math.hypot(act[0].x - g.player.x, act[0].z - g.player.z), 6, 1e-6));
+      const sh = L.shadows.find((s) => s.name === '廣場東南角'); assert.ok(near(sh.z0 - g.player.z, 6, 1e-6), '離影子 6 公尺');
+      // 站著不動：追兵走得到（路上沒有牆），幾秒內就被抓
+      let t = 0; while (t < 10 && g.phase === 'play') { t += 1 / 30; g.step(t, {}); }
+      assert.equal(g.phase, 'fail', '站著等會被抓');
+      g.retry(); g.step(t + 1 / 30, {}); assert.ok(g.hunted && near(g.player.z, 15, 1e-6), 'retry 回到同一個場景');
+    }
+    if (lab === 'check') {
+      assert.ok(Math.abs(Math.hypot(act[0].x - g.player.x, act[0].z - g.player.z) - 6) < 1e-6);
+      g.labNotice(g.player.x, g.player.z); assert.equal(act[0].state, 'checking');
+    }
+    if (lab === 'backstab') assert.ok(act[0].x - g.player.x > 13, '起點在最大感知半徑外');
+  }
+  const old = R.createLevel({ lab: 'hunt' });
+  assert.equal(old.zone, 2); assert.equal(old.labGuard, 'g2b');
+});
