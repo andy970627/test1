@@ -6433,5 +6433,12 @@ const FEAT = (() => {
 })();
 window.TroyDebug = { backToIntro, feats: () => FEAT.names(), get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, renderer, halo: A3HALO, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
+// 12/14 使用者「整关试玩等各个开关能都直接按了即开始，而不需再多一个中继页面」：測試入口的連結帶 ?go=1，載入完直接開局（跳過「點一下開始」）。
+//   瀏覽器規定聲音和鎖滑鼠都要在這一頁點一下才行：聲音沒開成就提示點一下畫面，那一下同時開聲音、鎖滑鼠。
+if (URLQ.get('go') === '1' && !$('btnStart').disabled) setTimeout(() => {
+  try { startFromTop(); } catch (e) { return; }
+  if (actx && actx.state !== 'running') showMsg('點一下畫面就開始（瀏覽器要先點一下才能出聲、鎖住滑鼠）');
+}, 0);
+window.addEventListener('pointerdown', () => { try { if (actx && actx.state === 'suspended' && startedOnce && !paused) actx.resume(); } catch (e) {} }, true);
 })();
 </script>
