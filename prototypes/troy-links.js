@@ -15,6 +15,8 @@
 
   function game(q) {
     q = String(q || '').replace(/^\?/, '');
+    // 12/14：帶參數的連結（整關、試驗場）加 go=1＝載入完直接開局，不停在遊戲首頁；回遊戲首頁（沒參數）不加
+    if (q && !/(^|&)go=/.test(q)) q += '&go=1';
     if (!q && bundle) q = FORMAL + '&gate=hits';   // 12/14 打包版沒參數會被導去測試入口，所以「回遊戲首頁」也帶正式設定
     if (!q) return GAME;
     return GAME + '?' + q + (bundle ? '#q=' + encodeURIComponent(q) : '');
