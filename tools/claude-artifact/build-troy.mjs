@@ -50,6 +50,7 @@ fs.writeFileSync(path.join(out, 'index.html'), head + src.slice(0, i) + meta + s
 // 12/11：試玩切換台＋試玩清單頁（playtest-1211-*.html 起的層級清單）也放進來，連結表 troy-links.js 同層
 const extra = ['switch.html', ...fs.readdirSync(path.join(repo, 'prototypes')).filter((f) => /^playtest-\d{4}-L\d\.html$/.test(f))];
 fs.copyFileSync(path.join(repo, 'prototypes/troy-links.js'), path.join(out, 'troy-links.js'));
+fs.copyFileSync(path.join(repo, 'prototypes/hub-cover.webp'), path.join(out, 'hub-cover.webp'));   // 12/14 測試入口（switch.html）的封面圖
 for (const f of extra) {
   let h = fs.readFileSync(path.join(repo, 'prototypes', f), 'utf8');
   if (!h.includes('<head>')) throw new Error(f + ' 找不到 <head>');
