@@ -529,7 +529,7 @@ body.a3 #breath i b { background: #e6dcc4; }
   <!-- 核心方向甲（docs/design/2026-11-10-core-direction-illusion.md 第 1 節）：設定規則的 T.COVER_MODE；規則檔還沒有這個常數時停用 -->
   <label>鼓聲 <select id="oCover"><option value="cover">不停（趁最響的一擊行動）</option><option value="gap">留空檔（舊版：趁安靜行動）</option></select> <span class="dim" id="oCoverNote" hidden>（規則檔還沒支援，先用舊版）</span></label>
   <!-- 試驗場入口（專案規則：每個機制都要有試驗場）：木馬第 1 批，docs/design/2026-11-11-trojan-horse-directions.md 方向 A -->
-  <div class="dim" id="labLinks">試驗場：<a href="?lab=belly" id="labBellyLink">木馬腹中練習</a>（只有腹中、沒有衛兵、循環固定）・<a href="?lab=horse" id="labHorseLink">木馬共鳴</a>（第 2 區自由走、沒有衛兵）・<a href="?lab=backstab" id="labBackstabLink">背刺</a>（第 3 區，一名衛兵背對你）・<a href="?lab=beatkey" id="labBeatkeyLink">節拍鍵</a>（第 3 區，空白鍵點一下小衝、按住屏息）・<a href="?lab=gate&amp;map=final&amp;art=3" id="labGateLink">城門三擊落閂</a>（終章城門，站在門閂旁）<span id="labMoves" hidden>・<a href="?lab=run" id="labRunLink">跑</a>（第 2 區）・<a href="?lab=crouch" id="labCrouchLink">蹲走與矮掩體</a>（第 3 區）・<a href="?lab=listen" id="labListenLink">屏息聽衛兵</a>（第 3 區）・<a href="?lab=hunt" id="labHuntLink">追殺</a>（第 3 區，追兵從背後追）・<a href="?lab=flash" id="labFlashLink">最響一擊照亮場景</a>（第 2 區，調暗）・<a href="?lab=check" id="labCheckLink">查看</a>（第 3 區，按 N 製造聲響）・<a href="?lab=drive" id="labDriveLink">越來越急（DRIVE）</a>（第 2 區，沒有衛兵）・走法 <a href="?lab=walk&amp;step=glide" id="labWalk0Link">P0</a>／<a href="?lab=walk&amp;step=stride" id="labWalk1Link">P1</a>／<a href="?lab=walk&amp;step=manual" id="labWalk2Link">P2</a>（第 3 區）</span></div>
+  <div class="dim" id="labLinks">試驗場：<a href="?lab=belly" id="labBellyLink">木馬腹中練習</a>（只有腹中、沒有衛兵、循環固定）・<a href="?lab=horse" id="labHorseLink">木馬共鳴</a>（第 2 區自由走、沒有衛兵）・<a href="?lab=backstab" id="labBackstabLink">背刺</a>（第 3 區，一名衛兵背對你）・<a href="?lab=beatkey" id="labBeatkeyLink">節拍鍵</a>（第 3 區，空白鍵點一下小衝、按住屏息）・<a href="?lab=gate&amp;map=final&amp;art=3" id="labGateLink">城門三擊落閂</a>（終章城門，站在門閂旁）<span id="labMoves" hidden>・<a href="?lab=run" id="labRunLink">跑</a>（第 2 區）・<a href="?lab=crouch" id="labCrouchLink">蹲走與矮掩體</a>（第 3 區）・<a href="?lab=listen" id="labListenLink">屏息聽衛兵</a>（第 3 區）・<a href="?lab=hunt" id="labHuntLink">追殺</a>（第 3 區，追兵從背後追）・<a href="?lab=flash" id="labFlashLink">最響一擊照亮場景</a>（第 2 區，調暗）・<a href="?lab=check" id="labCheckLink">查看</a>（第 3 區，按 N 製造聲響）・<a href="?lab=drive" id="labDriveLink">越來越急（DRIVE）</a>（第 2 區，沒有衛兵）・<a href="?lab=beat" id="labBeatLink">節拍試驗場</a>（只有鼓，切一圈長度與急度）・走法 <a href="?lab=walk&amp;step=glide" id="labWalk0Link">P0</a>／<a href="?lab=walk&amp;step=stride" id="labWalk1Link">P1</a>／<a href="?lab=walk&amp;step=manual" id="labWalk2Link">P2</a>（第 3 區）</span></div>
   <div id="music" role="group" aria-label="音樂層">
     <div class="mrow">
       <span class="mlabel">音樂層</span>
@@ -977,7 +977,7 @@ const LAB_HELP = {
       ]
     }
   };
-const HORSE_Q = URLQ.get('horse') === '1', LAB = ['belly', 'horse', 'flash', 'drive', 'backstab', 'beatkey', 'gate', ...MOVES_LABS].includes(URLQ.get('lab')) ? URLQ.get('lab') : null;
+const HORSE_Q = URLQ.get('horse') === '1', LAB = ['belly', 'horse', 'flash', 'drive', 'backstab', 'beatkey', 'gate', 'beat', ...MOVES_LABS].includes(URLQ.get('lab')) ? URLQ.get('lab') : null;
 const MOVES_OFF_Q = URLQ.get('moves') === '0';
 // ?level=local：玩關卡編輯器（../level-editor.html）存在這台電腦的關卡（localStorage 'troy-level-local'）。
 //   資料腹中高度寫字串 "BELLY_Y"，經規則的 resolveLevel 換成數字；規則還沒有 resolveLevel 時這裡自己換。沒帶參數時完全不碰。
@@ -3128,6 +3128,7 @@ LAB_HELP.drive = {                                // DRIVE 試驗場（期末版
 // 試驗場開頭三行（使用者 11/14：「各主要測試部分相關說明要清楚一點」）：測什麼／怎麼操作（按鍵寫最前面）／看哪個數字。
 //   顯示在三個地方：開場字卡最上面、試驗場面板標題下、說明側欄最上面（nav.js 的 brief）
 const LAB_BRIEF = {
+  beat: [['測', '只有鼓：一圈長度固定好，還是跟衛兵距離變好；哪一種聽久了不煩、最響一擊抓得到'], ['操作', '1 切固定／照新節奏・, . 假衛兵距離 ∓2 公尺・空白鍵跟著鼓點一下・WASD 走（走動、躲影子會換處境）'], ['看', '一圈幾秒、下一次最響一擊幾秒後、處境與急度、每一下離拍幾毫秒']],
   drive: [['測', '鼓越來越急（DRIVE）：照段慢慢升、換段滑上、追殺 2 秒衝到頂、甩掉 4 秒滑回，聽不聽得出越來越急'], ['操作', '0～8 切到第幾段・, . 把急度往下／往上定 0.05・K 假裝追殺／甩掉・U 全部放開（回到照遊戲）・WASD 走'], ['看', '面板「急度」的數字與長條、「段」和段內秒數；追殺時「追殺前」記著回去的值']],
   belly: [['測', '站定後的第一步有沒有踩在鼓點上'], ['操作', 'W 放開站定 → 聽到鼓點再按 W 起步；踩準亮一格，亮滿 4 格同伴開暗門'], ['看', '「踩準 n / 4」和最近每一步離鼓點幾毫秒']],
   horse: [['測', '敲暗號叫同伴引開衛兵；木馬共鳴隨距離變小'], ['操作', 'T 跟著拍敲（三下＝引開、兩下＝現在，停 1 秒算一組）・Y 聽同伴示範・WASD 走近走遠'], ['看', '畫面下方的拍點條、敲完跳出的「準／太早／太晚」；面板「離木馬」「共鳴音量」']],
@@ -3136,7 +3137,7 @@ const LAB_BRIEF = {
   listen: [['測', '屏息時聽不聽得出衛兵從哪個方向來'], ['操作', '空白鍵 按住屏息（最多 6 秒，屏息時不能動）'], ['看', '先閉眼說出方向，再對照「最近的衛兵：在你的前／後／左／右」']],
   hunt: [['測', '被追時，聽追兵的腳步躲開他的搜索'], ['操作', 'Shift 按住跑進影子・空白鍵 屏息・WASD 踩著鼓點挪開'], ['看', '追兵「離你 n 公尺」、他腳下的圈有沒有變紅、「被聽到」幾次']],
   check: [['測', '衛兵聽到聲音先走過來查看；讓他找不到你、走回去'], ['操作', 'N 在腳下出聲・M 在右邊 3 公尺出聲・V 彈弓弦（拍上或掩護窗內就蓋住）・空白鍵 屏息・WASD 退開'], ['看', '「衛兵：查看・」後面是哪一段，和「疑心 n%」；疑心滿了就轉成追殺']],
-  walk: [['測', '三種走法哪個好：P0 滑著走、P1 步子跟著鼓、P2 圈內自己踩'], ['操作', 'W 按住走；P2 進圈後一步按一下方向鍵'], ['看', '「按住走的步」「圈內自己踩的步」各踩準幾步、出聲幾步']],
+  walk: [['測', '四種走法哪個好：現行按住走、小衝、P1 步子跟著鼓、P2 圈內自己踩'], ['操作', '1～4 切走法（切了從起點重來）・W 按住走；小衝按空白鍵點一下；P2 進圈後一步按一下方向鍵'], ['看', '「按住走的步」「圈內自己踩的步」各踩準幾步、出聲幾步']],
   flash: [['測', '最響的一擊照出衛兵輪廓，你會不會等那一擊來看路'], ['操作', '[ ] 調暗度・WASD 走（等那一擊亮起再看路）'], ['看', '「這一次照出 n 名衛兵」和暗度；整關玩用 ?reveal=1']],
 };
 LAB_BRIEF.backstab = [['測', '背後扇形看不看得出「站對了」；放倒時的定格演出播幾次會覺得煩'], ['操作', 'WASD 繞到衛兵背後・扇形變亮後等最響的一擊按 E・B 讓衛兵站回去・右上滑桿即時調常數'], ['看', '面板「距離」「夾角」「inZone」「ready」和「這次定格幾秒」']];
@@ -5388,7 +5389,7 @@ function movesLabLines(lab) {
   const lines = [];
   if (lab === 'hunt') return huntLabLines();
   if (lab === 'check') return checkLabLines();
-  if (lab === 'walk') return walkLabLines();
+  if (lab === 'walk') return walkCmpHead().concat(walkLabLines());
   if (lab === 'run') {
     const R = num(T.RUN_R, 8);
     lines.push('跑試驗場（?lab=run，第 2 區）');
@@ -5592,6 +5593,37 @@ function flashLabLines() {
 // DRIVE 試驗場（?lab=drive）：面板讀 g.drive／g.driveInfo，按鍵呼叫 g.labDriveSeg／labDriveSet／labDriveHunt（null 放開）
 const DRIVE_SEG_NAMES = ['序 木馬進城', '1 木馬腹中', '2 木馬下', '3 神殿廣場', '4 慶宴的街', '5 城牆下的窄巷', '6 沒有火的後街', '7 城門', '終 城門開了'];
 const DRV = { seg: null, set: null, hunt: null };   // 試驗場現在蓋過哪些（null＝照遊戲）
+// 12/14 節拍試驗場（?lab=beat）與走法對照（?lab=walk 數字鍵 1～4）：規則角色先接的最小版（文字面板＋按鍵），外觀由畫面串改。
+//   資料全部來自規則 g.beatInfo（欄位見 docs/process/rule-events.md「試驗場資料」）；切模式呼叫 g.labBeat({...})、g.labWalkMode(m)。
+const BEAT_CYCLE_NAME = { fixed: '固定 10 秒', dynamic: '照新節奏（跟假衛兵距離與你的處境）' }, PACE_TIER_NAME = { low: '低', mid: '中', high: '高', top: '頂', hold: '停在原值' };
+function beatLabLines() {
+  const I = game && game.beatInfo; if (!I) return ['節拍試驗場'];
+  const ms = v => (v > 0 ? '早 ' : v < 0 ? '晚 ' : '') + Math.abs(v) + ' 毫秒';
+  const lines = ['節拍試驗場（?lab=beat）', '1 一圈長度：' + BEAT_CYCLE_NAME[I.cycle] + '・, . 假衛兵距離 ' + I.dist + ' 公尺',
+    '一圈 ' + I.T.toFixed(1) + ' 秒（目標 ' + I.targetT.toFixed(1) + '）・下一次最響一擊 ' + (I.cover ? '現在（掩護窗）' : I.hitIn.toFixed(1) + ' 秒'),
+    '下一個低鼓拍 ' + I.beatIn.toFixed(2) + ' 秒',
+    '處境：' + (PACE_TIER_NAME[I.tier] || I.tier) + '（' + I.why + '）・急度 DRIVE ' + (Number.isFinite(I.driveV) ? I.driveV.toFixed(2) : '—') + (I.highZone ? '・高區間' : ''),
+    '', '空白鍵跟著鼓點一下：' + I.stats.n + ' 下・踩準 ' + I.stats.ok + (I.stats.meanAbsMs != null ? '・平均離拍 ' + I.stats.meanAbsMs + ' 毫秒' : '') + '・C 清空'];
+  for (const x of I.taps.slice(-5).reverse()) lines.push('  離低鼓 ' + ms(x.beatMs) + '・離最響一擊 ' + ms(x.hitMs) + (x.cover ? '・在掩護窗內' : ''));
+  return lines;
+}
+window.addEventListener('keydown', e => {
+  if (LAB !== 'beat' || e.repeat || paused || !game || typeof game.labBeat !== 'function') return;
+  const I = game.beatInfo || {};
+  if (e.code === 'Digit1') game.labBeat({ cycle: I.cycle === 'fixed' ? 'dynamic' : 'fixed' });
+  else if (e.code === 'Comma') game.labBeat({ dist: num(I.dist, 20) - 2 });
+  else if (e.code === 'Period') game.labBeat({ dist: num(I.dist, 20) + 2 });
+  else if (e.code === 'KeyC') game.labBeat({ clearTaps: true });
+});
+const WALK_CMP = ['glide', 'hop', 'stride', 'manual'], WALK_CMP_NAME = { glide: '1 現行按住走', hop: '2 小衝（空白鍵點一下）', stride: '3 P1 步子跟鼓', manual: '4 P2 圈內自己踩' };
+function walkCmpHead() {
+  const m = game && game.walkMode; if (!m || typeof game.labWalkMode !== 'function') return [];
+  return ['走法對照：' + WALK_CMP.map(k => (k === m ? '【' : '') + WALK_CMP_NAME[k] + (k === m ? '】' : '')).join('　'), ''];
+}
+window.addEventListener('keydown', e => {
+  if (LAB !== 'walk' || e.repeat || paused || !game || typeof game.labWalkMode !== 'function') return;
+  const m = /^Digit([1-4])$/.exec(e.code); if (m) { game.labWalkMode(WALK_CMP[+m[1] - 1]); WK.n && Object.keys(WK.n).forEach(k => WK.n[k] = 0); }
+});
 function driveLabLines() {
   const g = game, d = g && g.drive, I = g && g.driveInfo, segs = arr(K().DRIVE_SEGS);
   const lines = ['越來越急試驗場（?lab=drive，第 2 區）'];
@@ -5653,6 +5685,7 @@ function labHud() {
   if (LAB === 'flash') { setPanel(el, withBrief(flashLabLines())); return; }   // 規則那邊是 run 場景，面板照畫面的試驗場
   if (lab === 'horse') { setPanel(el, withBrief(horseLabLines())); return; }
   if (lab === 'drive') { setPanel(el, withBrief(driveLabLines())); return; }
+  if (lab === 'beat') { setPanel(el, withBrief(beatLabLines())); return; }
   if (lab === 'backstab') { setPanel(el, withBrief(bsLabLines())); return; }
   if (lab === 'beatkey') { setPanel(el, withBrief(bkLabLines())); return; }
   if (lab === 'gate') { setPanel(el, withBrief(gateLabLines())); return; }

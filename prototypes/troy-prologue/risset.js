@@ -127,6 +127,19 @@
     // 區對段：11/17 起寫在關卡資料每一區的 driveSeg（level-troy.js），不再是常數
     FAIL_HOW_FAILS: 2,    // 11/28 做法乙：同一種失誤（同一個 failCause）在這一區被抓這麼多次，失敗畫面才多一行做法（g.failHowLine）；再多一次加上按鍵。和 HINT_RECALL_FAILS 同值，畫面提示叫回的那一次文字做法也出現
     HINT_RECALL_FAILS: 2, // 11/28 期末企劃第 4 節：同一區連續被抓這麼多次，這一區的畫面提示回到完整（g.hintLevel）；過了這一區照原本的分區
+    // 12/14 新節奏（使用者 12/14 在決定卡選「確定的直接進整關」）：速度平常偏低、依處境四階漸變（降比升慢）、高區間只留給指定時刻、不動不變急。
+    //   低＝躲好或離衛兵遠且不動｜中＝前進中（一圈照衛兵距離，但不短於 PACE_CYCLE_MID_MIN）｜高＝起疑、城門門閂前｜頂＝追殺。
+    //   不動又沒躲好：一圈長度與急度都停在原值。關卡段落（driveSeg）只當中階急度的上限。數字全是假設，等使用者試。
+    PACE_MODE: 'tier',         // 'old'＝12/14 以前（一圈跟衛兵距離 ×區倍率、DRIVE 跟時間只升不降）；只留給舊測試與 beat 以外的試驗場，不開網址（要退回用 git revert）
+    PACE_DRIVE: { low: 0.3, mid: 0.5, high: 0.8, top: 1 },
+    PACE_CYCLE_MID_MIN: 5.5,   // 中階一圈最短秒數（高區間＝一圈 < 5 秒、DRIVE ≥ 0.7，平常不進）
+    PACE_CYCLE_HIGH: 4.5,      // 城門門閂前的一圈秒數（起疑照 CYCLE_ALERT、追殺照 CYCLE_HUNT，照舊立刻換）
+    PACE_FAR: 15,              // 最近衛兵 ≥ 這麼多公尺算「遠」
+    PACE_DRIVE_UP: 0.15,       // DRIVE 每秒最多升（追殺 PACE_DRIVE_HUNT_UP）
+    PACE_DRIVE_HUNT_UP: 0.35,
+    PACE_DRIVE_DOWN: 0.04,     // DRIVE 每秒最多降（降比升慢）
+    PACE_CYCLE_FAST: 2,        // 一圈每秒最多縮短幾秒
+    PACE_CYCLE_SLOW: 0.6,      // 一圈每秒最多拉長幾秒
     NOISE_R: 8,           // 11/15 弓弦引開 g.noise：沒被蓋住時，這麼近的衛兵（取最近一名）會來查看【假設】；比腳步兩倍（5）大，?lab=check 的衛兵在 6 公尺
     HUNT_START_DELAY: 0.8, // 第 17.2 節：疑心滿、追殺開始時先喊一聲（hunt_call），這段時間追兵站著不動；規則角色可在 0.6～1.0 內調
     CALL_LOOK_ONLY: false, // 第 16.1 節方向 (a)：追殺開始的喊聲叫來的衛兵只轉頭看、不走過來（查看的「走過去」跳過）
@@ -1021,15 +1034,24 @@
     //     g.labDriveHunt(true/false) 假裝追殺開始／甩掉（只影響 DRIVE）、null 回到照遊戲。g.driveInfo 給面板顯示。
     //   ?lab=gate（12/08 三擊落閂）：從這張地圖的城門區開始（區號看資料，final 是第 7 區）、GATE_MODE 預設 'hits'、衛兵照常；
     //     玩家站在門閂旁。opts.T.GATE_MODE = 'hold' 可以對照現行玩法。
-    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2, gate: -1 };
+    //   ?lab=beat（12/14 節拍試驗場，mechanism-layers 第 4 節缺 1）：場景同 drive（沒有衛兵、出口擋住），只有鼓，節奏照新版（PACE_MODE 'tier'）。
+    //     g.labBeat({cycle, dist, clearTaps}) 切：cycle 'fixed' 固定 CYCLE／'dynamic' 照新節奏、最近衛兵距離換成假的 dist（公尺）。追殺用 labDriveHunt(true)。空白鍵每按一下記離拍毫秒；g.beatInfo 每幀給畫面
+    //     （欄位見 docs/process/rule-events.md「試驗場資料」）。
+    //   ?lab=walk 另有 g.labWalkMode('glide'|'hop'|'stride'|'manual')：同一條街、同一名衛兵切四種走法（走法對照，缺 2），切了從起點重來。
+    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2, gate: -1, beat: 2 };
     const lab = LABS[opts.lab] ? opts.lab : null;
+    const BLAB = lab === 'beat' ? { cycle: 'dynamic', dist: 20, taps: [] } : null;
+    // 12/14 新節奏的狀態：tier 現在哪一階、why 白話原因、sT 平滑後的一圈目標秒數、sv 平滑後的 DRIVE（null＝還沒開始，用段的算法起頭）
+    const paceOn = () => K.PACE_MODE !== 'old';
+    const PACE = { tier: 'low', why: '', sT: K.CYCLE_FAR, sv: null, lastT: null };
     const horseLab = lab === 'belly' || lab === 'horse';
     if (horseLab && oT.HORSE_MODE == null) K.HORSE_MODE = true;
     if (lab && !horseLab && oT.MOVES_MODE == null) K.MOVES_MODE = true;
     if (lab === 'walk' && oT.STEP_MODE == null) K.STEP_MODE = 'stride';
     if (lab === 'beatkey' && oT.HOP_MODE == null) K.HOP_MODE = true;
     if (lab === 'gate' && oT.GATE_MODE == null) K.GATE_MODE = 'hits';   // 12/2 ?lab=beatkey：小衝預設開，跑的踩拍照 RUN_BIND_MODE（畫面層按 2 輪流切）
-    if (lab && oT.DYNAMIC == null) K.DYNAMIC = false;
+    if (lab && lab !== 'beat' && oT.DYNAMIC == null) K.DYNAMIC = false;
+    if (lab && lab !== 'beat' && oT.PACE_MODE == null) K.PACE_MODE = 'old';   // 12/14 其他試驗場照舊（循環固定、DRIVE 照段）
     // 搭配動作第 8 節：開關開著時，這一局的 STEP_R 換成 MOVES_STEP_R（g.T.STEP_R 就是實際半徑；直接給 opts.T.STEP_R 的以它為準）
     if (K.MOVES_MODE && oT.STEP_R == null) K.STEP_R = K.MOVES_STEP_R;
     // 加速錯覺第二步（新鼓聲每圈 6 拍）11/15 依設計第 13 節（2440c54）退回：每圈一律 RISSET_M 7（g.T.RISSET_M 仍是實際值，聲音從 state.T 讀）。
@@ -1294,7 +1316,7 @@
     if (lab === 'walk') setupWalkLab();
     /** ?lab=drive 的場景：第 2 區起點，衛兵全部放倒（只聽 DRIVE，不會被追殺）。 */
     function setupDriveLab() { for (const q of g.guards) { q.state = 'down'; q.active = false; } }
-    if (lab === 'drive') setupDriveLab();
+    if (lab === 'drive' || lab === 'beat') setupDriveLab();
     /**
      * 12/1 ?lab=backstab 的固定場景：只留 g2b，站在第 2 區東西向大街（z 20）的東端 (28, 20)、面朝東（出口）、不巡邏；
      * 玩家在他正後方、面朝他，距離＝節奏最快時的感知半徑 radiusAt(1) 再加 1 公尺（預設 14 公尺）。
@@ -1609,6 +1631,12 @@
       return d;
     }
     function cycleTarget() {
+      if (BLAB && BLAB.cycle === 'fixed') return K.CYCLE;
+      if (paceOn() && K.DYNAMIC) {   // 12/14 新節奏：起疑、追殺照舊立刻換；其他時候用 updatePace 平滑好的 sT
+        if (g.phase === 'play' && g.hunted) return K.CYCLE_HUNT;
+        if (g.phase === 'play' && g.panic.active) return K.CYCLE_ALERT;
+        return PACE.sT;
+      }
       return cycleTargetFor({
         dist: nearestGuardDist(), zone: tierOf(g.zone),
         hunted: g.phase === 'play' && g.hunted,
@@ -2492,7 +2520,7 @@
       if (lab === 'hunt') setupHuntLab();
       if (lab === 'check') setupCheckLab();
       if (lab === 'walk') setupWalkLab();
-      if (lab === 'drive') setupDriveLab();
+      if (lab === 'drive' || lab === 'beat') setupDriveLab();
       if (lab === 'backstab') setupBackstabLab();
       if (lab === 'beatkey') setupBeatkeyLab();
       if (lab === 'gate') setupGateLab();
@@ -2575,13 +2603,114 @@
       const segT = t - DS.segStart;
       let v = driveFor(seg, segT, hunted, DS.pre, { enter: DS.enter, huntT: hunted ? t - DS.huntStart : null,
         endT: DS.endAt == null ? null : t - DS.endAt, endFrom: DS.endFrom }, K);
+      if (paceOn() && PACE.sv != null && DS.labSet == null) v = PACE.sv;   // 12/14 新節奏：四階平滑值，段只當中階上限（見 updatePace）
       if (DS.labSet != null) v = DS.labSet;
       g.drive = v;
       g.driveInfo = { seg, segT, hunted, pre: DS.pre, enter: DS.enter, fixed: DS.labSet != null };
     }
+    // ----- 節拍試驗場（?lab=beat）：互動、前進量、離拍紀錄；在規則跑完、DRIVE 算之前更新 -----
+    /** 12/14 新節奏：每幀定這一刻在哪一階，再把一圈目標 sT 與 DRIVE sv 平滑靠過去（升快降慢；不動又沒躲好＝停在原值）。 */
+    function updatePace(t) {
+      const dt = PACE.lastT == null ? 0 : Math.max(0, Math.min(K.MAX_DT, t - PACE.lastT)); PACE.lastT = t;
+      const pl = g.player || {}, c = g.cycle, play = g.phase === 'play';
+      const hunted = DS.labHunt != null ? DS.labHunt : (play && !!g.hunted);
+      const alert = play && !!g.panic.active;
+      const dist = BLAB ? BLAB.dist : nearestGuardDist();
+      const L = level.gate && level.gate.latch;
+      const gateNow = play && isGate(g.zone) && L && !(g.gate && g.gate.open) && Math.hypot(pl.x - L.x, pl.z - L.z) <= K.LATCH_R * 2.5;
+      let tier, why;
+      if (hunted) { tier = 'top'; why = '追殺'; }
+      else if (alert) { tier = 'high'; why = '起疑'; }
+      else if (gateNow) { tier = 'high'; why = '城門門閂前'; }
+      else if (!play) { tier = 'low'; why = '還沒開始'; }
+      else if (pl.moving) { tier = 'mid'; why = '前進中'; }
+      else if (pl.hidden || dist >= K.PACE_FAR) { tier = 'low'; why = pl.hidden ? '躲好不動' : '離衛兵遠、不動'; }
+      else { tier = 'hold'; why = '不動：不變急'; }
+      PACE.tier = tier; PACE.why = why;
+      // 一圈：起疑、追殺時 cycleTarget 直接給舊目標，sT 跟著現在的長度走，結束後從那裡慢慢拉長
+      if (tier === 'top' || alert) PACE.sT = c.T;
+      else if (tier !== 'hold') {
+        let goal = K.CYCLE_FAR;
+        if (tier === 'high') goal = K.PACE_CYCLE_HIGH;
+        else if (tier === 'mid') {
+          const f = Math.max(0, Math.min(1, (dist - K.DIST_NEAR) / (K.DIST_FAR - K.DIST_NEAR)));
+          goal = Math.max(K.PACE_CYCLE_MID_MIN, (K.CYCLE_NEAR + (K.CYCLE_FAR - K.CYCLE_NEAR) * f) * (BLAB ? 1 : zoneMul(tierOf(g.zone), K)));
+        }
+        PACE.sT += Math.max(-K.PACE_CYCLE_FAST * dt, Math.min(K.PACE_CYCLE_SLOW * dt, goal - PACE.sT));
+      }
+      // DRIVE：中階不超過這一段的「止」（段只定上限）
+      if (K.DRIVE_MODE) {
+        if (PACE.sv == null) PACE.sv = Number.isFinite(g.drive) ? g.drive : K.DRIVE_MIN;
+        if (tier !== 'hold') {
+          let goal = K.PACE_DRIVE[tier];
+          if (tier === 'mid') { const sg = K.DRIVE_SEGS[Math.max(0, Math.min(K.DRIVE_SEGS.length - 1, driveSegNow() | 0))]; goal = Math.min(goal, Math.max(K.DRIVE_MIN, sg[1])); }
+          const up = tier === 'top' ? K.PACE_DRIVE_HUNT_UP : K.PACE_DRIVE_UP;
+          PACE.sv = Math.max(K.DRIVE_MIN, Math.min(K.DRIVE_MAX, PACE.sv + Math.max(-K.PACE_DRIVE_DOWN * dt, Math.min(up * dt, goal - PACE.sv))));
+        }
+      }
+      g.pace = paceOn() ? { tier, why, cycleGoal: PACE.sT, drive: PACE.sv, high: !!((PACE.sv != null && PACE.sv >= 0.7) || c.T < 5) } : null;
+    }
+    // ----- 節拍試驗場（?lab=beat）：離拍紀錄；在規則跑完、DRIVE 算之前更新 -----
+    function updateBeatLab(t, input) {
+      const B = BLAB, c = g.cycle;
+      const tap = !!(input && input.beatTap);
+      if (tap && g.phase === 'play') {
+        const at = input && Number.isFinite(input.beatTapAt) ? input.beatTapAt : t;
+        const J = tapJudge(at, g, 1, K.BASS_WIN || 0.15);
+        // 最響一擊＝每圈開頭（c.start）；和前一圈、這一圈、下一圈的開頭比最近的（一圈長度正在變時是近似）
+        const hits = [c.start - c.T, c.start, c.start + c.T];
+        let hit = hits[0]; for (const h of hits) if (Math.abs(h - at) < Math.abs(hit - at)) hit = h;
+        B.taps.push({ at, beatMs: Math.round(J.err * 1000), beatOk: J.ok, hitMs: Math.round((hit - at) * 1000), cover: !!c.blind });
+        if (B.taps.length > 12) B.taps.shift();
+      }
+    }
+    function beatInfoNow(t) {
+      const B = BLAB, c = g.cycle, G = beatGrid(t, g, 1);
+      const ok = B.taps.filter((x) => x.beatOk).length;
+      const mean = B.taps.length ? Math.round(B.taps.reduce((s, x) => s + Math.abs(x.beatMs), 0) / B.taps.length) : null;
+      return {
+        cycle: B.cycle, dist: B.dist,
+        tier: PACE.tier, why: PACE.why, highZone: !!(g.drive >= 0.7 || c.T < 5),
+        T: c.T, targetT: c.targetT, p: c.p, cover: !!c.blind,
+        hitIn: c.blind ? 0 : Math.max(0, c.blindFrom - t),        // 下一次最響一擊還有幾秒（掩護窗裡＝0）
+        beatIn: Math.max(0, G.next - t), beatPeriod: G.period,    // 下一個低鼓拍還有幾秒
+        driveV: g.drive,
+        taps: B.taps.slice(), stats: { n: B.taps.length, ok, meanAbsMs: mean }
+      };
+    }
     const stepRules = g.step;
-    g.step = function (t, input) { stepRules(t, input); updateDrive(); return g; };
-    if (lab === 'drive') {
+    g.step = function (t, input) {
+      stepRules(t, input);
+      if (BLAB) updateBeatLab(t, input);
+      if (paceOn()) updatePace(t);
+      updateDrive();
+      if (BLAB) g.beatInfo = beatInfoNow(t);
+      return g;
+    };
+    if (BLAB) {
+      g.beatInfo = null;
+      /** 切節拍試驗場的模式（只給要改的欄位）。dist 夾在 0～40 公尺。 */
+      g.labBeat = function (o) {
+        o = o || {};
+        if (['fixed', 'dynamic'].includes(o.cycle)) BLAB.cycle = o.cycle;
+        if (Number.isFinite(o.dist)) BLAB.dist = Math.max(0, Math.min(40, +o.dist));
+        if (o.clearTaps) BLAB.taps.length = 0;
+        return g;
+      };
+    }
+    if (lab === 'walk') {
+      g.walkMode = K.HOP_MODE ? 'hop' : K.STEP_MODE;
+      /** 走法對照：'glide' 現行按住走｜'hop' 小衝（按住走＋空白鍵點一下踩拍滑）｜'stride' P1 步子跟鼓｜'manual' P2 圈內自己踩。切了從起點重來。 */
+      g.labWalkMode = function (m) {
+        if (!['glide', 'hop', 'stride', 'manual'].includes(m)) return g;
+        K.STEP_MODE = m === 'hop' ? 'glide' : m;
+        K.HOP_MODE = m === 'hop';
+        g.walkMode = m;
+        if (g.phase === 'play' || g.phase === 'fail') g.retry();
+        return g;
+      };
+    }
+    if (lab === 'drive' || lab === 'beat') {
       g.labDriveSeg = function (n) { DS.labSeg = n == null ? null : Math.max(0, Math.min(K.DRIVE_SEGS.length - 1, n | 0)); return g; };
       g.labDriveSet = function (v) { DS.labSet = v == null ? null : Math.max(K.DRIVE_MIN, Math.min(K.DRIVE_MAX, +v)); return g; };
       g.labDriveHunt = function (on) { DS.labHunt = on == null ? null : !!on; return g; };
