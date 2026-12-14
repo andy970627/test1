@@ -192,3 +192,8 @@ flowchart LR
   };
 })();
 ```
+
+## 7. 網頁之間怎麼串（12/14，量測角色）
+- 試玩頁、測試入口、遊戲、試驗場、試玩清單之間的連法與參數傳法，串聯圖與「新增入口一次到位清單」見 `docs/process/page-map.md`。
+- 入口唯一正本＝`prototypes/troy-links.js`；`prototypes/troy-prologue/entries.test.js` 檢查漏登記、漏連結、漏打包。
+- claude.ai 試玩頁剛打開（沒參數）先到測試入口 `switch.html`。

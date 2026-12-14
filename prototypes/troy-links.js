@@ -15,6 +15,7 @@
 
   function game(q) {
     q = String(q || '').replace(/^\?/, '');
+    if (!q && bundle) q = FORMAL + '&gate=hits';   // 12/14 打包版沒參數會被導去測試入口，所以「回遊戲首頁」也帶正式設定
     if (!q) return GAME;
     return GAME + '?' + q + (bundle ? '#q=' + encodeURIComponent(q) : '');
   }

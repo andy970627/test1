@@ -39,8 +39,10 @@ const meta = '\n<meta name="claude:search" content="《木馬之夜》是一款�
 //   12/11：切換台與試玩清單頁的連結把參數另外放在 #q=…（troy-links.js）；網址的 ?參數沒傳進來時，從 #q= 補回來，沒有才用 DEFAULT_Q。
 //   window.ODY_BUNDLE＝打包版（nav.js 才會顯示「試玩切換台」按鈕、在同一框架換頁）。
 const BUNDLE_FLAG = '<script>window.ODY_BUNDLE=1;</script>';
+//   12/14 使用者「开启首页要在全部入口」：什麼參數都沒帶（剛打開試玩頁）就先去測試入口 switch.html；要直接進遊戲的連結都帶參數（troy-links.js game()）。
 const shim = BUNDLE_FLAG + `<script>(function(){if(location.search&&location.search!=='?')return;var q='?${DEFAULT_Q}';` +
   `var h=/^#q=(.+)$/.exec(location.hash||'');if(h){try{q='?'+decodeURIComponent(h[1]);}catch(e){}}` +
+  `else{try{location.replace('switch.html');return;}catch(e){}}` +
   `try{history.replaceState(history.state,'',q+location.hash);}catch(e){}` +
   `if(location.search!==q){try{location.replace(q+location.hash);}catch(e){}}})();</script>\n`;
 const head = '<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
@@ -56,6 +58,15 @@ for (const f of extra) {
   if (!h.includes('<head>')) throw new Error(f + ' 找不到 <head>');
   h = h.replace('<head>', '<head>\n' + BUNDLE_FLAG);
   fs.writeFileSync(path.join(out, f), h);
+}
+
+// 12/14：加速感試聽頁 audio-test.html 也放進來（測試入口有連過去）；../ 開頭的共用檔改成同層
+{
+  let h = fs.readFileSync(path.join(P, 'audio-test.html'), 'utf8');
+  for (const f of ['ui-tokens.css', 'nav.js', 'beatstrip.js']) h = h.split('../' + f).join(f);
+  if (/\.\.\//.test(h.replace(/<!--[\s\S]*?-->/g, ''))) throw new Error('audio-test.html 還有 ../ 路徑，打包後會載不到');
+  h = h.includes('<head>') ? h.replace('<head>', '<head>\n' + BUNDLE_FLAG) : BUNDLE_FLAG + '\n' + h;
+  fs.writeFileSync(path.join(out, 'audio-test.html'), h);
 }
 
 const files = [];
