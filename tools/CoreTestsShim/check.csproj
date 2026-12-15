@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Mac 用的 NUnit 替身：Mac 沒有 NUnit 套件（照規定不下載），這個專案把
+    Odyssey.Core、Tests/Editor 與 NightSimTests 原樣編進來，用反射執行器跑。
+    用法與自我檢查寫在 Runner.cs 開頭（XML 註解不能有連續兩個減號）。
+    CI 仍用 tools/CoreTests 與 tools/NightSimTests 的真 NUnit；這個資料夾不在它們的 Compile Include 裡。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>CoreTestsShim</AssemblyName>
+    <RootNamespace>CoreTestsShim</RootNamespace>
+    <!-- 測試檔常有未使用變數等警告，和 CI 一樣不當錯誤 -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS0618;CS0162;CS0168;CS0219;CS0414;CS0649;CS0169</NoWarn>
+    <Src Condition="'$(Src)' == ''">$(MSBuildThisFileDirectory)../..</Src>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="NUnitShim.cs" />
+    <Compile Include="Runner.cs" />
+    <Compile Include="SelfTests.cs" />
+    <Compile Include="$(Src)/Assets/Odyssey/Core/**/*.cs" />
+    <Compile Include="$(Src)/Assets/Odyssey/Tests/Editor/**/*.cs" />
+    <Compile Include="$(Src)/tools/NightSim/Sim/**/*.cs" />
+    <Compile Include="$(Src)/tools/NightSimTests/*.cs" />
+  </ItemGroup>
+</Project>

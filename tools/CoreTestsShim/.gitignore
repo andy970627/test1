@@ -1,0 +1,4 @@
+bin/
+obj/
+# 根目錄 .gitignore 忽略 *.csproj（Unity 自動產生的），這支要進版控
+!check.csproj
