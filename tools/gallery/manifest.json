@@ -1,5 +1,142 @@
 [
  {
+  "id": "darkui-1215",
+  "title": "深色介面六頁：原型對照",
+  "topic": "介面",
+  "date": "2026-12-15",
+  "status": "pick",
+  "compare": true,
+  "ask": "小差別待決：腹中校準頁「跳過」按鈕的底色比原型淡一點，要統一成原型嗎？（其餘五頁跟原型一致）",
+  "desc": "每張左邊是原型、右邊是遊戲現在的樣子。點圖放大；放大後按「1:1」看原尺寸，按「並排」可以把兩頁左右擺在一起比。",
+  "decision": "12/15 已選：照原型改失敗、快問、過關、校準四頁；暫停頁先前已照原型對齊",
+  "pr": "PR 63（畫面串）",
+  "items": [
+   {
+    "type": "img",
+    "src": "media/darkui-proto-1.jpg",
+    "label": "暫停｜左原型・右遊戲"
+   },
+   {
+    "type": "img",
+    "src": "media/darkui-proto-2.jpg",
+    "label": "暫停・展開設定｜左原型・右遊戲"
+   },
+   {
+    "type": "img",
+    "src": "media/darkui-proto-3.jpg",
+    "label": "失敗｜左原型・右遊戲"
+   },
+   {
+    "type": "img",
+    "src": "media/darkui-proto-4.jpg",
+    "label": "失敗＋快問｜左原型・右遊戲"
+   },
+   {
+    "type": "img",
+    "src": "media/darkui-proto-5.jpg",
+    "label": "過關｜左原型・右遊戲"
+   },
+   {
+    "type": "img",
+    "src": "media/darkui-proto-6.jpg",
+    "label": "腹中校準｜左原型・右遊戲"
+   }
+  ]
+ },
+ {
+  "id": "lobby-cam-1215",
+  "title": "大廳首尾版運鏡＋六定格預覽（1080p）",
+  "topic": "開場",
+  "date": "2026-12-15",
+  "status": "pick",
+  "ask": "待定：大廳四支火把的名稱和排列順序（運鏡本身已定案）。",
+  "desc": "固定時間步錄成 1080p、每秒 30 格，逐格檢查過，沒有重複格也沒有頓格。首尾版只留城門和靠近木馬兩段，中間淡接，鏡頭全程平視。預覽是運鏡後面接六張定格輪播，共 26.6 秒。",
+  "decision": "12/15 已定：大廳開場運鏡用首尾版（約 10 秒、平視、不俯瞰不甩動）",
+  "items": [
+   {
+    "type": "video",
+    "src": "media/lobby-cam-1215.mp4",
+    "poster": "media/lobby-cam-1215-poster.webp",
+    "label": "首尾版運鏡 9.8 秒（1080p）"
+   },
+   {
+    "type": "video",
+    "src": "media/lobby-preview-1215.mp4",
+    "poster": "media/lobby-preview-1215-poster.webp",
+    "label": "大廳預覽：運鏡接六定格 26.6 秒（1080p）"
+   },
+   {
+    "type": "img",
+    "src": "media/lobby-cam-frames-1215.jpg",
+    "label": "運鏡抽格"
+   }
+  ]
+ },
+ {
+  "id": "stills-1215",
+  "title": "開場六定格（1080p 重錄）",
+  "topic": "開場",
+  "date": "2026-12-15",
+  "status": "done",
+  "desc": "照大廳原型構圖，畫面上沒有字和黑帶；截圖時把遊戲時鐘停在固定時刻，所以不會晃動。點圖放大看細節，按「並排」可兩張對比。",
+  "decision": "已定：開場六定格用遊戲內截圖；接在大廳運鏡後面輪播",
+  "items": [
+   {
+    "type": "img",
+    "src": "media/still1215-all.jpg",
+    "label": "六定格總覽"
+   },
+   {
+    "type": "img",
+    "src": "media/still1215-1.jpg",
+    "label": "定格 1"
+   },
+   {
+    "type": "img",
+    "src": "media/still1215-2.jpg",
+    "label": "定格 2"
+   },
+   {
+    "type": "img",
+    "src": "media/still1215-3.jpg",
+    "label": "定格 3"
+   },
+   {
+    "type": "img",
+    "src": "media/still1215-4.jpg",
+    "label": "定格 4"
+   },
+   {
+    "type": "img",
+    "src": "media/still1215-5.jpg",
+    "label": "定格 5"
+   },
+   {
+    "type": "img",
+    "src": "media/still1215-6.jpg",
+    "label": "定格 6"
+   }
+  ]
+ },
+ {
+  "id": "torch-recolor",
+  "title": "火把三態：起疑改色",
+  "topic": "畫面",
+  "date": "2026-12-12",
+  "status": "pick",
+  "compare": true,
+  "ask": "起疑要改成哪個顏色？",
+  "desc": "現在的起疑是赤陶色，跟亮處的牆和地幾乎同色（對比度 1.05～1.3）。這張是網頁示意，比較四種配色；遊戲內實機對照圖由畫面串另外做。",
+  "decision": "建議方向 1：只把起疑改成亮黃，巡邏和追殺不動。",
+  "items": [
+   {
+    "type": "img",
+    "src": "media/torch-recolor.webp",
+    "label": "四種配色 × 牆／地／暗處"
+   }
+  ]
+ },
+ {
   "id": "latch-vol",
   "title": "城門三擊：每一擊的聲音要多大",
   "topic": "聲音",
@@ -358,7 +495,7 @@
   "date": "2026-12-08",
   "status": "recheck",
   "ask": "發表入口用 ?map=final&art=3&clean=1&aid=on，視覺輔助整關全開。這題也是趕時間答的，要再確認。",
-  "desc": "影片是原始聲音；下面兩段音軌可直接切換比較。教室喇叭模擬後平均音量掉約 10 dB（能量多在 200 Hz 以下），關鍵訊號都還聽得到。",
+  "desc": "影片是原始聲音；下面兩段音軌可直接切換比較。教室喇叭模擬後平均音量掉約 10 dB（能量多在 200 Hz 以下），關鍵訊號都還聽得到。 12/13：過關後的靜止結束畫面已剪掉（錄影工具照固定秒數錄造成）；順暢版與結束畫面修正待新錄影。",
   "pr": "PR 34 → 42 已合",
   "decision": "視覺輔助全開＋aid=on（待複確認）",
   "src": "speaker-sim-1208/",
@@ -367,7 +504,14 @@
     "type": "video",
     "src": "media/stage-orig.mp4",
     "poster": "media/stage-orig-poster.webp",
-    "label": "整關 2 分 54 秒（原始聲音，縮小預覽）"
+    "label": "整關 2 分 26 秒（原始聲音，縮小預覽，已剪掉結尾 28 秒靜止畫面）"
+   },
+   {
+    "type": "video",
+    "src": "media/stage-orig-hq.mp4",
+    "poster": "media/stage-orig-poster.webp",
+    "label": "整關高畫質版（1280 寬，約 31 MB）",
+    "note": "卡頓是錄影環境造成的：雲端沒有顯示卡，無頭瀏覽器只跑到約 24 fps，偶爾停頓近 1 秒。不是遊戲本身。"
    },
    {
     "type": "audio",
