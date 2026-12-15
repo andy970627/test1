@@ -1,0 +1,24 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T04:08:07Z"
+ },
+ "title": "木馬之夜設計系統",
+ "libraries": [],
+ "sections": {},
+ "groups": [],
+ "assetGroups": {},
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "陳宏恩",
+  "via": "Claude 專案工作串",
+  "at": "2026-12-10T04:08:07Z",
+  "note": "依 12/10 遊戲實際值建立"
+ }
+}
