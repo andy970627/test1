@@ -161,3 +161,21 @@ test('程式玩家：新規則三件全開，完美 40 局至少過 34 局', () 
   }
   assert.ok(wins >= 34, '過了 ' + wins + ' 局');
 });
+
+test('小衝只在被追時（HOP_HUNT_ONLY）：沒被追點空白鍵不衝；被追時踩在低鼓上點一下滑出去', () => {
+  for (const hunted of [false, true]) {
+    const g = mk({ HOP_MODE: true, HOP_HUNT_ONLY: true, HUNT_MODE: 'mgs', REFLEX_MAX: 0, MOVES_MODE: true }, 3);
+    g.player.x = 20; g.player.z = 21; g.player.yaw = -Math.PI / 2;
+    if (hunted) g.forceHunt('g3b');
+    const b = g.bass.anchor, P = g.T.BASS_PERIOD;
+    let beat = b; while (beat < 2) beat += P;
+    let t = run(g, 0, beat - 0.02, { mx: 1, mz: 0 });
+    g.drain();
+    const x0 = g.player.x;
+    g.step(beat, { mx: 1, mz: 0, beatTap: true, beatTapAt: beat });
+    t = run(g, beat, 0.1, { mx: 1, mz: 0, beatUp: true });
+    const hops = g.drain().filter((e) => e.a === 'hop');
+    if (hunted) { assert.strictEqual(hops.length, 1, '被追時有小衝'); assert.ok(hops[0].ok && hops[0].to); }
+    else assert.strictEqual(hops.length, 0, '沒被追不衝');
+  }
+});

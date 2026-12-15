@@ -608,7 +608,8 @@ if (new URLSearchParams(location.search).get('map') === 'demo') document.write('
 <script src="feat-lobby.js"></script>   <!-- 城牆火把大廳（開場選單） -->
 <script src="feat-frieze.js"></script>  <!-- 介面飾帶 -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
-<script src="feat-alertdir.js"></script>  <!-- 12/15 追殺脫身：起疑方向弧形、補救拍、警報倒數（規則串） -->
+<script src="feat-alertdir.js"></script>
+<script src="feat-hop.js"></script>  <!-- 12/15 被追時小衝：踩準落腳處的回紋石板（規則串） -->  <!-- 12/15 追殺脫身：起疑方向弧形、補救拍、警報倒數（規則串） -->
 <script>
 (() => {
 'use strict';
@@ -3275,6 +3276,7 @@ function newGame() {
     if (URLQ.get('terrain') !== 'old') opts.T.TERRAIN_MODE = 'open';
     if (URLQ.get('walk') !== 'old') { opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_TRIGGER = 'light'; }
     if (URLQ.get('hunt') !== 'old') opts.T.HUNT_MODE = 'mgs';
+    if (URLQ.get('hop') !== 'old') { opts.T.HOP_MODE = true; opts.T.HOP_HUNT_ONLY = true; }   // ?hop=old：被追時也沒有小衝
   }
   if (LAB === 'walk' && STEP_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
