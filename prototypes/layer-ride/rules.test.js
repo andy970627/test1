@@ -622,3 +622,27 @@ test('12/08 #17 ③：重來時，舊局已預排、還沒響的拍子要靜音�
     assert.ok(ctx.nodes.slice(before).filter((n) => n.kind === 'osc' || n.kind === 'src').some(audible), '新局之後的拍子要聽得到');
   } finally { A.dispose(); }
 });
+
+test('dispose()：目前這局與重來後還在等斷開的舊局打擊匯流排都要斷開（不留在 drumBus 上）', () => {
+  const ctx = fakeCtx();
+  const A = Audio.createAudio(ctx, { rules: Rules });
+  // 打擊音是 osc → 包絡增益 → 打擊匯流排，從這條路找出每局的匯流排
+  const busesOf = (list) => new Set(list.filter((n) => n.kind === 'osc' && n.outs[0] && n.outs[0].outs[0]).map((n) => n.outs[0].outs[0]));
+  const g1 = Rules.createGame({ t0: 0, seed: 21 });
+  playFor(ctx, A, g1, 0, g1.T.CYCLE);
+  const oldBuses = busesOf(ctx.nodes);
+  const tR = ctx.currentTime + 0.01;
+  const before = ctx.nodes.length;
+  ctx.currentTime = tR;
+  const g2 = Rules.createGame({ t0: tR, seed: 22 });
+  playFor(ctx, A, g2, tR, tR + 0.2);   // 不到 0.5 秒，舊局匯流排還在等斷開
+  const newBuses = busesOf(ctx.nodes.slice(before));
+  assert.equal(oldBuses.size, 1, '前提：舊局只有一條打擊匯流排');
+  assert.equal(newBuses.size, 1, '前提：新局換了一條打擊匯流排');
+  const [oldBus] = oldBuses, [newBus] = newBuses;
+  assert.notEqual(oldBus, newBus);
+  assert.ok(oldBus.outs.length > 0, '前提：舊局匯流排在 0.5 秒內還沒斷開');
+  A.dispose();
+  assert.equal(newBus.outs.length, 0, 'dispose 後目前這局的打擊匯流排要斷開');
+  assert.equal(oldBus.outs.length, 0, 'dispose 後還在等斷開的舊局匯流排要斷開');
+});

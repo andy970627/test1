@@ -413,6 +413,12 @@
         if (limiter) limiter.disconnect();
         if (limiterTrim) limiterTrim.disconnect();
       } catch (e) {}
+      // 打擊匯流排也要斷開：目前這局的一條，加上重來後還在等 0.5 秒斷開的舊局
+      try { beatBus.disconnect(); } catch (e) {}
+      for (var i = 0; i < retiredBuses.length; i++) {
+        try { retiredBuses[i].bus.disconnect(); } catch (e) {}
+      }
+      retiredBuses.length = 0;
     }
 
     function now() {
