@@ -1,5 +1,11 @@
 # 角色筆記：畫面
 
+## 12/10 開場六定格＋回紋帶字（分支 thread/stills-frieze-1210）
+- **六定格**（`feat-stills.js`，`?intro=cam&stills=1`）：在主檔的開場鏡頭動畫（CAMI）上面覆寫鏡頭，`view` 鉤子每幀蓋掉沿街飛的位置；20 秒到了叫 `host.cam.end()`。六格（3/3/3/3.5/3.5/4 秒）鏡位在 `shotPose()`：木馬前低角度、g2 火把衛兵（切進去那刻對準他當下位置）、廣場上空看慶宴的街、g5a 背後、後街入口、城門門閂前 4.6 公尺（再遠會被石墩擋）。每格推 7%，減少動態不推。旁白在自己的上下黑邊（64/84 比例）。`window.TroyStills.cuts` 記切點。
+- **沒做的**：切點沒對鼓點；衛兵沒放到定點（真的在巡，② 有可能剛好在畫面邊）；⑤後街在陶瓶畫下其實不算全黑。
+- **回紋帶**（`feat-frieze.js`，`?frieze=1`）：`<html>.feat-frieze-on` 時用樣式把 HUD 搬進上下黑帶（上：區名／旁白／門閂；下：屏息／提示／低語），`.hud` 提到 z-index 6 蓋過 featLayer；節拍條 canvas 經 `host.bars()` 移到帶子內緣。旁白只顯示最新一則，太長自動縮字（`TroyFrieze.stats.shrunk`）。窄於 840 藏低語。
+- 主檔 FEAT 第 2 版：`view` 鉤子、`host.cam`、`host.bars`（architecture.md 6.3／6.4 已更新）。
+
 ## 12/08 城門三擊落閂的畫面（分支 thread/gate-view-1208，基於規則 PR 43）
 - 只在 `game.gate.mode === 'hits'` 執行（`gateHits()`），hold 預設畫面不變（刻痕建了但隱藏）。程式在 index.html `gateProg` 下方的「城門三擊落閂的畫面」區塊：`GV`、`gateHitsFrame`、`gateEvent`、`gateLabLines`、`gateRingLow`。
 - 門閂：`latch_hit` 一次滑一格（progress÷need 先快後慢約 0.25 秒）、往下一沉、門板往外一頂；窗外推響（sfx `latch`）門閂在托架裡晃一下不滑。減少動態只滑不沉不震。中間鐵托架上方三個刻痕亮到第幾下（暗鐵→米白），門開就收掉。

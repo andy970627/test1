@@ -59,6 +59,8 @@
 | `story=1`／`story=0` | 開／關序與終的翻頁字卡 | `map=final` 時開 |
 | `intro=old` | 回 11/28 之前的舊開場（三張字卡、不校準、腹中練習要 `horse=1`） | 新開場 |
 | `intro=cam` | 序之後播鏡頭動畫（`game.story === 'cam'`） | 不播 |
+| `stills=1` | 配 `intro=cam`：鏡頭動畫改成開場六定格（約 20 秒，`feat-stills.js`，12/10） | 沿街飛 |
+| `frieze=1` | 介面字收進上下回紋帶（設計方案甲，`feat-frieze.js`，12/10） | 現行介面 |
 | `horse=0` | 只關腹中練習（HORSE_MODE） | 開（11/28 起） |
 | `horse=1` | 舊開場時開腹中練習 | — |
 | `calib=0` | 跳過腹中「跟著他敲」校準 | 校準開 |
