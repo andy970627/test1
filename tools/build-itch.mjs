@@ -1,4 +1,4 @@
-// 把原型的 HTML 片段包成完整文件，並把 cdnjs 的 three.js 換成本地 lib/three.min.js。
+// 把原型的 HTML 片段包成完整文件，並把 cdnjs 的 three.js 與 troy-prologue/vendor/three.min.js 都換成本地 lib/three.min.js。
 // 用法：node tools/build-itch.mjs <站台根目錄>（由 build-itch.sh 呼叫）
 // 最後檢查頁面裡寫死的相對 .html／.js 連結，指到不存在的檔案就警告（不擋打包）。
 import fs from 'node:fs';
@@ -6,6 +6,9 @@ import path from 'node:path';
 
 const root = path.resolve(process.argv[2]);
 const CDN = /https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/g;
+// 頁面先載 troy-prologue/vendor/three.min.js（版控本地檔）：打包版改指 lib/three.min.js，站台沒有 troy-prologue 也找得到
+const VENDOR = /(\b(?:href|src)\s*=\s*["'`])((?:\.{1,2}\/)*(?:[\w\-]+\/)*vendor\/three\.min\.js)(["'`])/g;
+const VENDOR_THREE = path.join(root, 'troy-prologue', 'vendor', 'three.min.js');
 const HEAD = `<!doctype html>
 <html lang="zh-Hant">
 <head>
@@ -49,6 +52,11 @@ for (const file of walk(root)) {
   const rel = path.relative(path.dirname(file), path.join(root, 'lib/three.min.js')).split(path.sep).join('/');
   const n = (src.match(CDN) || []).length;
   if (n) { src = src.replace(CDN, rel); swapped += n; }
+  src = src.replace(VENDOR, (all, pre, p, q) => {
+    if (path.resolve(path.dirname(file), p) !== VENDOR_THREE) return all;
+    swapped++;
+    return pre + rel + q;
+  });
   if (!/^\s*<!doctype/i.test(src)) { src = HEAD + src.trim() + TAIL; wrapped++; }
   fs.writeFileSync(file, src);
   if (/cdnjs\.cloudflare\.com/.test(src)) console.warn(`警告：${path.relative(root, file)} 仍引用 cdnjs`);
