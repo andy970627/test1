@@ -395,7 +395,9 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 .dkFold.sv:not(:has(#survey:not([hidden]))) { display: none; }   /* 這一局不問快問時整塊收起 */
 .dkFold #survey, .dkFold #opts { border: 0; padding: 0; background: none !important; }
 .dkFold #opts legend, .dkFold #survey legend { display: none; }
-#pauseSet { display: grid; gap: 8px; } #pauseSet label { justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(242, 236, 221, .1); font-size: 15px; }
+#pauseSet { display: grid; gap: 0; } #pauseSet label { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: center; justify-items: start; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(242, 236, 221, .1); font-size: 15px; color: var(--dk-bronze, #C9A55C); }
+#pauseSet input[type=range] { width: min(180px, 100%); }
+#pause .dkBox { max-height: calc(100vh - 32px); overflow-y: auto; }
 #pauseSet select { font-size: 15px; background: var(--dk-stone); color: var(--dk-ink); border-color: rgba(242, 236, 221, .25); }
 .dkBox .note { font-size: 13px; color: var(--dk-mute); margin: 0; }
 #fail .dkBox h2 { font-size: clamp(22px, 3vw, 28px); margin-bottom: 8px; }
