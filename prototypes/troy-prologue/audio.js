@@ -179,6 +179,14 @@
     // 追殺時的聲音：逃時快到極限，躲時靜下來（docs/design/2026-11-11-companion-mechanics.md 第 18 節；MOVES_MODE）
     HUNT_ORDER_GAP: 0.3,       // 18.3：喊聲之後幾秒才是其他衛兵的反應聲、鼓開始加速
     HUNT_OTHERS_MUL: 0.5,      // 18.3：其他被叫到的衛兵的反應聲比平常小幾倍（−6 dB）
+    // 12/15 被追時無限加速（使用者 12/15 21:45 定案「第一版：6 層＋越來越急的催促音」）：'six'＝逃的時候鼓不再衝到最快後停住，
+    // 照常一直循環（聽起來無限加速），鼓聲改成 HUNT_INF_LINES 條，上面疊 DRIVE 的快層當催促音，從被發現起 HUNT_URGE_RISE 秒越來越急；
+    // 'old'＝12/15 以前（脈衝衝頂停住，下面 HUNT_ACCEL 那套）。換層時機照舊（被發現、躲、被找到、甩掉同一刻），只換聲音。
+    HUNT_INF_MODE: 'six',
+    HUNT_INF_LINES: 6,         // 被追時鼓聲幾條（規則追殺 5 層 + 下面第 0 層的隔拍；巡邏時照舊規則層 + 2）
+    HUNT_URGE_FROM: 0.3,       // 催促從多少開始（被發現那一刻的 DRIVE 比這個高就從那裡開始，不往下掉）【假設】
+    HUNT_URGE_RISE: 15,        // 幾秒升到 1（越來越急；一直被追就停在最急）【假設，要試聽】
+    HUNT_URGE_STEP: 0.05,      // 催促取整（DRIVE 音量快取；0.05 一階聽不出跳）
     HUNT_ACCEL: 2,             // 逃：從喊聲起幾秒內鼓聲加速到最快（相位推到一圈的最尾端後停住）
     HUNT_VERB: 0.25,           // 逃：最響一擊的餘韻縮到幾秒
     HUNT_VERB_GAIN: 0.25,      // 逃：殘響輸出乘幾倍（−12 dB，長迴盪拿掉）
@@ -481,10 +489,10 @@
 
   // 新鼓聲（第 13.3 節）各條音量：規則 nL 層放中間、上下各多一條（共 nL + 2 條），同一個鐘形（寬 DN_SIG_L 層）、中心對準規則的中心；
   // 每個瞬間把總和縮放回規則各層音量的總和（ruleGain(k, p) 是規則第 k 層的音量）。聲音第 j 條＝規則第 j − 1 層。純函式，測試直接用
-  function newDrumGains(p, nL, ruleGain) {
-    var nS = nL + 2, sc = 0, sa = 0, g = [], j, sx = C.DN_SIG_L / nS;
+  function newDrumGains(p, nL, ruleGain, nLines) {   // nLines：總條數（預設 nL + 2；被追時無限加速用 HUNT_INF_LINES）
+    var nS = nLines > 0 ? nLines | 0 : nL + 2, sc = 0, sa = 0, g = [], j, sx = C.DN_SIG_L / nS;
     for (j = 0; j < nL; j++) sc += ruleGain(j, p);
-    for (j = 0; j < nS; j++) { var d = ((j + p) / nS - 0.5) / sx; g.push(Math.exp(-d * d)); sa += g[j]; }
+    for (j = 0; j < nS; j++) { var d = ((j + p) / nS - (nL + 2) / 2 / nS) / sx; g.push(Math.exp(-d * d)); sa += g[j]; }   // 中心一律對準規則各層的中心（nS = nL + 2 時＝0.5，和以前相同）
     for (j = 0; j < nS; j++) g[j] = sa > 0 ? g[j] * sc / sa * C.DN_SCALE : 0;
     return g;
   }
@@ -504,16 +512,16 @@
     var b = Math.max(0, Math.min(1, +base || 0)), q = Math.max(0, Math.min(1, radarQ(+u || 0)));
     return Math.min(1, b + (1 - b) * Math.max(0, Math.min(1, C.RADAR_MAX)) * q);
   }
-  function driveDrumGains(p, nL, ruleGain, drive, maskGain) {
-    var d = Math.max(0, Math.min(1, +drive || 0)), mg = maskGain == null ? 0.3 : +maskGain, nS = nL + 2, N = nL + 5;
-    var base = newDrumGains(p, nL, ruleGain), g = [], w = [], j, mx = 0, minM = Infinity, sb = 0;
+  function driveDrumGains(p, nL, ruleGain, drive, maskGain, nLines) {   // nLines 同 newDrumGains；回傳 nLines + 3 條
+    var d = Math.max(0, Math.min(1, +drive || 0)), mg = maskGain == null ? 0.3 : +maskGain, nS = nLines > 0 ? nLines | 0 : nL + 2, N = nS + 3;
+    var base = newDrumGains(p, nL, ruleGain, nS), g = [], w = [], j, mx = 0, minM = Infinity, sb = 0;
     for (j = 0; j < nS; j++) mx = Math.max(mx, base[j]);
     for (j = 0; j < N; j++) {
       var k = j - 1, rg = (k >= 0 && k < nL) ? ruleGain(k, p) : 0, wj = Math.max(0, Math.min(1, (rg - 0.6 * mg) / (0.4 * mg)));
       w.push(wj); if (rg >= mg && j < nS) minM = Math.min(minM, base[j]);
     }
     var pk = mx * C.DRIVE_PEAK; if (minM < Infinity) pk = Math.min(pk, minM / 0.4 * 0.95);
-    var c = nS / 2 + C.DRIVE_SHIFT * d, dA = Math.min(1, 2 * d);   // 中心照 DRIVE 等速移；音量在 DRIVE 0.5 就換到新鐘形（0.5 時最明顯的鼓已快兩倍）
+    var c = (nL + 2) / 2 + C.DRIVE_SHIFT * d, dA = Math.min(1, 2 * d);   // 中心照 DRIVE 等速移；音量在 DRIVE 0.5 就換到新鐘形（0.5 時最明顯的鼓已快兩倍）
     for (j = 0; j < N; j++) {
       var b = j < nS ? base[j] : 0, x = (j + p - c) / C.DN_SIG_L, bell = pk * Math.exp(-x * x);
       var mix = (1 - dA) * b + dA * bell;
@@ -1130,7 +1138,7 @@
     function minGain() { var K = RK(); return (K && isFinite(K.BEAT_MIN_GAIN)) ? +K.BEAT_MIN_GAIN : C.MIN_GAIN; }
     // 第 k 層在相位 p 的音量：以規則的 layerGain 為準（追殺時 5 層都走鐘形），沒有規則才用備援鐘形
     // ---------- 加速感試聽（聲音測試頁專用；ill 全為預設時，所有分支都不走，輸出和以前逐樣本相同） ----------
-    var ill = { timbre: false, bell: false, layers: 0, u: false, pitch: false, rise: false, roll: false, shep: false, v: false, fake: false, v3: false, v4: false, noHit: false, free: false, drive: null };   // drive：試聽頁 setDrive 的值；null＝照遊戲 state.drive
+    var ill = { timbre: false, bell: false, layers: 0, u: false, pitch: false, rise: false, roll: false, shep: false, v: false, fake: false, v3: false, v4: false, noHit: false, free: false, drive: null, huntInf: null };   // drive：試聽頁 setDrive 的值；null＝照遊戲 state.drive
     function ownBell(k, p, nL) { var K = RK(), sig = (K && K.BELL_SIGMA) || C.BELL_SIGMA; return bell((k + p) / nL, sig * nLayers() / nL); }
     function asymBell(x) { var d = x - C.ILL_CENTER, sg = d > 0 ? C.ILL_SIG_FAST : C.ILL_SIG_SLOW; return Math.exp(-(d / sg) * (d / sg)); }
     // S2：鐘形改成左右不對稱（偏快），再把每個瞬間的四層總和縮放回現行的總和——形狀照新的走，整體音量的起伏和現行一樣
@@ -1152,14 +1160,23 @@
     function dnGains(p, hunted) {
       var rg = function (k, pp) { return curGain(k, pp, hunted); };
       var D = driveNow(); if (D > 0) return driveG(p, hunted).g;   // 催促 DRIVE：多疊三條（期末企劃第 3 節）
-      return newDrumGains(p, baseLayerCount(hunted), rg);
+      return newDrumGains(p, baseLayerCount(hunted), rg, dnLines(hunted));
     }
     function maskG() { var K = RK(); return (K && isFinite(K.MASK_GAIN)) ? +K.MASK_GAIN : 0.3; }
     // 催促 DRIVE（期末企劃 2026-11-15-final-gdd 第 3 節）：遊戲由規則算好放 state.drive（0.30～1.00，任何判定都不讀它）；沒有這個欄位＝關（0）。
     // 試聽頁用 setDrive 蓋過（null 才照 state）。只在新鼓聲時有作用
+    // 12/15 被追時無限加速：開關（試聽頁 setHuntInf 蓋過常數）、條數、催促
+    function huntInf() { var m = ill.huntInf != null ? ill.huntInf : C.HUNT_INF_MODE; return m === 'six' && movesOn() && dnOn(); }
+    function dnLines(hunted) { return (hunted && huntInf()) ? Math.max(2, C.HUNT_INF_LINES | 0) : baseLayerCount(hunted) + 2; }
+    function huntUrge() {               // 被發現起越來越急：urge0 → 1，HUNT_URGE_RISE 秒；取整給快取用
+      if (hm.huntT0 == null) return null;
+      var u0 = hm.urge0, r = C.HUNT_URGE_RISE > 0 ? clamp((ctx.currentTime - hm.huntT0) / C.HUNT_URGE_RISE, 0, 1) : 1, v = u0 + (1 - u0) * r, q = C.HUNT_URGE_STEP > 0 ? C.HUNT_URGE_STEP : 0;
+      return q ? Math.min(1, Math.round(v / q) * q) : v;
+    }
     function driveNow() {
       var d = ill.drive != null ? ill.drive : (lastState && lastState.drive);
       d = (typeof d === 'number' && isFinite(d)) ? Math.max(0, Math.min(1, d)) : 0;
+      if (ill.drive == null && st.hunted && huntInf()) { var hu = huntUrge(); if (hu != null) return hu; }   // 被追：催促照被追的時間走（試聽頁 setDrive 仍優先）
       return (radar && radar.u > 0) ? radarDrive(d, radar.u) : d;   // 衛兵越近鼓越急：沒傳距離時 radar.u 一直是 0
     }
     // 衛兵越近鼓越急：距離來源＝試驗場 setRadar(公尺)，沒有就讀 state.radarDist；都沒有＝關。每幀在 update 裡平滑
@@ -1177,10 +1194,10 @@
     // 同一個相位的各條常常同時有拍（多層節奏的拍是巢狀的），每拍又要算音量與音色：照（DRIVE、追殺、層數、門檻、相位）快取，DRIVE 一變就整個清掉
     var dCacheKey = '', dCache = {}, dCacheN = 0;
     function driveG(p, hunted) {
-      var key = driveNow() + ':' + (hunted ? 1 : 0) + ':' + baseLayerCount(hunted) + ':' + maskG();
+      var key = driveNow() + ':' + (hunted ? 1 : 0) + ':' + baseLayerCount(hunted) + ':' + maskG() + ':' + dnLines(hunted);
       if (key !== dCacheKey || dCacheN > 4000) { dCacheKey = key; dCache = {}; dCacheN = 0; }
       var r = dCache[p];
-      if (!r) { r = dCache[p] = driveDrumGains(p, baseLayerCount(hunted), function (k, pp) { return curGain(k, pp, !!hunted); }, driveNow(), maskG()); dCacheN++; }
+      if (!r) { r = dCache[p] = driveDrumGains(p, baseLayerCount(hunted), function (k, pp) { return curGain(k, pp, !!hunted); }, driveNow(), maskG(), dnLines(hunted)); dCacheN++; }
       return r;
     }
     function driveTimbre(j, p, nL, hunted) {   // 踩得上的拍（權重 w）→ 較低較厚；其他 → 較亮；都隨 DRIVE 從原本的框鼓過去
@@ -1271,7 +1288,7 @@
         rollFrom: a.next ? a.next.rollFrom : null, gapCyc: a.prev && a.next ? +(a.next.P - a.prev.P).toFixed(2) : null, blindLen: BL };
     }
     function scheduleBeatsNew(from, end, ws) {
-      var Pa = Pof(from), Pb = Pof(end), nL = layerCount(st.hunted), nS = nL + (driveNow() > 0 ? 5 : 2);   // DRIVE：多疊三條（追殺時也疊；「逃」走脈衝不經這裡，「躲」的悶住照樣疊上去）
+      var Pa = Pof(from), Pb = Pof(end), nL = layerCount(st.hunted), nB = dnLines(st.hunted), nS = nB + (driveNow() > 0 ? 3 : 0);   // 被追時無限加速：nB = 6 條   // DRIVE：多疊三條（追殺時也疊；「逃」走脈衝不經這裡，「躲」的悶住照樣疊上去）
       if (tables.length < nL) refreshTables();
       var M0 = tables[0] ? tables[0].length : ruleM();
       while (tables.length < nS - 1) tables.push(ownTable(tables.length, M0));   // 最上面那條：規則表再往上一層（拍數照第 0 層擴展）；DRIVE 時再多三層
@@ -1286,7 +1303,7 @@
             if (t < from || t >= end || inWins(t, ws) || gateR.forced) continue;
             var g = dnGain(j, p, t, c, st.hunted);
             if (hm.mode !== 'none' || hm.back) { var hk = hideKeep(k, p, st.hunted); g *= hk * rissetFade(t); if (hk < 1 && g < C.HIDE_OTHER_MIN) continue; }   // 第 18 節：躲、甩掉
-            if (g < C.DN_MIN_GAIN || (j >= nL + 2 && g < C.DRIVE_MIN_GAIN)) continue;   // DRIVE 疊上去的快層門檻較高（太密）
+            if (g < C.DN_MIN_GAIN || (j >= nB && g < C.DRIVE_MIN_GAIN)) continue;   // DRIVE 疊上去的快層門檻較高（太密）
             var le = log ? { type: 'beat', k: k, n: nn, c: c, t: t, p: p, g: g, drums: 'new' } : null;
             if (le) log.push(le);
             var xT = driveNow() > 0 ? driveTimbre(j, p, nL, st.hunted) : C.ILL_TIMBRE_X;   // 13.2 試聽：踩得上的拍換較低較厚的鼓、疊上去的快層較亮
@@ -2042,7 +2059,7 @@
     // mode：none（平常、查看）／escape（逃：追兵知道你在哪）／hide（躲：影子裡、追兵在搜）。
     // 逃：鼓改成「脈衝」——相位 pv 從進入那一刻的 p0 在 HUNT_ACCEL 內推到一圈尾端（最快的那一刻）後停住，各條速度照 pv 算、拍子靠積分排，
     // 所以真的加速、停在最快，不會 3 秒一輪又起伏。躲：照常排規則的拍，但踩得上的拍多留 HIDE_KEEP_DB、整體走悶的那條路。
-    var hm = { mode: 'none', callT: -1e9, callId: null, pulse: null, back: null, glide: null };
+    var hm = { mode: 'none', callT: -1e9, callId: null, pulse: null, back: null, glide: null, huntT0: null, urge0: 0 };   // huntT0／urge0：被追時無限加速的催促起點
     function huntPv(t) { var P = hm.pulse; if (!P) return 1; if (P.dur <= 0) return P.p1; return P.p0 + (P.p1 - P.p0) * clamp((t - P.t0) / P.dur, 0, 1); }
     function pulseGains(pv) {           // 脈衝各條音量（新鼓聲：規則層 ± 1；舊：規則層），照 pv 那一刻的鐘形
       var nL = baseLayerCount(true), out = [], k;
@@ -2145,7 +2162,18 @@
       hm.mode = want;
       huntMix(want, now, want === 'hide' ? C.HIDE_DUCK_TIME / 4 : 0.1);
       if (log) log.push({ type: 'huntMode', mode: want, from: was, t: now });
-      if (want === 'escape' && was === 'none') {          // 被發現：喊聲＋一擊 → 0.3 秒後鼓開始加速，喊聲起 HUNT_ACCEL 內到最快
+      var inf = huntInf();
+      if (was === 'none' && want !== 'none') {            // 催促起點：被發現那一刻（從那一刻的 DRIVE 開始，不往下掉）
+        var d0 = lastState && typeof lastState.drive === 'number' && isFinite(lastState.drive) ? clamp(lastState.drive, 0, 1) : 0;
+        hm.huntT0 = now; hm.urge0 = Math.max(C.HUNT_URGE_FROM, d0);
+      }
+      if (want === 'none') hm.huntT0 = null;
+      if (inf && want === 'escape') {                     // 被追時無限加速：不衝頂停住，照常循環（6 條＋催促）；換層時機照舊
+        var callT2 = now - hm.callT < 1 ? hm.callT : now, t02 = Math.max(now + 0.02, callT2 + C.HUNT_ORDER_GAP);
+        if (was === 'hide') { hideFilter(false, now, C.FOUND_OPEN); CUES.huntCall(now + 0.01, { id: hm.callId, delay: 0.3 }); t02 = now + 0.02; }
+        hm.back = null; hm.pulse = null; killBeatsAfter(t02, now);   // 還沒響的拍收掉，下一次預排照被追的 6 條重排
+        huntVerbG.gain.setTargetAtTime(C.HUNT_VERB_GAIN, now, was === 'hide' ? 0.05 : 0.1); glideOn(now, was === 'hide');
+      } else if (want === 'escape' && was === 'none') {   // 被發現：喊聲＋一擊 → 0.3 秒後鼓開始加速，喊聲起 HUNT_ACCEL 內到最快
         var callT = now - hm.callT < 1 ? hm.callT : now, t0 = Math.max(now + 0.02, callT + C.HUNT_ORDER_GAP);
         hm.back = null; startPulse(t0, frac(Pof(t0)), 1, Math.max(0.2, callT + C.HUNT_ACCEL - t0), now);
         huntVerbG.gain.setTargetAtTime(C.HUNT_VERB_GAIN, now, 0.1); glideOn(now, false);
@@ -2156,8 +2184,8 @@
       } else if (want === 'hide') {                       // 躲：鼓 0.5 秒內悶下去，回到照規則排拍（踩得上的拍要在），長音收掉
         hideFilter(true, now, C.HIDE_DUCK_TIME); killBeatsAfter(now + 0.02, now); hm.pulse = null;
         huntVerbG.gain.setTargetAtTime(1, now, 0.1); glideOff(now, 0.4);
-      } else if (want === 'none') {                       // 甩掉：濾波打開，脈衝 2 秒淡出、循環的鼓 2 秒淡入
-        hideFilter(false, now, 0.3); huntVerbG.gain.setTargetAtTime(1, now, 0.3); glideOff(now, 1);
+      } else if (want === 'none') {                       // 甩掉：濾波打開，脈衝 2 秒淡出、循環的鼓 2 秒淡入（無限加速時沒有脈衝，鼓直接回巡邏的條數）
+        hideFilter(false, now, 0.3); if (inf && !hm.pulse) killBeatsAfter(now + 0.02, now); huntVerbG.gain.setTargetAtTime(1, now, 0.3); glideOff(now, 1);
         if (hm.pulse) { hm.pulse.p0 = hm.pulse.p1 = 1 - 1e-3; hm.pulse.dur = 0; hm.back = { t0: now + 0.02 }; killBeatsAfter(now + 0.02, now); hm.pulse.t = now + 0.02; }
       }
     }
@@ -3261,6 +3289,7 @@
       // 序：黑底一次一句、每句一段聲音（畫面呼叫；名稱 cart／gate／cheer／feast，見 STORY_CUES）
       storyCue: storyCue, storyCueStop: storyCueStop,
       // 催促 DRIVE：試聽頁用 setDrive(0～1) 蓋過 state.drive（可每幀呼叫，不重排已排好的拍，之後的拍照新值）；setDrive(null) 回到照 state。遊戲不呼叫，直接傳 state.drive
+      setHuntInf: function (m) { ill.huntInf = (m === 'six' || m === 'old') ? m : null; dCacheKey = ''; }, getHuntInf: function () { return { mode: ill.huntInf != null ? ill.huntInf : C.HUNT_INF_MODE, on: huntInf(), urge: st.hunted && huntInf() ? huntUrge() : null, lines: dnLines(st.hunted) }; },
       setDrive: function (v) { ill.drive = v == null ? null : Math.max(0, Math.min(1, +v || 0)); }, getDrive: function () { return driveNow(); },
       // 衛兵越近鼓越急：setRadar(公尺) 蓋過 state.radarDist；null 回到照 state。getRadar 給面板
       setRadar: function (d) { radar.over = (d == null || !isFinite(+d)) ? null : Math.max(0, +d); },

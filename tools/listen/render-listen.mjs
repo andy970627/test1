@@ -45,6 +45,9 @@ const JOBS = [
   ['舊B-雷達-關掉', { scene: 'radar', C: {}, noRadar: true }],
   ['舊C-DRIVE-越來越急-現行', { scene: 'drive', C: {} }],
   ['舊C-DRIVE-關掉', { scene: 'drive', C: {}, T: { DRIVE_MODE: false } }],
+  // 12/15 被追時無限加速：舊＝衝到最快後停住；新＝6 條一直循環＋越來越急的催促（15 秒到最急）
+  ['13-被追-舊-衝頂停住', { scene: 'hunt30', C: { HUNT_INF_MODE: 'old' } }],
+  ['13-被追-新-六條無限加速加催促', { scene: 'hunt30', C: { HUNT_INF_MODE: 'six' } }],
 ];
 
 // ---------- 頁面裡跑的一段（一次算一個場景片段） ----------
@@ -151,6 +154,8 @@ function segsFor(job) {
         S({ dur: 10.5, opts: { lab: 'hunt' }, script: { input: 'shuttle', pushGuard: true, at: [{ t: 5.5, do: 'stopPush' }] } })];
     case 'hunt':    // 追殺 20 秒：來回跑，追兵擋在 4 公尺外不讓他抓到
       return [S({ dur: 20, opts: { lab: 'hunt' }, script: { input: 'shuttle', pushGuard: true } })];
+    case 'hunt30':  // 平常 4 秒 → 被發現 → 追殺 26 秒（追兵擋在 4 公尺外），看催促 15 秒越來越急、之後停在最急
+      return [S({ dur: 30, opts: { lab: 'hunt' }, script: { input: 'shuttle', pushGuard: true } })];
     case 'outro':   // 期末地圖城門區，站 7 秒後城門開（win＋終章字卡）
       return [S({ dur: 20, finalMap: true, opts: { startZone: 7, T: { HORSE_MODE: true } }, script: { input: 'stand', at: [{ t: 7, do: 'win' }] } })];
     case 'freeze':  // 街上平常，3、9、15 秒各放倒一次
@@ -192,6 +197,11 @@ for (const [name, job] of JOBS) {
   const pcm = Buffer.concat(parts);
   fs.writeFileSync(path.join(OUT, name + '.wav'), wav(pcm));
   info.sec = +(pcm.length / 4 / 48000).toFixed(1); info.peakDb = +info.peakDb.toFixed(2);
+  {   // 每 2 秒的 RMS（dBFS），比各版本整體音量用
+    const n = pcm.length / 4, W = 96000, rms = [];
+    for (let a = 0; a + W <= n; a += W) { let q = 0; for (let i = a; i < a + W; i++) { const l = pcm.readInt16LE(4 * i) / 32768, r = pcm.readInt16LE(4 * i + 2) / 32768; q += (l * l + r * r) / 2; } rms.push(+(10 * Math.log10(q / W + 1e-12)).toFixed(1)); }
+    info.rms2s = rms;
+  }
   summary.push(info);
   console.log(name, JSON.stringify({ 秒: info.sec, 峰值dB: info.peakDb, 超過膝點百分比: info.overKnee, 事件: info.ev }));
 }
