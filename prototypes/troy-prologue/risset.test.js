@@ -1660,6 +1660,30 @@ test('按鍵時間 input.actAt：衝刺、暗殺、門閂、安撫都用按鍵�
   assert.equal(b.q.state, 'hunted');
 });
 
+// 12/07 latch-phase 審查：index.html 的 readInput 每幀結尾清空 pend，actAt 只在按下那一幀有值。
+// 這支鎖住「按住第 2 幀起用幀相位」：若畫面層改成每幀重送按下時的 actAt，
+// 相位會一直停在按下當下的低頻，高頻也照推、不出聲，這支就會失敗。
+test('門閂：按住期間只有按下當幀有 actAt，第 2 幀起用幀相位；高頻持續按住照樣出聲', () => {
+  const g = lvl({ startZone: 4 });
+  for (const q of g.guards) { q.state = 'down'; q.active = false; }
+  const L = g.level.gate.latch;
+  place(g, L.x - 0.5, L.z);
+  g.step(0, {});
+  let t = 0;
+  while (g.cycle.p < 0.45) { t += DT; g.step(t, {}); }
+  g.drain();
+  const keyAt = t;
+  let noise = 0, first = true;
+  for (let i = 0; i < 180; i++) {   // 按住 3 秒，跨進 p > 0.5
+    t += DT;
+    g.step(t, first ? { interact: true, actAt: keyAt } : { interact: true });
+    first = false;
+    noise += sfx(g).filter((x) => x === 'latch').length;
+  }
+  assert.ok(g.gate.progress < 1, `進度 ${g.gate.progress}：高頻不該一直推`);
+  assert.ok(noise >= 3, `高頻要出聲，實際 ${noise} 次`);
+});
+
 test('8.5 includeFakeTail：假驟降的循環多回傳交接處 2 拍尾音（k = 3、4，gain = FAKE_TAIL_GAIN，tail: true），真的循環沒有', () => {
   assert.equal(K.FAKE_TAIL_GAIN, 0.035);
   const an = { t: 100, p: 0.5, T: 8, index: 3, start: 96 };
