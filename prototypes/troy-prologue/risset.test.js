@@ -5051,3 +5051,44 @@ test('12/08 #9：鼓聲慢（p ≤ HIGH_P）時躲在衛兵背後沒屏息、只
   assert.equal(g.failCause, 'breath', '只被聽到呼吸卻記成 ' + g.failCause);
   assert.equal(g.failLine, R.failLineFor('breath', K));
 });
+
+// ---------------- 12/15 retry-reset：重來要把這一局的暫態清回開局值 ----------------
+
+/** 和重來有關的暫態欄位（開局值要和新局一樣）。 */
+const runStateOf = (g) => ({
+  freeze: g.freeze, huntKnownAt: g.huntKnownAt == null ? null : g.huntKnownAt, huntStartUntil: g.huntStartUntil == null ? null : g.huntStartUntil,
+  hop: g.hop, runBind: g.runBind, belly: g.belly, run: g.debugRunState()
+});
+
+test('12/15 retry-reset：程式玩家打到定格、追殺後被抓，再弄髒連擊、跑的踩拍、腹中進度；重來後這些欄位都等於新局', () => {
+  const g = R.createLevel({ seed: 3 });
+  const bot = makeBot({ sigma: 0.25, seed: 3 });
+  let t = 2, hunted = false;
+  g.step(t, {}); g.step(t, { start: true });
+  while (t < 300 && g.phase === 'play') { t += DT; g.step(t, bot(g)); g.drain(); if (g.hunted) hunted = true; }
+  assert.equal(g.phase, 'fail');
+  assert.ok(g.freeze, '有過定格');
+  assert.ok(hunted && g.huntKnownAt != null, '有過追殺');
+  // 連擊、跑的踩拍、腹中進度：程式玩家不會用到，直接弄髒
+  Object.assign(g.hop, { combo: 3, lastErr: 0.02, lastLen: 2 });
+  Object.assign(g.runBind, { mode: 'need', streak: 4, lastErr: -0.03, maskedUntil: t, lastBeat: t - 0.5, missBeat: t - 1, runFrom: t - 2, wasRunning: true });
+  Object.assign(g.belly, { n: 4, ready: true, open: true });
+  g.retry();
+  const fresh = R.createLevel({ seed: 3 });
+  fresh.step(2, {}); fresh.start();
+  assert.deepEqual(runStateOf(g), runStateOf(fresh));
+  assert.equal(g.takedowns, 1, '放倒次數照舊不歸零');
+});
+
+test('12/15 retry-reset：感知範圍的計時、假驟降的觀察，重來後也回到開局值', () => {
+  const g = R.createLevel({ seed: 3 });
+  const bot = makeBot({ sigma: 0.25, seed: 3 });
+  let t = 2;
+  g.step(t, {}); g.step(t, { start: true });
+  while (t < 60 && g.phase === 'play' && !(g.debugRunState().radiusOkT > 0)) { t += DT; g.step(t, bot(g)); g.drain(); }
+  assert.ok(g.debugRunState().radiusOkT > 0, '感知範圍的計時有在走');
+  g.cycle.fake = true; t += DT; g.step(t, {});
+  assert.ok(g.debugRunState().fakeWatch, '假驟降的觀察有開始');
+  g.phase = 'fail'; g.retry();
+  assert.deepEqual(g.debugRunState(), { radiusOkT: 0, fakeWatch: null });
+});

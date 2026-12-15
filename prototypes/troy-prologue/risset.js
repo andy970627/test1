@@ -1030,11 +1030,29 @@
     const tierOf = (z) => zoneTier(level, z);
     const bellyRect = () => zoneAt(g.zone).belly || (level.zones.find((Z) => Z.belly) || {}).belly;
 
+    /**
+     * 12/15 retry-reset：這一局的暫態開局值。開局（下面的 g）和 g.retry 的 resetRunState 共用，兩邊不會再各寫各的。
+     * 只放「重來要回到開局值」的欄位；takedowns（重來不歸零）、retries、提示階梯、failStreak 這類跨重來累計的不放這裡。
+     */
+    function freshRunState() {
+      return {
+        // 木馬腹中練習（HORSE_MODE）：n 連續踩準幾步、need 要幾步、ready 達成（等下一個掩護窗）、open 暗門開了
+        belly: { n: 0, need: K.BELLY_STEPS_NEED, ready: false, open: false },
+        // 12/1 背刺做法乙：freeze＝最近一次定格 {guardId, dur, at（音訊時間）}，沒有＝null
+        freeze: null,
+        // 第 12 節、第 17.2 節（MOVES_MODE）：追兵最近一次知道你在哪的時間、喊聲空檔結束的時間；沒有＝null
+        huntKnownAt: null,
+        huntStartUntil: null,
+        // 12/2 節拍鍵（面板讀）：小衝 {combo, lastErr, lastLen}；跑的踩拍 {mode, streak, lastErr, maskedUntil}
+        hop: { combo: 0, lastErr: null, lastLen: 0 },
+        runBind: { mode: 'off', streak: 0, lastErr: null, maskedUntil: -1e9, lastBeat: null, missBeat: null, runFrom: 0, wasRunning: false }
+      };
+    }
+    const run0 = freshRunState();
     const g = {
       T: K,
       lab,
-      // 木馬腹中練習（HORSE_MODE）：n 連續踩準幾步、need 要幾步、ready 達成（等下一個掩護窗）、open 暗門開了
-      belly: { n: 0, need: K.BELLY_STEPS_NEED, ready: false, open: false },
+      belly: run0.belly,
       phase: startZone === 0 ? 'intro' : 'play',
       zone: startZone,
       time: null,
@@ -1065,12 +1083,13 @@
       level,
       out: [],
       hintsShown: {},
-      // 12/1 背刺做法乙：這一局放倒成功幾次（重來不歸零）；freeze＝最近一次定格 {guardId, dur, at（音訊時間）}，沒有＝null
+      // 12/1 背刺做法乙：這一局放倒成功幾次（重來不歸零）
       takedowns: 0,
-      freeze: null,
-      // 12/2 節拍鍵（面板讀）：小衝 {combo, lastErr, lastLen}；跑的踩拍 {mode, streak, lastErr, maskedUntil}
-      hop: { combo: 0, lastErr: null, lastLen: 0 },
-      runBind: { mode: 'off', streak: 0, lastErr: null, maskedUntil: -1e9, lastBeat: null, missBeat: null, runFrom: 0, wasRunning: false },
+      freeze: run0.freeze,
+      huntKnownAt: run0.huntKnownAt,
+      huntStartUntil: run0.huntStartUntil,
+      hop: run0.hop,
+      runBind: run0.runBind,
       // 暗示階梯：每種機制 {fails（連續失敗次數，成功歸零）, level（1～3）, lastFail（上次算進去的音訊時間）}
       hints: {},
       visualAidMode: opts.visualAid == null ? 'auto' : opts.visualAid, // 畫面層可隨時改：'auto'|'on'|'off'|數字
@@ -1121,6 +1140,11 @@
     let walking = false;  // 上一幀有沒有在走（起步那一步照 stepMasked 判）
     let radiusOkT = 0;    // 暗示階梯「感知範圍」：在火光圈外、但就在旁邊安全走了幾秒
     let fakeWatch = null; // 暗示階梯「假驟降」：{index, moved}，這一輪假驟降的頭 BLIND_LEN 秒有沒有動
+    /** 12/15 retry-reset：重來時把這一局的暫態清回開局值（g 上的欄位照 freshRunState，閉包裡的計時也一起）。 */
+    function resetRunState() {
+      Object.assign(g, freshRunState());
+      radiusOkT = 0; fakeWatch = null;
+    }
 
     // 提示文字：沒改常數就用共用的 HINTS／HINT_LADDER（畫面層可覆寫按鍵說法）；改了常數就照改過的數字重新生成
     const HTXT = (opts.T || lab) ? hintsFor(K) : HINTS;
@@ -2405,6 +2429,7 @@
       g.failCause = null; g.failLine = null; slipChain = [];
       g.failHowLevel = 0; g.failHowLine = null;
       g.gate.progress = 0; g.gate.pushing = false; g.gate.open = false;
+      resetRunState();
       g.phase = 'play'; g.retries++;
       latchNoiseAt = -1e9;
       enterZone(z, true);
@@ -2497,6 +2522,8 @@
 
     /** 畫面層每幀取走事件。 */
     g.drain = function () { return g.out.splice(0, g.out.length); };
+    /** 12/15：只給測試讀的閉包暫態（radiusOkT、fakeWatch 的複本），畫面不要用。 */
+    g.debugRunState = function () { return { radiusOkT, fakeWatch: fakeWatch && Object.assign({}, fakeWatch) }; };
 
     return g;
   }
