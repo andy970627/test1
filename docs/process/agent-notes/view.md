@@ -453,3 +453,9 @@ ode_modules`，再設 FFMPEG、FFPROBE。
 - 深色五頁：暫停、失敗、過關、腹中校準、快問三題從 palA 淺陶土清單拿掉，改 `.dkBox` 面板＋`.dkFold` 折疊（設定／工坊／快問）。暫停的「設定」四項由 `pauseSetMove()` 在暫停時搬進 `#pauseSet`、回開場時用註解錨點搬回 #opts 原位。快問那塊沒有 #survey 時用 `:has()` 整塊收起。
 - 陷阱：`#win .card` 只有 `#win.dark` 才看得到（opacity 0），截圖要加 dark 並等 5 秒；`.palA #win button.primary` 有 id 權重，要用 `:root.palA #win .dkBox …` 蓋過。
 - 開場頁 #intro 還是羊皮紙，等火把大廳定案再改；按鈕文字已先寫「回到大廳」。
+
+## 12/15 城牆火把大廳（feat-lobby.js）
+- 照原型 artifact D7GmcXLXC3aqvnrqbErVq2 的 lobby 分頁做。火把順序：開始、操作、設定、工坊（使用者 12/15 定）。
+- 背景素材在 `prototypes/troy-prologue/media/lobby/`：fly.mp4（H.264）＋fly.webm（VP9，給沒有 H.264 的 Chromium）、fly-last.jpg、still1～6.jpg。重錄運鏡用 `tools/lobby-fly/fly.cjs`，定格用 `tools/stills-shots/shoot.cjs`。
+- 設定、工坊是把主檔元素（四個 label、播放裝置那一列、#opts）搬進面板，關掉再用註解錨點搬回原位；改主檔的這些元素時記得大廳也會借用。
+- 自動化瀏覽器（navigator.webdriver）、?demo=1、?lab= 預設不開大廳，免得擋住既有測試按 #btnStart；測大廳加 ?lobby=1，關掉對照 ?lobby=0。
