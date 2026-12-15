@@ -4,6 +4,16 @@
 三個檔都是**純邏輯**：不碰 DOM、three.js、Web Audio，數字進、數字出，之後要一對一翻成 C#（Unity 用 dspTime 推進）。
 最後更新：2026-12-08（程式玩家合併、事件約定測試）。
 
+## 12/15 地形甲、走法看燈號、追殺脫身四點（Claude 專案「做地形甲與走法追殺脫身」，分支 thread/terrain-walk-1215，基於 PR 61）
+
+- 三個開關，規則預設照舊、整關由 `index.html` newGame 打開（`?terrain=old`／`?walk=old`／`?hunt=old` 各自退回；試驗場與 `moves=0` 不開）：
+  - `TERRAIN_MODE 'open'`：區號跟位置（`zone.area`）、`g.checkpoint` 只在沒被追時前推、重來從存檔點；缺口不擺人不上鎖；投入中的衛兵跨區（`navPoint` 只處理隔牆缺口，沒有尋路）；高牆擋視線（`wallBlocksSight`）；牆的 `walkCore`／`walkSteps`（神殿）。沒有 area 的地圖自動關。
+  - `MANUAL_TRIGGER 'light'`（配 `STEP_MODE 'manual'`）：燈亮或背刺範圍自己踩，燈熄到第 `MANUAL_OFF_BEATS` 下低鼓切回；`g.manual {on, why, offAt}`；追殺中仍可跑。
+  - `HUNT_MODE 'mgs'`：`hintSignals().alertDirs`、補救拍 `g.reflex`（`REFLEX_*`）、追兵只靠看到聽到、警報倒數 `g.huntCount`（`HUNT_LOSE_CYCLES`、`SEARCH_CYCLES`）。新事件 zone_walk、reflex_open/ok/miss、hunt_search、hunt_resume 暫列 SILENT。
+- 畫面提示 `feat-alertdir.js`（方向弧、補救拍收縮圈、倒數陶片、「一步一步踩」字）。
+- 程式玩家：缺口最後一點要穿過去；自己踩時每步重按；補救拍會踩。`final-map-sim.mjs --new1215`。100 局：新規則 完美 96%／σ0.12 93%／σ0.25 90%；舊 91／91／89。
+- 測試 `terrain-hunt.test.js` 13 條；全套 505 過。
+
 ## 12/08 城門三擊落閂（Claude 專案「城門三擊落閂」，分支 thread/gate-hits-1208，基於 PR 39＋進度分支）
 
 - 使用者 12/08 選城門甲（gate-design-1207.md 第 7 節）、被追殺不能推、現在動工。開關 `GATE_MODE`：預設 `'hold'` 逐幀照舊；`'hits'`＝掩護窗（`blindLike(actT)`，同暗殺）按一下 E（讀 `inp.takedown` 按下那一幀），`GATE_HITS` 3 次開門；`GATE_HIT_GAP` 1 秒內再按不算也不響；窗外按丟 `latch`（大聲，同 hold）；被追時只丟 msg「先甩掉追兵」。蹲著推不了。

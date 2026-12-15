@@ -608,6 +608,7 @@ if (new URLSearchParams(location.search).get('map') === 'demo') document.write('
 <script src="feat-lobby.js"></script>   <!-- 城牆火把大廳（開場選單） -->
 <script src="feat-frieze.js"></script>  <!-- 介面飾帶 -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
+<script src="feat-alertdir.js"></script>  <!-- 12/15 追殺脫身：起疑方向弧形、補救拍、警報倒數（規則串） -->
 <script>
 (() => {
 'use strict';
@@ -3268,6 +3269,13 @@ function newGame() {
   if (URLQ.get('drive') === '0') opts.T.DRIVE_MODE = false;             // ?drive=0：關掉 DRIVE（越來越急的層），規則不讀網址，由這裡轉（沒帶參數交給規則預設：開）
   if (URLQ.get('drums') === 'old') opts.T.DRUMS = 'old';               // ?drums=old：開關開著也用舊鼓聲（新鼓聲只在 MOVES_MODE 開且 DRUMS 不是 'old' 時，?moves=0 一定舊鼓聲）
   if (GATE_Q) opts.T.GATE_MODE = GATE_Q;                               // ?gate=hits｜hold：城門玩法（規則不讀網址，由這裡轉）
+  // 12/15 使用者定的三件（docs/decisions/2026-12-15-設計方向確認六項.md）：整關預設開，各自用網址退回舊版（規則不讀網址，由這裡轉）
+  //   ?terrain=old 地形回到一區一關口；?walk=old 走法回到按住就走；?hunt=old 追殺回到舊版（不在影子就永遠知道位置、站著不動 6 秒甩掉）
+  if (!LAB && !MOVES_OFF_Q) {
+    if (URLQ.get('terrain') !== 'old') opts.T.TERRAIN_MODE = 'open';
+    if (URLQ.get('walk') !== 'old') { opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_TRIGGER = 'light'; }
+    if (URLQ.get('hunt') !== 'old') opts.T.HUNT_MODE = 'mgs';
+  }
   if (LAB === 'walk' && STEP_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
   if (LAB) opts.lab = LAB === 'flash' ? 'run' : LAB;          // ?lab=flash（2026-11-14 發想第 4 節）只動畫面：借規則 run 試驗場的場景（第 2 區、衛兵照常、出口擋住）
@@ -4087,7 +4095,7 @@ function sync(dt, now) {
   // 搭配動作：蹲著視角降低 CROUCH_EYE、跑的時候鏡頭前傾 RUN_LEAN（MOVES_MODE 關著不動）
   V.crouch = num(V.crouch, 0) + ((movesOn() && P.crouching && !inHorse ? 1 : 0) - num(V.crouch, 0)) * Math.min(1, dt * 7);
   V.lean = num(V.lean, 0) + ((movesOn() && P.running ? 1 : 0) - num(V.lean, 0)) * Math.min(1, dt * 5);
-  const eyeT = (inHorse ? fy + 1.0 : 1.62) - (P.breathing ? .12 : 0) - CROUCH_EYE * V.crouch;
+  const eyeT = (inHorse ? fy + 1.0 : 1.62 + num(P.floorY, 0)) - (P.breathing ? .12 : 0) - CROUCH_EYE * V.crouch;   // 12/15 地形甲：站上神殿台階鏡頭抬高（規則 P.floorY）
   V.eye += (eyeT - V.eye) * Math.min(1, dt * (Math.abs(eyeT - V.eye) > 1 ? 2.5 : 8));
   // 顯示位置（11/11 使用者回報「走路或衝刺中鏡頭會瞬間移動」）：鏡頭不直接用規則座標，而是在 DISP_TAU 時間常數內追上去
   //   衝刺是規則的一瞬間位移（DASH／DASH_HUNT），這樣約 0.15 秒滑過去、看起來像衝出去；聲音時鐘一塊一塊推進造成的走路頓挫也一併抹平

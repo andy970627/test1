@@ -68,6 +68,9 @@
 | `hop`、`run_tap`、`run_miss` | 節拍鍵試驗場 `?lab=beatkey` | 只給畫面計數與光環；聲音由腳步、跑步事件本身負責 |
 | `manual_on`、`manual_off` | 走法試驗場 `?lab=walk&step=manual` | 只記進出圈次數 |
 | `noise` | 弓弦引開 `?lab=check` | 弓弦聲由畫面直接叫 `audio.raw.bowPluck()`；衛兵反應另有 `check_start`／`check_retarget` |
+| `zone_walk` | 12/15 地形甲（`TERRAIN_MODE: 'open'`）：走回已到過的區、或被追時跨進新區，只換區號。帶 `from`（存檔點那一區）、`zone` | 不是新進區，不響 `checkpoint` |
+| `reflex_open`、`reflex_ok`、`reflex_miss` | 12/15 追殺脫身補救拍（`HUNT_MODE: 'mgs'`）：第一次被發現時開（帶 `at` 那一下低鼓、`win`、`id`、`x, z`）；踩準（帶 `err`）／沒踩準或沒按。沒踩準時接著照舊丟 `hunt` | **暫時**：等聲音串做「被發現瞬間的提示音」與「那一下低鼓特別清楚」（使用者要先試聽）；畫面先用 `feat-alertdir.js` 的收縮圈 |
+| `hunt_search`、`hunt_resume` | 12/15 警報倒數：追兵跟丟、轉搜索（帶 `cycles`）；搜索中又被發現、倒數從頭（帶 `id, x, z`） | **暫時**：換層的聲音（搜索層）屬於「換層時機」，使用者要先試聽才做 |
 | `dash_miss` | 正式關卡：最響一擊外點一下 Shift（衝刺沒成立）。帶 `x, z, hunt`。搭配動作版在放開 Shift 時才丟（按滿 `RUN_HOLD` 0.2 秒就算要跑、不丟）；報告版按下當下丟。不影響衛兵 | **暫時**：12/08 新增，等聲音串接一聲短悶腳步（比 `step_loud` 小、不驚動衛兵）、畫面串接上飾帶輕暗一下（不閃，每秒 3 次上限）。聲音接好後從測試的 `SILENT` 拿掉，搬到上面有聲音的表 |
 
 ### 城門 hits 模式的狀態（給畫面、聲音讀）
