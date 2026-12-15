@@ -447,3 +447,9 @@ ode_modules`，再設 FFMPEG、FFPROBE。
 ## 12/09 claude.ai 試玩頁打包工具＋預設最新設定
 - `node tools/claude-artifact/build-troy.mjs <輸出資料夾>`：包 doctype 外殼、`../` 檔改同層、帶 feat-*.js／關卡檔／字體。發布時把輸出資料夾每個檔照相對路徑傳 publish_files，capabilities 省略。
 - 使用者 12/09：試玩頁預設用最新進度的設定。claude.ai 網址傳不進參數，所以網址沒帶參數時自動補 `?map=final&art=3&gate=hits`（腳本開頭 `DEFAULT_Q`，最新設定變了就改這裡再發布）；帶了參數（試驗場）照原樣。沙盒 iframe 裡也實測有效。
+
+## 12/15 深色介面五頁＋12/10 字級＋屏息六格（分支 claude/project-thread-cp6tt1，PR 63，基於 PR 54）
+- 字級：區名 26／第 N 區 16／敘述 #msgs 24／提示 24／鍵帽 22，寫成 `max(原像素, X/1080×100vh)`；屏息 `#breathCells` 六格（格數＝規則 BREATH_MAX，剩幾秒亮幾格），`breathCells()` 在 hud() 前。
+- 深色五頁：暫停、失敗、過關、腹中校準、快問三題從 palA 淺陶土清單拿掉，改 `.dkBox` 面板＋`.dkFold` 折疊（設定／工坊／快問）。暫停的「設定」四項由 `pauseSetMove()` 在暫停時搬進 `#pauseSet`、回開場時用註解錨點搬回 #opts 原位。快問那塊沒有 #survey 時用 `:has()` 整塊收起。
+- 陷阱：`#win .card` 只有 `#win.dark` 才看得到（opacity 0），截圖要加 dark 並等 5 秒；`.palA #win button.primary` 有 id 權重，要用 `:root.palA #win .dkBox …` 蓋過。
+- 開場頁 #intro 還是羊皮紙，等火把大廳定案再改；按鈕文字已先寫「回到大廳」。

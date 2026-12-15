@@ -328,7 +328,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
    疊在 3D 夜景上的（抬頭顯示、遊戲中提示、#lockHint、腹中面板、序的黑底字句、鏡頭動畫跳過鈕）底照舊深色，只把火把橘換成深底上看得清楚的紅褐色 #E0865A（對夜空墨 6.8:1）。
    對比（文字／底）：#1E1611／#EFDDC3 13.4、／#FAF1E2 15.9；次要字 #5B4636／#EFDDC3 6.7；紅褐 #9A3412／#EFDDC3 5.5；按鈕字 #FAF1E2／#9A3412 6.5；警告 #8A4510／#EFDDC3 5.4；海青改 #1F5566／#EFDDC3 6.2 */
 .palA { --torch: #E0865A; --torch-rgb: 224, 134, 90; --warn: var(--torch); }
-.palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib:not(.inBelly)) {
+.palA :is(#intro, #win, #story.demoCard) {
   --night: #EFDDC3; --stone: #FAF1E2; --parchment: #1E1611; --ash: #1E1611; --muted: #5B4636; --dim: #5B4636;
   --bronze: #9A3412; --fire: #9A3412; --torch: #8A4510; --torch-rgb: 154, 52, 18; --beat: #1F5566; --moon: #1F5566;
   --rule: rgba(30, 22, 17, .2); --line: rgba(30, 22, 17, .2); --bronze-wash: rgba(154, 52, 18, .1); --panel: #FAF1E2;
@@ -336,7 +336,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
   --band: repeating-linear-gradient(90deg, #1E1611 0 14px, transparent 14px 18px, #9A3412 18px 22px, transparent 22px 26px);
   color: var(--ash); color-scheme: light;
 }
-.palA :is(#intro, #pause, #fail, #win.dark, #story.demoCard, #calib:not(.inBelly)) { background: var(--band) top left / 100% 8px no-repeat local, #EFDDC3; }   /* local：飾帶跟著內容捲走，不壓在捲動中的字上 */
+.palA :is(#intro, #win.dark, #story.demoCard) { background: var(--band) top left / 100% 8px no-repeat local, #EFDDC3; }   /* local：飾帶跟著內容捲走，不壓在捲動中的字上 */
 .palA #win:not(.dark) { background: transparent; }
 /* 12/13 過關字卡回到黑底故事字卡：上面選單樣式把 #win 轉成米白底、字靠左又小；這裡把顏色換回深底版，字置中放大（玩法不動） */
 :root.palA #win { --night: #000; --stone: #1b1712; --parchment: #F2ECDD; --ash: #F2ECDD; --muted: rgba(242, 236, 221, .68); --dim: rgba(242, 236, 221, .68);
@@ -352,20 +352,59 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 #win .card .later { font-size: clamp(28px, 4vw, 52px); margin-top: .4em; }
 #win .card .row { justify-content: center; }
 #win #survey { text-align: left; }
-.palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) :is(.card h1, .card h2, #storyTitle, #calibTitle, #storyText p) { text-shadow: none; }
-.palA :is(#intro, #pause, #fail, #win) .card h1::after { width: 6em; height: 6px; margin-top: .3em; background: repeating-linear-gradient(90deg, #1E1611 0 12px, #9A3412 12px 24px); }
-.palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) :is(.card h3.sect, legend) { color: var(--bronze); }
-.palA :is(#intro, #pause, #fail, #win) .col > p b { color: var(--bronze); }
-.palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) :is(fieldset, #telBox, #survey) { background: rgba(30, 22, 17, .04); border-color: var(--rule); }
-.palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) :is(kbd, #failHint .k) { background: var(--stone); color: var(--parchment); border-color: rgba(30, 22, 17, .45); border-bottom: 2px solid var(--bronze); box-shadow: none; }
-.palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) button.primary { background: var(--bronze); border-color: var(--bronze); color: #FAF1E2; box-shadow: none; }
-.palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) button.primary:hover { background: #1E1611; border-color: #1E1611; color: #FAF1E2; }
-.palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) button:not(.primary) { color: var(--parchment); border-color: rgba(30, 22, 17, .4); }
-.palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) button:not(.primary):hover { border-color: var(--bronze); background: var(--bronze-wash); }
+.palA :is(#intro, #win, #story.demoCard) :is(.card h1, .card h2, #storyTitle, #calibTitle, #storyText p) { text-shadow: none; }
+.palA :is(#intro, #win) .card h1::after { width: 6em; height: 6px; margin-top: .3em; background: repeating-linear-gradient(90deg, #1E1611 0 12px, #9A3412 12px 24px); }
+.palA :is(#intro, #win, #story.demoCard) :is(.card h3.sect, legend) { color: var(--bronze); }
+.palA :is(#intro, #win) .col > p b { color: var(--bronze); }
+.palA :is(#intro, #win, #story.demoCard) :is(fieldset, #telBox, #survey) { background: rgba(30, 22, 17, .04); border-color: var(--rule); }
+.palA :is(#intro, #win, #story.demoCard) :is(kbd, #failHint .k) { background: var(--stone); color: var(--parchment); border-color: rgba(30, 22, 17, .45); border-bottom: 2px solid var(--bronze); box-shadow: none; }
+.palA :is(#intro, #win, #story.demoCard) button.primary { background: var(--bronze); border-color: var(--bronze); color: #FAF1E2; box-shadow: none; }
+.palA :is(#intro, #win, #story.demoCard) button.primary:hover { background: #1E1611; border-color: #1E1611; color: #FAF1E2; }
+.palA :is(#intro, #win, #story.demoCard) button:not(.primary) { color: var(--parchment); border-color: rgba(30, 22, 17, .4); }
+.palA :is(#intro, #win, #story.demoCard) button:not(.primary):hover { border-color: var(--bronze); background: var(--bronze-wash); }
 .palA #intro .row.start { background: linear-gradient(to bottom, rgba(239, 221, 195, 0), #EFDDC3 16%); }
 .palA #intro .row.start .preflight { background: #EFDDC3; box-shadow: 0 -14px 14px #EFDDC3; }
 .palA #introStrip { border-radius: var(--r-panel); background: #1E1611; }   /* 拍帶照舊深色（讀頁面的夜色變數），墊一條黑色底，像陶器上的黑帶 */
 .palA #failHint { background: rgba(154, 52, 18, .07); }
+
+/* ---------- 12/15 深色、按鈕少的介面頁（使用者 12/15 定案；原型 claude.ai 新介面原型「暫停頁」）----------
+   暫停、失敗、過關、腹中校準、快問三題：半透明深色疊在遊戲上，主按鈕一個、次按鈕兩三個，設定與開發用的東西收進折疊的「設定」「工坊」。開場頁等火把大廳定案再改。 */
+:root { --dk-ink: #F2ECDD; --dk-mute: rgba(242, 236, 221, .7); --dk-bronze: #C9A55C; --dk-torch: #E8893B; --dk-clay: #B9542A; --dk-beat: #6FB3A6; --dk-stone: #232838; }
+:root.palA :is(#pause, #fail, #calib:not(.inBelly)) { --night: #0E1322; --stone: #232838; --parchment: #F2ECDD; --ash: #F2ECDD; --muted: rgba(242, 236, 221, .7); --dim: rgba(242, 236, 221, .7);
+  --bronze: #C9A55C; --fire: #E8893B; --torch: #E8893B; --torch-rgb: 232, 137, 59; --rule: rgba(242, 236, 221, .14); --line: rgba(242, 236, 221, .14);
+  --bronze-wash: rgba(201, 165, 92, .12); --panel: rgba(14, 19, 34, .9); --ember-line: rgba(201, 165, 92, .35); color: #F2ECDD; color-scheme: dark; }
+#pause, #fail { background: rgba(6, 8, 15, .55); backdrop-filter: blur(5px) brightness(.6); -webkit-backdrop-filter: blur(5px) brightness(.6); }
+:root.palA #calib:not(.inBelly) { background: radial-gradient(110% 70% at 50% 118%, rgba(232, 137, 59, .14), transparent 60%), rgba(10, 12, 20, .92); }
+.dkBox { width: min(520px, 100%); max-width: none; background: rgba(14, 19, 34, .9); border: 1px solid rgba(201, 165, 92, .45); border-radius: 6px; padding: 22px 22px 18px; box-shadow: 0 12px 40px rgba(0, 0, 0, .6); gap: 0; }
+.dkBox h2 { font-size: 30px; margin: 0 0 2px; color: var(--dk-ink); }
+.dkBox .where { color: var(--dk-mute); font-size: 14px; margin: 0 0 16px; }
+.dkBox .where b { color: var(--dk-torch); font-weight: 500; }
+.dkBox .btns { display: grid; gap: 8px; margin-top: 14px; }
+.dkBox .btns .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dkBox .btns button { width: 100%; min-height: 48px; font-size: 17px; text-align: center; color: var(--dk-ink); background: var(--dk-stone); border: 1px solid rgba(242, 236, 221, .25); border-radius: 3px; padding: 12px; box-shadow: none; }
+.dkBox .btns button.primary { background: var(--dk-clay); border-color: var(--dk-clay); color: var(--dk-ink); font-weight: 700; font-size: 19px; }
+.dkBox .btns button:hover { border-color: var(--dk-torch); background: #2c3245; } .dkBox .btns button.primary:hover { background: #cc6234; border-color: #cc6234; }
+.dkBox .keysLine { margin: 16px 0 4px; padding: 10px 0; border-top: 1px solid rgba(242, 236, 221, .14); border-bottom: 1px solid rgba(242, 236, 221, .14); display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--dk-mute); }
+.dkFold { margin-top: 10px; border: 1px solid rgba(242, 236, 221, .14); border-radius: 4px; }
+.dkFold > summary { cursor: pointer; padding: 10px 12px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; align-items: center; color: var(--dk-ink); }
+.dkFold > summary::-webkit-details-marker { display: none; }
+.dkFold > summary::after { content: "＋"; color: var(--dk-bronze); } .dkFold[open] > summary::after { content: "－"; }
+.dkFold > .in { padding: 0 12px 12px; display: grid; gap: 10px; }
+.dkFold .tag { font-size: 12px; border: 1px solid var(--dk-torch); color: var(--dk-torch); border-radius: 3px; padding: 0 6px; margin-left: 6px; font-weight: 400; margin-right: auto; }
+.dkFold .in .row button { font-size: 14px; padding: 6px 12px; }
+.dkFold.sv:not(:has(#survey:not([hidden]))) { display: none; }   /* 這一局不問快問時整塊收起 */
+.dkFold #survey, .dkFold #opts { border: 0; padding: 0; background: none !important; }
+.dkFold #opts legend, .dkFold #survey legend { display: none; }
+#pauseSet { display: grid; gap: 8px; } #pauseSet label { justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(242, 236, 221, .1); font-size: 15px; }
+#pauseSet select { font-size: 15px; background: var(--dk-stone); color: var(--dk-ink); border-color: rgba(242, 236, 221, .25); }
+.dkBox .note { font-size: 13px; color: var(--dk-mute); margin: 0; }
+#fail .dkBox h2 { font-size: clamp(22px, 3vw, 28px); margin-bottom: 8px; }
+#win.dark .card.dkBox { background: none; border: 0; box-shadow: none; width: min(960px, 100%); }
+#win.dark .dkBox .btns { width: min(420px, 100%); margin-inline: auto; }
+#win.dark .dkBox .dkFold { width: min(420px, 100%); margin-inline: auto; text-align: left; justify-self: center; }
+:root.palA #win .dkBox .btns button { color: #F2ECDD; background: #232838; border-color: rgba(242, 236, 221, .25); } :root.palA #win .dkBox .btns button.primary { background: #B9542A; border-color: #B9542A; color: #F2ECDD; }
+#calib:not(.inBelly) .storyCard { width: min(520px, 100%); background: rgba(14, 19, 34, .9); border: 1px solid rgba(201, 165, 92, .45); border-radius: 6px; padding: 22px; }
+#calib:not(.inBelly) #calibGo { background: var(--dk-clay); border-color: var(--dk-clay); color: var(--dk-ink); }
 </style>
 
 <div id="stage"><canvas id="cv" aria-label="特洛伊城夜晚的第一人稱畫面"></canvas></div>
@@ -504,19 +543,22 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 
 <!-- 暫停 -->
 <div class="screen" id="pause" hidden>
-  <div class="card">
+  <div class="card dkBox" role="dialog" aria-label="暫停">
     <h2>暫停</h2>
-    <div id="optSlotPause"></div>
-    <p class="dim">難度、鼓聲模式要「從頭開始」才會套用；音樂層設定立即生效。</p>
-    <div class="row">
-      <button class="primary" id="btnResume">繼續</button>
+    <p class="where" id="pauseWhere"></p>
+    <div class="btns">
+      <button class="primary" id="btnResume">繼續（Esc）</button>
       <button type="button" id="btnRecStop" hidden>停止錄影並下載</button>
-      <button id="btnRetryP">從這一區重來</button>
-      <button id="btnFromTop">從頭開始</button>
-      <button type="button" class="btnIntro">回到開場</button>
-      <button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button>
-      <button type="button" class="btnExport">匯出數據</button>
+      <div class="two"><button id="btnRetryP">從這一區重來</button><button id="btnFromTop">從頭開始</button></div>
+      <button type="button" class="btnIntro">回到大廳</button>
     </div>
+    <div class="keysLine"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走</span><span><kbd>空白鍵</kbd> 屏息</span><span><kbd>Shift</kbd> 衝刺</span><span><kbd>E</kbd> 暗殺、推門閂</span></div>
+    <details class="dkFold"><summary>設定</summary><div class="in"><div id="pauseSet"></div><p class="note">音量、視覺輔助馬上生效；難度要「從頭開始」才會套用。</p></div></details>
+    <details class="dkFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in">
+      <div id="optSlotPause"></div>
+      <p class="dim">鼓聲模式要「從頭開始」才會套用；音樂層設定立即生效。</p>
+      <div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div>
+    </div></details>
   </div>
 </div>
 
@@ -570,25 +612,30 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 
 <!-- 失敗 -->
 <div class="screen" id="fail" hidden>
-  <div class="card">
+  <div class="card dkBox">
     <h2 id="failWhy">你被發現了。</h2>
     <p id="failHint" hidden></p>
-    <p class="dim">按 R 從這一區重來</p>
-    <div class="row"><button class="primary" id="btnRetry">從這一區重來（R）</button><button id="btnFromTop2">從頭開始</button><button type="button" class="btnIntro">回到開場</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div>
-    <div class="surveySlot"></div>
-    <div class="row"><button type="button" class="btnExport">匯出數據</button></div>
+    <div class="btns">
+      <button class="primary" id="btnRetry">從這一區重來（R）</button>
+      <div class="two"><button id="btnFromTop2">從頭開始</button><button type="button" class="btnIntro">回到大廳</button></div>
+    </div>
+    <details class="dkFold sv"><summary>快問三題（可略過）</summary><div class="in"><div class="surveySlot"></div></div></details>
+    <details class="dkFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div></div></details>
   </div>
 </div>
 
 <!-- 勝利 -->
 <div class="screen" id="win" hidden>
-  <div class="card">
+  <div class="card dkBox">
     <h2 id="winTitle">城門開了</h2>
     <p id="winText">希臘人的火把湧進沉睡的街道。十年的圍城，在這一夜結束。</p>
     <p class="later">十年後……</p>
-    <div class="row" style="margin-top:18px"><button id="btnAgain">再玩一次</button><button type="button" class="btnIntro">回到開場</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div>
-    <div class="surveySlot"></div>
-    <div class="row"><button type="button" class="btnExport">匯出數據</button></div>
+    <div class="btns">
+      <button class="primary" id="btnAgain">再玩一次</button>
+      <button type="button" class="btnIntro">回到大廳</button>
+    </div>
+    <details class="dkFold sv"><summary>快問三題（可略過）</summary><div class="in"><div class="surveySlot"></div></div></details>
+    <details class="dkFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div></div></details>
   </div>
 </div>
 
@@ -6265,11 +6312,21 @@ document.addEventListener('visibilitychange', () => {
   if (game.phase === 'play' || game.phase === 'intro') pause();
 });
 
+const PAUSE_SET = ['oSynthVol', 'oAid', 'oMotion', 'oT'];   // 12/15 暫停頁「設定」只放玩家會用的四項，其餘實驗開關留在「工坊」
+function pauseSetMove(toPause) {
+  for (const id of PAUSE_SET) {
+    const el = $(id), lab = el && el.closest('label'); if (!lab) continue;
+    if (toPause) { if (!lab._home) { lab._home = document.createComment('pauseSet:' + id); lab.parentNode.insertBefore(lab._home, lab); } $('pauseSet').appendChild(lab); }
+    else if (lab._home && lab._home.parentNode) lab._home.parentNode.insertBefore(lab, lab._home);
+  }
+}
 function pause() {
   if (!game || paused) return;
   paused = true; pausedAt = performance.now(); unlockPointer();
   if (TEL && TEL.active()) { try { TEL.event('pause', {}); } catch (e) {} }
-  $('optSlotPause').appendChild($('opts'));
+  $('optSlotPause').appendChild($('opts')); pauseSetMove(true);
+  { const z = String($('zoneNo').textContent || '').trim(), n = String($('zoneName').textContent || '').trim();
+    $('pauseWhere').innerHTML = z || n ? '現在在 <b></b>' : ''; const b = $('pauseWhere').querySelector('b'); if (b) b.textContent = [z, n].filter(Boolean).join('　'); }
   $('pause').hidden = false; lockHintSync();
   try { if (actx && actx.state === 'running') actx.suspend(); } catch (e) {}   // 暫停＝音訊時鐘也停，規則的時間不會跳
 }
@@ -6280,7 +6337,7 @@ function resume() {
   try { if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {}
   lockPointer(); lockHintSync();
 }
-$('optSlotIntro').appendChild($('opts'));
+pauseSetMove(false); $('optSlotIntro').appendChild($('opts'));
 $('btnStart').onclick = startFromTop;
 $('btnResume').onclick = resume;
 $('btnRetryP').onclick = () => { $('pause').hidden = true; retryZone(); };
@@ -6305,7 +6362,7 @@ function backToIntro() {
   clearHints(); $('msgs').innerHTML = ''; $('stepRing').hidden = true; if (CAL.open) calibClose(false);   // 步伐提示、校準畫面：沒有遊戲就不畫，免得停在字卡上
   $('pause').hidden = true; $('fail').hidden = true; $('win').hidden = true; $('win').classList.remove('dark');
   document.body.classList.remove('playing');
-  $('optSlotIntro').appendChild($('opts'));
+  pauseSetMove(false); $('optSlotIntro').appendChild($('opts'));
   FEAT.call('menu');                             // 新功能檔：回到開場
   if (DEMO_ON) { demoCard(); return; }             // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理
   $('intro').hidden = false; $('intro').scrollTop = 0;
