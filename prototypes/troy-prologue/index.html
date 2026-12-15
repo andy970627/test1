@@ -165,6 +165,14 @@ button.primary:hover { background: var(--parchment); border-color: var(--parchme
 #story.demoCard .storyArt, #story.demoCard #storyPage { display: none; }
 #story.demoCard .storyCard { width: min(620px, 100%); }
 #storyKeys { font-size: 16px; gap: 8px 16px; }
+/* 12/13 沒插圖的翻頁字卡（終）：不畫空框，標題與旁白置中放大，跟過關黑底字卡同一個樣子 */
+#story.noArt .storyArt { display: none; }
+#story.noArt .storyCard { justify-items: center; text-align: center; gap: 22px; }
+#story.noArt #storyTitle { font-size: clamp(40px, 6vw, 80px); }
+#story.noArt #storyText { display: grid; gap: .4em; justify-items: center; }
+#story.noArt #storyText p { font-size: clamp(20px, 2.4vw, 30px); max-width: 30em; }
+#story.noArt .storyFoot { justify-content: center; margin-top: 18px; }
+#story.noArt #storyPage:empty { display: none; }
 /* 短展示關卡：結束畫面只留再玩一次，不放試玩數據、切換台等開發用按鈕 */
 body.demoMode #opts, body.demoMode #survey, body.demoMode .btnExport, body.demoMode .btnHub, body.demoMode .btnSwitch, body.demoMode #pause p.dim, body.demoMode #fail > .card > p.dim { display: none !important; }
 body.demoMode #fail .btnIntro, body.demoMode #win .btnIntro { display: none !important; }
@@ -327,6 +335,20 @@ body.a3 #breath i b { background: #e6dcc4; }
 }
 .palA :is(#intro, #pause, #fail, #win.dark, #story.demoCard, #calib:not(.inBelly)) { background: var(--band) top left / 100% 8px no-repeat local, #EFDDC3; }   /* local：飾帶跟著內容捲走，不壓在捲動中的字上 */
 .palA #win:not(.dark) { background: transparent; }
+/* 12/13 過關字卡回到黑底故事字卡：上面選單樣式把 #win 轉成米白底、字靠左又小；這裡把顏色換回深底版，字置中放大（玩法不動） */
+:root.palA #win { --night: #000; --stone: #1b1712; --parchment: #F2ECDD; --ash: #F2ECDD; --muted: rgba(242, 236, 221, .68); --dim: rgba(242, 236, 221, .68);
+  --bronze: #E0865A; --fire: #E0865A; --torch: #E0865A; --torch-rgb: 224, 134, 90; --rule: rgba(242, 236, 221, .18); --line: rgba(242, 236, 221, .18);
+  --bronze-wash: rgba(224, 134, 90, .14); --panel: rgba(27, 23, 18, .9); --ember: rgba(224, 134, 90, .28); --ember-line: rgba(224, 134, 90, .32); color-scheme: dark; }
+.palA #win.dark { background: radial-gradient(90% 60% at 50% 120%, rgba(224, 134, 90, .12), transparent 60%), #000; }
+.palA #win button.primary { color: #000; }
+.palA #win button:not(.primary) { border-color: rgba(242, 236, 221, .4); }
+.palA #win :is(fieldset, #survey) { background: rgba(242, 236, 221, .04); }
+#win .card { max-width: min(960px, 100%); justify-items: center; text-align: center; gap: 18px; }
+#win .card h2 { font-size: clamp(40px, 6vw, 80px); }
+#win #winText { font-size: clamp(18px, 2.1vw, 28px); line-height: 1.7; max-width: 30em; }
+#win .card .later { font-size: clamp(28px, 4vw, 52px); margin-top: .4em; }
+#win .card .row { justify-content: center; }
+#win #survey { text-align: left; }
 .palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) :is(.card h1, .card h2, #storyTitle, #calibTitle, #storyText p) { text-shadow: none; }
 .palA :is(#intro, #pause, #fail, #win) .card h1::after { width: 6em; height: 6px; margin-top: .3em; background: repeating-linear-gradient(90deg, #1E1611 0 12px, #9A3412 12px 24px); }
 .palA :is(#intro, #pause, #fail, #win, #story.demoCard, #calib) :is(.card h3.sect, legend) { color: var(--bronze); }
@@ -3551,9 +3573,10 @@ function storyRender() {
   $('storyText').replaceChildren(...c.lines.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
   const demo = STORY.kind === 'demo';
   $('story').classList.toggle('demoCard', demo);    // 展示字卡沒有插圖框
+  $('story').classList.toggle('noArt', !demo && !c.art);   // 12/13 還沒有插圖的字卡（終、舊的序三張）：藏起「插圖待放」空框，字置中放大，跟過關黑底字卡一致
   $('storyKeys').hidden = !c.keys;
   $('storyKeys').replaceChildren(...(c.keys || []).flatMap(([k, t]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); const m = /^(.*?)( 按住)$/.exec(k), b = document.createElement('kbd'); b.textContent = m ? m[1] : k; dt.appendChild(b); if (m) dt.appendChild(document.createTextNode(m[2])); dd.textContent = t; return [dt, dd]; }));
-  $('storyPage').textContent = demo ? '' : (STORY.i + 1) + ' / ' + n;
+  $('storyPage').textContent = demo || n < 2 ? '' : (STORY.i + 1) + ' / ' + n;   // 只有一張（終）不寫 1 / 1
   $('storyNext').textContent = demo ? '開始（空白鍵）' : STORY.i + 1 < n ? '下一張（空白鍵）' : (STORY.kind === 'intro' ? '進木馬（空白鍵）' : '繼續（空白鍵）');
   $('storySkip').hidden = STORY.i + 1 >= n;
 }
@@ -3570,7 +3593,7 @@ function storyEnd() {
   if (game) { game.story = null; game.storyCue = null; }
   if (STORY.cues.length && STORY.skipped) storyCueStop();
   STORY.skipped = false;
-  $('story').classList.remove('seqCard');
+  $('story').classList.remove('seqCard', 'noArt');
   $('story').hidden = true;
   if (done) done(); else if (game && game.phase === 'play') { lockPointer(); if (MAP_FINAL_Q && !LEVEL_FINAL) showMsg('期末七段版的地圖檔還沒到，先用原本的地圖。'); }   // 字卡蓋住了開局的訊息，翻完再說一次
 }
