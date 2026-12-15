@@ -179,3 +179,17 @@ test('小衝只在被追時（HOP_HUNT_ONLY）：沒被追點空白鍵不衝；�
     else assert.strictEqual(hops.length, 0, '沒被追不衝');
   }
 });
+
+test('地形甲：倒塌的屋子瓦礫能走、越往西北越高；殘牆照樣擋；關著時整塊擋', () => {
+  for (const [T, ok] of [[{ TERRAIN_MODE: 'open' }, true], [{}, false]]) {
+    const g = mk(T, 6); down(g, 6);
+    g.player.x = 75; g.player.z = 12.4;
+    let t = run(g, 0, 2.5, { mx: -1, mz: 0 });
+    if (!ok) { assert.ok(g.player.x > 73.5, '舊地形撞到屋子東牆 x ' + g.player.x); continue; }
+    assert.ok(g.player.x < 72.4, '從東邊走上瓦礫 x ' + g.player.x);
+    assert.ok(g.player.floorY >= 0.6 - 1e-9, '第二層 floorY ' + g.player.floorY);
+    t = run(g, t, 2.5, { mx: -0.7, mz: -0.7 });
+    assert.ok(Math.abs(g.player.floorY - 0.9) < 1e-9, '西北角最高 0.9 公尺');
+    assert.ok(g.player.x > 68.6 - 1e-6 && g.player.z > 9.6 - 1e-6, '被西、北殘牆擋住 ' + g.player.x.toFixed(2) + ',' + g.player.z.toFixed(2));
+  }
+});
