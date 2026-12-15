@@ -1276,6 +1276,7 @@ function build(L) {
     const ww = w.x1 - w.x0, dd = w.z1 - w.z0, x = (w.x0 + w.x1) / 2, z = (w.z0 + w.z1) / 2;
     if (has(w, '神殿')) { buildTemple(w, shadows.find(s => has(s, '柱廊'))); continue; }
     if (has(w, '雕像')) { buildStatue(w); continue; }
+    if (has(w, '倒塌')) { const raw = arr(L.walls).find(o => o && o.name === w.name); if (raw && Array.isArray(raw.walkSteps) && raw.walkSteps.length) { buildRubble(w, raw); continue; } }   // 12/15 地形甲：瓦礫能走（規則給了 walkSteps 才畫成瓦礫堆，免得畫成能走、實際卻擋住）
     if (has(w, '屋舍') || has(w, '倉庫')) { buildHouses(w); continue; }
     if (has(w, '貨堆')) { for (let i = 0; i < 5; i++) { const s = rand(.8, 1.2); box(s, s, s, 0x4a3826, rand(w.x0 + .5, w.x1 - .5), s / 2 + (i > 2 ? 1 : 0), rand(w.z0 + .5, w.z1 - .5)).rotation.y = rand(0, 1); } box(ww * .9, 1, dd * .9, 0x3e2f20, x, .5, z); continue; }
     if (has(w, '水缸')) { for (let i = 0; i < 4; i++) { const jx = w.x0 + .4 + (i % 2) * (ww - .8), jz = w.z0 + .5 + Math.floor(i / 2) * (dd - 1); cyl(.35, .25, .9, 0x7a4a30, jx, .45, jz, world, 10); cyl(.42, .35, .3, 0x7a4a30, jx, 1, jz, world, 10); } continue; }
@@ -1440,6 +1441,45 @@ function buildTemple(w, porch) {
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, rd, 3), M(0x7a7262)); ped.scale.set((ww + 1) / 1.73, 1, .9); ped.position.set(x, 7.95, rzc);
   ped.rotation.set(-Math.PI / 2, 0, 0); world.add(ped);
   box(ww + 1, 1.2, .1, 0, x, 8.1, rz1 + .05, world, M(0x7a7262));                                                   // 山牆正面
+}
+// 12/15 倒塌的屋子（地形甲「台階瓦礫能走」）：照規則的 walkCore 畫殘牆、照 walkSteps 一層層疊瓦礫，看得出哪裡踩得上去
+//   殘牆＝walkCore 各塊（擋路），頂端參差；瓦礫層＝walkSteps（y＝這一層的高度），上面撒碎石，邊緣再擺幾塊大石；另加兩根倒下的屋樑。
+//   沒有 walkSteps 的舊規則照舊畫整塊牆（不會畫成能走的樣子）。
+function buildRubble(w, raw) {
+  let seed = 7193; const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); };
+  const STONE = [0x4a453e, 0x55504a, 0x3e3a35, 0x5e584f], pick = () => STONE[Math.floor(rnd(0, STONE.length))];
+  const steps = arr(raw.walkSteps).map(s => Object.assign(R(s) || {}, { y: num(s.y, .3) })).filter(s => Number.isFinite(s.x0)).sort((a, b) => a.y - b.y);
+  let prev = 0;
+  for (const s of steps) {
+    const sw = s.x1 - s.x0, sd = s.z1 - s.z0;
+    box(sw, s.y - prev, sd, pick(), (s.x0 + s.x1) / 2, (s.y + prev) / 2, (s.z0 + s.z1) / 2);   // 這一層的實心瓦礫
+    const n = Math.max(3, Math.round(sw * sd * .3));
+    for (let i = 0; i < n; i++) {                                     // 表面碎石：小而扁，不超過 0.18 公尺，踩上去的高度看起來一致
+      const sz = rnd(.35, .7), h = rnd(.08, .18);
+      const m = box(sz, h, sz * rnd(.6, 1.2), pick(), rnd(s.x0 + .15, s.x1 - .15), s.y + h / 2 - .02, rnd(s.z0 + .15, s.z1 - .15)); m.rotation.y = rnd(0, Math.PI);
+    }
+    for (let i = 0; i < 3; i++) {                                     // 邊緣大石：斜放在這一層的外緣，讓層次看得出來
+      const sz = rnd(.35, .6), side = i % 2, t = rnd(.15, .85);
+      const x = side ? s.x1 - sz * .3 : s.x0 + t * sw, z = side ? s.z0 + t * sd : s.z1 - sz * .3;
+      const m = box(sz, sz * .7, sz, pick(), x, s.y - sz * .2, z); m.rotation.set(rnd(-.25, .25), rnd(0, Math.PI), rnd(-.25, .25));
+    }
+    prev = s.y;
+  }
+  const cores = arr(raw.walkCore).map(R).filter(r => r && Number.isFinite(r.x0));
+  for (const c of cores) {                                            // 殘牆：沿長邊切成幾段，高度由高到低參差
+    const cw = c.x1 - c.x0, cd = c.z1 - c.z0, along = cw >= cd, len = Math.max(cw, cd), k = Math.max(2, Math.round(len / .9));
+    for (let i = 0; i < k; i++) {
+      const u0 = i / k, u1 = (i + 1) / k, h = Math.max(.7, 3.2 * (1 - i / k) * rnd(.7, 1.05));
+      const x0 = along ? c.x0 + cw * u0 : c.x0, x1 = along ? c.x0 + cw * u1 : c.x1, z0 = along ? c.z0 : c.z0 + cd * u0, z1 = along ? c.z1 : c.z0 + cd * u1;
+      box(x1 - x0, h, z1 - z0, 0x3c3833, (x0 + x1) / 2, h / 2, (z0 + z1) / 2);
+      if (h > 1.2) box(x1 - x0 + .04, .05, z1 - z0 + .04, 0x2a2724, (x0 + x1) / 2, 1.1, (z0 + z1) / 2);
+    }
+  }
+  // 倒下的屋樑：從殘牆頂斜靠到瓦礫上
+  for (let i = 0; i < 2; i++) {
+    const L2 = rnd(3.2, 4.2), x = w.x0 + 1.6 + i * 1.3, z = rnd(w.z0 + 1, w.z1 - 1);
+    const m = box(L2, .22, .22, 0x4a3826, x, 1.1 + i * .3, z); m.rotation.set(0, rnd(-.5, .5), -rnd(.35, .55));
+  }
 }
 function buildStatue(w) {
   const x = (w.x0 + w.x1) / 2, z = (w.z0 + w.z1) / 2, ww = w.x1 - w.x0, dd = w.z1 - w.z0;
