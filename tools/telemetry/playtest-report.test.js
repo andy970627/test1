@@ -155,3 +155,11 @@ test('12/08 #24 審查後：舊資料夾沒有標籤、內容也認不出是哪�
   assert.match(md, /2026-12-05-P1（.*認不出/, '報告要說明為什麼另存、和哪個資料夾可能是同一局');
   fs.rmSync(root, { recursive: true, force: true });
 });
+
+test('12/15 report-rewrite-doc：--help 說明寫回舊資料夾會整份重寫 summary.md，手動加的內容不會保留', () => {
+  const { spawnSync } = require('node:child_process');
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'playtest-report.mjs'), '--help'], { encoding: 'utf8' });
+  const out = r.stdout + r.stderr;
+  assert.ok(out.includes('寫回舊資料夾會整份重寫 summary.md'), '--help 要說明寫回舊資料夾會重寫 summary.md');
+  assert.ok(out.includes('手動加的註解、備註與影片行不會保留'), '--help 要說明手動加的註解、備註與影片行不會保留');
+});
