@@ -1,7 +1,7 @@
 // 各原型共用的導覽：「回總首頁」「回試玩切換台」，以及試驗場與試聽頁旁邊的「說明」側欄。
 // 用法：頁面用相對路徑載入本檔（例如 ../nav.js），再呼叫 OdysseyNav.goHub()／OdysseyNav.mount({...})。
 // 總首頁＝和本檔同一層的 index.html；試玩切換台＝同一層的 switch.html（本機用），所以 repo、本機伺服器都通。
-// 在 claude.ai 試玩頁（沙盒裡沒有相鄰檔案）時，總首頁改去 HUB_ARTIFACT；試玩切換台沒有，按鈕隱藏。
+// 在 claude.ai 試玩頁（沙盒裡沒有相鄰檔案）時，總首頁改去 HUB_ARTIFACT；試玩切換台只有打包進去（window.ODY_BUNDLE，12/11 起）才顯示。
 // 說明側欄只用到本檔，不需要其他檔案；顏色與字體照設計系統「Odyssey 音樂系列」的 tokens。
 (function (g) {
   'use strict';
@@ -21,12 +21,14 @@
     try { return new URL('index.html', base || location.href).href; } catch (e) { return ''; }
   }
   function switchUrl() {
-    if (sandboxed()) return '';
+    // 12/11：claude.ai 試玩頁也打包了切換台（build-troy.mjs 設 window.ODY_BUNDLE），和遊戲同一層
+    if (sandboxed()) return g.ODY_BUNDLE ? new URL('switch.html', location.href).href : '';
     try { return new URL('switch.html', base || location.href).href; } catch (e) { return ''; }
   }
 
   function go(url) {
     if (!url) return false;
+    if (sandboxed() && g.ODY_BUNDLE && url.indexOf(new URL('.', location.href).href) === 0) { location.href = url; return true; }   // 打包在一起的頁：同一個框架裡換頁
     if (sandboxed()) {
       // 試玩頁在框架裡：先試著換掉整個分頁，不行就開新分頁
       try { g.top.location.href = url; return true; } catch (e) {}

@@ -15,9 +15,10 @@ const require = createRequire(import.meta.url);
 const Bots = require('./troy-bots.js');
 const R = Bots.R;
 
+let EXTRA_T = {};   // --t '{"TERRAIN_MODE":"open"}'：多加的常數覆寫（12/15 新規則量測用）；--new1215＝地形甲＋走法看燈號＋追殺四點
 function runOne(level, seed, bot, maxT) {
   const t0 = (seed * 1.37) % 10, jitter = seed % 2 === 1;
-  const g = R.createLevel({ t0, seed, level, T: { COVER_MODE: true } });
+  const g = R.createLevel({ t0, seed, level, T: Object.assign({ COVER_MODE: true }, EXTRA_T) });
   const jr = R.mulberry32(seed * 7 + 3);
   let t = 2, zone = -1, zt0 = 0, hunts = 0, checks = 0;
   const zones = [];   // {zone, t（停留秒數）, passed}
@@ -77,9 +78,11 @@ function main(argv) {
     if (argv[i] === '--n') o.n = +argv[++i];
     else if (argv[i] === '--bots') o.bots = argv[++i];
     else if (argv[i] === '--map') o.map = path.resolve(argv[++i]);
+    else if (argv[i] === '--t') EXTRA_T = Object.assign(EXTRA_T, JSON.parse(argv[++i]));
+    else if (argv[i] === '--new1215') EXTRA_T = Object.assign(EXTRA_T, { TERRAIN_MODE: 'open', STEP_MODE: 'manual', MANUAL_TRIGGER: 'light', HUNT_MODE: 'mgs' });
   }
   const level = R.resolveLevel(require(o.map));
-  const out = [`地圖：${path.basename(o.map)}（${level.size.w} × ${level.size.h}，${level.zones.length - 1} 區可玩）`, ''];
+  const out = [`常數覆寫：${JSON.stringify(EXTRA_T)}`, `地圖：${path.basename(o.map)}（${level.size.w} × ${level.size.h}，${level.zones.length - 1} 區可玩）`, ''];
   for (const b of o.bots.split(',')) { out.push(report(level, b, simulate(level, b, o.n))); process.stderr.write(`[final-map-sim] ${b} 完成\n`); }
   console.log(out.join('\n'));
   return 0;

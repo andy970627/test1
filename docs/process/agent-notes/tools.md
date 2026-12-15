@@ -479,3 +479,19 @@
 - **喇叭模擬工具**：`node tools/playtest-recorder/speaker-sim.mjs <playtest.mp4|audio.wav> [--out 檔] [--hp 200] [--lp 7000] [--room 0.25] [--no-mono] [--peak -1.5]`。單聲道 → 兩級 200 Hz 高通（和 analyze.mjs 喇叭模擬同一組）→ 7 kHz 低通 → aecho 四個反射的少量殘響 → 峰值對齊 −1.5 dB（不用壓縮器）。畫面直接複製，170 秒片約 20 秒處理完；數字寫進 `<輸出>.json`。
 - **結果**：同樣峰值下，平均音量 −19.2 → −29.5 dB（掉約 10 dB）；200 Hz 以下 −20.9 → −38.6 dB，200～4000 Hz −25.7 → −31.0 dB。也就是整段的能量大多在 200 Hz 以下，教室喇叭上聽起來會小很多，音量要開大。analyze.mjs 的喇叭模擬欄和原始欄通過與否完全相同（預告音 19/21、拍點命中 93%→88%），關鍵訊號在高通後還在。原始就不通過的 3 項（掩護窗突出、木馬共鳴、腳步頻帶差）是舊門檻，這次沒追。
 - **限制**：雲端沒有耳朵，以上是量出來的數字；喇叭模擬是近似，不能取代 12/21 前在教室或外接喇叭上的實聽彩排。
+
+## 12/11 底層試玩路線 A：貼牆掃描、速度比表、切換台改版（`tools/playtest-scan/`，新）
+- 起因：使用者實玩抓到換燈穿牆、隱形牆、追不上，之前量測都走程式玩家固定路線。決定紀錄 `docs/decisions/2026-12-11-底層試玩分層路線A.md`。
+- `wall-scan.mjs --out <資料夾> [--zones 2,3] [--step 2]`：開 `?map=final&art=3&mute=1&nolock=1&clean=1&startZone=2`，把規則 `game.step` 換成空函式、衛兵移到 (−60, −60)，直接改 `game.player.x/z` 與 `TroyDebug.V.yaw`，等 `TroyDebug.a3.pool` 淡入做完（`w` 全 1）再從 `TroyDebug.renderer.domElement` 取圖（雙層 rAF，排在遊戲畫完之後，不用 preserveDrawingBuffer，不含介面）。640×360 約 60 幀，一點 8 方向約 2.4 秒，全圖約 300 點、15 分鐘。
+- 判定：借燈＝代理火源在別區或線段穿過高牆（火把端 0.5 公尺不算）；牆全黑＝正前 2.5 公尺內有高牆、畫面中央（寬一半、高 25～65%）亮度 <20 的比例 ≥ 90%；換燈跳亮＝相鄰點（≤ 2.6 公尺）火源集合不同且同方向平均亮度差 ≥ 18 或被照亮比例差 ≥ 30%。
+- `speed-table.mjs [--md 檔]`：Node 跑規則 `lab=hunt`，四種走法直線逃、繞圈逃。
+- 切換台連結表 `prototypes/troy-links.js`（切換台、層級清單頁、`smoke-full.mjs` 共用）。陷阱：hunt、check、walk、backstab 試驗場的場景寫死在舊地圖（g2b、座標），配 `map=final` 沒有衛兵；先連舊地圖、標「舊地圖」，要規則串改。
+- 陷阱：index.html 主程式包在 IIFE 裡，`paused` 等變數從外面拿不到，只能用 `window.TroyDebug`。
+- claude.ai 打包（`build-troy.mjs`）：多放 switch.html、playtest-<日期>-L<n>.html、troy-links.js；頁頭加 `window.ODY_BUNDLE=1`；連結參數另放 `#q=`，遊戲頁外殼網址沒參數時從 `#q=` 補。file:// 實測補得回來；12/12 發布到試玩頁（版本 1797083066-b88f），在 artifact 檢視器模擬環境實測：框架內換頁 ?參數照樣傳進遊戲（lab=gate 讀得到），#q= 是備援。真 claude.ai 還要使用者實機確認。
+
+### 12/14 試驗場換最新版、切換台改八層（量測）
+- 分支 thread/labs-latest-1214（從進度分支，併了 thread/playtest-ladder-1211、thread/mouse-look-1213）。
+- risset.js `LAB_SCENES_ALT`：地圖沒有 g2b（正式地圖）時，hunt／check／walk／backstab／beatkey 改在第 3 區神殿廣場，主角衛兵 g3b（`g.labGuard` 給畫面層面板）；舊地圖不變。規則測試加一條 12/14。
+- 遊戲首頁的試驗場連結一律帶 map=final&art=3（網址自己帶 map 就照它）。
+- 自由看（試玩頁）：游標從左右邊衝出框架時照那一邊全速持續轉，回到框架、失焦或暫停才停。無頭實測：框架外 1 秒轉 1.81 弧度、回來後 0。
+- 切換台照 docs/design/2026-12-13-mechanism-layers.md 八層排（troy-links.js `MECH`），越底層越上面；層裡試驗場照急迫度排，缺的試驗場用虛線框列出；整關設定移到八層下面。

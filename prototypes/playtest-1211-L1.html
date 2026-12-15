@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L1 試玩清單：移動與碰撞</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&family=Noto+Sans+TC:wght@400;500&display=swap">
+<link rel="stylesheet" href="ui-tokens.css">
+<style>
+  /* 底層試玩 L1（12/11 量測角色，路線 A）：照 playtest-today.html 範本；連結由 troy-links.js 產生（本機與 claude.ai 試玩頁都通） */
+  main { max-width:980px; margin:0 auto; padding:28px var(--gutter-r) 96px var(--gutter-l); }
+  header .ui-title { margin:0 0 6px; }
+  .lead { color:var(--muted); margin:10px 0 18px; max-width:var(--measure); }
+  .card { background:var(--stone); border-left:3px solid var(--rule); border-radius:var(--r-panel); padding:16px 18px; margin:12px 0; }
+  .card.done { border-left-color:var(--beat); }
+  .card h2 { font:900 var(--fs-20)/1.3 var(--font-title); letter-spacing:.04em; margin:0 0 6px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .card h2 .n { color:var(--muted); }
+  .card h2 .st { margin-left:auto; font:500 var(--fs-14)/1.4 var(--font-body); color:var(--muted); }
+  .card.done h2 .st { color:var(--beat); }
+  .how { margin:4px 0 10px; max-width:var(--measure); }
+  .links { display:flex; flex-wrap:wrap; gap:6px 8px; }
+  .links a { display:inline-block; padding:5px 12px; border:1px solid var(--bronze); border-radius:var(--r-btn); color:var(--bronze); text-decoration:none; font-weight:500; font-size:var(--fs-14); }
+  fieldset { border:0; border-top:1px solid var(--rule); padding:10px 0 0; margin:14px 0 0; }
+  legend { font-weight:500; padding:0; float:left; width:100%; margin-bottom:2px; }
+  .qh { clear:both; color:var(--muted); font-size:var(--fs-14); margin:0 0 6px; max-width:var(--measure); }
+  label { display:inline-flex; align-items:center; gap:6px; margin:2px 16px 2px 0; cursor:pointer; font-size:var(--fs-14); }
+  textarea { width:100%; min-height:48px; margin-top:10px; padding:8px; resize:vertical; box-sizing:border-box; }
+  .bar { position:sticky; bottom:0; background:var(--night); padding:12px 0; border-top:1px solid var(--rule); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  #msg { color:var(--beat); font-size:var(--fs-14); }
+  #out { display:none; min-height:140px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="ui-title lg">L1 試玩清單：移動與碰撞</h1>
+    <p class="lead">2026-12-11。底層試玩第二層：L0 的 Mac 操作沒問題後，再看「走得到的地方和看起來的一樣嗎」。全部約 10 分鐘。<br>
+    這層先<b>不要管衛兵</b>：被發現就讓它抓、重來就好（被追時關口會變成看不見的牆，這是已知問題，等規則串修）。只看移動、牆和關口。<br>
+    一項一項做：點連結（同一分頁打開）→ 照「怎麼試」玩 → 按上一頁回來點選答案。做完按最下面「複製結果」，貼回對話。<a href="switch.html">← 試玩切換台</a></p>
+  </header>
+  <div id="list"></div>
+  <div class="bar">
+    <button class="ui-btn primary" id="copy">複製結果</button>
+    <button class="ui-btn" id="reset">清除答案</button>
+    <span id="msg"></span>
+  </div>
+  <textarea id="out" readonly></textarea>
+</main>
+<script src="troy-links.js"></script>
+<script>
+const TL = window.TroyLinks;
+const ITEMS = [
+  { id:'belly', title:'腹中練習：第一步（約 1 分鐘）',
+    how:'開「腹中練習」。放開 <kbd>W</kbd> 站定，聽到鼓點再按 <kbd>W</kbd> 起步；踩準亮一格，亮滿 4 格同伴開暗門。',
+    links:[['腹中練習', TL.labUrl('belly')]],
+    qs:[
+      ['起步踩拍抓得到嗎？', '這題在看最基本的「按下去就動、動了有聲音」順不順：按 W 到腳步聲出來有沒有延遲感。',['抓得到','要試好幾次','抓不到']],
+    ]},
+  { id:'wall2', title:'第 2 區「木馬下」貼牆繞一圈（約 3 分鐘）',
+    how:'從第 2 區開始。沿著四面外牆和中間的東西（木桶、水槽、草堆）貼著走一圈，每個角落都走進去。特別看<b>東北角</b>（往神殿廣場關口的北邊）。',
+    links:[['第 2 區開始', TL.formal('startZone=2')]],
+    qs:[
+      ['有沒有「看起來是空地，卻走不過去」的地方？', '這題在看隱形牆：牆被畫成全黑，和夜空分不出來，看起來像路其實是牆。掃描在這一區 50 個貼牆點裡有 34 個點看到「牆整片全黑」。',['沒有','有一兩處','很多處']],
+      ['有沒有「看起來是牆，卻走得過去」或卡在角落出不來？', '這題在看碰撞和畫面對不對得上，例如穿進牆裡、卡在兩個東西中間。',['沒有','有（寫在備註）']],
+      ['走到東北角時，畫面有沒有突然整片變亮、像一條走廊？', '這題在看已知的換燈問題：陶瓶畫只開離你最近的 3 盞火，走到角落會換成牆另一邊廣場的火，光穿牆把整面牆照亮。這題 L2 會細看，這裡只先確認你也看到。',['有','沒注意到','沒有']],
+    ]},
+  { id:'gaps', title:'關口：一路走過第 2～4 區（約 3 分鐘）',
+    how:'從第 2 區開始，不跑、不管衛兵，找每一區牆上的關口（3.5 公尺寬的缺口）走到下一區，走到第 4 區「慶宴的街」就好。被抓就重來。',
+    links:[['第 2 區開始', TL.formal('startZone=2')],['第 3 區開始', TL.formal('startZone=3')]],
+    qs:[
+      ['關口好不好找？', '這題在看玩家知不知道往哪走：關口在牆上，太暗的話會找不到。',['一看就知道','要找一下','找很久或找不到']],
+      ['沒被追的時候，關口有沒有擋住你？', '這題在看「關口變成牆」只在被追時發生（設計是這樣），平常應該直接走得過去。',['都走得過去','有被擋（寫在備註哪一區）']],
+    ]},
+  { id:'speed', title:'速度手感：跑、潛行、蹲（約 2 分鐘）',
+    how:'在「跑」試驗場來回走一趟、跑一趟；在「蹲」試驗場蹲著走一趟。數字：潛行每秒 2.6 公尺、跑 5.2、蹲 1.3，追兵 3.0（跑比追兵快 73%）。',
+    links:[['跑試驗場', TL.labUrl('run')],['蹲試驗場', TL.labUrl('crouch')]],
+    qs:[
+      ['跑的速度感覺？', '這題先收你的感覺，不改數字：改速度屬於玩法數值，要另外問你。',['太快','剛好','太慢']],
+      ['潛行的速度感覺？', '同上，只收感覺。潛行是平常最常用的速度。',['太快','剛好','太慢']],
+      ['蹲走的速度感覺？', '同上。蹲是潛行的一半。',['太快','剛好','太慢']],
+    ]},
+  { id:'beatkey', title:'節拍鍵小衝（選做，約 1 分鐘）',
+    how:'開「節拍鍵」試驗場。<kbd>空白鍵</kbd> 點一下＝踩拍往前滑一小段、按住＝屏息。',
+    links:[['節拍鍵試驗場', TL.labUrl('beatkey')]],
+    qs:[
+      ['空白鍵「點＝滑、按住＝屏息」分得清嗎？', '這題在看同一顆鍵做兩件事會不會誤按：想滑卻變屏息，或想屏息卻滑出去。',['分得清','偶爾按錯','常常按錯']],
+    ]},
+];
+const KEY = 'playtest-2026-12-11-L1';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+const list = document.getElementById('list');
+ITEMS.forEach((it, i) => {
+  const c = document.createElement('section'); c.className = 'card'; c.id = 'c-' + it.id;
+  let h = `<h2><span class="n">${i + 1}.</span>${it.title}<span class="st"></span></h2><div class="how">${it.how}</div>`;
+  if (it.links.length) h += '<div class="links">' + it.links.map(([t, u]) => `<a href="${u}">${t} ↗</a>`).join('') + '</div>';
+  if (it.widget) h += it.widget;
+  it.qs.forEach(([q, hint, opts], k) => {
+    const name = it.id + '-' + k;
+    h += `<fieldset><legend>${q}</legend><div class="qh">${hint}</div>`;
+    opts.forEach(o => { h += `<label><input type="radio" name="${name}" value="${o}"${saved[name] === o ? ' checked' : ''}>${o}</label>`; });
+    h += '</fieldset>';
+  });
+  h += `<textarea placeholder="備註（選填）：任何感覺、問題、原話" data-note="${it.id}"></textarea>`;
+  c.innerHTML = h; list.appendChild(c);
+  c.querySelector('textarea').value = saved['note-' + it.id] || '';
+});
+function refresh() {
+  ITEMS.forEach(it => {
+    const n = it.qs.filter((_, k) => saved[it.id + '-' + k]).length, c = document.getElementById('c-' + it.id);
+    c.classList.toggle('done', n === it.qs.length);
+    c.querySelector('.st').textContent = n === it.qs.length ? '✓ 完成' : `${n}／${it.qs.length} 題`;
+  });
+}
+list.addEventListener('change', e => { if (e.target.type === 'radio') { saved[e.target.name] = e.target.value; save(); refresh(); } });
+list.addEventListener('input', e => { if (e.target.dataset.note) { saved['note-' + e.target.dataset.note] = e.target.value; save(); } });
+refresh();
+
+
+// ---------- 複製結果 ----------
+document.getElementById('copy').onclick = async () => {
+  let out = '試玩結果（2026-12-11 L1 移動與碰撞）\n';
+  out += `瀏覽器：${navigator.userAgent}\n`;
+  ITEMS.forEach((it, i) => {
+    out += `\n${i + 1}. ${it.title}\n`;
+    it.qs.forEach(([q], k) => { out += `- ${q}：${saved[it.id + '-' + k] || '（未答）'}\n`; });
+    if (saved['note-' + it.id]) out += `- 備註：${saved['note-' + it.id]}\n`;
+  });
+  const msg = document.getElementById('msg'), box = document.getElementById('out');
+  try { await navigator.clipboard.writeText(out); msg.textContent = '已複製，貼回對話即可。'; }
+  catch (e) { box.style.display = 'block'; box.value = out; box.select(); msg.textContent = '這個頁面不能直接複製：下面的文字已選取，按 ⌘C 複製。'; }
+};
+let resetArm = false;
+document.getElementById('reset').onclick = e => {
+  if (!resetArm) { resetArm = true; e.target.textContent = '再按一次確定清除'; setTimeout(() => { resetArm = false; e.target.textContent = '清除答案'; }, 3000); return; }
+  saved = {}; save(); location.reload();
+};
+</script>
+</body>
+</html>

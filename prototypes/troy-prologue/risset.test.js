@@ -921,7 +921,7 @@ test('8.1 目標循環長度：沒人 12 秒、靠近變短（最短 6）、警�
 });
 
 test('8.1 遊戲中：targetT 跟著衛兵距離與狀態走；實際長度平滑逼近，每秒最多 ±20%', () => {
-  const g = dynLvl({ startZone: 2 });
+  const g = dynLvl({ startZone: 2, T: { PACE_MODE: 'old' } })   // 12/14：舊節奏的時鐘（新節奏另有測試）;
   const q = solo(g, 'g2a', 15, 3, 0);
   place(g, 25, 26); // 離衛兵 > 20 m
   g.step(1, {});
@@ -2239,6 +2239,7 @@ function hintTimeline(cover, seed) {
 }
 
 test('11/10 夜 M9：殘響掩護版教學順序——區 1 踩拍走、區 2 最響的一擊再衝刺、區 3 暗殺再屏息、區 4 城門；一次一則、不說「斷」', () => {
+  let breathSeen = 0;
   for (const seed of [1, 2, 3]) {
     const { g, seen, all, first } = hintTimeline(true, seed);
     assert.equal(g.phase, 'win', `seed ${seed} 過關`);
@@ -2250,15 +2251,20 @@ test('11/10 夜 M9：殘響掩護版教學順序——區 1 踩拍走、區 2 �
     // 衝刺提示改在窄巷第一次窗外按 Shift 時出現；這是程式玩家走法不同，提示規則沒改，所以這裡只要求不晚於窄巷。
     assert.ok(z('dash') === 2 || z('dash') === 3, '衝刺在神殿廣場或窄巷：區 ' + z('dash'));
     assert.equal(z('takedown'), 3, '暗殺在窄巷');
-    assert.equal(z('breath'), 3, '被看見與屏息在窄巷、暗殺之後');
-    assert.ok(first('breath').t - first('takedown').t >= K.HINT_GAP, '屏息提示和暗殺提示隔開');
+    // 12/14 新節奏後 seed 1 的程式玩家在窄巷沒被看見過，屏息提示沒出現（提示規則沒改，是走法不同）；出現時仍要在窄巷、暗殺之後
+    const hasBreath = !!first('breath'); if (hasBreath) breathSeen++;
+    if (hasBreath) {
+      assert.equal(z('breath'), 3, 'seed ' + seed + ' 被看見與屏息在窄巷、暗殺之後：區 ' + z('breath'));
+      assert.ok(first('breath').t - first('takedown').t >= K.HINT_GAP, '屏息提示和暗殺提示隔開');
+    }
     assert.equal(z('gate'), 4);
-    const order = ['step', 'blind', 'takedown', 'breath', 'gate'].map((k) => first(k).t);
+    const order = ['step', 'blind', 'takedown'].concat(hasBreath ? ['breath'] : [], ['gate']).map((k) => first(k).t);
     for (let i = 1; i < order.length; i++) assert.ok(order[i] > order[i - 1], `順序：${seen.map((x) => x.key).join(' → ')}`);
     // 一次一則：同一幀不出兩則主動提示
     for (let i = 1; i < seen.length; i++) assert.ok(seen[i].t > seen[i - 1].t, `${seen[i - 1].key} 與 ${seen[i].key} 同一幀`);
     for (const a of all) assert.ok(!/斷/.test(a), `殘響掩護版出現「斷」：${a}`);
   }
+  assert.ok(breathSeen >= 1, '三個 seed 至少一個教到屏息');
 });
 
 test('11/10 夜 M9：殘響掩護版區 2 不按 Shift 時，第一個掩護窗教最響的一擊、下一個掩護窗才教衝刺', () => {
@@ -4202,7 +4208,7 @@ test('11/15 DRIVE driveFor：只增不減（段內、換段滑上）；換段不
 /** 跑一局（σ 0.25 程式玩家，會被追殺、會失敗；失敗就重來，最多 6 次），每幀記 {t, d, zone, hunted, retries}。 */
 function driveRun(seed, T) {
   const t0 = (seed * 1.37) % 10;
-  const g = R.createLevel({ t0, seed, T: Object.assign({ COVER_MODE: true }, T || {}) });
+  const g = R.createLevel({ t0, seed, T: Object.assign({ COVER_MODE: true, PACE_MODE: 'old' }, T || {}) });
   const bot = makeBot({ cover: true, sigma: 0.25, seed });
   const jr = R.mulberry32(seed * 7 + 3);
   let t = 2; const rec = [];
@@ -4248,21 +4254,21 @@ test('11/15 DRIVE game.drive（整局，程式玩家 σ0.25 × 12 局）：範�
 });
 
 test('11/15 DRIVE 重來回到該段的「起」；DRIVE_MODE 關（?drive=0）時 game.drive = null；開場（序）是 0.30；現有區對應企劃的段', () => {
-  const g = R.createLevel({ startZone: 3 });
+  const g = R.createLevel({ startZone: 3, T: { PACE_MODE: 'old' } });
   let t = 1;
   for (; t < 40; t += DT) g.step(t, {});
   assert.ok(g.drive > K.DRIVE_SEGS[5][0] + 0.01, '窄巷待 39 秒會升：' + g.drive);
   g.phase = 'fail'; g.retry(); g.step(t, {});
   assert.ok(near(g.drive, K.DRIVE_SEGS[5][0]), '重來回到段 5 的起：' + g.drive);
-  const off = R.createLevel({ startZone: 2, T: { DRIVE_MODE: false } });
+  const off = R.createLevel({ startZone: 2, T: { DRIVE_MODE: false, PACE_MODE: 'old' } });
   for (let u = 1; u < 5; u += DT) off.step(u, {});
   assert.equal(off.drive, null);
-  const intro = R.createLevel({});
+  const intro = R.createLevel({ T: { PACE_MODE: 'old' } });
   intro.step(1, {}); intro.step(30, {});
   assert.equal(intro.phase, 'intro');
   assert.ok(near(intro.drive, 0.3));
   assert.deepEqual(R.buildLevel().zones.map((z) => z.driveSeg), [0, 1, 3, 5, 7], '11/17 起區對段寫在關卡資料的 driveSeg');
-  const z4 = R.createLevel({ startZone: 4 }); z4.step(1, {}); z4.step(1 + DT, {});
+  const z4 = R.createLevel({ startZone: 4, T: { PACE_MODE: 'old' } }); z4.step(1, {}); z4.step(1 + DT, {});
   assert.equal(z4.driveInfo.seg, 7);
 });
 
@@ -4511,12 +4517,12 @@ test('11/23 短展示關卡：程式玩家（σ0.12，40 局）通關率 ≥ 60%
       if (prev != null) assert.ok(Math.abs(g.drive - prev) <= (K.DRIVE_MAX - K.DRIVE_MIN) / K.DRIVE_HUNT_RISE * DT + 1e-9, '換區不跳');
       prev = g.drive; peak = Math.max(peak, g.drive);
     }
-    if (g.phase === 'win') { wins.push(t - 2); assert.ok(peak >= 0.9, 'seed ' + s + ' 高潮 ' + peak); }
+    if (g.phase === 'win') { wins.push(t - 2); assert.ok(peak >= K.PACE_DRIVE.high - 0.01, 'seed ' + s + ' 高潮 ' + peak); }   // 12/14 新節奏：城門前進高階（0.80），追殺才到頂
   }
   assert.ok(wins.length / 40 >= 0.6, '通關率 ' + wins.length + '/40');
   wins.sort((a, b) => a - b);
   const med = wins[wins.length >> 1];
-  assert.ok(med >= 30 && med <= 50, '時間中位 ' + med);
+  assert.ok(med >= 30 && med <= 60, '時間中位 ' + med);   // 12/14 新節奏一圈平常較長、掩護窗變少：中位約 38→51～55 秒，上限放到 60
   assert.equal(R.buildLevel().zones.length, 5);
   assert.equal(require('./level-troy-final.js').zones.length, 8);
 });
@@ -5227,4 +5233,72 @@ test('12/08 三擊落閂：期末七段地圖程式玩家（完美，40 局）hi
   assert.ok(res.hits.wins >= 36, 'hits 40 局過 ' + res.hits.wins);
   assert.ok(res.hits.med >= res.hold.med * 0.5 && res.hits.med <= res.hold.med * 2, JSON.stringify(res));
   console.log('# 三擊落閂 final 程式玩家', JSON.stringify(res));
+});
+
+// ---------- 12/14 試驗場搬到正式地圖（量測角色；LAB_SCENES_ALT） ----------
+test('12/14 hunt／check／walk／backstab／beatkey 配正式地圖：在第 3 區神殿廣場、主角衛兵 g3b（beatkey 沒有衛兵）、玩家與衛兵都不在牆裡；舊地圖照舊用 g2b', () => {
+  const lv = () => R.resolveLevel(require('./level-troy-final.js'));
+  const inWall = (L, x, z) => L.walls.some((w) => x > w.x0 - 0.3 && x < w.x1 + 0.3 && z > w.z0 - 0.3 && z < w.z1 + 0.3);
+  for (const lab of ['hunt', 'check', 'walk', 'backstab', 'beatkey']) {
+    const L = lv(), g = R.createLevel({ lab, level: L });
+    assert.equal(g.zone, 3, lab + ' 在第 3 區'); assert.equal(g.labGuard, 'g3b'); assert.equal(g.T.DYNAMIC, false);
+    g.step(0, {});
+    const act = g.guards.filter((q) => q.active);
+    assert.deepEqual(act.map((q) => q.id), lab === 'beatkey' ? [] : ['g3b'], lab + ' 只留 g3b');
+    assert.ok(!inWall(L, g.player.x, g.player.z), lab + ' 玩家不在牆裡');
+    const a = L.zones[3].area; assert.ok(g.player.x > a.x0 && g.player.x < a.x1, lab + ' 玩家在廣場東西範圍內');
+    for (const q of act) assert.ok(!inWall(L, q.x, q.z), lab + ' 衛兵不在牆裡');
+    if (lab === 'hunt') {
+      assert.ok(g.hunted && act[0].state === 'hunted', '第一幀就開始追');
+      assert.ok(near(Math.hypot(act[0].x - g.player.x, act[0].z - g.player.z), 6, 1e-6));
+      const sh = L.shadows.find((s) => s.name === '廣場東南角'); assert.ok(near(sh.z0 - g.player.z, 6, 1e-6), '離影子 6 公尺');
+      // 站著不動：追兵走得到（路上沒有牆），幾秒內就被抓
+      let t = 0; while (t < 10 && g.phase === 'play') { t += 1 / 30; g.step(t, {}); }
+      assert.equal(g.phase, 'fail', '站著等會被抓');
+      g.retry(); g.step(t + 1 / 30, {}); assert.ok(g.hunted && near(g.player.z, 15, 1e-6), 'retry 回到同一個場景');
+    }
+    if (lab === 'check') {
+      assert.ok(Math.abs(Math.hypot(act[0].x - g.player.x, act[0].z - g.player.z) - 6) < 1e-6);
+      g.labNotice(g.player.x, g.player.z); assert.equal(act[0].state, 'checking');
+    }
+    if (lab === 'backstab') assert.ok(act[0].x - g.player.x > 13, '起點在最大感知半徑外');
+  }
+  const old = R.createLevel({ lab: 'hunt' });
+  assert.equal(old.zone, 2); assert.equal(old.labGuard, 'g2b');
+});
+
+test('12/14 節拍試驗場 ?lab=beat：沒有衛兵、固定／動態（假衛兵距離）、離拍紀錄、下一擊倒數', () => {
+  const g = R.createLevel({ lab: 'beat' }); let t = 0;
+  const run = (sec, inp) => { for (let i = 0; i < sec * 60; i++) { t += 1 / 60; g.step(t, inp === 'walk' ? { mx: (i / 90 | 0) % 2 ? -1 : 1 } : inp || {}); } };   // walk＝來回走（免得撞牆停下）
+  run(1);
+  assert.equal(g.guards.filter((q) => q.active).length, 0, '沒有衛兵');
+  assert.equal(g.beatInfo.cycle, 'dynamic'); assert.ok(Math.abs(g.beatInfo.T - 12) < 0.05, '假衛兵 20 公尺、不動＝低階 12 秒一圈');
+  g.labBeat({ dist: 4 }); run(10); assert.ok(Math.abs(g.beatInfo.T - 12) < 0.05, '不動又沒躲：不變急');
+  run(10, 'walk'); assert.ok(Math.abs(g.beatInfo.T - Math.max(g.T.PACE_CYCLE_MID_MIN, g.T.CYCLE_NEAR)) < 0.05, '前進中、衛兵 4 公尺：中階 ' + g.beatInfo.T);
+  g.labBeat({ cycle: 'fixed' }); run(10); assert.ok(Math.abs(g.beatInfo.T - g.T.CYCLE) < 0.01, '固定＝CYCLE');
+  t += 1 / 60; g.step(t, { beatTap: true, beatTapAt: t });
+  const x = g.beatInfo.taps.at(-1); assert.ok(Number.isFinite(x.beatMs) && Number.isFinite(x.hitMs), '記下離拍毫秒');
+  assert.ok(g.beatInfo.hitIn >= 0 && g.beatInfo.beatIn >= 0 && g.beatInfo.beatIn <= g.T.BASS_PERIOD);
+});
+
+test('12/14 新節奏（整關預設）：遠且不動＝低、前進＝中、不動不變急、追殺＝頂；DRIVE 升快降慢、中階不超過段的止', () => {
+  const g = R.createLevel({ lab: 'beat' }); let t = 0;
+  const run = (sec, inp) => { for (let i = 0; i < sec * 60; i++) { t += 1 / 60; g.step(t, inp === 'walk' ? { mx: (i / 90 | 0) % 2 ? -1 : 1 } : inp || {}); } };
+  run(30); assert.equal(g.pace.tier, 'low'); assert.ok(Math.abs(g.drive - 0.3) < 1e-6);
+  run(20, 'walk'); assert.equal(g.pace.tier, 'mid'); assert.ok(g.drive <= Math.min(K.PACE_DRIVE.mid, K.DRIVE_SEGS[g.driveInfo.seg][1]) + 1e-9);
+  g.labBeat({ dist: 10 }); run(0.2, { mx: -1 }); const d0 = g.drive, T0 = g.cycle.T; run(5);
+  if (!g.player.hidden) { assert.equal(g.pace.tier, 'hold'); assert.equal(g.drive, d0); }
+  assert.ok(g.cycle.T <= T0 + 1e-6 || g.player.hidden, '不動不變急');
+  g.labDriveHunt(true); run(3); assert.equal(g.pace.tier, 'top'); assert.ok(g.drive > 0.99);
+  g.labDriveHunt(false); g.labBeat({ dist: 20 }); const d1 = g.drive; run(2);
+  assert.ok(d1 - g.drive <= 2 * K.PACE_DRIVE_DOWN + 1e-6 && d1 - g.drive > 0, '降得慢');
+});
+
+test('12/14 走法對照 ?lab=walk：labWalkMode 切四種、切了從起點重來', () => {
+  const g = R.createLevel({ lab: 'walk' }); g.step(0, {});
+  assert.equal(g.walkMode, 'stride');
+  const x0 = g.player.x; for (let i = 1; i < 60; i++) g.step(i / 60, { mx: 1 });
+  g.labWalkMode('hop'); assert.equal(g.T.HOP_MODE, true); assert.equal(g.T.STEP_MODE, 'glide'); assert.equal(g.player.x, x0);
+  g.labWalkMode('manual'); assert.equal(g.T.HOP_MODE, false); assert.equal(g.T.STEP_MODE, 'manual'); assert.equal(g.walkMode, 'manual');
+  g.labWalkMode('nope'); assert.equal(g.walkMode, 'manual');
 });

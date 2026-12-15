@@ -127,6 +127,19 @@
     // 區對段：11/17 起寫在關卡資料每一區的 driveSeg（level-troy.js），不再是常數
     FAIL_HOW_FAILS: 2,    // 11/28 做法乙：同一種失誤（同一個 failCause）在這一區被抓這麼多次，失敗畫面才多一行做法（g.failHowLine）；再多一次加上按鍵。和 HINT_RECALL_FAILS 同值，畫面提示叫回的那一次文字做法也出現
     HINT_RECALL_FAILS: 2, // 11/28 期末企劃第 4 節：同一區連續被抓這麼多次，這一區的畫面提示回到完整（g.hintLevel）；過了這一區照原本的分區
+    // 12/14 新節奏（使用者 12/14 在決定卡選「確定的直接進整關」）：速度平常偏低、依處境四階漸變（降比升慢）、高區間只留給指定時刻、不動不變急。
+    //   低＝躲好或離衛兵遠且不動｜中＝前進中（一圈照衛兵距離，但不短於 PACE_CYCLE_MID_MIN）｜高＝起疑、城門門閂前｜頂＝追殺。
+    //   不動又沒躲好：一圈長度與急度都停在原值。關卡段落（driveSeg）只當中階急度的上限。數字全是假設，等使用者試。
+    PACE_MODE: 'tier',         // 'old'＝12/14 以前（一圈跟衛兵距離 ×區倍率、DRIVE 跟時間只升不降）；只留給舊測試與 beat 以外的試驗場，不開網址（要退回用 git revert）
+    PACE_DRIVE: { low: 0.3, mid: 0.5, high: 0.8, top: 1 },
+    PACE_CYCLE_MID_MIN: 5.5,   // 中階一圈最短秒數（高區間＝一圈 < 5 秒、DRIVE ≥ 0.7，平常不進）
+    PACE_CYCLE_HIGH: 4.5,      // 城門門閂前的一圈秒數（起疑照 CYCLE_ALERT、追殺照 CYCLE_HUNT，照舊立刻換）
+    PACE_FAR: 15,              // 最近衛兵 ≥ 這麼多公尺算「遠」
+    PACE_DRIVE_UP: 0.15,       // DRIVE 每秒最多升（追殺 PACE_DRIVE_HUNT_UP）
+    PACE_DRIVE_HUNT_UP: 0.35,
+    PACE_DRIVE_DOWN: 0.04,     // DRIVE 每秒最多降（降比升慢）
+    PACE_CYCLE_FAST: 2,        // 一圈每秒最多縮短幾秒
+    PACE_CYCLE_SLOW: 0.6,      // 一圈每秒最多拉長幾秒
     NOISE_R: 8,           // 11/15 弓弦引開 g.noise：沒被蓋住時，這麼近的衛兵（取最近一名）會來查看【假設】；比腳步兩倍（5）大，?lab=check 的衛兵在 6 公尺
     HUNT_START_DELAY: 0.8, // 第 17.2 節：疑心滿、追殺開始時先喊一聲（hunt_call），這段時間追兵站著不動；規則角色可在 0.6～1.0 內調
     CALL_LOOK_ONLY: false, // 第 16.1 節方向 (a)：追殺開始的喊聲叫來的衛兵只轉頭看、不走過來（查看的「走過去」跳過）
@@ -232,6 +245,32 @@
     GATE_MODE: 'hold',
     GATE_HITS: 3,         // hits：推幾次城門開
     GATE_HIT_GAP: 1.0,    // hits：上一次推成功後這麼多秒內再按不算（同一個掩護窗只算一次，也不會響）
+    // 12/15 箱庭地形甲（使用者 12/15 定，docs/decisions/2026-12-15-設計方向確認六項.md 第 5 項）。
+    //   'zones'＝現行：缺口把人擺到下一區起點、區號只進不退、被追時缺口上鎖、只啟用玩家所在區的衛兵。
+    //   'open'＝邊界打通：區號跟著玩家位置（zone.area 的 x 範圍），可以走回上一區；被追時缺口不上鎖；
+    //     查看中、追殺中的衛兵跨區照樣動（追兵會穿過缺口追）；牆擋衛兵的視線（矮掩體照舊只在蹲著時擋）；
+    //     牆的 walkCore 取代原本整塊的碰撞（神殿台階、柱廊能走），walkSteps 給鏡頭高度（g.player.floorY，規則判定不讀）；
+    //     存檔點 g.checkpoint 只在沒被追時往前推，重來從存檔點那一區開始；教學、區名只在第一次往前踏進時出。
+    TERRAIN_MODE: 'zones',
+    // 12/15 走法（題 A）：STEP_MODE 'manual' 時什麼時候切成自己一步一步踩。
+    //   'circle'＝走法試驗場的圈（衛兵聽得到踩歪腳步的距離內）；
+    //   'light'＝看燈號（使用者 12/15 定）：任一衛兵火把亮（起疑、查看、高度警覺、追殺）就自己踩；燈全熄後第 MANUAL_OFF_BEATS 下低鼓才切回；
+    //     背刺範圍（衛兵背後扇形 MANUAL_BACKSTAB_R 內）一律自己踩。追殺中按住 Shift 仍可跑（跑本來就大聲）。
+    MANUAL_TRIGGER: 'circle',
+    MANUAL_OFF_BEATS: 2,  // 燈熄後第幾下低鼓切回自動走（2＝多等一到兩拍）【暫定】
+    MANUAL_BACKSTAB_R: 3.2, // 背刺強制自己踩的距離（＝HINT_KILL_R，可暗殺提示開始的距離）
+    // 12/15 追殺脫身（題 C，參考《潛龍諜影 V》四點）：'old'＝現行；'mgs'＝四點全開：
+    //   1 方向提示：hintSignals().alertDirs 給每名燈亮衛兵相對玩家的方向（畫面畫邊緣弧形）；
+    //   2 補救拍：第一次被發現時不立刻追，下一下低鼓（至少 REFLEX_LEAD 秒後）前後 REFLEX_WIN 秒內踩一步或點空白鍵＝壓下騷動；
+    //   3 追最後位置：追兵只在看到或聽到時才更新你的位置（拿掉「不在影子裡就永遠知道」）；
+    //   4 警報倒數：失去你的位置後撐過 HUNT_LOSE_CYCLES 圈轉搜索、再 SEARCH_CYCLES 圈回平常（取代 ESCAPE_STILL）；中途又被發現從頭數。
+    HUNT_MODE: 'old',
+    REFLEX_WIN: 0.12,     // 補救拍判定：前後幾秒【暫定：0.1 秒多】
+    REFLEX_LEAD: 0.3,     // 補救拍那一下低鼓至少在被發現後幾秒（太近來不及反應就用再下一下）
+    REFLEX_MAX: 1,        // 補救拍每次重來給幾次【暫定只給一次】
+    HUNT_LOSE_CYCLES: 3,  // 警報倒數：追兵失去你的位置後撐過幾圈轉搜索【暫定】
+    SEARCH_CYCLES: 3,     // 搜索再撐幾圈回平常【暫定】
+    SEARCH_WANDER_R: 6,   // 搜索階段：搜完影子後在最後位置附近幾公尺內隨機走看
     TRAPDOOR_R: 0.6,      // 木馬暗門觸發半徑
     BELLY_Y: 2.5,         // 木馬腹中離地高度
     DESYNC_P: 0.8,        // p > 0.8：畫面刻意延遲加雜訊
@@ -949,7 +988,7 @@
    */
   function hintSignals(game) {
     const K = (game && game.T) || T;
-    const out = { breathWarn: 0, warnGuard: null, guards: [], back: null, latch: null, blindIn: null };
+    const out = { breathWarn: 0, warnGuard: null, guards: [], back: null, latch: null, blindIn: null, alertDirs: [] };
     if (!game || !game.player || !game.cycle) return out;
     const pl = game.player, c = game.cycle, p = c.p || 0, blind = !!c.blind;
     const pf = forward(pl.yaw || 0), pr = { x: -pf.z, z: pf.x };   // 右方 = (cos yaw, −sin yaw)
@@ -964,6 +1003,11 @@
       const killable = behind && !pl.inBelly && q.state !== 'hunted' && d2 <= K.HINT_KILL_R;
       const inZone = d2 <= K.TAKEDOWN_R && inBackArc(q, pl.x, pl.z, K);
       const earMul = backEarMul(q, pl.x, pl.z, pl.crouching, K);   // 12/2：現在這個位置、這個姿勢，耳朵的倍數
+      // 12/15 追殺脫身第 1 點（方向提示）：燈亮的衛兵在玩家的哪個方向。ang：相對玩家正前方的弧度（右正左負，±π＝正後方）；level 1 起疑／查看、2 追殺
+      if (q.state === 'suspicious' || q.state === 'checking' || q.state === 'alerted' || q.state === 'hunted') {
+        const ang = d2 > 1e-6 ? Math.atan2((q.x - pl.x) * pr.x + (q.z - pl.z) * pr.z, (q.x - pl.x) * pf.x + (q.z - pl.z) * pf.z) : 0;
+        out.alertDirs.push({ id: q.id, ang, d: d2, level: q.state === 'hunted' ? 2 : 1, susp: q.susp || 0 });
+      }
       out.guards.push({ id: q.id, r, d, behind, killable, ready: killable && d2 <= K.TAKEDOWN_R,
         facing: q.yaw || 0, inZone, d2, backAng: backAngle(q, pl.x, pl.z),
         rBack: r * (K.BACK_EAR_MUL == null ? 1 : K.BACK_EAR_MUL), earMul, rEar: r * earMul });
@@ -1021,15 +1065,24 @@
     //     g.labDriveHunt(true/false) 假裝追殺開始／甩掉（只影響 DRIVE）、null 回到照遊戲。g.driveInfo 給面板顯示。
     //   ?lab=gate（12/08 三擊落閂）：從這張地圖的城門區開始（區號看資料，final 是第 7 區）、GATE_MODE 預設 'hits'、衛兵照常；
     //     玩家站在門閂旁。opts.T.GATE_MODE = 'hold' 可以對照現行玩法。
-    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2, gate: -1 };
+    //   ?lab=beat（12/14 節拍試驗場，mechanism-layers 第 4 節缺 1）：場景同 drive（沒有衛兵、出口擋住），只有鼓，節奏照新版（PACE_MODE 'tier'）。
+    //     g.labBeat({cycle, dist, clearTaps}) 切：cycle 'fixed' 固定 CYCLE／'dynamic' 照新節奏、最近衛兵距離換成假的 dist（公尺）。追殺用 labDriveHunt(true)。空白鍵每按一下記離拍毫秒；g.beatInfo 每幀給畫面
+    //     （欄位見 docs/process/rule-events.md「試驗場資料」）。
+    //   ?lab=walk 另有 g.labWalkMode('glide'|'hop'|'stride'|'manual')：同一條街、同一名衛兵切四種走法（走法對照，缺 2），切了從起點重來。
+    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2, gate: -1, beat: 2 };
     const lab = LABS[opts.lab] ? opts.lab : null;
+    const BLAB = lab === 'beat' ? { cycle: 'dynamic', dist: 20, taps: [] } : null;
+    // 12/14 新節奏的狀態：tier 現在哪一階、why 白話原因、sT 平滑後的一圈目標秒數、sv 平滑後的 DRIVE（null＝還沒開始，用段的算法起頭）
+    const paceOn = () => K.PACE_MODE !== 'old';
+    const PACE = { tier: 'low', why: '', sT: K.CYCLE_FAR, sv: null, lastT: null };
     const horseLab = lab === 'belly' || lab === 'horse';
     if (horseLab && oT.HORSE_MODE == null) K.HORSE_MODE = true;
     if (lab && !horseLab && oT.MOVES_MODE == null) K.MOVES_MODE = true;
     if (lab === 'walk' && oT.STEP_MODE == null) K.STEP_MODE = 'stride';
     if (lab === 'beatkey' && oT.HOP_MODE == null) K.HOP_MODE = true;
     if (lab === 'gate' && oT.GATE_MODE == null) K.GATE_MODE = 'hits';   // 12/2 ?lab=beatkey：小衝預設開，跑的踩拍照 RUN_BIND_MODE（畫面層按 2 輪流切）
-    if (lab && oT.DYNAMIC == null) K.DYNAMIC = false;
+    if (lab && lab !== 'beat' && oT.DYNAMIC == null) K.DYNAMIC = false;
+    if (lab && lab !== 'beat' && oT.PACE_MODE == null) K.PACE_MODE = 'old';   // 12/14 其他試驗場照舊（循環固定、DRIVE 照段）
     // 搭配動作第 8 節：開關開著時，這一局的 STEP_R 換成 MOVES_STEP_R（g.T.STEP_R 就是實際半徑；直接給 opts.T.STEP_R 的以它為準）
     if (K.MOVES_MODE && oT.STEP_R == null) K.STEP_R = K.MOVES_STEP_R;
     // 加速錯覺第二步（新鼓聲每圈 6 拍）11/15 依設計第 13 節（2440c54）退回：每圈一律 RISSET_M 7（g.T.RISSET_M 仍是實際值，聲音從 state.T 讀）。
@@ -1042,7 +1095,21 @@
     }
     const t0 = opts.t0 || 0;
     const gateLabZone = lab === 'gate' ? level.zones.findIndex((Z) => Z && Z.exit && Z.exit.kind === 'gate') : -1;
-    const startZone = lab === 'gate' ? Math.max(1, gateLabZone) : lab ? LABS[lab] : Math.max(0, Math.min(level.zones.length - 1, opts.startZone | 0));
+    // 12/14 試驗場搬到正式地圖：hunt／check／walk／backstab／beatkey 的場景原本寫死舊地圖第 2 區（衛兵 g2b、東西向大街 z 20）。
+    //   地圖裡沒有 g2b（例如 map=final）時改用 LAB_SCENES_ALT：正式地圖第 3 區神殿廣場（東西 17.5～34、南北 0～30 的開闊廣場），
+    //   主角衛兵用 g3b，其他衛兵放倒；場景的相對擺法（距離、朝向、影子在哪一邊）照舊地圖版，只換座標。舊地圖一切照舊。
+    const labOld = (level.guards || []).some((q) => q.id === 'g2b');
+    const LAB_SCENES_ALT = {
+      zone: 3, guard: 'g3b',
+      hunt: { tx: 32.25, pz: 15 },          // 影子「廣場東南角」x 30.5～34、z 21～27：玩家在它南方 6 公尺，追兵再往南 6 公尺
+      check: { tx: 32.25, pz: 19 },         // 同一塊影子南方 2 公尺，衛兵再往南 6 公尺、背對玩家
+      walk: { px: 19, pz: 21, gx: 26, gz0: 19, gz1: 23 },   // 玩家往東走到廣場東牆，衛兵在路中間南北來回
+      backstab: { gx: 32.5, gz: 20, xMin: 18 },             // 衛兵站在東端面朝東；玩家在他正後方（太遠就停在廣場西緣）
+      beatkey: { px: 19, pz: 20 },          // 廣場西端面朝東，衛兵全部放倒
+    };
+    const altScene = !labOld && lab && LAB_SCENES_ALT[lab] && level.zones[LAB_SCENES_ALT.zone] ? LAB_SCENES_ALT[lab] : null;
+    const labGuard = altScene ? LAB_SCENES_ALT.guard : 'g2b';
+    const startZone = lab === 'gate' ? Math.max(1, gateLabZone) : altScene ? LAB_SCENES_ALT.zone : lab ? LABS[lab] : Math.max(0, Math.min(level.zones.length - 1, opts.startZone | 0));
     // 11/17 區號判斷改看資料：腹中＝有 belly 的區、城門＝出口是 gate 的區、教學＝zone.teach、難度＝zone.tier、DRIVE 段＝zone.driveSeg
     const zoneAt = (z) => level.zones[z] || {};
     const isBelly = (z) => !!zoneAt(z).belly;
@@ -1054,10 +1121,13 @@
     const g = {
       T: K,
       lab,
+      labGuard,   // 12/14：試驗場的主角衛兵 id（舊地圖 g2b、正式地圖 g3b），畫面層面板用
       // 木馬腹中練習（HORSE_MODE）：n 連續踩準幾步、need 要幾步、ready 達成（等下一個掩護窗）、open 暗門開了
       belly: { n: 0, need: K.BELLY_STEPS_NEED, ready: false, open: false },
       phase: startZone === 0 ? 'intro' : 'play',
       zone: startZone,
+      manual: { on: false, why: null, offAt: null },   // 12/15 走法看燈號（MANUAL_TRIGGER 'light'）：現在是否自己踩、原因、何時切回
+      checkpoint: startZone,   // 12/15 地形甲：重來從這一區開始（只在沒被追時往前推；'zones' 模式永遠等於 zone）
       time: null,
       // t0：起始對齊（不變，巡邏時低音以它對齊）；start：本循環 p = 0 的音訊時間；
       // blindFrom／blindTo：目前或下一段盲區（預估）；alertBlind：盲區是否改成低音拍之間
@@ -1081,6 +1151,9 @@
       huntSteps: 0,
       huntSlowUntil: 0,
       huntIdleT: 0,
+      // 12/15 追殺脫身（HUNT_MODE 'mgs'）：huntPhase 'hunt'｜'search'｜null；huntCount {phase, n（失去位置後過了幾圈）, lose, search}；
+      //   reflex 補救拍 {at（那一下低鼓）, win, from, id} 或 null；reflexLeft 這次重來還剩幾次補救拍
+      huntPhase: null, huntCount: null, reflex: null, reflexLeft: K.REFLEX_MAX, huntKnownIdx: 0,
       stillT: 0,
       failReason: null,
       failCode: null, failKind: null,
@@ -1140,6 +1213,8 @@
     let idleWatch = null;     // 搭配動作第 8 節：{name（哪一塊影子）, idx（上次看到的循環）, n（站著不動跨過幾次交接）}
     let breathHintAt = null;  // 殘響掩護教學：第 3 區暗殺提示出現的時間；屏息提示至少隔 HINT_GAP 秒、等節奏快起來
     let huntCause = null;
+    const mgs = () => K.HUNT_MODE === 'mgs';
+    let reflexPrev = { dir: false, breath: false };
     let clockT = null;    // 循環時鐘上次推進到的音訊時間
     let lastStepT = -1e9; // 上一步的音訊時間（腳步跟著鼓走：下一步由 nextStepAt 決定）
     let walking = false;  // 上一幀有沒有在走（起步那一步照 stepMasked 判）
@@ -1205,7 +1280,38 @@
         if (d.zone >= fromZone || !g.guards[i]) g.guards[i] = makeGuard(d);
       });
     }
-    function setActive() { g.guards.forEach((q) => { q.active = q.zone === g.zone && q.state !== 'down'; }); }
+    // 12/15 地形甲（TERRAIN_MODE 'open'）：查看中、追殺中、起疑、高度警覺的衛兵不受區限制（追兵跨區追、玩家走開了他也把事做完）
+    const terrainHasArea = level.zones.some((Z) => Z && Z.area);   // 沒有 area 的地圖（舊的短地圖）不能開，照 'zones'
+    const openTerrain = () => K.TERRAIN_MODE === 'open' && !lab && terrainHasArea;
+    const engaged = (q) => q.state === 'hunted' || q.state === 'checking' || q.state === 'suspicious' || q.state === 'alerted';
+    function setActive() { g.guards.forEach((q) => { q.active = q.state !== 'down' && (q.zone === g.zone || (openTerrain() && engaged(q))); }); }
+    /** 12/15 地形甲：x 落在哪一區（zone.area 的 x 範圍；兩區之間的隔牆算前一區）。腹中、開場不算；沒有 area 的地圖回 null。 */
+    function zoneOfX(x) {
+      let best = null;
+      for (let i = 0; i < level.zones.length; i++) {
+        const A = level.zones[i].area;
+        if (!A || level.zones[i].belly) continue;
+        if (x >= A.x0 - 1e-9 && (best == null || A.x0 >= level.zones[best].area.x0)) best = i;
+      }
+      return best;
+    }
+    /** 12/15 地形甲：區 a 和相鄰的區 b 之間的缺口中心（a 和 b 裡 x 比較小那一區的矩形出口；隔牆的 x 中間、缺口的 z 中間）。 */
+    function gapBetween(a, b) {
+      const lo = Math.min(a, b), hi = Math.max(a, b), Z = level.zones[lo], N = level.zones[hi];
+      if (!Z || !N || !Z.exit || Z.exit.kind !== 'rect' || !Z.area || !N.area) return null;
+      return { x: (Z.area.x1 + N.area.x0) / 2, z: (Z.exit.rect.z0 + Z.exit.rect.z1) / 2, dir: hi > lo ? 1 : -1 };
+    }
+    /** 12/15 地形甲：衛兵從 (q.x, q.z) 要去 (tx, tz)，跨區時先對準缺口、穿過去（沒有尋路，只處理區界這一道牆）。 */
+    function navPoint(q, tx, tz) {
+      if (!openTerrain()) return { x: tx, z: tz };
+      const za = zoneOfX(q.x), zb = zoneOfX(tx);
+      if (za == null || zb == null || za === zb) return { x: tx, z: tz };
+      const step = zb > za ? 1 : -1, G = gapBetween(za, za + step);
+      if (!G) return { x: tx, z: tz };
+      const side = step;   // 往東走 side = 1
+      if (Math.abs(q.z - G.z) > 0.9 && (G.x - q.x) * side > 0.7) return { x: G.x - side * 1.2, z: G.z };   // 先走到缺口前面、對準
+      return { x: G.x + side * 1.6, z: G.z };   // 穿過缺口
+    }
     function refreshBass(t) {
       if (t == null) t = g.time;
       g.bass.nextBeat = t == null ? g.bass.anchor : bassBeatNear(t, g.bass.anchor, K.BASS_PERIOD, K.BASS_WIN).next;
@@ -1214,6 +1320,7 @@
 
     function enterZone(z, quiet) {
       g.zone = z;
+      if (z > g.checkpoint) g.checkpoint = z;
       setActive();
       clearPanic();
       g.player.inBelly = !!level.zones[z].belly;
@@ -1246,10 +1353,11 @@
     let huntLabPending = false;   // ?lab=hunt：第一個 play 幀開始追殺
     /** ?lab=hunt 的固定場景（第 12 節）：影子 x 26.5～30、z 23.5～27；玩家在它正南方 6 公尺，追兵再往南 6 公尺。 */
     function setupHuntLab() {
-      const tx = 28.25, pz = 17.5;
+      const A = altScene || { tx: 28.25, pz: 17.5 };
+      const tx = A.tx, pz = A.pz;
       g.player.x = tx; g.player.z = pz; g.player.yaw = 0;
       for (const q of g.guards) {
-        if (q.id === 'g2b') Object.assign(q, { x: tx, z: pz - 6, route: [{ x: tx, z: pz - 6 }], wp: 0, baseYaw: 0, yaw: 0, state: 'patrol', susp: 0 });
+        if (q.id === labGuard) Object.assign(q, { x: tx, z: pz - 6, route: [{ x: tx, z: pz - 6 }], wp: 0, baseYaw: 0, yaw: 0, state: 'patrol', susp: 0 });
         else { q.state = 'down'; q.active = false; }
       }
       huntLabPending = true;
@@ -1257,26 +1365,28 @@
     if (lab === 'hunt') setupHuntLab();
     /** ?lab=check 的固定場景：玩家在東南角影子（x 26.5～30、z 23.5～27）南方 2 公尺，衛兵再往南 6 公尺、面朝南。 */
     function setupCheckLab() {
-      const tx = 28.25, pz = 21.5;
+      const A = altScene || { tx: 28.25, pz: 21.5 };
+      const tx = A.tx, pz = A.pz;
       g.player.x = tx; g.player.z = pz; g.player.yaw = 0;
       const back = yawTo(0, -1);
       for (const q of g.guards) {
-        if (q.id === 'g2b') Object.assign(q, { x: tx, z: pz - 6, route: [{ x: tx, z: pz - 6 }], wp: 0, baseYaw: back, yaw: back, state: 'patrol', susp: 0, check: null, suspHist: [] });
+        if (q.id === labGuard) Object.assign(q, { x: tx, z: pz - 6, route: [{ x: tx, z: pz - 6 }], wp: 0, baseYaw: back, yaw: back, state: 'patrol', susp: 0, check: null, suspHist: [] });
         else { q.state = 'down'; q.active = false; }
       }
     }
     /** ?lab=walk 的場景：玩家在 (15, 20) 面朝東；衛兵 g2b 在 (22, 18)～(22, 22) 來回巡邏（路的正中間）。 */
     function setupWalkLab() {
-      g.player.x = 15; g.player.z = 20; g.player.yaw = yawTo(1, 0);
+      const A = altScene || { px: 15, pz: 20, gx: 22, gz0: 18, gz1: 22 };
+      g.player.x = A.px; g.player.z = A.pz; g.player.yaw = yawTo(1, 0);
       for (const q of g.guards) {
-        if (q.id === 'g2b') Object.assign(q, { x: 22, z: 18, route: [{ x: 22, z: 18 }, { x: 22, z: 22 }], wp: 1, yaw: yawTo(0, 1), baseYaw: null, state: 'patrol', susp: 0, check: null, suspHist: [] });
+        if (q.id === labGuard) Object.assign(q, { x: A.gx, z: A.gz0, route: [{ x: A.gx, z: A.gz0 }, { x: A.gx, z: A.gz1 }], wp: 1, yaw: yawTo(0, 1), baseYaw: null, state: 'patrol', susp: 0, check: null, suspHist: [] });
         else { q.state = 'down'; q.active = false; }
       }
     }
     if (lab === 'walk') setupWalkLab();
     /** ?lab=drive 的場景：第 2 區起點，衛兵全部放倒（只聽 DRIVE，不會被追殺）。 */
     function setupDriveLab() { for (const q of g.guards) { q.state = 'down'; q.active = false; } }
-    if (lab === 'drive') setupDriveLab();
+    if (lab === 'drive' || lab === 'beat') setupDriveLab();
     /**
      * 12/1 ?lab=backstab 的固定場景：只留 g2b，站在第 2 區東西向大街（z 20）的東端 (28, 20)、面朝東（出口）、不巡邏；
      * 玩家在他正後方、面朝他，距離＝節奏最快時的感知半徑 radiusAt(1) 再加 1 公尺（預設 14 公尺）。
@@ -1284,18 +1394,20 @@
      * 畫面要顯示的數字（距離 d2、夾角 backAng、inZone、ready）從 hintSignals(g).guards 取；這次定格幾秒看 g.freeze。
      */
     function setupBackstabLab() {
-      const gx = 28, gz = 20, face = yawTo(1, 0);
+      const A = altScene || { gx: 28, gz: 20, xMin: -Infinity };
+      const gx = A.gx, gz = A.gz, face = yawTo(1, 0);
       const dist = radiusAt(1, false, K) + 1;
-      g.player.x = gx - dist; g.player.z = gz; g.player.yaw = face;
+      g.player.x = Math.max(A.xMin, gx - dist); g.player.z = gz; g.player.yaw = face;
       for (const q of g.guards) {
-        if (q.id === 'g2b') Object.assign(q, { x: gx, z: gz, route: [{ x: gx, z: gz }], wp: 0, baseYaw: face, yaw: face, state: 'patrol', susp: 0, check: null, suspHist: [] });
+        if (q.id === labGuard) Object.assign(q, { x: gx, z: gz, route: [{ x: gx, z: gz }], wp: 0, baseYaw: face, yaw: face, state: 'patrol', susp: 0, check: null, suspHist: [] });
         else { q.state = 'down'; q.active = false; }
       }
     }
     if (lab === 'backstab') setupBackstabLab();
     /** 12/2 ?lab=beatkey 的場景（約定第 6 節的簡化版）：第 2 區東西向大街（z 20）西端 (14, 20) 面朝東，衛兵全部放倒、出口擋住。巡邏衛兵、火盆之後再加。 */
     function setupBeatkeyLab() {
-      g.player.x = 14; g.player.z = 20; g.player.yaw = yawTo(1, 0);
+      const A = altScene || { px: 14, pz: 20 };
+      g.player.x = A.px; g.player.z = A.pz; g.player.yaw = yawTo(1, 0);
       for (const q of g.guards) { q.state = 'down'; q.active = false; }
     }
     if (lab === 'beatkey') setupBeatkeyLab();
@@ -1312,7 +1424,7 @@
       setupCheckLab();
       /** 試驗場按鈕：在 (x, z) 製造一次被聽到（巡邏中的衛兵過來查看）。 */
       g.labNotice = function (x, z) {
-        const q = g.guards.find((o) => o.id === 'g2b');
+        const q = g.guards.find((o) => o.id === labGuard);
         if (q && q.active && g.phase === 'play') enterCheck(q, g.time == null ? 0 : g.time, { x, z }, 'lab');
         return g;
       };
@@ -1320,7 +1432,11 @@
 
     // ----- 移動與碰撞 -----
     function blocked(x, z, rad) {
-      for (const w of level.walls) if (circleHitsRect(x, z, rad, w)) return true;
+      const open = openTerrain();
+      for (const w of level.walls) {
+        if (open && w.walkCore) { for (const r of w.walkCore) if (circleHitsRect(x, z, rad, r)) return true; continue; }
+        if (circleHitsRect(x, z, rad, w)) return true;
+      }
       return false;
     }
     function moveBody(b, dx, dz) {
@@ -1341,9 +1457,16 @@
      * 已經站在出口裡（同一幀才開始被追）時不擋，免得卡在裡面動不了。
      */
     function huntedExitRect() {
-      if (!g.hunted || g.phase !== 'play' || (lab && lab !== 'belly')) return null;
+      if (!g.hunted || g.phase !== 'play' || (lab && lab !== 'belly') || openTerrain()) return null;   // 12/15 地形甲：被追時缺口不上鎖
       const Z = level.zones[g.zone];
       return Z && Z.exit && Z.exit.kind === 'rect' ? Z.exit.rect : null;
+    }
+    /** 12/15 地形甲：衛兵走向 (tx, tz)，跨區時經過缺口（navPoint）；回傳離最終目標還剩多遠。'zones' 模式等於 moveToward。 */
+    function moveNav(q, tx, tz, speed, dt) {
+      const n = navPoint(q, tx, tz);
+      if (n.x === tx && n.z === tz) return moveToward(q, tx, tz, speed, dt);
+      moveToward(q, n.x, n.z, speed, dt);
+      return Math.hypot(tx - q.x, tz - q.z);
     }
     function moveToward(b, tx, tz, speed, dt) {
       const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
@@ -1370,6 +1493,21 @@
       for (const w of level.walls) if (w.low && segHitsRect(q.x, q.z, pl.x, pl.z, w)) return true;
       return false;
     }
+    /** 12/15 地形甲：衛兵到玩家之間有一道高牆（不是矮掩體）＝看不到。牆有 walkCore 時用 walkCore（神殿柱子之間看得穿）。 */
+    function wallBlocksSight(q, pl) {
+      for (const w of level.walls) {
+        if (w.low) continue;
+        const rs = w.walkCore || [w];
+        for (const r of rs) if (segHitsRect(q.x, q.z, pl.x, pl.z, r)) return true;
+      }
+      return false;
+    }
+    /** 12/15 地形甲：鏡頭高度（台階上抬高）。規則判定不讀，只給畫面。 */
+    function floorYAt(x, z) {
+      let y = 0;
+      for (const w of level.walls) if (w.walkSteps) for (const st of w.walkSteps) if (inRect(x, z, st) && st.y > y) y = st.y;
+      return y;
+    }
     /** 玩家站在哪一塊影子裡（名稱），不在影子裡 = null。木馬腹中算一塊。 */
     function shadowAt(pl) {
       if (pl.inBelly) return '木馬腹中';
@@ -1386,6 +1524,26 @@
     }
     /** 走法試驗場 P2 的圈半徑＝這名衛兵聽得到踩歪腳步的距離（規則裡同一個常數，不另訂 MANUAL_R）。 */
     function manualR(q) { return q.state === 'checking' || q.state === 'hunted' ? K.SEARCH_STEP_R : K.MANUAL_STEP_R; }
+    /**
+     * 12/15 走法（MANUAL_TRIGGER 'light'）：現在要不要自己踩。
+     *   任一衛兵燈亮（起疑、查看、高度警覺、追殺）→ 自己踩；背刺範圍內（衛兵背後扇形 MANUAL_BACKSTAB_R 內、他沒在追你）→ 自己踩；
+     *   都沒有了 → 從那一刻起第 MANUAL_OFF_BEATS 下低鼓才切回自動走（g.manual.offAt）。g.manual.why：'light'｜'backstab'｜'linger'｜null。
+     */
+    function manualByLight(t) {
+      const M = g.manual, pl = g.player;
+      let why = null;
+      if (g.guards.some((q) => q.active && engaged(q))) why = 'light';
+      else if (!pl.inBelly && g.guards.some((q) => q.active && q.state === 'patrol' && dist2(q, pl) <= K.MANUAL_BACKSTAB_R && inBackArc(q, pl.x, pl.z, K))) why = 'backstab';
+      if (why) { M.on = true; M.why = why; M.offAt = null; return true; }
+      if (!M.on) return false;
+      if (M.offAt == null) {
+        const nb = bassBeatNear(t, g.bass.anchor, K.BASS_PERIOD, K.BASS_WIN).next;
+        M.offAt = nb + (Math.max(1, K.MANUAL_OFF_BEATS) - 1) * K.BASS_PERIOD;
+      }
+      if (t >= M.offAt - 1e-9) { M.on = false; M.why = null; M.offAt = null; return false; }
+      M.why = 'linger';
+      return true;
+    }
     function isHidden(pl) {
       if (pl.inBelly) return true;
       for (const s of level.shadows) if (inRect(pl.x, pl.z, s)) return true;
@@ -1507,12 +1665,24 @@
         }
       }
       if (K.MOVES_MODE) g.huntKnownAt = tNow;
+      g.huntKnownIdx = g.cycle.index;
+      if (mgs()) { g.huntPhase = 'hunt'; g.huntCount = { phase: 'hunt', n: 0, lose: K.HUNT_LOSE_CYCLES, search: K.SEARCH_CYCLES }; }
       // 第 17.2 節：追殺一開始先喊一聲，HUNT_START_DELAY 秒內追兵站著不動（玩家的反應時間）
       if (K.MOVES_MODE && !wasHunted) g.huntStartUntil = tNow + K.HUNT_START_DELAY;
       clearPanic();
       g.hunted = true; g.stillT = 0; g.huntSteps = 0; g.huntSlowUntil = 0; g.huntIdleT = 0;
       g.cycle.nextFake = false;   // 追殺中不要假驟降（擺脫要靠真的盲區判斷時機）
-      if (!wasHunted) { emit('sfx', 'hunt'); if (reason) emit('msg', reason); }
+      // 12/15 補救拍（mgs）：第一次被發現先不追——下一下低鼓（至少 REFLEX_LEAD 秒後）踩準就壓下騷動；這段時間追兵站著喊
+      let reflexOpen = false;
+      if (mgs() && !wasHunted && g.reflexLeft > 0 && K.MOVES_MODE) {
+        const at = bassBeatNear(tNow + K.REFLEX_LEAD, g.bass.anchor, K.BASS_PERIOD, K.BASS_WIN).next;
+        g.reflexLeft--; reflexOpen = true;
+        g.reflex = { at, win: K.REFLEX_WIN, from: tNow, id: q ? q.id : null, reason: reason || null };
+        g.huntStartUntil = Math.max(g.huntStartUntil || 0, at + K.REFLEX_WIN);
+        emit('sfx', 'reflex_open', { at, win: K.REFLEX_WIN, id: q ? q.id : null, x: q ? q.x : pl.x, z: q ? q.z : pl.z });
+        emit('msg', '被發現了——下一下低鼓踩準，還來得及！');
+      }
+      if (!wasHunted && !reflexOpen) { emit('sfx', 'hunt'); if (reason) emit('msg', reason); }
       // 第 12 節第 7 點：追殺開始時發現你的那一名喊一聲；HUNT_CALL_R 內還在巡邏的衛兵進高度警覺、轉向喊聲
       if (K.MOVES_MODE && !wasHunted) {
         let caller = q && q.state === 'hunted' ? q : null;
@@ -1529,10 +1699,27 @@
       }
       hint('hunted');
     }
+    /** 12/15 補救拍成功：追兵以為聽錯了，回去巡邏（這一下不算甩掉追殺，不發 escape）。err＝離那一下低鼓幾秒（正＝晚）。 */
+    function reflexOk(t, err) {
+      const R0 = g.reflex; g.reflex = null;
+      for (const o of g.guards) if (o.state === 'hunted') { o.state = 'patrol'; o.susp = 0; o.grace = K.CALM_GRACE; o.lastKnown = null; o.search = null; o.suspHist = []; }
+      g.hunted = false; g.stillT = 0; g.huntSteps = 0; huntCause = null; g.huntStartUntil = null; g.huntPhase = null; g.huntCount = null;
+      emit('sfx', 'reflex_ok', { at: R0.at, err, id: R0.id });
+      emit('msg', '踩在鼓上——衛兵以為自己聽錯了。');
+    }
+    /** 12/15 補救拍失敗：追殺照常開始（補上原本的 hunt 聲音與訊息）。err＝按太早或太晚幾秒，沒按＝null。 */
+    function reflexMiss(t, err) {
+      const R0 = g.reflex; g.reflex = null;
+      g.huntStartUntil = Math.min(g.huntStartUntil == null ? t : g.huntStartUntil, t);
+      g.huntKnownIdx = g.cycle.index;
+      emit('sfx', 'reflex_miss', { at: R0.at, err, id: R0.id });
+      emit('sfx', 'hunt'); if (R0.reason) emit('msg', R0.reason);
+    }
     function endHunt() {
       for (const o of g.guards) if (o.state === 'hunted') { o.state = 'patrol'; o.susp = 0; o.grace = K.CALM_GRACE; o.lastKnown = null; o.search = null; }
       g.hunted = false; g.stillT = 0; g.huntSteps = 0; g.huntSlowUntil = 0; g.huntIdleT = 0; huntCause = null; g.huntStartUntil = null;
-      emit('sfx', 'escape'); emit('msg', '追兵走遠了。');
+      g.huntPhase = null; g.huntCount = null; g.reflex = null;
+      emit('sfx', 'escape'); emit('msg', mgs() ? '警戒解除，衛兵回去巡邏了。' : '追兵走遠了。');
     }
     /**
      * 第 12 節第 1 點：追兵到了消失點 v 之後的搜索路線（固定）：v → 影子中心 → 影子「最遠端」。
@@ -1589,6 +1776,12 @@
       return d;
     }
     function cycleTarget() {
+      if (BLAB && BLAB.cycle === 'fixed') return K.CYCLE;
+      if (paceOn() && K.DYNAMIC) {   // 12/14 新節奏：起疑、追殺照舊立刻換；其他時候用 updatePace 平滑好的 sT
+        if (g.phase === 'play' && g.hunted) return K.CYCLE_HUNT;
+        if (g.phase === 'play' && g.panic.active) return K.CYCLE_ALERT;
+        return PACE.sT;
+      }
       return cycleTargetFor({
         dist: nearestGuardDist(), zone: tierOf(g.zone),
         hunted: g.phase === 'play' && g.hunted,
@@ -1689,7 +1882,7 @@
       const pl = g.player, c = g.cycle, p = c.p, blind = c.blind;
       if (huntLabPending) {
         huntLabPending = false;
-        const hq = g.guards.find((q) => q.id === 'g2b');
+        const hq = g.guards.find((q) => q.id === labGuard);
         if (hq && hq.active) startHunt(hq, 'seen', '追兵從背後衝過來了！');
       }
       if (inp.yaw != null) pl.yaw = inp.yaw;
@@ -1699,6 +1892,21 @@
       const actT = inp.actAt != null ? Math.min(inp.actAt - offS, t) : t;
       // 起步那一步（方向鍵）的判定時間：和其他按鍵同一套——按下當下的音訊時間扣校準偏差；沒給 moveAt 時用幀時間、不扣（和 actT 同一慣例）
       const moveT = inp.moveAt != null ? Math.min(inp.moveAt - offS, t) : t;
+      // 12/15 補救拍（mgs 第 2 點）：被發現後等那一下低鼓。踩一步（新按下方向鍵）或點空白鍵，判定時間落在 at ± win 內＝壓下騷動；
+      //   太早按（at − win 之前 0.5 秒內以外的不算按，只看第一下）或過了 at + win 都沒按＝補救失敗，追殺照常開始。
+      {
+        const dirNow = Math.hypot(inp.mx || 0, inp.mz || 0) > 1e-6, brNow = !!(inp.breath || inp.beatTap);
+        const R0 = g.reflex;
+        if (R0 && g.phase === 'play') {
+          let press = null;
+          if (dirNow && !reflexPrev.dir) press = moveT;
+          else if (brNow && !reflexPrev.breath) press = inp.beatTap && inp.beatTapAt != null ? Math.min(inp.beatTapAt - offS, t) : actT;
+          if (press != null && press < R0.at - R0.win - 0.5) press = null;   // 剛被發現時的慌亂按鍵不算
+          if (press != null && Math.abs(press - R0.at) <= R0.win + 1e-9) reflexOk(t, press - R0.at);
+          else if (press != null || t > R0.at + R0.win + 1e-9) reflexMiss(t, press == null ? null : press - R0.at);
+        }
+        reflexPrev = { dir: dirNow, breath: brNow };
+      }
       // 12/2 節拍鍵：任一開關開著時，空白鍵按下先當「點」，按住超過 TAP_MAX 才算屏息；右鍵（breathNow）立刻屏息。都關著時 breathIn 就是 inp.breath
       const beatKey = !!(K.HOP_MODE || (K.MOVES_MODE && K.RUN_BIND_MODE && K.RUN_BIND_MODE !== 'off'));
       let breathIn = inp.breath, tapPress = null, tapRelease = null;
@@ -1762,14 +1970,15 @@
       // 走法試驗場 P2（STEP_MODE 'manual'）：在任何一名衛兵「聽得到踩歪腳步」的圈裡（巡邏中 STEP_R；查看、追殺中 SEARCH_STEP_R）
       // 每按一下方向鍵才走一步、不能跑；圈外照 P1。進圈、出圈各發一次 manual_on／manual_off。
       const strideMode = K.STEP_MODE === 'stride' || K.STEP_MODE === 'manual';
-      const inCircle = K.STEP_MODE === 'manual' && g.guards.some((q) => q.active && dist2(q, pl) <= manualR(q));
-      if (inCircle !== pl.inCircle) emit('sfx', inCircle ? 'manual_on' : 'manual_off', { x: pl.x, z: pl.z });
+      const inCircle = K.STEP_MODE === 'manual' && (K.MANUAL_TRIGGER === 'light' ? manualByLight(t)
+        : g.guards.some((q) => q.active && dist2(q, pl) <= manualR(q)));
+      if (inCircle !== pl.inCircle) emit('sfx', inCircle ? 'manual_on' : 'manual_off', { x: pl.x, z: pl.z, why: g.manual.why });
       pl.inCircle = inCircle;
       // 搭配動作（MOVES_MODE）：按住 Shift 超過 RUN_HOLD 而且有方向鍵 = 跑（屏息時不能跑）；按住 Alt = 蹲（跑的時候站起來）
       let running = false, crouching = false;
       if (K.MOVES_MODE) {
         pl.runHeld = inp.run && !pl.breathing && !stopHold ? (pl.runHeld || 0) + dt : 0;
-        running = pl.runHeld >= K.RUN_HOLD - 1e-9 && Math.hypot(inp.mx, inp.mz) > 1e-6 && !inCircle;
+        running = pl.runHeld >= K.RUN_HOLD - 1e-9 && Math.hypot(inp.mx, inp.mz) > 1e-6 && (!inCircle || (K.MANUAL_TRIGGER === 'light' && g.hunted));   // 12/15：看燈號時追殺中仍可跑
         crouching = inp.crouch && !running;
         if (running !== !!pl.running) emit('sfx', running ? 'run_start' : 'run_stop', { x: pl.x, z: pl.z });
         if (crouching !== !!pl.crouching) emit('sfx', crouching ? 'crouch_on' : 'crouch_off', { x: pl.x, z: pl.z });
@@ -2133,7 +2342,8 @@
         const toward = Math.atan2(pl.x - q.x, pl.z - q.z); // 與 forward 同一參考：比較方向向量夾角
         const fa = Math.atan2(f.x, f.z);
         const inFov = d < 1e-6 || angDiff(toward, fa) <= K.FOV;
-        const seen = !pl.hidden && d <= r && inFov && !(crouching && lowCover(q, pl));   // 蹲著時矮掩體擋視線
+        const seen = !pl.hidden && d <= r && inFov && !(crouching && lowCover(q, pl))   // 蹲著時矮掩體擋視線
+          && !(openTerrain() && wallBlocksSight(q, pl));   // 12/15 地形甲：高牆擋視線
         const mv = (moved || !!strideStepNow) && !lead;   // 走法試驗場：落步那一幀還沒位移，也算在動   // 盲區前沿的寬限：移動照盲區規則，不算 move_high、不累積疑心
         // 4A 的 M7 只改 R_BASE／R_GAIN，不做感知分級：移動聲、呼吸聲仍以整個 r(p) 判定（分級是 4B 的事）
         // 殘響掩護（COVER_MODE）第 2 條（設計席 7.1：p > COVER_EAR_P，預設全程）：耳朵可以用鼓聲騙——
@@ -2159,11 +2369,14 @@
           // 第 12 節第 2、3 點（開關開）：追兵聽得到 SEARCH_BREATH_R 內沒屏住的呼吸（喘時 × RUN_PANT_MUL）、SEARCH_STEP_R 內踩歪的腳步
           const huntBreath = K.MOVES_MODE && !pl.breathing && d <= K.SEARCH_BREATH_R * pantMul;
           const huntStep = K.MOVES_MODE && stepLoud && d <= (crouching ? K.SEARCH_STEP_R * K.CROUCH_R / K.MOVES_STEP_R : K.SEARCH_STEP_R);
-          const knows = seen || heardMove || heardLoud || heardStep || heardRun || (!pl.hidden && !blind);
+          // 12/15 mgs 第 3 點：拿掉「不在影子裡就永遠知道你在哪」，只有看到、聽到才更新最後位置
+          const knows = seen || heardMove || heardLoud || heardStep || heardRun || (!mgs() && !pl.hidden && !blind);
           if (knows || huntBreath || huntStep) {
             if (K.MOVES_MODE && !knows && (q.search || t - q.knownAt > 0.5)) emit('sfx', 'hunt_heard', { id: q.id, x: q.x, z: q.z, why: huntBreath ? 'breath' : 'step' });
             q.lastKnown = { x: pl.x, z: pl.z };
             if (K.MOVES_MODE) { q.knownAt = t; g.huntKnownAt = t; if (q.search) { q.search = null; q.stuckT = 0; } }
+            g.huntKnownIdx = c.index;
+            if (mgs() && g.huntPhase === 'search') { g.huntPhase = 'hunt'; emit('sfx', 'hunt_resume', { id: q.id, x: pl.x, z: pl.z }); emit('msg', '又被發現了——警戒從頭算。'); }
           }
           continue;
         }
@@ -2279,14 +2492,14 @@
         if (q.state === 'patrol') {
           if (q.route.length === 1) {
             const s = q.route[0];
-            if (Math.hypot(s.x - q.x, s.z - q.z) > 0.05) moveToward(q, s.x, s.z, K.PATROL_SPEED, dt);
+            if (Math.hypot(s.x - q.x, s.z - q.z) > 0.05) moveNav(q, s.x, s.z, K.PATROL_SPEED, dt);
             else if (q.baseYaw != null) q.yaw = q.baseYaw;
           } else if (q.pause > 0) {
             q.pause -= dt;
             if (q.pause <= 0) { const n = q.route[q.wp]; q.yaw = yawTo(n.x - q.x, n.z - q.z); }
           } else {
             const w = q.route[q.wp];
-            const rest = moveToward(q, w.x, w.z, K.PATROL_SPEED, dt);
+            const rest = moveNav(q, w.x, w.z, K.PATROL_SPEED, dt);
             if (rest < 0.05) {
               q.wp = (q.wp + 1) % q.route.length;
               q.pause = K.PATROL_PAUSE * (0.8 + 0.4 * rng());
@@ -2297,7 +2510,7 @@
           const go = (tx, tz) => {   // 走向 (tx, tz)；到了或卡住 1.5 秒回傳 true
             const d0 = Math.hypot(tx - q.x, tz - q.z);
             if (d0 <= 0.05) return true;
-            moveToward(q, tx, tz, K.PATROL_SPEED, dt);
+            moveNav(q, tx, tz, K.PATROL_SPEED, dt);
             C.stuckT = d0 - Math.hypot(tx - q.x, tz - q.z) < 0.005 ? C.stuckT + dt : 0;
             return C.stuckT > 1.5;
           };
@@ -2335,7 +2548,7 @@
         } else if (q.state === 'hunted' && K.MOVES_MODE) {
           // 第 12 節第 1 點：追到消失點後搜影子（巡邏速度、每點停 SEARCH_PAUSE 秒環顧）；又知道你在哪就回頭追。
           // 卡住（1.5 秒沒前進，例如被牆擋）就當作到了那一點。
-          const hs = t < g.huntSlowUntil ? K.HUNT_SPEED * K.HUNT_SLOW_MUL : K.HUNT_SPEED;
+          const hs = mgs() && g.huntPhase === 'search' ? K.PATROL_SPEED : t < g.huntSlowUntil ? K.HUNT_SPEED * K.HUNT_SLOW_MUL : K.HUNT_SPEED;
           if (g.huntStartUntil != null && t < g.huntStartUntil - 1e-9) {   // 喊聲的空檔：站著不動、看著你（碰到 1 公尺內照樣算被抓）
             q.yaw = yawTo(pl.x - q.x, pl.z - q.z);
             if (dist2(q, pl) < K.CATCH_R) { fail(CZ[huntCause || 'seen'] + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
@@ -2350,7 +2563,7 @@
             const L = q.lastKnown || { x: pl.x, z: pl.z };
             const dL = Math.hypot(L.x - q.x, L.z - q.z);
             let arrived = dL <= 0.3;
-            if (!arrived) { moveToward(q, L.x, L.z, hs, dt); arrived = stuckCheck(dL, L.x, L.z); }
+            if (!arrived) { moveNav(q, L.x, L.z, hs, dt); arrived = stuckCheck(dL, L.x, L.z); }
             if (arrived) {
               q.search = { route: searchRoute(L), i: 0, pause: K.SEARCH_PAUSE, done: false };
               q.stuckT = 0;
@@ -2361,7 +2574,7 @@
             const S = q.search, w = S.route[S.i];
             const dW = Math.hypot(w.x - q.x, w.z - q.z);
             let there = dW <= 0.05;
-            if (!there) { moveToward(q, w.x, w.z, K.PATROL_SPEED, dt); there = stuckCheck(dW, w.x, w.z); S.pause = K.SEARCH_PAUSE; }
+            if (!there) { moveNav(q, w.x, w.z, K.PATROL_SPEED, dt); there = stuckCheck(dW, w.x, w.z); S.pause = K.SEARCH_PAUSE; }
             if (there) {
               q.yaw += K.SEARCH_TURN * dt;
               S.pause -= dt;
@@ -2370,12 +2583,20 @@
                 if (S.i >= S.route.length) { S.done = true; emit('sfx', 'search_done', { id: q.id, x: q.x, z: q.z }); }
               }
             }
+          } else if (mgs() && g.huntPhase === 'search' && q.lastKnown) {
+            // 12/15 搜索階段：搜完影子就在最後位置附近隨機挑一點走過去看（走得到的點；挑 8 次都撞牆就原地張望）
+            for (let k = 0; k < 8; k++) {
+              const a = rng() * Math.PI * 2, rr = 1.5 + rng() * (K.SEARCH_WANDER_R - 1.5);
+              const w = { x: q.lastKnown.x + Math.cos(a) * rr, z: q.lastKnown.z + Math.sin(a) * rr };
+              if (!blocked(w.x, w.z, K.BODY_R + 0.1)) { q.search = { route: [w], i: 0, pause: K.SEARCH_PAUSE, done: false }; break; }
+            }
+            q.yaw += K.SEARCH_TURN * dt;
           } else q.yaw += K.SEARCH_TURN * dt;
           if (dist2(q, pl) < K.CATCH_R) { fail(CZ[huntCause || 'seen'] + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
         } else if (q.state === 'hunted') {
           const L = q.lastKnown || { x: pl.x, z: pl.z };
           const hs = t < g.huntSlowUntil ? K.HUNT_SPEED * K.HUNT_SLOW_MUL : K.HUNT_SPEED;
-          if (Math.hypot(L.x - q.x, L.z - q.z) > 0.3) moveToward(q, L.x, L.z, hs, dt);
+          if (Math.hypot(L.x - q.x, L.z - q.z) > 0.3) moveNav(q, L.x, L.z, hs, dt);
           else q.yaw += K.SEARCH_TURN * dt;
           if (dist2(q, pl) < K.CATCH_R) { fail(CZ[huntCause || 'seen'] + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
         }
@@ -2386,7 +2607,15 @@
         if (pl.hidden && !moved) g.stillT += dt; else g.stillT = 0;
         if (!K.MOVES_MODE && g.stillT >= K.ESCAPE_STILL) endHunt();
         // 第 12 節第 4 點：追兵都搜完了，而且最後一次知道你在哪已過 ESCAPE_STILL 秒 → 甩掉（取代站著不動 6 秒）
-        if (K.MOVES_MODE && g.guards.every((q) => !q.active || q.state !== 'hunted' || (q.search && q.search.done)) &&
+        if (mgs()) {
+          // 12/15 mgs 第 4 點：警報倒數。失去位置後撐過 HUNT_LOSE_CYCLES 圈轉搜索，再 SEARCH_CYCLES 圈回平常；補救拍還沒判完不數
+          const n = g.reflex ? 0 : Math.max(0, c.index - g.huntKnownIdx);
+          if (n >= K.HUNT_LOSE_CYCLES + K.SEARCH_CYCLES) endHunt();
+          else {
+            if (n >= K.HUNT_LOSE_CYCLES && g.huntPhase === 'hunt') { g.huntPhase = 'search'; emit('sfx', 'hunt_search', { cycles: K.SEARCH_CYCLES }); emit('msg', '追兵跟丟了，開始四處搜。'); }
+            g.huntCount = { phase: g.huntPhase, n, lose: K.HUNT_LOSE_CYCLES, search: K.SEARCH_CYCLES };
+          }
+        } else if (K.MOVES_MODE && g.guards.every((q) => !q.active || q.state !== 'hunted' || (q.search && q.search.done)) &&
           t - (g.huntKnownAt == null ? -1e9 : g.huntKnownAt) >= K.ESCAPE_STILL - 1e-9) endHunt();
       }
 
@@ -2409,6 +2638,8 @@
           reached = Math.hypot(pl.x - Z.exit.x, pl.z - Z.exit.z) <= K.TRAPDOOR_R;
           if (K.HORSE_MODE && !g.belly.open) reached = false;      // 腹中練習：同伴還沒拉開木栓，暗門不開
           if (pl.x > Z.belly.x0 + 2 && (!K.HORSE_MODE || g.belly.open)) hint('trapdoor');
+        } else if (Z.exit.kind === 'rect' && openTerrain()) {
+          reached = false;   // 12/15 地形甲：缺口不再擺人、不上鎖；換區看位置（下面的 zoneOfX）
         } else if (Z.exit.kind === 'rect') {
           reached = inRect(pl.x, pl.z, Z.exit.rect);
           // 被追時缺口擋住（見 huntedExitRect）：走到缺口前（半步內，一幀最多走約 0.4 公尺）就提示
@@ -2429,6 +2660,17 @@
           }
         }
       }
+      // 12/15 地形甲：區號跟著玩家位置。往前踏進還沒到過的區（而且沒被追）才算進區（區名、存檔點、教學）；回頭或被追時只換區號
+      if (openTerrain() && !pl.inBelly && g.phase === 'play') {
+        const zx = zoneOfX(pl.x);
+        if (zx != null && zx >= 2) {
+          if (zx > g.checkpoint && !g.hunted) enterZone(zx);
+          else if (zx !== g.zone) { g.zone = zx; setActive(); refreshAid(); emit('sfx', 'zone_walk', { from: g.checkpoint, zone: zx }); }
+          else if (g.zone > g.checkpoint && !g.hunted) enterZone(g.zone);
+        }
+        setActive();
+      }
+      pl.floorY = openTerrain() && !pl.inBelly ? floorYAt(pl.x, pl.z) : 0;
       if (isGate(g.zone) && g.gate.progress >= g.gate.need && !g.gate.open) {   // hold：need＝GATE_NEED（同原本）；hits：need＝GATE_HITS
         g.gate.open = true; g.phase = 'win';
         emit('sfx', 'gate_open');
@@ -2457,9 +2699,11 @@
 
     /** 失敗後從這一區開頭重來（這一區與之後的衛兵復原；已放倒的前區衛兵維持）。 */
     g.retry = function () {
-      const z = Math.max(1, g.zone);
+      const z = Math.max(1, openTerrain() ? g.checkpoint : g.zone);
       g.player = makePlayer(z);
       resetGuards(z);
+      // 12/15 地形甲：前面區被引來的衛兵（追兵、查看中）也復原；已放倒的照舊倒著
+      if (openTerrain()) level.guards.forEach((d, i) => { if (d.zone < z && g.guards[i] && g.guards[i].state !== 'down') g.guards[i] = makeGuard(d); });
       g.hunted = false; g.alerted = false; g.huntSteps = 0; g.huntSlowUntil = 0; g.huntIdleT = 0;
       g.stillT = 0; g.failReason = null; g.failCode = null; g.failKind = null; huntCause = null;
       g.failCause = null; g.failLine = null; slipChain = [];
@@ -2467,12 +2711,14 @@
       g.gate.progress = 0; g.gate.pushing = false; g.gate.open = false;
       if (g.gate.mode === 'hits') { g.gate.hits = 0; g.gate.lastHitAt = -1e9; }
       g.phase = 'play'; g.retries++;
+      g.manual = { on: false, why: null, offAt: null };
+      g.reflex = null; g.reflexLeft = K.REFLEX_MAX; g.huntPhase = null; g.huntCount = null;
       latchNoiseAt = -1e9; latchLockAt = -1e9;
       enterZone(z, true);
       if (lab === 'hunt') setupHuntLab();
       if (lab === 'check') setupCheckLab();
       if (lab === 'walk') setupWalkLab();
-      if (lab === 'drive') setupDriveLab();
+      if (lab === 'drive' || lab === 'beat') setupDriveLab();
       if (lab === 'backstab') setupBackstabLab();
       if (lab === 'beatkey') setupBeatkeyLab();
       if (lab === 'gate') setupGateLab();
@@ -2555,13 +2801,114 @@
       const segT = t - DS.segStart;
       let v = driveFor(seg, segT, hunted, DS.pre, { enter: DS.enter, huntT: hunted ? t - DS.huntStart : null,
         endT: DS.endAt == null ? null : t - DS.endAt, endFrom: DS.endFrom }, K);
+      if (paceOn() && PACE.sv != null && DS.labSet == null) v = PACE.sv;   // 12/14 新節奏：四階平滑值，段只當中階上限（見 updatePace）
       if (DS.labSet != null) v = DS.labSet;
       g.drive = v;
       g.driveInfo = { seg, segT, hunted, pre: DS.pre, enter: DS.enter, fixed: DS.labSet != null };
     }
+    // ----- 節拍試驗場（?lab=beat）：互動、前進量、離拍紀錄；在規則跑完、DRIVE 算之前更新 -----
+    /** 12/14 新節奏：每幀定這一刻在哪一階，再把一圈目標 sT 與 DRIVE sv 平滑靠過去（升快降慢；不動又沒躲好＝停在原值）。 */
+    function updatePace(t) {
+      const dt = PACE.lastT == null ? 0 : Math.max(0, Math.min(K.MAX_DT, t - PACE.lastT)); PACE.lastT = t;
+      const pl = g.player || {}, c = g.cycle, play = g.phase === 'play';
+      const hunted = DS.labHunt != null ? DS.labHunt : (play && !!g.hunted);
+      const alert = play && !!g.panic.active;
+      const dist = BLAB ? BLAB.dist : nearestGuardDist();
+      const L = level.gate && level.gate.latch;
+      const gateNow = play && isGate(g.zone) && L && !(g.gate && g.gate.open) && Math.hypot(pl.x - L.x, pl.z - L.z) <= K.LATCH_R * 2.5;
+      let tier, why;
+      if (hunted) { tier = 'top'; why = '追殺'; }
+      else if (alert) { tier = 'high'; why = '起疑'; }
+      else if (gateNow) { tier = 'high'; why = '城門門閂前'; }
+      else if (!play) { tier = 'low'; why = '還沒開始'; }
+      else if (pl.moving) { tier = 'mid'; why = '前進中'; }
+      else if (pl.hidden || dist >= K.PACE_FAR) { tier = 'low'; why = pl.hidden ? '躲好不動' : '離衛兵遠、不動'; }
+      else { tier = 'hold'; why = '不動：不變急'; }
+      PACE.tier = tier; PACE.why = why;
+      // 一圈：起疑、追殺時 cycleTarget 直接給舊目標，sT 跟著現在的長度走，結束後從那裡慢慢拉長
+      if (tier === 'top' || alert) PACE.sT = c.T;
+      else if (tier !== 'hold') {
+        let goal = K.CYCLE_FAR;
+        if (tier === 'high') goal = K.PACE_CYCLE_HIGH;
+        else if (tier === 'mid') {
+          const f = Math.max(0, Math.min(1, (dist - K.DIST_NEAR) / (K.DIST_FAR - K.DIST_NEAR)));
+          goal = Math.max(K.PACE_CYCLE_MID_MIN, (K.CYCLE_NEAR + (K.CYCLE_FAR - K.CYCLE_NEAR) * f) * (BLAB ? 1 : zoneMul(tierOf(g.zone), K)));
+        }
+        PACE.sT += Math.max(-K.PACE_CYCLE_FAST * dt, Math.min(K.PACE_CYCLE_SLOW * dt, goal - PACE.sT));
+      }
+      // DRIVE：中階不超過這一段的「止」（段只定上限）
+      if (K.DRIVE_MODE) {
+        if (PACE.sv == null) PACE.sv = Number.isFinite(g.drive) ? g.drive : K.DRIVE_MIN;
+        if (tier !== 'hold') {
+          let goal = K.PACE_DRIVE[tier];
+          if (tier === 'mid') { const sg = K.DRIVE_SEGS[Math.max(0, Math.min(K.DRIVE_SEGS.length - 1, driveSegNow() | 0))]; goal = Math.min(goal, Math.max(K.DRIVE_MIN, sg[1])); }
+          const up = tier === 'top' ? K.PACE_DRIVE_HUNT_UP : K.PACE_DRIVE_UP;
+          PACE.sv = Math.max(K.DRIVE_MIN, Math.min(K.DRIVE_MAX, PACE.sv + Math.max(-K.PACE_DRIVE_DOWN * dt, Math.min(up * dt, goal - PACE.sv))));
+        }
+      }
+      g.pace = paceOn() ? { tier, why, cycleGoal: PACE.sT, drive: PACE.sv, high: !!((PACE.sv != null && PACE.sv >= 0.7) || c.T < 5) } : null;
+    }
+    // ----- 節拍試驗場（?lab=beat）：離拍紀錄；在規則跑完、DRIVE 算之前更新 -----
+    function updateBeatLab(t, input) {
+      const B = BLAB, c = g.cycle;
+      const tap = !!(input && input.beatTap);
+      if (tap && g.phase === 'play') {
+        const at = input && Number.isFinite(input.beatTapAt) ? input.beatTapAt : t;
+        const J = tapJudge(at, g, 1, K.BASS_WIN || 0.15);
+        // 最響一擊＝每圈開頭（c.start）；和前一圈、這一圈、下一圈的開頭比最近的（一圈長度正在變時是近似）
+        const hits = [c.start - c.T, c.start, c.start + c.T];
+        let hit = hits[0]; for (const h of hits) if (Math.abs(h - at) < Math.abs(hit - at)) hit = h;
+        B.taps.push({ at, beatMs: Math.round(J.err * 1000), beatOk: J.ok, hitMs: Math.round((hit - at) * 1000), cover: !!c.blind });
+        if (B.taps.length > 12) B.taps.shift();
+      }
+    }
+    function beatInfoNow(t) {
+      const B = BLAB, c = g.cycle, G = beatGrid(t, g, 1);
+      const ok = B.taps.filter((x) => x.beatOk).length;
+      const mean = B.taps.length ? Math.round(B.taps.reduce((s, x) => s + Math.abs(x.beatMs), 0) / B.taps.length) : null;
+      return {
+        cycle: B.cycle, dist: B.dist,
+        tier: PACE.tier, why: PACE.why, highZone: !!(g.drive >= 0.7 || c.T < 5),
+        T: c.T, targetT: c.targetT, p: c.p, cover: !!c.blind,
+        hitIn: c.blind ? 0 : Math.max(0, c.blindFrom - t),        // 下一次最響一擊還有幾秒（掩護窗裡＝0）
+        beatIn: Math.max(0, G.next - t), beatPeriod: G.period,    // 下一個低鼓拍還有幾秒
+        driveV: g.drive,
+        taps: B.taps.slice(), stats: { n: B.taps.length, ok, meanAbsMs: mean }
+      };
+    }
     const stepRules = g.step;
-    g.step = function (t, input) { stepRules(t, input); updateDrive(); return g; };
-    if (lab === 'drive') {
+    g.step = function (t, input) {
+      stepRules(t, input);
+      if (BLAB) updateBeatLab(t, input);
+      if (paceOn()) updatePace(t);
+      updateDrive();
+      if (BLAB) g.beatInfo = beatInfoNow(t);
+      return g;
+    };
+    if (BLAB) {
+      g.beatInfo = null;
+      /** 切節拍試驗場的模式（只給要改的欄位）。dist 夾在 0～40 公尺。 */
+      g.labBeat = function (o) {
+        o = o || {};
+        if (['fixed', 'dynamic'].includes(o.cycle)) BLAB.cycle = o.cycle;
+        if (Number.isFinite(o.dist)) BLAB.dist = Math.max(0, Math.min(40, +o.dist));
+        if (o.clearTaps) BLAB.taps.length = 0;
+        return g;
+      };
+    }
+    if (lab === 'walk') {
+      g.walkMode = K.HOP_MODE ? 'hop' : K.STEP_MODE;
+      /** 走法對照：'glide' 現行按住走｜'hop' 小衝（按住走＋空白鍵點一下踩拍滑）｜'stride' P1 步子跟鼓｜'manual' P2 圈內自己踩。切了從起點重來。 */
+      g.labWalkMode = function (m) {
+        if (!['glide', 'hop', 'stride', 'manual'].includes(m)) return g;
+        K.STEP_MODE = m === 'hop' ? 'glide' : m;
+        K.HOP_MODE = m === 'hop';
+        g.walkMode = m;
+        if (g.phase === 'play' || g.phase === 'fail') g.retry();
+        return g;
+      };
+    }
+    if (lab === 'drive' || lab === 'beat') {
       g.labDriveSeg = function (n) { DS.labSeg = n == null ? null : Math.max(0, Math.min(K.DRIVE_SEGS.length - 1, n | 0)); return g; };
       g.labDriveSet = function (v) { DS.labSet = v == null ? null : Math.max(K.DRIVE_MIN, Math.min(K.DRIVE_MAX, +v)); return g; };
       g.labDriveHunt = function (on) { DS.labHunt = on == null ? null : !!on; return g; };
