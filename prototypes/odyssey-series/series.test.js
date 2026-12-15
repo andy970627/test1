@@ -231,3 +231,130 @@ test('12/08 #22：首頁走出洞口（重開第一章）不把已走遠的存�
     assert.ok(/S\.passed\(save, 'cave'\)/.test(near), `首頁第 ${i + 1} 行推進到岸邊前沒有檢查是否已走過：${ln.trim()}`);
   });
 });
+
+// ---------- 12/15 series-replay-static-check：寫存檔前的 replay 判斷改看語法結構，不看前後幾行有沒有這個字 ----------
+// 上面那支舊測試只看 S.save 前 3 行有沒有 replay 這個字：註解、字串、class 名（冥府頁有 .replay 按鈕）都會讓它誤判通過，
+// 判斷寫在 4 行以外的大括號外層又會誤判失敗。這裡只看頁面內嵌的腳本，先拿掉註解、把字串內容換成空白（長度與行號不變），
+// 再找出每個 if 的條件與它管的範圍：每個 S.save( 都要落在條件含「!replay」（只能用 && 和其他條件連接）的 if 裡。
+// 寫法換成提早 return 或三元運算時這支會失敗，到時把檢查擴充，不要把判斷拿掉。
+function scriptOnly(html) {
+  // 不是內嵌腳本的部分（HTML、有 src 的 script）換成空白，保留換行，行號和原檔一樣
+  let out = '', last = 0, m;
+  const re = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/g;
+  const pad = (s) => s.replace(/[^\n]/g, ' ');
+  while ((m = re.exec(html))) {
+    if (/\bsrc\s*=/.test(m[1] || '')) continue;
+    const at = m.index + m[0].indexOf('>') + 1;
+    out += pad(html.slice(last, at)) + m[2];
+    last = at + m[2].length;
+  }
+  return out + pad(html.slice(last));
+}
+function blankCode(src) {
+  // 註解換成空白；字串、樣板字串、正規表示式保留引號，內容換成空白
+  let out = '', i = 0, prev = '';
+  const n = src.length, pad = (s) => s.replace(/[^\n]/g, ' ');
+  while (i < n) {
+    const c = src[i], d = src[i + 1];
+    if (c === '/' && d === '/') { while (i < n && src[i] !== '\n') { out += ' '; i++; } continue; }
+    if (c === '/' && d === '*') { const e = src.indexOf('*/', i + 2), j = e < 0 ? n : e + 2; out += pad(src.slice(i, j)); i = j; continue; }
+    if (c === '"' || c === "'" || c === '`' || (c === '/' && (prev === '' || '(,=:[!&|?{};'.includes(prev)))) {
+      let j = i + 1;
+      while (j < n && src[j] !== c) { if (src[j] === '\\') j++; else if (c !== '`' && src[j] === '\n') break; j++; }
+      out += c + pad(src.slice(i + 1, Math.min(j, n))) + (j < n ? src[j] : '');
+      i = j + 1; prev = c; continue;
+    }
+    out += c; if (!/\s/.test(c)) prev = c; i++;
+  }
+  return out;
+}
+function closeAt(code, i) {
+  const open = code[i], shut = open === '(' ? ')' : '}';
+  let depth = 0;
+  for (let j = i; j < code.length; j++) { if (code[j] === open) depth++; else if (code[j] === shut && --depth === 0) return j; }
+  return -1;
+}
+function stmtEnd(code, k) {
+  // 沒有大括號的 if 只管一個敘述：到深度 0 的分號或換行為止
+  let depth = 0;
+  for (let j = k; j < code.length; j++) {
+    const c = code[j];
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) { if (--depth < 0) return j; }
+    else if ((c === ';' || c === '\n') && depth === 0) return j;
+  }
+  return code.length;
+}
+function topSplit(cond, op) {
+  const parts = []; let depth = 0, from = 0;
+  for (let j = 0; j < cond.length; j++) {
+    const c = cond[j];
+    if (c === '(' || c === '[') depth++; else if (c === ')' || c === ']') depth--;
+    else if (depth === 0 && cond.startsWith(op, j)) { parts.push(cond.slice(from, j)); from = j + op.length; j++; }
+  }
+  return parts.concat(cond.slice(from)).map((s) => s.trim());
+}
+function replayProblems(html, chapter) {
+  const raw = scriptOnly(html), code = blankCode(raw);
+  const lineOf = (i) => code.slice(0, i).split('\n').length;
+  const bad = [];
+  const opens = (code.match(/\{/g) || []).length, shuts = (code.match(/\}/g) || []).length;
+  if (opens !== shuts) return [`拿掉字串後大括號不成對（${opens}／${shuts}），檢查器看不懂這頁，要修檢查器`];
+  // replay 只宣告一次，用 S.passed(save, 章) 算出來，之後不再改
+  const decl = [...code.matchAll(/\bconst\s+replay\s*=/g)];
+  const assigns = [...code.matchAll(/(?<![.\w$])replay\s*=(?!=)/g)];
+  if (decl.length !== 1 || assigns.length !== 1) bad.push(`replay 要用 const 宣告剛好一次、之後不再改（宣告 ${decl.length}、賦值 ${assigns.length}）`);
+  else {
+    const at = decl[0].index, end = stmtEnd(code, at);
+    if (!raw.slice(at, end).includes(`S.passed(save, '${chapter}')`)) bad.push(`第 ${lineOf(at)} 行：replay 要用 S.passed(save, '${chapter}') 判斷`);
+  }
+  // 每個 if：條件含 !replay（頂層只用 && 連接）時，記下它管的範圍
+  const guarded = [];
+  for (const m of code.matchAll(/\bif\s*\(/g)) {
+    const p = m.index + m[0].length - 1, q = closeAt(code, p);
+    if (q < 0) continue;
+    const cond = code.slice(p + 1, q);
+    if (topSplit(cond, '||').length > 1 || !topSplit(cond, '&&').some((s) => /^!\s*replay$/.test(s))) continue;
+    let k = q + 1; while (/\s/.test(code[k])) k++;
+    guarded.push([k, code[k] === '{' ? closeAt(code, k) : stmtEnd(code, k)]);
+  }
+  const saves = [...code.matchAll(/\bS\s*\.\s*save\s*\(/g)];
+  if (!saves.length) bad.push('找不到 S.save(，頁面寫存檔的方式改了，檢查器要跟著改');
+  for (const s of saves) {
+    if (!guarded.some(([a, b]) => s.index >= a && s.index <= b)) bad.push(`第 ${lineOf(s.index)} 行：S.save 不在 if (!replay) 的範圍裡`);
+  }
+  return bad;
+}
+const REPLAY_PAGES = [['shore', 'shore'], ['underworld', 'underworld'], ['ogygia', 'ogygia']];
+const readPage = (dir) => require('node:fs').readFileSync(require('node:path').join(__dirname, dir, 'index.html'), 'utf8');
+
+test('12/15：岸邊、冥府、卡呂普索三頁每個 S.save 都在 if (!replay) 的範圍裡（看語法結構）', () => {
+  for (const [dir, chapter] of REPLAY_PAGES) {
+    assert.deepEqual(replayProblems(readPage(dir), chapter), [], `${dir}/index.html`);
+  }
+});
+test('12/15：任一處拿掉 replay 判斷，結構檢查就會抓到', () => {
+  let tried = 0;
+  for (const [dir, chapter] of REPLAY_PAGES) {
+    const html = readPage(dir);
+    for (const cut of [/if \(!replay\) /g, / && !replay/g]) {
+      for (const m of html.matchAll(cut)) {
+        const broken = html.slice(0, m.index) + html.slice(m.index + m[0].length);
+        assert.ok(replayProblems(broken, chapter).length > 0, `${dir}：拿掉第 ${html.slice(0, m.index).split('\n').length} 行的「${m[0].trim()}」沒被抓到`);
+        tried++;
+      }
+    }
+  }
+  assert.ok(tried >= 4, `至少要試 4 處（岸邊 2、冥府 1、卡呂普索 1），實際 ${tried}`);
+});
+test('12/15：註解、字串、class 名裡的 replay 不算判斷；判斷寫在外層大括號照樣算', () => {
+  const page = (body) => `<style>.replay{}</style><script src="x.js"></script><script>\nconst replay = !solo && S.passed(save, 'shore');\n${body}\n</script>`;
+  assert.deepEqual(replayProblems(page('if (!solo && !replay) S.save(null, save);'), 'shore'), []);
+  assert.deepEqual(replayProblems(page('if (!replay) {\n  a();\n  b();\n  c();\n  d();\n  S.save(null, save);\n}'), 'shore'), [], '判斷在 5 行外的大括號：舊測試會誤判失敗，這支要過');
+  assert.ok(replayProblems(page('// 這裡要看 replay\nS.save(null, save);'), 'shore').length > 0, '註解裡的字不算');
+  assert.ok(replayProblems(page("$('replay').hidden = true;\nS.save(null, save);"), 'shore').length > 0, '字串裡的字不算');
+  assert.ok(replayProblems(page('if (replay || x) S.save(null, save);'), 'shore').length > 0, '條件要是 !replay');
+  assert.ok(replayProblems(page('if (!replay) a();\nS.save(null, save);'), 'shore').length > 0, 'if 只管下一個敘述');
+  assert.ok(replayProblems(page('if (!replay) S.save(null, save);').replace("'shore'", "'ogygia'"), 'shore').length > 0, 'replay 要對這一章');
+  assert.ok(replayProblems(page('replay = false;\nif (!replay) S.save(null, save);'), 'shore').length > 0, 'replay 不能被改掉');
+});
