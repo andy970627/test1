@@ -506,3 +506,47 @@ test('12/15 horse-check：HORSE_MODE 開著時，三張地圖與 11 種試驗場
     assert.doesNotThrow(() => R.createLevel({ lab }), lab);
   }
 });
+
+// ---------------- 12/15 validate-level-shadows：shadows 每一塊也要有數字座標 ----------------
+// isHidden／shadowAt 用 inRect 比 x0～x1、z0～z1，searchRoute 拿四個角算中心；缺一個就是 NaN，影子靜靜失效、搜查路線算出 NaN。
+test('12/15 validate-level-shadows：影子缺 x0／z0／x1／z1 或不是數字 → 指出第幾塊、缺哪個', () => {
+  for (const k of ['x0', 'z0', 'x1', 'z1']) {
+    const lv = clone(R.buildLevel()); delete lv.shadows[2][k];
+    assert.throws(() => R.validateLevel(lv), new RegExp('關卡資料錯誤：.*第 3 塊影子.*' + k), '缺 ' + k);
+    assert.throws(() => R.createLevel({ level: lv }), /關卡資料錯誤/, 'createLevel 也擋下（缺 ' + k + '）');
+    const lv2 = clone(R.buildLevel()); lv2.shadows[0][k] = '5';
+    assert.throws(() => R.validateLevel(lv2), new RegExp('第 1 塊影子.*' + k), k + ' 是字串');
+  }
+});
+
+test('12/15 validate-level-shadows：影子不是物件 → 錯誤', () => {
+  const lv = clone(R.buildLevel()); lv.shadows.push(null);
+  assert.throws(() => R.validateLevel(lv), new RegExp('第 ' + lv.shadows.length + ' 塊影子不是物件'));
+});
+
+test('12/15 validate-level-shadows：影子 x1 不大於 x0、或 z1 不大於 z0（站不進去）→ 錯誤', () => {
+  const lv = clone(R.buildLevel()); const s = lv.shadows[1]; [s.x0, s.x1] = [s.x1, s.x0];
+  assert.throws(() => R.validateLevel(lv), /第 2 塊影子.*x1 要大於 x0/);
+  const lv2 = clone(R.buildLevel()); lv2.shadows[1].z1 = lv2.shadows[1].z0;
+  assert.throws(() => R.validateLevel(lv2), /第 2 塊影子.*z1 要大於 z0/);
+});
+
+test('12/15 validate-level-shadows：預設與三張地圖、11 種試驗場、編輯器加區與加寬的關卡都不被誤擋', () => {
+  const C = require('../level-editor/core.js');
+  for (const f of ['./level-troy.js', './level-troy-final.js', './level-troy-demo.js']) {
+    const lv = R.resolveLevel(require(f));
+    assert.doesNotThrow(() => R.validateLevel(lv), f);
+    assert.doesNotThrow(() => R.createLevel({ level: lv, T: { HORSE_MODE: true } }), f + '（加上木馬陰影）');
+  }
+  for (const lab of ['belly', 'horse', 'run', 'crouch', 'listen', 'hunt', 'check', 'walk', 'drive', 'backstab', 'beatkey']) {
+    assert.doesNotThrow(() => R.createLevel({ lab }), lab);
+  }
+  const d = require('./level-troy.js');
+  const wide = C.insertWidth(d, 47, 30);
+  const added = C.addZone(C.insertWidth(d, 47.5, 30), 47.5, 77.5, { name: '慶宴的街', tier: 3, driveSeg: 4 }).data;
+  for (const e of [wide, added]) {
+    const lv = C.resolveLevel(e, R.T.BELLY_Y);
+    assert.doesNotThrow(() => R.validateLevel(lv));
+    assert.doesNotThrow(() => R.createLevel({ level: lv, startZone: 2 }));
+  }
+});

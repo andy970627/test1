@@ -896,6 +896,16 @@
         if (w) bad.push('衛兵 ' + d.id + ' 的第 ' + (j + 1) + ' 個巡邏點 (' + p.x + ', ' + p.z + ') 壓在「' + (w.name || '沒有名字的牆') + '」上，衛兵走不到會卡住');
       });
     }
+    // 12/15 validate-level-shadows：isHidden／shadowAt 用 inRect 比 x0～x1、z0～z1，searchRoute 拿四個角算中心；
+    // 座標缺了或反了，影子就靜靜失效（站進去也不算躲好）。只查每一塊自己的座標，不查和牆、路線的關係。
+    (Array.isArray(level.shadows) ? level.shadows : []).forEach((s, j) => {
+      const at = '第 ' + (j + 1) + ' 塊影子' + (s && s.name ? '「' + s.name + '」' : '');
+      if (!s || typeof s !== 'object') { bad.push(at + '不是物件'); return; }
+      const miss = ['x0', 'z0', 'x1', 'z1'].filter((k) => !num(s[k]));
+      if (miss.length) { bad.push(at + '的 ' + miss.join('、') + ' 缺少或不是數字'); return; }
+      if (!(s.x1 > s.x0)) bad.push(at + '的 x1 要大於 x0（' + s.x0 + ' → ' + s.x1 + '）');
+      if (!(s.z1 > s.z0)) bad.push(at + '的 z1 要大於 z0（' + s.z0 + ' → ' + s.z1 + '）');
+    });
     const zs = Array.isArray(level.zones) ? level.zones : [];
     if (Array.isArray(level.zones) && zs.length < 2) bad.push('至少要兩區（第 0 區開場，玩家從第 1 區開局）');
     zs.forEach((z, i) => {
