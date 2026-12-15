@@ -37,10 +37,10 @@
 .feat-frieze-on #gateBar { left: auto; right: calc(var(--fzPad) + var(--sr, 0px)); transform: none; top: calc((var(--fzT) - var(--fzBeat)) / 2); bottom: auto; width: max(110px, 8.4vw); }
 .feat-frieze-on #gateBar.hits { bottom: auto; }
 /* 下帶 */
-.feat-frieze-on #breath { left: calc(var(--fzPad) + var(--sl, 0px)); bottom: 0; height: calc(var(--fzB) - var(--fzBeat)); width: auto; max-width: 24vw;
-  display: grid; grid-template-columns: auto max(60px, 5vw); grid-auto-rows: auto; align-content: center; align-items: center; column-gap: .7em; row-gap: 2px;
+.feat-frieze-on #breath { left: calc(var(--fzPad) + var(--sl, 0px)); bottom: 0; height: calc(var(--fzB) - var(--fzBeat)); width: auto; max-width: 30vw;
+  display: flex; flex-wrap: wrap; align-content: center; align-items: center; column-gap: .7em; row-gap: 2px;
   font-size: max(11px, ${vh(18)}); color: #e6dcc4; text-shadow: none; white-space: nowrap; }
-.feat-frieze-on #shade { grid-column: 1 / -1; font-size: max(10px, ${vh(15)}); line-height: 1.1; }
+.feat-frieze-on #shade { flex-basis: 100%; font-size: max(10px, ${vh(15)}); line-height: 1.1; }
 .feat-frieze-on #hint { bottom: 0; height: calc(var(--fzB) - var(--fzBeat)); display: flex; align-items: center; justify-content: center; width: min(52vw, 1000px) !important; max-width: none !important;
   background: none !important; border: 0 !important; padding: 0 !important; font-size: max(13.5px, ${vh(24)}); line-height: 1.2; text-shadow: none; white-space: nowrap; }
 .feat-frieze-on #whisper { left: auto; right: calc(var(--fzPad) + var(--sr, 0px)); transform: none; bottom: 0 !important; height: calc(var(--fzB) - var(--fzBeat)); display: flex; align-items: center;
