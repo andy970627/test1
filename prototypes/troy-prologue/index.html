@@ -251,6 +251,8 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
 #survey textarea { font: inherit; font-size: 14px; background: var(--night); border-radius: var(--r-btn); color: var(--ash); border: 1px solid var(--line); padding: 6px; min-height: 48px; resize: vertical; }
 #survey .row button { font-size: 14px; padding: 5px 12px; }
 #survey .thanks { color: var(--moon); }
+#survey .q[hidden], #survey .svEnd[hidden], #survey .svNext[hidden] { display: none; }
+#survey .svHd { display: flex; justify-content: space-between; } #survey .svNext { justify-self: end; }
 /* 腹中練習試驗場（?lab=belly）的判定數字面板 */
 #labBtns { left: calc(18px + var(--sl)); top: 300px; pointer-events: auto; display: flex; gap: 6px; }
 #driveBtns { left: calc(18px + var(--sl)); top: 300px; pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; width: 320px; }   /* DRIVE 試驗場的按鈕列 */
@@ -400,7 +402,28 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 #pause .dkBox { max-height: calc(100vh - 32px); overflow-y: auto; }
 #pauseSet select { font-size: 15px; background: var(--dk-stone); color: var(--dk-ink); border-color: rgba(242, 236, 221, .25); }
 .dkBox .note { font-size: 13px; color: var(--dk-mute); margin: 0; }
-#fail .dkBox h2 { font-size: clamp(22px, 3vw, 28px); margin-bottom: 8px; }
+#fail .dkBox h2 { font-size: 30px; margin: 0 0 2px; }
+.dkBox .where.why { border-left: 3px solid #c8463a; padding-left: 10px; }
+.dkBox .svOpen:empty { display: none; }
+.dkBox #survey { margin: 10px 0 0; padding: 12px; border: 1px solid rgba(242, 236, 221, .14); border-radius: 4px; min-width: 0; }
+.dkBox #survey legend { display: none; }
+.dkBox #survey .svHd { display: flex; justify-content: space-between; color: var(--dk-bronze); font-size: 14px; margin-bottom: 6px; }
+.dkBox #survey .q > span { display: block; font-size: 16px; margin: 0 0 10px; color: var(--dk-ink); }
+.dkBox #survey .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.dkBox #survey .scale label { display: grid; place-items: center; min-height: 40px; background: var(--dk-stone); border: 1px solid rgba(242, 236, 221, .25); border-radius: 3px; color: var(--dk-ink); cursor: pointer; font-size: 16px; }
+.dkBox #survey .scale label:hover, .dkBox #survey .scale label:has(input:checked) { border-color: var(--dk-torch); background: #2c3245; }
+.dkBox #survey .scale label:has(input:focus-visible) { outline: 2px solid var(--dk-beat); outline-offset: 2px; }
+.dkBox #survey .scale input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.dkBox #survey .scale small { grid-row: 2; font-size: 13px; color: var(--dk-mute); margin-top: 2px; }
+.dkBox #survey .scale small:first-child { grid-column: 1 / 3; justify-self: start; } .dkBox #survey .scale small:last-child { grid-column: 4 / 6; justify-self: end; text-align: end; }
+.dkBox #survey textarea { width: 100%; min-height: 72px; background: var(--dk-stone); color: var(--dk-ink); border: 1px solid rgba(242, 236, 221, .25); border-radius: 3px; }
+.dkBox #survey .svEnd { margin-top: 10px; display: flex; gap: 8px; justify-content: flex-end; }
+.dkBox #survey .svNext { display: block; margin: 8px 0 0 auto; background: none; border: 0; color: var(--dk-mute); font-size: 14px; cursor: pointer; padding: 4px 0; box-shadow: none; }
+.dkBox #survey .svNext[hidden], .dkBox #survey .q[hidden], .dkBox #survey .svEnd[hidden] { display: none; }
+#calib:not(.inBelly) .storyFoot { display: grid; gap: 8px; }
+#calib:not(.inBelly) .storyFoot button { width: 100%; min-height: 48px; font-size: 17px; }
+#calib:not(.inBelly) .storyFoot button.primary { font-size: 19px; font-weight: 700; }
+#calib:not(.inBelly) #calibText .where { font-size: 14px; color: var(--dk-mute); margin: 0 0 16px; }
 #win.dark .card.dkBox { background: none; border: 0; box-shadow: none; width: min(960px, 100%); }
 #win.dark .dkBox .btns { width: min(420px, 100%); margin-inline: auto; }
 #win.dark .dkBox .dkFold { width: min(420px, 100%); margin-inline: auto; text-align: left; justify-self: center; }
@@ -536,7 +559,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 <div class="screen" id="calib" hidden role="dialog" aria-label="耳機校準">
   <div class="storyCard">
     <h2 id="calibTitle">跟著同伴敲</h2>
-    <div id="calibText"><p>戴上耳機聽得最準。同伴會用指節輕敲木板 8 下。</p><p><kbd>空白鍵</kbd> 跟著他敲，判定會對準這副耳機的延遲。</p></div>
+    <div id="calibText"><p class="where">戴上耳機聽得最準</p><p>同伴會用指節輕敲木板 8 下。<kbd>空白鍵</kbd> 跟著他敲，判定會對準這副耳機的延遲。</p></div>
     <div id="calibDots" aria-hidden="true"></div>
     <p id="calibMsg" aria-live="polite"></p>
     <div class="storyFoot"><button class="primary" id="calibGo" type="button">開始（空白鍵）</button><button id="calibSkip" type="button">跳過（Esc）</button></div>
@@ -601,6 +624,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 <!-- 一局結束的三題快問（可略過；在開場、失敗、勝利畫面之間移動） -->
 <fieldset id="survey" hidden>
   <legend>快問三題（可略過）</legend>
+  <div class="svHd" aria-live="polite"><span id="svStep">快問 1／3</span><span>可略過</span></div>
   <div class="q"><span>這一局，你聽得出節奏「驟降、從頭再來」的那一下嗎？</span>
     <div class="scale" data-q="drop"><small>完全聽不出</small><label><input type="radio" name="sqDrop" value="1">1</label><label><input type="radio" name="sqDrop" value="2">2</label><label><input type="radio" name="sqDrop" value="3">3</label><label><input type="radio" name="sqDrop" value="4">4</label><label><input type="radio" name="sqDrop" value="5">5</label><small>每次都聽得很清楚</small></div></div>
   <div class="q"><span>難度如何？</span>
@@ -608,20 +632,22 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
   <div class="q"><span>好玩嗎？</span>
     <div class="scale" data-q="fun"><small>不好玩</small><label><input type="radio" name="sqFun" value="1">1</label><label><input type="radio" name="sqFun" value="2">2</label><label><input type="radio" name="sqFun" value="3">3</label><label><input type="radio" name="sqFun" value="4">4</label><label><input type="radio" name="sqFun" value="5">5</label><small>很好玩</small></div></div>
   <label class="q"><span>還有什麼想說的？（可不填）</span><textarea id="sqNote" maxlength="2000"></textarea></label>
-  <div class="row"><button type="button" class="primary" id="btnSurveySend">送出</button><button type="button" id="btnSurveySkip">略過</button></div>
+  <div class="row svEnd"><button type="button" class="primary" id="btnSurveySend">送出</button><button type="button" id="btnSurveySkip">略過</button></div>
+  <button type="button" class="svNext" id="btnSurveyNext">略過這題 →</button>
 </fieldset>
 <p class="thanks" id="surveyThanks" hidden>謝謝！已記下（只存在這台電腦）。</p>
 
 <!-- 失敗 -->
 <div class="screen" id="fail" hidden>
   <div class="card dkBox">
-    <h2 id="failWhy">你被發現了。</h2>
+    <h2>被發現了</h2>
+    <p class="where why"><span id="failWhy">衛兵發現了你。</span>　<b id="failWhere"></b></p>
     <p id="failHint" hidden></p>
     <div class="btns">
       <button class="primary" id="btnRetry">從這一區重來（R）</button>
       <div class="two"><button id="btnFromTop2">從頭開始</button><button type="button" class="btnIntro">回到大廳</button></div>
     </div>
-    <details class="dkFold sv"><summary>快問三題（可略過）</summary><div class="in"><div class="surveySlot"></div></div></details>
+    <div class="svOpen surveySlot"></div>
     <details class="dkFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div></div></details>
   </div>
 </div>
@@ -2966,8 +2992,18 @@ function telSurveyShow(when) {
   const slot = document.querySelector('#' + when + ' .surveySlot'); if (!slot) return;
   box.querySelectorAll('input').forEach(i => { i.checked = false; }); $('sqNote').value = '';
   slot.appendChild(box); slot.appendChild($('surveyThanks'));
-  box.hidden = false; $('surveyThanks').hidden = true; tel.surveyWhen = when;
+  box.hidden = false; $('surveyThanks').hidden = true; tel.surveyWhen = when; svStep(0);
 }
+/** 12/15 照原型：快問一次只顯示一題，選了就換下一題；最後一題是可不填的留言＋送出／略過。 */
+function svStep(i) {
+  const qs = [...$('survey').querySelectorAll('.q')], n = qs.length - 1;
+  i = Math.max(0, Math.min(i, n)); $('survey').dataset.step = i;
+  qs.forEach((q, k) => { q.hidden = k !== i; });
+  $('svStep').textContent = i < n ? '快問 ' + (i + 1) + '／' + n : '最後：想說的話';
+  $('survey').querySelector('.svEnd').hidden = i < n; $('btnSurveyNext').hidden = i >= n;
+}
+$('survey').querySelectorAll('.scale input').forEach(r => r.addEventListener('change', () => setTimeout(() => svStep(+$('survey').dataset.step + 1), 180)));
+$('btnSurveyNext').onclick = () => svStep(+$('survey').dataset.step + 1);
 function telSurveyDone(skipped) {
   if (TEL) {
     const v = n => { const el = document.querySelector('input[name="' + n + '"]:checked'); return el ? +el.value : null; };
@@ -6178,7 +6214,8 @@ function showOver() {
   overShown = true; unlockPointer(); DEMO.overAt = performance.now();
   if (game.phase === 'fail') {
     const why = game.failLine || game.failReason || game.reason || (game.fail && game.fail.reason) || '衛兵發現了你。';   // 11/28 失敗只講一句：規則的 g.failLine（最早的原因）；沒有時退回整串 failReason
-    $('failWhy').textContent = why;
+    $('failWhy').textContent = String(why).replace(/^你被發現了[：:]\s*/, '');
+    { const z = String($('zoneNo').textContent || '').trim(), n = String($('zoneName').textContent || '').trim(); $('failWhere').textContent = [z, n].filter(Boolean).join('　'); }
     // 11/28 做法乙（規則 3b3d564）：第二行讀 g.failHowLine。同一種失誤在這一區第 1 次＝null（整行藏起來），第 2 次一句做法，第 3 次起做法前面加按鍵（keyText 框起來）
     //   以前取 HW.lastLadder「8 秒內最近一次暗示」，會和原因錯配（原因是被看見，第二行卻講屏息），已拿掉
     const how = game.failHowLine, fh = $('failHint');
