@@ -205,6 +205,7 @@
     BACK_EAR_CROUCH: true, // 只有蹲著時才縮；站著走、站著等照舊整個 r(p)
     // 12/2 節拍鍵（docs/design/2026-12-02-beatkey-contract.md 第 5 節）：空白鍵點一下＝踩拍、按住＝屏息。兩個開關都關著時，規則不讀新的輸入欄位，和之前逐幀相同
     HOP_MODE: false,      // 小衝開關
+    HOP_HUNT_ONLY: false, // 12/15 使用者定：小衝只在被追時能用（開著時，沒被追的空白鍵照舊是屏息，不先當「點」）
     HOP_DIV: 1,           // 小衝踩低鼓的幾分之一拍（1＝2.4 秒一拍，2＝1.2 秒）
     HOP_WIN: 0.12,        // 小衝判定寬度（秒，拍點前後各這麼多）
     HOP_LEN: 1.5,         // 踩準滑幾公尺
@@ -1908,7 +1909,7 @@
         reflexPrev = { dir: dirNow, breath: brNow };
       }
       // 12/2 節拍鍵：任一開關開著時，空白鍵按下先當「點」，按住超過 TAP_MAX 才算屏息；右鍵（breathNow）立刻屏息。都關著時 breathIn 就是 inp.breath
-      const beatKey = !!(K.HOP_MODE || (K.MOVES_MODE && K.RUN_BIND_MODE && K.RUN_BIND_MODE !== 'off'));
+      const beatKey = !!((K.HOP_MODE && (!K.HOP_HUNT_ONLY || g.hunted)) || (K.MOVES_MODE && K.RUN_BIND_MODE && K.RUN_BIND_MODE !== 'off'));
       let breathIn = inp.breath, tapPress = null, tapRelease = null;
       if (beatKey) {
         if (inp.beatTap) { pl.tap = { at: inp.beatTapAt != null ? Math.min(inp.beatTapAt - offS, t) : t, done: false, breath: false }; tapPress = pl.tap; }
@@ -2027,7 +2028,7 @@
           if (ok) pl.hopBeat = J.beatT; else hopLoud = true;
           const H = g.hop; H.combo = ok ? H.combo + 1 : 0; H.lastErr = J.err; H.lastLen = len;
           pl.hopSlide = { dx: (inp.mx || 0) / dirLen * len, dz: (inp.mz || 0) / dirLen * len, t0: t, k: 0 };
-          emit('sfx', 'hop', { x: pl.x, z: pl.z, ok, beatT: J.beatT, err: J.err, len, combo: H.combo });
+          emit('sfx', 'hop', { x: pl.x, z: pl.z, ok, beatT: J.beatT, err: J.err, len, combo: H.combo, to: { x: pl.x + pl.hopSlide.dx, z: pl.z + pl.hopSlide.dz }, hunt: !!g.hunted });
         }
         // 'need'：跑的時候一個拍點窗過完都沒踩準，發 run_miss（每拍一次；只算開始跑之後的拍）
         if (running && RB.mode === 'need') {
