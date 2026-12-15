@@ -5051,3 +5051,41 @@ test('12/08 #9：鼓聲慢（p ≤ HIGH_P）時躲在衛兵背後沒屏息、只
   assert.equal(g.failCause, 'breath', '只被聽到呼吸卻記成 ' + g.failCause);
   assert.equal(g.failLine, R.failLineFor('breath', K));
 });
+
+// ---------------- 12/15 blindwindows-loop：警戒分支的 while(true) 要有出口 ----------------
+// 卡住的是同步迴圈，node:test 的 timeout 打斷不了，所以放到子程序跑、用 spawnSync 的 timeout 殺掉。
+test('12/15 blindwindows-loop：bass.period 是 0／負數／Infinity，或 b 是 Infinity，都在限時內回傳或丟錯', () => {
+  const { spawnSync } = require('node:child_process');
+  const cases = [
+    ['period 0', '{ anchor: 0, period: 0 }', '0', '8', true],
+    ['period -1', '{ anchor: 0, period: -1 }', '0', '8', true],
+    ['period Infinity', '{ anchor: 0, period: Infinity }', '0', '8', true],
+    ['b Infinity（警戒）', '{ anchor: 0, period: 2.4 }', '0', 'Infinity', true],
+    ['b Infinity（一般）', '{ anchor: 0, period: 2.4 }', '0', 'Infinity', false],
+    ['a -Infinity（一般）', '{ anchor: 0, period: 2.4 }', '-Infinity', '5', false],
+  ];
+  for (const [name, bass, a, b, alert] of cases) {
+    const code = 'const R = require(' + JSON.stringify(require.resolve('./risset.js')) + ');' +
+      'const an = { t: 0, p: 0, T: 10, index: 0, start: 0 };' +
+      'const G = { T: R.T, cycle: { anchor: an, index: 0, p: 0, T: 10, start: 0 }, hunted: false, panic: { active: ' + alert + ' }, bass: ' + bass + ' };' +
+      'try { const w = R.blindWindows(' + a + ', ' + b + ', G); if (!Array.isArray(w)) throw new Error("不是陣列"); process.stdout.write("ok " + w.length); }' +
+      'catch (e) { process.stdout.write("err " + e.message); }';
+    const r = spawnSync(process.execPath, ['-e', code], { timeout: 5000, encoding: 'utf8' });
+    assert.equal(r.signal, null, name + '：5 秒內沒回來（無限迴圈）');
+    assert.equal(r.status, 0, name + '：' + r.stderr);
+    assert.match(r.stdout, /^(ok|err) /, name);
+  }
+});
+
+test('12/15 blindwindows-loop：正常輸入結果不變（警戒窗在兩個低音拍正中央）', () => {
+  const A = fakeGame({ t: 0, p: 0, T: 10, index: 0, start: 0 }, { panic: { active: true }, bass: { anchor: 0, period: 2.4 } });
+  const r = (x) => Math.round(x * 1e9) / 1e9;
+  assert.deepEqual(R.blindWindows(0, 8, A).map((w) => [r(w.from), r(w.to), w.kind]),
+    [[0.9, 1.5, 'alert'], [3.3, 3.9, 'alert'], [5.7, 6.3, 'alert']]);
+  const B = fakeGame({ t: 0, p: 0, T: 10, index: 0, start: 0 }, { panic: { active: true }, bass: { anchor: 1.3, period: 3.7 } });
+  assert.deepEqual(R.blindWindows(3.1, 20, B).map((w) => [r(w.from), r(w.to)]),
+    [[2.85, 3.45], [6.55, 7.15], [10.25, 10.85], [13.95, 14.55], [17.65, 18.25]]);
+  // period 沒寫（或 0、NaN）照舊退回 K.BASS_PERIOD
+  const C = fakeGame({ t: 0, p: 0, T: 10, index: 0, start: 0 }, { panic: { active: true }, bass: { anchor: 0 } });
+  assert.deepEqual(R.blindWindows(0, 8, C), R.blindWindows(0, 8, A));
+});

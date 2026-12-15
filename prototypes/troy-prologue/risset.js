@@ -415,6 +415,8 @@
    */
   function blindWindows(a, b, game) {
     if (!(b > a) || !game) return [];
+    // 12/15 blindwindows-loop：a、b 不是有限數字時，兩個分支都會一直算下去（整頁卡死），直接丟錯。
+    if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error('blindWindows：a、b 要是有限的數字（a = ' + a + '，b = ' + b + '）');
     const K = game.T || T;
     const BL = blindLen(K);
     const out = [];
@@ -424,11 +426,15 @@
 
     if (alert) {
       const bass = game.bass || {};
-      const period = bass.period || K.BASS_PERIOD;
+      // period 沒寫、0、NaN 照舊退回 K.BASS_PERIOD；12/15 起負數、Infinity 也退回（以前負數會無限迴圈）。
+      const okP = (v) => Number.isFinite(v) && v > 0;
+      const period = okP(bass.period) ? bass.period : K.BASS_PERIOD;
+      if (!okP(period)) throw new Error('blindWindows：低音週期要是正數（bass.period = ' + bass.period + '，BASS_PERIOD = ' + K.BASS_PERIOD + '）');
       const anchor = Number.isFinite(bass.anchor) ? bass.anchor : 0;
       const half = BL / 2;
       let k = Math.max(0, Math.floor((a - anchor - half) / period));
-      while (true) {
+      for (let guard = 0; ; guard++) {
+        if (guard > 1e6) throw new Error('blindWindows：警戒盲區算了一百萬段還沒到 b，範圍太長（a = ' + a + '，b = ' + b + '）');
         const mid = anchor + (k + 0.5) * period;
         const from = mid - half;
         const to = mid + half;
