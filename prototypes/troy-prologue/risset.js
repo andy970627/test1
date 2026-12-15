@@ -916,6 +916,16 @@
         bad.push('第 ' + i + ' 區是城門區，但 level.gate.latch 缺少或沒有數字 x、z');
       }
     });
+    // 12/15 horse-check：HORSE_MODE 開著時，木馬陰影（horseShadowFor）與通關後的 horse_signal 都讀 level.horse 的 x0／x1／z0／z1；
+    // 缺了要在開局就說，不要等到通關那一刻才當掉。開關關著時不要求 horse。
+    if ((K || T).HORSE_MODE) {
+      const h = level.horse;
+      if (!h || typeof h !== 'object') bad.push('HORSE_MODE 開著，但關卡沒有 horse');
+      else {
+        const miss = ['x0', 'x1', 'z0', 'z1'].filter((k) => !num(h[k]));
+        if (miss.length) bad.push('HORSE_MODE 開著，但 horse 的 ' + miss.join('、') + ' 缺少或不是數字');
+      }
+    }
     if (bad.length) throw new Error('關卡資料錯誤：' + bad.join('；'));
     return level;
   }

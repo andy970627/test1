@@ -481,3 +481,28 @@ test('12/08 #23 第二次審查後 存檔：上次沒結束那一局，live 仍�
   const z = Telemetry.create({ storage: st, wall: () => now }).runs().find((r) => r.runId === 'z');
   assert.equal(z.events.filter((e) => e.name === 'hit').length, 1, 'live 的進度要讀得到');
 });
+
+// ---------------- 12/15 horse-check：HORSE_MODE 開著時，關卡要有 horse ----------------
+test('12/15 horse-check：HORSE_MODE 開著、關卡缺 horse 或缺 x0／x1／z0／z1 → createLevel 開局就丟「關卡資料錯誤」', () => {
+  const noHorse = clone(R.buildLevel()); delete noHorse.horse;
+  assert.throws(() => R.createLevel({ level: noHorse, T: { HORSE_MODE: true } }), /關卡資料錯誤：.*horse/);
+  assert.throws(() => R.createLevel({ level: noHorse, lab: 'belly' }), /關卡資料錯誤：.*horse/, '試驗場自己開 HORSE_MODE 也擋');
+  for (const k of ['x0', 'x1', 'z0', 'z1']) {
+    const lv = clone(R.buildLevel()); delete lv.horse[k];
+    assert.throws(() => R.createLevel({ level: lv, T: { HORSE_MODE: true } }), new RegExp('關卡資料錯誤：.*horse.*' + k), k);
+    const lv2 = clone(R.buildLevel()); lv2.horse[k] = 'x';
+    assert.throws(() => R.createLevel({ level: lv2, T: { HORSE_MODE: true } }), /關卡資料錯誤：.*horse/, k + ' 不是數字');
+  }
+  // HORSE_MODE 關著時不要求 horse（照舊）
+  assert.doesNotThrow(() => R.createLevel({ level: clone(noHorse), T: { HORSE_MODE: false } }));
+});
+
+test('12/15 horse-check：HORSE_MODE 開著時，三張地圖與 11 種試驗場照舊開得起來', () => {
+  for (const f of ['./level-troy.js', './level-troy-final.js', './level-troy-demo.js']) {
+    assert.doesNotThrow(() => R.createLevel({ level: R.resolveLevel(require(f)), T: { HORSE_MODE: true } }), f);
+  }
+  for (const lab of ['belly', 'horse', 'run', 'crouch', 'listen', 'hunt', 'check', 'walk', 'drive', 'backstab', 'beatkey']) {
+    assert.doesNotThrow(() => R.createLevel({ lab, T: { HORSE_MODE: true } }), lab);
+    assert.doesNotThrow(() => R.createLevel({ lab }), lab);
+  }
+});
