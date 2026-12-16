@@ -1699,14 +1699,32 @@ const A3 = {
   region: null, inRegion: false, lit: false, litAt: -1e9, mats: {}, hullMats: {}, grad: null, vm: null, bars: null, msgShown: false,
   stats: { meshes: 0, hulls: 0, guards: 0, litFlips: 0 },
 };
-const A3U = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: { value: 0 } };
-const A3UF = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: A3U.a3Amb };   // 地面用的分階邊界（環境光共用）
+const A3U = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: { value: 0 }, a3G: { value: new THREE.Vector3() } };
+const A3UF = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: A3U.a3Amb, a3G: { value: new THREE.Vector3() } };   // 地面用的分階邊界（環境光共用）
+// 12/16 火把光漸層（使用者 12/16 19:21：明暗一刀切要改成漸暗）：?glow=0 舊版硬切；1 窄、2 中（預設）、3 寬
+//   lo＝最暗一階往上的漸亮區（光強從 lo[0] 到 lo[1] 由黑漸亮到半亮；[0,0]＝舊的一像素硬邊）
+//   hi＝半亮到全亮那條邊的過渡寬度（牆面）；地面的全亮邊＝衛兵感知半徑 r 的邊，一律留硬邊
+//   amb＝照不到火的地方留的微光（黑處還隱約看得到牆和輪廓）；最響一擊的閃光、開場黃昏照舊疊在上面
+const A3_GLOW = {
+  0: { lo: [0, 0], hi: 0, loF: [0, 0], amb: 0 },
+  1: { lo: [.22, .4], hi: .12, loF: [.62, 1.05], amb: .05 },
+  2: { lo: [.1, .46], hi: .3, loF: [.3, 1.15], amb: .09 },
+  3: { lo: [.03, .62], hi: .55, loF: [.1, 1.4], amb: .13 },
+};
+const A3_GLOW_Q = (() => { const g = URLQ.get('glow'); return g != null && A3_GLOW[g] ? +g : 2; })();
+function a3Glow(n) {                               // 換漸層版本（TroyDebug.a3glow(n) 截圖對照用）
+  const G = A3_GLOW[n] || A3_GLOW[2]; A3.glow = n in A3_GLOW ? +n : 2; A3.AMB = G.amb;
+  A3U.a3G.value.set(G.lo[0], G.lo[1], G.hi); A3UF.a3G.value.set(G.loF[0], G.loF[1], 0);
+  if (!(A3.flashT > 0) && !A3.camAmb) A3U.a3Amb.value = A3.AMB;
+}   // 地面用的分階邊界（環境光共用）
 // 12/3 地板閃爍（docs/process/flicker-diagnosis-2026-12-03.md 第 1 項）：分階邊在三角形內部，抗鋸齒管不到，光一動邊就爬；
 //   改用 fwidth 量一個像素的亮度變化，邊上做 A3_EDGE_PX 像素寬的 smoothstep，看起來仍是硬切，但不再一格一格跳
 const A3_EDGE_GLSL = 'float a3w = max(fwidth(a3li) * 1.25, 1e-4);\n#define A3E(t) smoothstep((t) - a3w * .5, (t) + a3w * .5, a3li)\n';
 const A3_STEP_GLSL = [
   'float a3li = dot(reflectedLight.directDiffuse, vec3(.3333)) / max(dot(diffuseColor.rgb, vec3(.3333)), 1e-4);',
-  A3_EDGE_GLSL + 'float a3st = mix(mix(mix(0., a3S.x, A3E(a3T.x)), a3S.y, A3E(a3T.y)), a3S.z, A3E(a3T.z));',
+  A3_EDGE_GLSL + 'float a3lo = a3G.y > a3G.x + 1e-4 ? smoothstep(a3G.x, a3G.y, a3li) : A3E(a3T.x);',
+  'float a3hw = max(a3w * .5, a3G.z * .5);',
+  'float a3st = mix(mix(mix(0., a3S.x, a3lo), a3S.y, smoothstep(a3T.y - a3hw, a3T.y + a3hw, a3li)), a3S.z, A3E(a3T.z));',
   'reflectedLight.directDiffuse = diffuseColor.rgb * a3st;',
   'reflectedLight.indirectDiffuse = diffuseColor.rgb * a3Amb;',
 ].join('\n');
@@ -1731,7 +1749,7 @@ function a3StoneGlsl() {
     '  vec2 a3fw = max(vec2(fwidth(a3r), fwidth(a3c)), vec2(1e-5));',
     '  vec2 a3ln = 1. - smoothstep(a3fw * ' + f(S.px * .5) + ', a3fw * ' + f(S.px * .5 + 1) + ', a3d);',
     '  float a3sl = max(a3ln.x, a3ln.y) * (1. - smoothstep(.06, .14, max(a3fw.x, a3fw.y)));',
-    '  float a3lit = A3E(a3T.x);',
+    '  float a3lit = a3lo;',
     '  vec3 a3lc = mix(vec3(' + [w.r, w.g, w.b].map(x => f(x * S.dark)).join(',') + '), vec3(' + [c.r, c.g, c.b].map(f).join(',') + '), a3lit);',
     '  reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, a3lc, a3sl);',
     '}',
@@ -1744,7 +1762,7 @@ function a3Toon(hex, side, floor) {                // 陶土色的分階材質�
   const stone = !floor && hex === A3.C_WALL && !A3.opt.includes('nostone');
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, floor ? A3UF : A3U);
-    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb;\n' + (stone ? A3_STONE_V[0] + '\n' : '') + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n' + (stone ? a3StoneGlsl() + '\n' : '') + '#include <aomap_fragment>');
+    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + (stone ? A3_STONE_V[0] + '\n' : '') + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n' + (stone ? a3StoneGlsl() + '\n' : '') + '#include <aomap_fragment>');
     if (stone) sh.vertexShader = A3_STONE_V[0] + '\n' + sh.vertexShader.replace('#include <begin_vertex>', A3_STONE_V[1]);
   };
   m.customProgramCacheKey = () => floor ? 'a3toonF' : stone ? 'a3toonS' : 'a3toon'; m.extensions = { derivatives: true };
@@ -1782,7 +1800,7 @@ function a3Col(c) {                                // 原本的顏色 → 陶土
 }
 function a3Apply(L) {
   A3U.a3T.value.set(A3.T[0], A3.T[1], A3.T[2]); A3U.a3S.value.set(A3.STEP[0], A3.STEP[1], A3.STEP[2]); A3U.a3Amb.value = A3.AMB;
-  A3UF.a3T.value.set(A3.TF[0], A3.TF[1], A3.TF[2]); A3UF.a3S.value.set(A3.SF[0], A3.SF[1], A3.SF[2]);
+  A3UF.a3T.value.set(A3.TF[0], A3.TF[1], A3.TF[2]); A3UF.a3S.value.set(A3.SF[0], A3.SF[1], A3.SF[2]); a3Glow(A3_GLOW_Q);
   const zs = arr(L.zones), dark = zs.find(z => z && z.dark && z.area), prev = dark && zs.find(z => z && z.id === dark.id - 1 && z.area);
   const sz0 = L.size || { w: 60, h: 30 };
   // 12/3 使用者定：整關都套（開場鏡頭動畫演完接腹中、第 1～7 段都是陶瓶畫）；?a3=z56 回到只套後街和窄巷（第二輪對照用）
@@ -1892,7 +1910,7 @@ function a3FloorMat(w, h) {                       // 地面：赤陶分階材質
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]]; x.beginPath(); x.moveTo(...q[0]); for (const p of q.slice(1)) x.lineTo(...p); x.closePath(); x.stroke(); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 5, h / 5); t.anisotropy = 4;
   const m = new THREE.MeshToonMaterial({ color: A3.C_FLOOR, map: t, gradientMap: a3Grad() });
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, A3UF); sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n#include <aomap_fragment>'); };
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, A3UF); sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n#include <aomap_fragment>'); };
   m.customProgramCacheKey = () => 'a3toonmap'; m.extensions = { derivatives: true }; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;   // 第 3 項：蓋在原本地面上，不打架
   return (A3.mats.floorTex = m);
 }
@@ -2137,7 +2155,7 @@ function a3Frame(dt, now, g, fireMul) {
   }
   a3Sky(A3.inRegion || camOn);                    // 鏡頭動畫時天空也壓黑；燈照原本全開（代理光源只挑鏡頭附近 5 盞，從高處看整城會太暗），雙手不顯示
   if (camOn) {                                     // 12/3 黃昏轉夜：鏡頭動畫的黃昏天光（HemisphereLight）對分階材質沒作用，改用環境光那一階跟著天光一起退
-    A3.camAmb = true; if (!(A3.flashT > 0)) A3U.a3Amb.value = A3.DUSK_AMB * (CAMI.light ? clamp(CAMI.light.intensity / 1.1, 0, 1) : 0);
+    A3.camAmb = true; if (!(A3.flashT > 0)) A3U.a3Amb.value = Math.max(A3.AMB, A3.DUSK_AMB * (CAMI.light ? clamp(CAMI.light.intensity / 1.1, 0, 1) : 0));
     for (const F of S.guards.values()) { F.disc.visible = false; F.ring.visible = false; F.rim.visible = false; if (F.fan) F.fan.visible = false; }   // 不能操作的演出：感知圈、可暗殺冷光、背後扇形都不畫
   } else if (A3.camAmb) { A3.camAmb = false; A3U.a3Amb.value = A3.AMB; }
   const uiA3 = A3.inRegion || camOn;
@@ -2146,7 +2164,7 @@ function a3Frame(dt, now, g, fireMul) {
     const dz = a3DarkZone(), blindNow = !!(g.cycle && g.cycle.blind), inDz = A3.Z6 === 'b' && dz && P.x >= dz.area.x0 && P.x <= dz.area.x1;
     if (inDz && blindNow && !A3.wasBlind) A3.flashT = 1e-3;
     A3.wasBlind = blindNow;
-    if (A3.flashT > 0) { A3.flashT += dt; const t = A3.flashT, k = t < .15 ? t / .15 : Math.max(0, 1 - (t - .15) / .6); A3U.a3Amb.value = A3.FLASH_AMB * k; if (k <= 0 && t > .2) { A3.flashT = 0; A3U.a3Amb.value = A3.AMB; } }
+    if (A3.flashT > 0) { A3.flashT += dt; const t = A3.flashT, k = t < .15 ? t / .15 : Math.max(0, 1 - (t - .15) / .6); A3U.a3Amb.value = Math.max(A3.AMB, A3.FLASH_AMB * k); if (k <= 0 && t > .2) { A3.flashT = 0; A3U.a3Amb.value = A3.AMB; } }
   }
   const proxyOn = A3.inRegion && !camOn;
   if (proxyOn !== A3.lightsIn) {
@@ -6472,7 +6490,7 @@ const FEAT = (() => {
   };
   return { list, call, names: () => list.filter(F => F.on).map(F => F.name) };
 })();
-window.TroyDebug = { backToIntro, feats: () => FEAT.names(), get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, renderer, halo: A3HALO, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
+window.TroyDebug = { backToIntro, feats: () => FEAT.names(), get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, a3glow: a3Glow, renderer, halo: A3HALO, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
 // 12/14 使用者「整关试玩等各个开关能都直接按了即开始，而不需再多一个中继页面」：測試入口的連結帶 ?go=1，載入完直接開局（跳過「點一下開始」）。
 //   瀏覽器規定聲音和鎖滑鼠都要在這一頁點一下才行：聲音沒開成就提示點一下畫面，那一下同時開聲音、鎖滑鼠。
