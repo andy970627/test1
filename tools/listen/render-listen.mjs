@@ -45,9 +45,9 @@ const JOBS = [
   ['舊B-雷達-關掉', { scene: 'radar', C: {}, noRadar: true }],
   ['舊C-DRIVE-越來越急-現行', { scene: 'drive', C: {} }],
   ['舊C-DRIVE-關掉', { scene: 'drive', C: {}, T: { DRIVE_MODE: false } }],
-  // 12/15 被追時無限加速：舊＝衝到最快後停住；新＝6 條一直循環＋越來越急的催促（15 秒到最急）
-  ['13-被追-舊-衝頂停住', { scene: 'hunt30', C: { HUNT_INF_MODE: 'old' } }],
-  ['13-被追-新-六條無限加速加催促', { scene: 'hunt30', C: { HUNT_INF_MODE: 'six' } }],
+  // 被追時無限加速（12/16 定案＝試聽頁第 1 版組合）：舊＝衝到最快後停住、照打最響一擊；新＝6 層一直循環、不打最響一擊、催促 30 秒一路升到頂
+  ['14-被追-舊-衝頂停住', { scene: 'hunt30', C: { HUNT_INF_MODE: 'old' } }],
+  ['14-被追-新-6層不打最響一擊催促往上', { scene: 'hunt30', C: { HUNT_INF_MODE: 'six' } }],
 ];
 
 // ---------- 頁面裡跑的一段（一次算一個場景片段） ----------
@@ -154,8 +154,8 @@ function segsFor(job) {
         S({ dur: 10.5, opts: { lab: 'hunt' }, script: { input: 'shuttle', pushGuard: true, at: [{ t: 5.5, do: 'stopPush' }] } })];
     case 'hunt':    // 追殺 20 秒：來回跑，追兵擋在 4 公尺外不讓他抓到
       return [S({ dur: 20, opts: { lab: 'hunt' }, script: { input: 'shuttle', pushGuard: true } })];
-    case 'hunt30':  // 平常 4 秒 → 被發現 → 追殺 26 秒（追兵擋在 4 公尺外），看催促 15 秒越來越急、之後停在最急
-      return [S({ dur: 30, opts: { lab: 'hunt' }, script: { input: 'shuttle', pushGuard: true } })];
+    case 'hunt30':  // 一開始就被追，追殺 40 秒（追兵擋在 4 公尺外）：催促 30 秒升到頂、之後停在最急
+      return [S({ dur: 40, opts: { lab: 'hunt' }, script: { input: 'shuttle', pushGuard: true } })];
     case 'outro':   // 期末地圖城門區，站 7 秒後城門開（win＋終章字卡）
       return [S({ dur: 20, finalMap: true, opts: { startZone: 7, T: { HORSE_MODE: true } }, script: { input: 'stand', at: [{ t: 7, do: 'win' }] } })];
     case 'freeze':  // 街上平常，3、9、15 秒各放倒一次

@@ -674,3 +674,9 @@ node tools/playtest-recorder/record.mjs --profile troy-prologue --duration 90 --
 - 介面：`audio.setHuntInf('six'|'old'|null)`、`getHuntInf()` → `{mode, on, urge, lines}`。
 - 量測（追殺試驗場 30 秒，`tools/listen/render-listen.mjs … 13-`）：平均 RMS 舊 −17.2、新 −16.9 dB；峰值都 −1.35 dB；鼓點每秒舊 31 固定、新 34 → 60～90。全套 506 過。試聽檔 /mnt/project-files/hunt-inf-1215/。
 - 沒做：無限加速用在特別場面（開城門、大廳慶典、最後逃出城）；補救拍、轉搜索的聲音（要先試聽）；正式地圖＋HUNT_MODE 'mgs' 的實錄（只錄了試驗場）。
+- **12/16 照試聽頁第 1 版組合修正**（使用者 12/16 定：6 層、不打最響一擊、催促一路往上；12/15 我找不到那頁、照舊規格拼的版本有最響一擊、15 秒到頂）：
+  - 被追時（逃、躲都算，`st.hunted && huntInf()`）scheduleTo 傳空的窗給 `scheduleCoverHits`、窗前變亮 `gateB`、殘響推送 `gateVS/VO/VD`，所以不打最響一擊；規則的掩護窗照舊。被發現那一刻 `killBeatsAfter(…, true)` 連已排的最響一擊一起收。
+  - `HUNT_URGE_FROM` 0、`HUNT_URGE_RISE` 30（試聽頁 rc：30 秒 0 → 1）；仍不低於被發現那一刻的 DRIVE。
+  - 量測（試驗場 40 秒）：最響一擊舊 4 次、新 0；平均 RMS 舊 −17.0、新 −17.1 dB；全套 506 過。試聽檔 hunt-inf-1215/14-*。
+  - 還沒定、沒做：平常留不留淡的加速、逃脫一刀切斷或慢慢降、搜索倒數用最響一擊數三下或固定 15 秒。
+  - 注意：註解寫「推薦」兩字會讓字體涵蓋測試紅（「薦」不在字體子集），已改寫成「第 1 版組合」。

@@ -179,13 +179,13 @@
     // 追殺時的聲音：逃時快到極限，躲時靜下來（docs/design/2026-11-11-companion-mechanics.md 第 18 節；MOVES_MODE）
     HUNT_ORDER_GAP: 0.3,       // 18.3：喊聲之後幾秒才是其他衛兵的反應聲、鼓開始加速
     HUNT_OTHERS_MUL: 0.5,      // 18.3：其他被叫到的衛兵的反應聲比平常小幾倍（−6 dB）
-    // 12/15 被追時無限加速（使用者 12/15 21:45 定案「第一版：6 層＋越來越急的催促音」）：'six'＝逃的時候鼓不再衝到最快後停住，
-    // 照常一直循環（聽起來無限加速），鼓聲改成 HUNT_INF_LINES 條，上面疊 DRIVE 的快層當催促音，從被發現起 HUNT_URGE_RISE 秒越來越急；
+    // 被追時無限加速（使用者 12/16 定案＝試聽頁第 1 版組合：6 層、不打最響一擊、催促一路往上）：'six'＝逃的時候鼓不再衝到最快後停住，
+    // 照常一直循環（聽起來無限加速），鼓聲改成 HUNT_INF_LINES 條，被追時（逃、躲都算）不打最響一擊，上面疊 DRIVE 的快層當催促音，從被發現起 HUNT_URGE_RISE 秒一路往上；
     // 'old'＝12/15 以前（脈衝衝頂停住，下面 HUNT_ACCEL 那套）。換層時機照舊（被發現、躲、被找到、甩掉同一刻），只換聲音。
     HUNT_INF_MODE: 'six',
     HUNT_INF_LINES: 6,         // 被追時鼓聲幾條（規則追殺 5 層 + 下面第 0 層的隔拍；巡邏時照舊規則層 + 2）
-    HUNT_URGE_FROM: 0.3,       // 催促從多少開始（被發現那一刻的 DRIVE 比這個高就從那裡開始，不往下掉）【假設】
-    HUNT_URGE_RISE: 15,        // 幾秒升到 1（越來越急；一直被追就停在最急）【假設，要試聽】
+    HUNT_URGE_FROM: 0,         // 催促從多少開始（試聽頁第 1 版從 0；被發現那一刻的 DRIVE 比這個高就從那裡開始，不往下掉）
+    HUNT_URGE_RISE: 30,        // 幾秒升到 1（試聽頁第 1 版：30 秒內一路升到頂；一直被追就停在最急）
     HUNT_URGE_STEP: 0.05,      // 催促取整（DRIVE 音量快取；0.05 一階聽不出跳）
     HUNT_ACCEL: 2,             // 逃：從喊聲起幾秒內鼓聲加速到最快（相位推到一圈的最尾端後停住）
     HUNT_VERB: 0.25,           // 逃：最響一擊的餘韻縮到幾秒
@@ -2067,11 +2067,11 @@
       else for (k = 0; k < nL; k++) out.push({ k: k, g: curGain(k, pv, true) });
       return out;
     }
-    function killBeatsAfter(t0, now) {  // 進入／離開脈衝：還沒響、t0 之後的拍收掉（只收鼓拍，最響一擊照留）
+    function killBeatsAfter(t0, now, withHits) {  // 進入／離開脈衝：還沒響、t0 之後的拍收掉（只收鼓拍，最響一擊照留；withHits＝連最響一擊一起收）
       var keep = [];
       for (var i = 0; i < pending.length; i++) {
         var r = pending[i];
-        if (r.t > t0 && r.t > now + 0.004 && (r.key.charAt(0) === 'b' || r.key.charAt(0) === 'u')) { kill(r, now); delete evs[r.key]; } else keep.push(r);
+        if (r.t > t0 && r.t > now + 0.004 && (r.key.charAt(0) === 'b' || r.key.charAt(0) === 'u' || (withHits && r.key.indexOf('cov') === 0))) { kill(r, now); delete evs[r.key]; } else keep.push(r);
       }
       pending = keep;
     }
@@ -2171,7 +2171,7 @@
       if (inf && want === 'escape') {                     // 被追時無限加速：不衝頂停住，照常循環（6 條＋催促）；換層時機照舊
         var callT2 = now - hm.callT < 1 ? hm.callT : now, t02 = Math.max(now + 0.02, callT2 + C.HUNT_ORDER_GAP);
         if (was === 'hide') { hideFilter(false, now, C.FOUND_OPEN); CUES.huntCall(now + 0.01, { id: hm.callId, delay: 0.3 }); t02 = now + 0.02; }
-        hm.back = null; hm.pulse = null; killBeatsAfter(t02, now);   // 還沒響的拍收掉，下一次預排照被追的 6 條重排
+        hm.back = null; hm.pulse = null; killBeatsAfter(t02, now, true);   // 還沒響的拍收掉，下一次預排照被追的 6 條重排
         huntVerbG.gain.setTargetAtTime(C.HUNT_VERB_GAIN, now, was === 'hide' ? 0.05 : 0.1); glideOn(now, was === 'hide');
       } else if (want === 'escape' && was === 'none') {   // 被發現：喊聲＋一擊 → 0.3 秒後鼓開始加速，喊聲起 HUNT_ACCEL 內到最快
         var callT = now - hm.callT < 1 ? hm.callT : now, t0 = Math.max(now + 0.02, callT + C.HUNT_ORDER_GAP);
@@ -2287,6 +2287,7 @@
       var ws = windowsBetween(now - 1, end + C.BASS_TAIL + 0.2);
       // 殘響掩護：靜音用的時段傳空（節奏、音樂、衛兵、暗示、失控層、低音都照常），殘響 gate 改用這份時段在窗內推高
       var cov = coverMode(), wq = cov ? [] : ws;
+      var wh = (cov && st.hunted && huntInf()) ? [] : ws;   // 12/15 被追時無限加速：不打最響一擊（也不推它前後的變亮、殘響），聽不出一圈從哪裡重來；規則的窗照舊
       if (cov !== lastCover) {          // 模式切換：已排的靜音全部收回、殘響回平時
         lastCover = cov;
         if (cov) { gateR.force(false, now); gateM.force(false, now); gateG.force(false, now); gateH.force(false, now); }
@@ -2295,14 +2296,14 @@
       // 窗前變亮：殘響掩護用 COVER_BRIGHT_DB（可即時改，改了就重排）
       var bf = cov ? +C.COVER_BRIGHT_DB || 0 : C.BRIGHT_DB;
       if (bf !== gateB.floor) { gateB.floor = bf; gateB.done = []; }
-      gateR.plan(wq, now); gateM.plan(wq, now); gateG.plan(wq, now); gateH.plan(wq, now); gateB.plan(ws, now);
-      var wv = (cov && !bassMode) ? ws : [];   // 警戒窗不推殘響：尾巴會墊高下一個低音拍前的背景
+      gateR.plan(wq, now); gateM.plan(wq, now); gateG.plan(wq, now); gateH.plan(wq, now); gateB.plan(cov ? wh : ws, now);
+      var wv = (cov && !bassMode) ? wh : [];   // 警戒窗不推殘響：尾巴會墊高下一個低音拍前的背景
       // 送量只推前 COVER_VERB_HOLD 秒（之後的拍不再大量進殘響），輸出到窗結束、COVER_VERB_RELEASE 秒內收回
       var hold = Math.max(0, +C.COVER_VERB_HOLD || 0);
       gateVS.plan(wv.map(function (w) { return { s: w.s, e: Math.min(w.e, w.s + hold) }; }), now); gateVO.plan(wv, now);
       gateVD.plan(wv.map(function (w) { return { s: w.e, e: w.e + C.COVER_VERB_DUCK_SEC }; }), now);
       var from = now + 0.004;
-      if (cov) scheduleCoverHits(from, end, ws);
+      if (cov) scheduleCoverHits(from, end, wh);
       scheduleBeats(from, end, wq);
       scheduleMusic(from, end);
       planShep(end, now);
