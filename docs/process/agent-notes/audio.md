@@ -680,3 +680,14 @@ node tools/playtest-recorder/record.mjs --profile troy-prologue --duration 90 --
   - 量測（試驗場 40 秒）：最響一擊舊 4 次、新 0；平均 RMS 舊 −17.0、新 −17.1 dB；全套 506 過。試聽檔 hunt-inf-1215/14-*。
   - 還沒定、沒做：平常留不留淡的加速、逃脫一刀切斷或慢慢降、搜索倒數用最響一擊數三下或固定 15 秒。
   - 注意：註解寫「推薦」兩字會讓字體涵蓋測試紅（「薦」不在字體子集），已改寫成「第 1 版組合」。
+
+## 12/17 警戒與逃脫的聲音（路線 C1 A1 B1，分支 thread/alert-sound-1217，基於進度分支 69f00c5）
+- 開關 `ALERT_SND_MODE: 'mgs'`（設成 `'old'` 退回 12/17 以前）；試聽頁可用 `setAlertSnd('mgs'|'old')`，用 `getAlertSnd()` 看危險度與換層時刻。
+- 聲音上算不算被追，看 `heardHunted(s)`／`huntGate(s, now)`：搜索期間（`huntPhase 'search'`）不算。補救拍判定中也還不算；被發現後要等到下一下低鼓才換層，補救拍沒踩準就在判完那刻換。`update` 和 `huntUpdate` 都用同一個判斷。
+- A1：`huntUpdate` 從被追轉成不被追時（無限加速、mgs），用 0.05 秒收掉鼓與長音（`killBeatsAfter` 連最響一擊一起收）。`hunt_search` 的 cue `searchCut` 補打一記最響一擊（`SEARCH_CUT_GAIN` 1，不加大），0.35 秒後喘氣 `SEARCH_CUT_PANT` 秒。
+- B1：搜索期間 `st.hunted` 是 false，最響一擊照規則的窗回來，一圈一下。規則 alarm 在搜索時釘在 1，混音要用 `SEARCH_ALARM` 0.4 夾住，不夾的話整體會比被追還大聲約 8 dB（實測 −9.5 對 −17.7 dB）。
+- C1：`calmStep` 每幀算危險度，取「最近衛兵距離換成的急度（`radarUrge`）」和「alarm／`CALM_DANGER_ALARM`」兩者較大的；平常的 DRIVE 乘上危險度。被追時不看 alarm。
+- 催促起點 `hgate.d0`：取被發現那一刻聽到的 DRIVE。規則的 DRIVE 一被追就往上衝，等到換層那刻才取的話會直接從 1 開始。
+- 提示音：`reflex_open`、`hunt_resume` 走 cue `found`（同 `alert`）。已從 events.test.js 的 SILENT 拿掉，rule-events.md 也搬到有聲音的表。
+- 測試 audio-alert-snd.test.js（4 項，假 AudioContext，跑真的規則）；全套 510 項通過。試聽 render-listen 的 15-*、16-* 放在 /mnt/project-files/alert-sound-1217/。
+- 未做（等使用者交接）：D1 的聲音、補救拍那一下低鼓加強（2A～2C）、一圈長短的換層時機（規則那邊）。
