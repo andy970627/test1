@@ -665,3 +665,18 @@ node tools/playtest-recorder/record.mjs --profile troy-prologue --duration 90 --
 - 音量 `LATCH_HIT_GAIN` 預設 2：掩護窗裡鼓很響，1 倍（和舊推門閂一樣）在 1.2～4 kHz 只比背景高 1～3 dB，2 倍 3～5 dB、3 倍 5～8 dB；總峰值三版都碰限制器。試聽 `tools/listen/render-gate-hits.mjs`（期末地圖 ?lab=gate＋COVER_MODE，每個窗按一次 E），成品在專案檔案 `listen-1208/03-*`，決定卡待使用者選。
 - 已知：win cue 本身會在開門後 0.1、0.7 秒各疊一聲舊的刺耳 latch（門閂大聲那個），沒改，聽起來像門閂被甩開；使用者若覺得吵再說。
 - 和 PR 41 會在 events.test.js 的 SILENT 那行與 rule-events.md 衝突（各拿掉一個名字），合併時兩邊都拿掉即可。
+
+## 12/15 被追時無限加速（工作串「聲音｜做被追時六層無限加速」，分支 thread/hunt-risset-1215，基於 PR 64）
+- 使用者 12/15 21:45 定案「第一版：6 層＋越來越急的催促音」。協調者說的試聽頁「推薦組合」是在 Duet 頻道做的，雲端找不到；照最接近的既有規格做：U1 的 6 條（11/11 晚）＋催促 DRIVE 的 H3「越來越急」（11/15）。
+- 常數 `HUNT_INF_MODE` 'six'（預設）／'old'（退回脈衝衝頂停住）；`HUNT_INF_LINES` 6、`HUNT_URGE_FROM` 0.3、`HUNT_URGE_RISE` 15 秒、`HUNT_URGE_STEP` 0.05。只在新鼓聲（MOVES_MODE、DRUMS 不是 old）時有效。
+- 做法：逃的時候不開脈衝，鼓照常循環；被追時新鼓聲改 6 條（規則追殺 5 層＋第 0 層隔拍，巡邏仍 nL + 2）；`driveNow()` 被追時改讀 `huntUrge()`：被發現那一刻的 DRIVE（至少 0.3）在 15 秒內升到 1，所以疊上去的三條快層越來越急。試聽頁 `setDrive` 仍優先。換層時機（被發現、躲、被找到、甩掉）照舊，只把 startPulse 換成收掉未響的拍重排。
+- `newDrumGains`／`driveDrumGains` 多一個條數參數；鐘形中心一律對準規則各層中心（條數 nL + 2 時和以前逐位相同）。6 條時最上面那條退場 −34 dB、加上催促後接縫 ≤ −41 dB。
+- 介面：`audio.setHuntInf('six'|'old'|null)`、`getHuntInf()` → `{mode, on, urge, lines}`。
+- 量測（追殺試驗場 30 秒，`tools/listen/render-listen.mjs … 13-`）：平均 RMS 舊 −17.2、新 −16.9 dB；峰值都 −1.35 dB；鼓點每秒舊 31 固定、新 34 → 60～90。全套 506 過。試聽檔 /mnt/project-files/hunt-inf-1215/。
+- 沒做：無限加速用在特別場面（開城門、大廳慶典、最後逃出城）；補救拍、轉搜索的聲音（要先試聽）；正式地圖＋HUNT_MODE 'mgs' 的實錄（只錄了試驗場）。
+- **12/16 照試聽頁第 1 版組合修正**（使用者 12/16 定：6 層、不打最響一擊、催促一路往上；12/15 我找不到那頁、照舊規格拼的版本有最響一擊、15 秒到頂）：
+  - 被追時（逃、躲都算，`st.hunted && huntInf()`）scheduleTo 傳空的窗給 `scheduleCoverHits`、窗前變亮 `gateB`、殘響推送 `gateVS/VO/VD`，所以不打最響一擊；規則的掩護窗照舊。被發現那一刻 `killBeatsAfter(…, true)` 連已排的最響一擊一起收。
+  - `HUNT_URGE_FROM` 0、`HUNT_URGE_RISE` 30（試聽頁 rc：30 秒 0 → 1）；仍不低於被發現那一刻的 DRIVE。
+  - 量測（試驗場 40 秒）：最響一擊舊 4 次、新 0；平均 RMS 舊 −17.0、新 −17.1 dB；全套 506 過。試聽檔 hunt-inf-1215/14-*。
+  - 還沒定、沒做：平常留不留淡的加速、逃脫一刀切斷或慢慢降、搜索倒數用最響一擊數三下或固定 15 秒。
+  - 注意：註解寫「推薦」兩字會讓字體涵蓋測試紅（「薦」不在字體子集），已改寫成「第 1 版組合」。
