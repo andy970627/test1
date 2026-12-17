@@ -134,7 +134,7 @@ flowchart LR
 | 文字 | 字體工具 `make-fonts.py` 自動掃 `feat-*.js`；改了文字照舊重跑 |
 | 打包 | itch.io 打包會複製整個資料夾，不用改；**claude.ai 試玩頁重新發布時 `files` 要多帶 feat 檔**（沒帶：瀏覽器報 404，該功能不出現，遊戲照玩） |
 
-### 6.3 新檔能用的東西（`host`，第 1 版）
+### 6.3 新檔能用的東西（`host`，第 2 版，12/10）
 
 | 名稱 | 作用 | 限制 |
 |---|---|---|
@@ -151,6 +151,8 @@ flowchart LR
 | `host.storyCue(名稱, 秒)` | 序的聲音（聲音角色 `storyCue` 的包裝） | 沒有就略過 |
 | `host.msg(文字)` | 畫面中間的短訊息 | — |
 | `host.warn(…)` | console 警告，前面自動標 `[feat:名稱]` | — |
+| `host.cam` | 開場鏡頭動畫（`?intro=cam`）：`active()` 在演嗎、`elapsed()` 演了幾秒、`end()` 提早收掉（等於按略過）。第 2 版加，六定格用 | 鏡頭要覆寫請在 `view` 鉤子做 |
+| `host.bars()` | 陶瓶畫上下回紋節拍條的兩張 canvas `{ top, bot }`（沒開陶瓶畫時 `null`）。第 2 版加，回紋帶用 | 只改位置，不改畫法 |
 
 ### 6.4 主檔什麼時候叫鉤子
 
@@ -160,6 +162,7 @@ flowchart LR
 |---|---|
 | `start(game)` | 開新局、重來（`newGame()` 最後） |
 | `frame({ dt, nowMs, playing })` | 每幀，在算圖之前；開場選單沒開局時也叫 |
+| `view({ dt, nowMs, playing })` | 每幀，在畫面同步（`sync`，含開場鏡頭動畫）之後、算圖之前；要覆寫鏡頭位置的功能用這個（第 2 版加） |
 | `event(e)` | 規則每個事件（`sfx`／`hint`／`msg`／`freeze`），主檔處理完才給；唯讀 |
 | `menu()` | 回到開場（`backToIntro()`） |
 
@@ -170,7 +173,8 @@ flowchart LR
 - **新檔要規則多給一個狀態或事件**：找規則角色加（加在 `game` 或 `game.out`），新檔再用 `host.game()`／`event` 讀。新檔不自己算玩法。
 - **新檔要新聲音**：找聲音角色在 `audio.js` 加 cue 名稱，新檔用 `host.cue` 叫。
 - **新檔要的東西 host 沒有**：由畫面角色在主檔的 `FEAT` 區塊加一項，把 `host.version` 加 1，並更新 6.3 的表。一次只由一條串改主檔（同角色同時一條）。
-- **主檔面板接點登記**：要把元素放進主檔既有面板（例如開場選單）時，在這裡列出元素 id 與誰在用。目前沒有。
+- **主檔面板接點登記**：要把元素放進主檔既有面板（例如開場選單）時，在這裡列出元素 id 與誰在用。
+  - `feat-frieze`（`?frieze=1`）：只用樣式搬動 `#zone`、`#msgs`、`#gateBar`、`#breath`、`#shade`、`#hint`、`#whisper` 的位置與字級（`<html>` 上掛 `feat-frieze-on` 時），不改內容；節拍條 canvas 經 `host.bars()` 改 `top`／`bottom`。
 
 ### 6.6 範本
 
