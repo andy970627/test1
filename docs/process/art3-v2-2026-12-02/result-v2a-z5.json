@@ -1,0 +1,158 @@
+{
+ "mode": "shots",
+ "qs": "?map=final&art=3&startZone=5",
+ "sw": false,
+ "start": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": 1.25,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": {
+   "N": 30,
+   "lit": 1,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 1,
+   "frac": 0.2511526832955404
+  },
+  "stats": {
+   "meshes": 235,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 0,
+   "merged": {
+    "from": 235,
+    "to": 17
+   }
+  }
+ },
+ "atStart": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": -0.86,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": {
+   "N": 30,
+   "lit": 1,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 1,
+   "frac": 0.6671768707482997
+  },
+  "stats": {
+   "meshes": 235,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 0,
+   "merged": {
+    "from": 235,
+    "to": 17
+   }
+  }
+ },
+ "alley": {
+  "hidden": false,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": true,
+  "dLit": -7.33,
+  "vm": true,
+  "vmLit": true,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": {
+   "N": 30,
+   "lit": 2,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 2,
+   "frac": 0.1400415721844297
+  },
+  "stats": {
+   "meshes": 235,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 1,
+   "merged": {
+    "from": 235,
+    "to": 17
+   }
+  }
+ },
+ "alleyEast": {
+  "hidden": false,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": null,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "res": false,
+  "scale": 0.6,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "bars": {
+   "N": 30,
+   "lit": 2,
+   "rose": 2,
+   "roseOn": true,
+   "kb": 2,
+   "frac": 0.5064814814814818
+  },
+  "stats": {
+   "meshes": 235,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 2,
+   "merged": {
+    "from": 235,
+    "to": 17
+   }
+  }
+ },
+ "errs": []
+}

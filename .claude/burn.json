@@ -1,0 +1,70 @@
+{
+  "_說明": "專案背景用量系統的專案契約（全域規則：claude-config skills/dispatch-work/SKILL.md「專案背景用量系統」；設計：orchestration/design-project-burn.md）。12/07 第一版，實測後依 docs/process/burn-trial-1207.md 修。",
+  "project": "木馬之夜",
+  "repo": "andy970627/test1",
+  "brief": "docs/process/project-brief.md",
+  "controller": {
+    "_說明": "專案總控＝Claude 專案「木馬之夜」的協調者；本次實測由下面這條工作串代理總控。",
+    "project_id": "chan_01ULp2kqsHJAtsrrksneaiJx",
+    "thread": "https://claude.ai/code/project/chan_01ULp2kqsHJAtsrrksneaiJx?thread=cmsg_01ULp2kqsHJAtsrrksneaiJx2Y8LEVNYT1GfaFNzPzwtXb",
+    "session": "session_01THqN3sKqCyQYBu3hyrGF39"
+  },
+  "test": {
+    "command": "node --test prototypes/*/*.test.js prototypes/odyssey-series/*.test.js tools/telemetry/*.test.js",
+    "expect": "全過（12/07 進度分支 926b147：458 項，約 55 秒）",
+    "quick": {
+      "rules": "node --test prototypes/troy-prologue/*.test.js",
+      "note": "改單一檔時可先跑對應的 *.test.js，交卷前一定跑全套"
+    },
+    "needs": "Node 22；不需安裝套件"
+  },
+  "protected_branches": ["main", "claude/gracious-bardeen-vwo4rr"],
+  "work_branch": "claude/gracious-bardeen-vwo4rr",
+  "background_branch_pattern": "thread/burn-<事項>-<MMDD>",
+  "editable_paths": {
+    "_說明": "背景代理只能改這些；其餘一律只讀。B 級只改佇列項目 files 欄列出的檔（加對應測試檔）。",
+    "B": [
+      "prototypes/troy-prologue/risset.js",
+      "prototypes/troy-prologue/calibration.js",
+      "prototypes/troy-prologue/*.test.js",
+      "prototypes/bow-risset/rules.js",
+      "prototypes/vengeance/vengeance.js",
+      "prototypes/*/*.test.js",
+      "tools/telemetry/*.test.js"
+    ],
+    "A_output": ["docs/process/burn/"]
+  },
+  "never_edit": [
+    "prototypes/troy-prologue/level-troy*.js",
+    "prototypes/troy-prologue/audio.js",
+    "prototypes/troy-prologue/index.html",
+    "CLAUDE.md",
+    ".claude/",
+    "docs/design/"
+  ],
+  "_never_edit_理由": "關卡資料改了就是改玩法；audio.js 要真耳朵；index.html 是畫面角色依序在改，背景代理同時改會衝突；規則與設計文件由總控與使用者定。",
+  "no_api": {
+    "_說明": "不送 API（批次審查）的檔。子代理在本機或雲端容器讀沒關係，只是不要貼進 API 請求。",
+    "paths": [
+      "tools/playtest-recorder/out/",
+      "docs/process/playtests/",
+      "prototypes/telemetry.js",
+      "docs/process/rec-*/",
+      "**/*.webm", "**/*.mp4", "**/*.wav"
+    ],
+    "理由": "試玩紀錄可能有受試者自由填寫的內容；影音檔大又沒用；telemetry.js 管試玩數據的收集與上傳，改動要人看。"
+  },
+  "always_C": [
+    "玩法手感、玩法數值（常數、關卡資料、衛兵路線）",
+    "美術、畫面閃爍與減少動態",
+    "音效聽感、音量",
+    "合併任何分支、刪分支、碰 main",
+    "設計方向題（要不要這個機制、二選一的設計解法）"
+  ],
+  "limits": {
+    "min_free_memory_gb": 1.5,
+    "A_effort": "low",
+    "B_effort": "medium",
+    "B_retry": 1
+  }
+}

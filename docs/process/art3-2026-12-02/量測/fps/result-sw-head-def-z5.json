@@ -1,0 +1,8 @@
+{
+ "mode": "fps",
+ "qs": "?map=final&startZone=5",
+ "sw": true,
+ "fps": 20,
+ "state": null,
+ "errs": []
+}

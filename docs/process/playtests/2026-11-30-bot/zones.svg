@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 186" font-family="sans-serif" font-size="11">
+<rect width="100%" height="100%" fill="#fff"/><text x="4" y="14" font-size="12" font-weight="bold">各段時間（秒）　灰＝程式玩家基準</text>
+<text x="106" y="35" text-anchor="end">1. 木馬腹中</text>
+<rect x="110" y="34" width="7.1" height="4" fill="#bbb"/>
+<rect x="110" y="24" width="7.1" height="9" fill="#2e6da4"/>
+<text x="121.1293056379822" y="33">2</text>
+<text x="106" y="57" text-anchor="end">2. 木馬下</text>
+<rect x="110" y="56" width="74.1" height="4" fill="#bbb"/>
+<rect x="110" y="46" width="132.4" height="9" fill="#2e6da4"/>
+<text x="246.43534718100892" y="55">33</text>
+<text x="106" y="79" text-anchor="end">3. 神殿廣場</text>
+<rect x="110" y="78" width="56.4" height="4" fill="#bbb"/>
+<rect x="110" y="68" width="204.0" height="9" fill="#c0392b"/>
+<text x="318" y="77">51・抓1</text>
+<text x="106" y="101" text-anchor="end">4. 慶宴的街</text>
+<rect x="110" y="100" width="25.8" height="4" fill="#bbb"/>
+<rect x="110" y="90" width="24.5" height="9" fill="#2e6da4"/>
+<text x="138.54981602373886" y="99">6</text>
+<text x="106" y="123" text-anchor="end">5. 城牆下的窄巷</text>
+<rect x="110" y="122" width="38.8" height="4" fill="#bbb"/>
+<rect x="110" y="112" width="38.3" height="9" fill="#2e6da4"/>
+<text x="152.2712878338279" y="121">9</text>
+<text x="106" y="145" text-anchor="end">6. 沒有火的後街</text>
+<rect x="110" y="144" width="98.0" height="4" fill="#bbb"/>
+<rect x="110" y="134" width="43.2" height="9" fill="#2e6da4"/>
+<text x="157.248" y="143">11</text>
+<text x="106" y="167" text-anchor="end">7. 城門</text>
+<rect x="110" y="166" width="91.8" height="4" fill="#bbb"/>
+<rect x="110" y="156" width="87.9" height="9" fill="#2e6da4"/>
+<text x="201.90927002967356" y="165">22</text>
+</svg>

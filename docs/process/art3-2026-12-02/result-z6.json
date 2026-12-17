@@ -1,0 +1,209 @@
+{
+ "mode": "shots",
+ "qs": "?map=final&art=3&startZone=6",
+ "sw": false,
+ "start": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": -0.8,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "bars": {
+   "N": 30,
+   "lit": 1,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 1,
+   "frac": 0.23277777777777797
+  },
+  "stats": {
+   "meshes": 232,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 0
+  }
+ },
+ "atStart": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": -3.05,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "bars": {
+   "N": 30,
+   "lit": 1,
+   "rose": 2,
+   "roseOn": false,
+   "kb": 1,
+   "frac": 0.6394444444444443
+  },
+  "stats": {
+   "meshes": 232,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 0
+  }
+ },
+ "northLook": {
+  "hidden": false,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": null,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "bars": {
+   "N": 30,
+   "lit": 2,
+   "rose": 2,
+   "roseOn": true,
+   "kb": 2,
+   "frac": 0.08277777777777784
+  },
+  "stats": {
+   "meshes": 232,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 2
+  }
+ },
+ "guards": [
+  {
+   "id": "g6a",
+   "x": 74.2,
+   "z": 16,
+   "yaw": -1.57,
+   "state": "patrol"
+  },
+  {
+   "id": "g6b",
+   "x": 73,
+   "z": 22.52,
+   "yaw": 1,
+   "state": "checking"
+  }
+ ],
+ "dark": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": -3.33,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "bars": {
+   "N": 30,
+   "lit": 3,
+   "rose": 4,
+   "roseOn": false,
+   "kb": 3,
+   "frac": 0.5494444444444446
+  },
+  "stats": {
+   "meshes": 232,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 2
+  }
+ },
+ "litR": 9.613379651495208,
+ "litState": {
+  "hidden": false,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": true,
+  "dLit": -9.9,
+  "vm": true,
+  "vmLit": true,
+  "lightsOff": 34,
+  "bars": {
+   "N": 30,
+   "lit": 3,
+   "rose": 4,
+   "roseOn": false,
+   "kb": 3,
+   "frac": 0.9027777777777781
+  },
+  "stats": {
+   "meshes": 232,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 3
+  }
+ },
+ "litAfter": {
+  "hidden": false,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": null,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "bars": {
+   "N": 30,
+   "lit": 3,
+   "rose": 4,
+   "roseOn": true,
+   "kb": 3,
+   "frac": 0.9672222222222229
+  },
+  "stats": {
+   "meshes": 232,
+   "hulls": 219,
+   "guards": 4,
+   "litFlips": 4
+  }
+ },
+ "errs": []
+}

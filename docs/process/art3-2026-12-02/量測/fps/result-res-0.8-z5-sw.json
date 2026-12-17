@@ -1,0 +1,44 @@
+{
+ "mode": "fps",
+ "qs": "?map=final&art=3&a3res=0.8&startZone=5",
+ "sw": true,
+ "fps": 9.9,
+ "state": {
+  "hidden": true,
+  "region": {
+   "x0": 50,
+   "x1": 77.5,
+   "zones": [
+    6,
+    5
+   ]
+  },
+  "inRegion": true,
+  "lit": false,
+  "dLit": -2.62,
+  "vm": true,
+  "vmLit": false,
+  "lightsOff": 34,
+  "res": true,
+  "scale": 0.8,
+  "bars": {
+   "N": 30,
+   "lit": 4,
+   "rose": 5,
+   "roseOn": false,
+   "kb": 4,
+   "frac": 0.3494444444444449
+  },
+  "stats": {
+   "meshes": 243,
+   "hulls": 223,
+   "guards": 4,
+   "litFlips": 0,
+   "merged": {
+    "from": 243,
+    "to": 15
+   }
+  }
+ },
+ "errs": []
+}

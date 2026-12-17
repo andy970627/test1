@@ -1,0 +1,223 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>衛兵越近鼓越急</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&family=Noto+Sans+TC:wght@400;500&display=swap">
+<link rel="stylesheet" href="../ui-tokens.css">
+<style>
+/* 試驗場：衛兵越近鼓越急（設計 2026-11-28-speed-and-gears 做法丙）。聲音角色 12/02。
+   一條街、一個來回走的衛兵；離衛兵越近，聲音層的 DRIVE 越高（多疊快的鼓）。拍點與時鐘照規則，完全不動。 */
+:root { --panel:var(--stone); --line:var(--rule); --dim:var(--muted); }
+body { background:var(--night); color:var(--parchment); margin:0; font:400 var(--fs-14)/1.6 var(--font-body); }
+main { max-width:980px; margin:0 auto; padding:20px 16px 40px; }
+h1 { font:900 var(--fs-28)/1.3 var(--font-title); letter-spacing:.04em; margin:0 0 8px; }
+section { background:var(--panel); border-radius:var(--r-panel); padding:12px 14px; margin-bottom:12px; }
+section > b:first-child { font:900 var(--fs-16)/1.4 var(--font-title); display:block; margin-bottom:6px; }
+canvas { width:100%; height:auto; display:block; background:#14110d; border-radius:6px; touch-action:none; }
+button { background:transparent; color:var(--bronze); border:1px solid var(--bronze); border-radius:var(--r-btn); padding:6px 12px; margin:3px 2px; font:500 var(--fs-14)/1.4 var(--font-body); cursor:pointer; }
+button#start { background:var(--bronze); color:var(--night); }
+.grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:4px 18px; }
+label { display:flex; align-items:center; gap:8px; margin:4px 0; }
+label > span:first-child { min-width:9.5em; }
+label input[type=range] { flex:1; min-width:0; }
+label output { min-width:4.2em; text-align:right; font-variant-numeric:tabular-nums; }
+.read { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px 14px; font-variant-numeric:tabular-nums; }
+.read div b { display:block; font-size:var(--fs-20, 20px); color:var(--parchment); }
+.read div span { color:var(--dim); }
+.bar { height:10px; background:#2a241c; border-radius:5px; overflow:hidden; margin-top:3px; }
+.bar i { display:block; height:100%; width:0; background:var(--bronze); }
+.note { color:var(--dim); }
+ol { margin:4px 0 0 1.2em; padding:0; }
+</style>
+<main>
+  <h1>衛兵越近，鼓越急</h1>
+  <section>
+    <b>怎麼試</b>
+    <ol>
+      <li>按「開始」，用 W A S D（或方向鍵）在街上走，按住 Shift 是跑；衛兵在街中間來回巡邏，不會抓你。</li>
+      <li>閉上眼或不看畫面，只聽鼓：慢慢靠近、再走遠，聽得出他離你多近嗎？急起來時，腳下那個低鼓還踩得到嗎？</li>
+      <li>勾掉「雷達開」再走一次對照；覺得太早急、太晚急或退太快，就拉下面的滑桿，把喜歡的數字記下來。</li>
+    </ol>
+    <p class="note">變急只靠聲音層多疊快的鼓，低鼓的拍點和拍距照規則走、不會變（下面「低鼓拍距」可以看）。圈圈：內圈以內最急，外圈以外不急。</p>
+    <button id="start">開始</button>
+    <button id="stop">停止</button>
+    <label style="display:inline-flex"><input type="checkbox" id="on" checked> 雷達開</label>
+    <label style="display:inline-flex"><input type="checkbox" id="manual"> 用滑桿代替走路</label>
+  </section>
+  <section>
+    <canvas id="cv" width="960" height="270"></canvas>
+  </section>
+  <section>
+    <b>現在</b>
+    <div class="read">
+      <div><span>離衛兵</span><b id="rDist">—</b></div>
+      <div><span>急度（目標）</span><b id="rTarget">—</b></div>
+      <div><span>急度（平滑後）</span><b id="rU">—</b><div class="bar"><i id="rBar"></i></div></div>
+      <div><span>聲音層 DRIVE</span><b id="rDrive">—</b></div>
+      <div><span>每秒鼓聲幾下</span><b id="rHits">—</b></div>
+      <div><span>低鼓拍距</span><b id="rPer">—</b></div>
+    </div>
+  </section>
+  <section>
+    <b>常數（拉了馬上生效）</b>
+    <div class="grid" id="knobs"></div>
+    <label id="manualRow" hidden><span>距離（滑桿代替走路）</span><input type="range" id="mDist" min="0" max="16" step="0.1" value="6"><output id="mDistO"></output></label>
+    <button id="reset">回到預設</button>
+    <button id="copy">複製目前數字</button>
+    <span class="note" id="copied"></span>
+  </section>
+  <section>
+    <b>自備配樂（可不試）</b>
+    <p class="note">選兩個同速度、同長度的音檔：平靜版和緊張版。衛兵越近越往緊張版淡過去，兩版一起起播。配樂目前還沒對齊遊戲的拍點，只是聽感試驗。</p>
+    <label><span>平靜版</span><input type="file" id="fCalm" accept="audio/*"></label>
+    <label><span>緊張版</span><input type="file" id="fUrge" accept="audio/*"></label>
+    <span class="note" id="fInfo"></span>
+  </section>
+</main>
+<script src="level-troy.js"></script>
+<script src="risset.js"></script>
+<script src="audio.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search), MUTE = q.get('mute') === '1';
+  var RR = window.RissetRules, RA = window.RissetAudio, C = RA.CONST;
+  var STREET = { w: 32, h: 9 }, GUARD = { x0: 6, x1: 26, y: 4.5 };
+  var K = { base: 0.3, gspeed: 1.2 };
+  var KNOBS = [
+    ['RADAR_NEAR', '內圈（最急）公尺', 0.5, 5, 0.1, C], ['RADAR_FAR', '外圈（開始急）公尺', 3, 25, 0.5, C],
+    ['RADAR_CURVE', '曲線（大＝靠近才急）', 0.5, 3, 0.1, C], ['RADAR_MAX', '最急時推多少', 0, 1, 0.05, C],
+    ['RADAR_ATK', '變急反應（秒）', 0.05, 2, 0.05, C], ['RADAR_REL', '退回反應（秒）', 0.1, 6, 0.1, C],
+    ['base', '底線 DRIVE（不靠近時）', 0, 1, 0.05, K], ['gspeed', '衛兵速度 m/s', 0, 3, 0.1, K]
+  ];
+  var DEF = {}; KNOBS.forEach(function (k) { DEF[k[0]] = k[5][k[0]]; });
+  KNOBS.forEach(function (k) {
+    var row = document.createElement('label');
+    row.innerHTML = '<span>' + k[1] + '</span><input type="range" min="' + k[2] + '" max="' + k[3] + '" step="' + k[4] + '"><output></output>';
+    var inp = row.querySelector('input'), out = row.querySelector('output');
+    inp.value = k[5][k[0]]; out.textContent = (+inp.value).toFixed(2);
+    inp.oninput = function () { k[5][k[0]] = +inp.value; out.textContent = (+inp.value).toFixed(2); if (k[0] === 'base' && audio) audio.setDrive(K.base); };
+    k.inp = inp; k.out = out;
+    $('knobs').appendChild(row);
+  });
+  $('reset').onclick = function () { KNOBS.forEach(function (k) { k[5][k[0]] = DEF[k[0]]; k.inp.value = DEF[k[0]]; k.out.textContent = (+DEF[k[0]]).toFixed(2); }); if (audio) audio.setDrive(K.base); };
+  $('copy').onclick = function () {
+    var o = {}; KNOBS.forEach(function (k) { o[k[0]] = k[5][k[0]]; });
+    var txt = '衛兵越近鼓越急 試驗場數字：' + JSON.stringify(o);
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { $('copied').textContent = '已複製'; }, function () { $('copied').textContent = txt; });
+  };
+  $('manual').onchange = function () { $('manualRow').hidden = !this.checked; };
+  $('mDist').oninput = function () { $('mDistO').textContent = (+this.value).toFixed(1) + ' m'; }; $('mDist').oninput();
+
+  var ctx = null, audio = null, g = null, raf = 0, lastT = 0, logAt = 0;
+  var pl = { x: 2, y: 2 }, gd = { x: GUARD.x0, y: GUARD.y, dir: 1 }, keys = {}, beatFlash = 0, lastBeat = null;
+  function newLevel(t0) {
+    var level = Object.assign({}, RR.buildLevel(), { guards: [] });
+    g = RR.createLevel({ t0: t0, T: { COVER_MODE: true, DRIVE_MODE: false }, startZone: 2, level: level });
+    if (g.phase === 'intro' && g.start) g.start();
+  }
+  function start() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    if (audio) return;
+    var t0 = ctx.currentTime + 0.1;
+    newLevel(t0);
+    audio = RA.createAudio(ctx, { T: 12, t0: t0, log: true, rules: RR });
+    audio.setMaster(MUTE ? 0 : 0.8);
+    audio.setDrive(K.base);
+    lastT = ctx.currentTime;
+    raf = requestAnimationFrame(frame);
+  }
+  function stop() {
+    cancelAnimationFrame(raf); raf = 0;
+    if (audio) { audio.dispose(); audio = null; }
+    if (ctx) { ctx.close(); ctx = null; }
+  }
+  $('start').onclick = start; $('stop').onclick = stop;
+  window.addEventListener('keydown', function (e) { keys[e.code] = true; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); });
+  window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+  window.addEventListener('blur', function () { keys = {}; });
+
+  function dist() { return $('manual').checked ? +$('mDist').value : Math.hypot(pl.x - gd.x, pl.y - gd.y); }
+  function frame() {
+    raf = requestAnimationFrame(frame);
+    var t = ctx.currentTime, dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
+    // 玩家
+    var vx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    var vy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+    var sp = (RR.T ? RR.T.WALK : 2.6) * (keys.ShiftLeft || keys.ShiftRight ? 2 : 1), L = Math.hypot(vx, vy);
+    if (L > 0 && !$('manual').checked) { pl.x += vx / L * sp * dt; pl.y += vy / L * sp * dt; }
+    pl.x = Math.max(0.3, Math.min(STREET.w - 0.3, pl.x)); pl.y = Math.max(0.3, Math.min(STREET.h - 0.3, pl.y));
+    // 衛兵來回走
+    gd.x += gd.dir * K.gspeed * dt;
+    if (gd.x > GUARD.x1) { gd.x = GUARD.x1; gd.dir = -1; } else if (gd.x < GUARD.x0) { gd.x = GUARD.x0; gd.dir = 1; }
+    // 規則（只給時鐘；沒有衛兵、沒有輸入）
+    if (!g || g.phase !== 'play') newLevel(t);
+    g.step(t, {});
+    audio.setRadar($('on').checked ? dist() : null);
+    audio.update(g);
+    // 低鼓拍點閃一下（規則的拍點）
+    var nb = g.bass && g.bass.nextBeat;
+    if (lastBeat != null && nb !== lastBeat) beatFlash = 1;
+    lastBeat = nb; beatFlash = Math.max(0, beatFlash - dt * 4);
+    // 面板
+    var r = audio.getRadar(), log = audio.log, hits = 0;
+    for (var i = log.length - 1; i >= 0 && i > log.length - 3000; i--) { var e = log[i]; if (e.type === 'beat' && e.t <= t && e.t > t - 1) hits++; }
+    if (t - logAt > 5) { logAt = t; var keep = log.filter(function (e) { return e.t == null || e.t > t - 2; }); log.length = 0; Array.prototype.push.apply(log, keep); }
+    var d = dist();
+    $('rDist').textContent = d.toFixed(1) + ' m';
+    $('rTarget').textContent = $('on').checked ? r.target.toFixed(2) : '關';
+    $('rU').textContent = r.u.toFixed(2); $('rBar').style.width = (r.u * 100).toFixed(0) + '%';
+    $('rDrive').textContent = r.drive.toFixed(2);
+    $('rHits').textContent = hits;
+    $('rPer').textContent = (g.bass ? g.bass.period : NaN).toFixed(3) + ' 秒';
+    draw(r);
+  }
+  var cv = $('cv'), c2 = cv.getContext('2d');
+  function draw(r) {
+    var W = cv.width, H = cv.height, s = Math.min(W / STREET.w, H / STREET.h);
+    var ox = (W - STREET.w * s) / 2, oy = (H - STREET.h * s) / 2;
+    c2.clearRect(0, 0, W, H);
+    c2.fillStyle = '#211b14'; c2.fillRect(ox, oy, STREET.w * s, STREET.h * s);
+    c2.strokeStyle = 'rgba(200,170,120,.12)'; c2.lineWidth = 1;
+    for (var x = 0; x <= STREET.w; x += 2) { c2.beginPath(); c2.moveTo(ox + x * s, oy); c2.lineTo(ox + x * s, oy + STREET.h * s); c2.stroke(); }
+    var gx = ox + gd.x * s, gy = oy + gd.y * s;
+    // 外圈、內圈
+    c2.save(); c2.beginPath(); c2.rect(ox, oy, STREET.w * s, STREET.h * s); c2.clip();
+    c2.fillStyle = 'rgba(190,60,40,' + (0.08 + 0.25 * r.u).toFixed(3) + ')';
+    c2.beginPath(); c2.arc(gx, gy, C.RADAR_NEAR * s, 0, Math.PI * 2); c2.fill();
+    c2.setLineDash([6, 6]); c2.strokeStyle = 'rgba(220,150,80,.45)';
+    c2.beginPath(); c2.arc(gx, gy, C.RADAR_FAR * s, 0, Math.PI * 2); c2.stroke(); c2.setLineDash([]);
+    c2.restore();
+    // 衛兵（面向箭頭）
+    c2.fillStyle = '#c0412d'; c2.beginPath(); c2.arc(gx, gy, 0.45 * s, 0, Math.PI * 2); c2.fill();
+    c2.strokeStyle = '#c0412d'; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(gx, gy); c2.lineTo(gx + gd.dir * 0.9 * s, gy); c2.stroke();
+    // 玩家（低鼓拍點時亮一下）
+    var px = ox + pl.x * s, py = oy + pl.y * s;
+    c2.fillStyle = 'rgba(230,200,140,' + (0.55 + 0.45 * beatFlash).toFixed(3) + ')';
+    c2.beginPath(); c2.arc(px, py, (0.38 + 0.12 * beatFlash) * s, 0, Math.PI * 2); c2.fill();
+    if (!$('manual').checked) { c2.strokeStyle = 'rgba(230,200,140,.3)'; c2.lineWidth = 1; c2.beginPath(); c2.moveTo(px, py); c2.lineTo(gx, gy); c2.stroke(); }
+  }
+  draw({ u: 0 });
+
+  function loadFile(inp, slot) {
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      if (!audio) start();
+      f.arrayBuffer().then(function (ab) { return audio.loadTrack(ab, slot ? { slot: slot } : undefined); }).then(function () {
+        audio.setMusicMode('mix');
+        var m = audio.getMusic(); $('fInfo').textContent = (m.hasTrack ? '平靜版已載入' : '還沒有平靜版') + '・' + (m.hasUrge ? '緊張版已載入' : '還沒有緊張版');
+      }, function (e) { $('fInfo').textContent = '解不開這個檔：' + e.message; });
+    };
+  }
+  loadFile($('fCalm'), null); loadFile($('fUrge'), 'urge');
+
+  // 自動化用（錄影、量測）
+  window.__radarLab = {
+    start: start, stop: stop,
+    setPlayer: function (x, y) { pl.x = x; pl.y = y; }, setGuard: function (x, dir) { gd.x = x; if (dir) gd.dir = dir; },
+    state: function () { return audio ? Object.assign({ player: pl, guard: gd, period: g.bass && g.bass.period, nextBeat: g.bass && g.bass.nextBeat }, audio.getRadar()) : null; },
+    K: K, C: C
+  };
+})();
+</script>

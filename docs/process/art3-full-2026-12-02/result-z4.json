@@ -1,0 +1,25 @@
+{
+ "mode": "zshot",
+ "qs": "?map=final&startZone=4",
+ "sw": false,
+ "state": {
+  "region": null,
+  "inRegion": false,
+  "lit": false,
+  "dLit": null,
+  "vm": false,
+  "vmLit": false,
+  "lightsOff": 0,
+  "res": false,
+  "scale": 0.6,
+  "bars": null,
+  "stats": {
+   "meshes": 0,
+   "hulls": 0,
+   "guards": 0,
+   "litFlips": 0
+  }
+ },
+ "zone": 4,
+ "errs": []
+}
