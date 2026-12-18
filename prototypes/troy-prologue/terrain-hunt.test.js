@@ -193,3 +193,26 @@ test('地形甲：倒塌的屋子瓦礫能走、越往西北越高；殘牆照�
     assert.ok(g.player.x > 68.6 - 1e-6 && g.player.z > 9.6 - 1e-6, '被西、北殘牆擋住 ' + g.player.x.toFixed(2) + ',' + g.player.z.toFixed(2));
   }
 });
+
+// 12/18 手感提案「踩拍最安靜、亂按最吵」：燈亮自己踩時，比 0.27 秒更密的亂按會變慢（步長減半）又變吵（6 公尺內都聽得到）。
+function mashRun(mash, hz) {
+  const g = mk({ STEP_MODE: 'manual', MANUAL_TRIGGER: 'light', MANUAL_MASH: mash }, 3);
+  const q = g.guards.find((o) => o.id === 'g3b');
+  g.player.x = 19; g.player.z = 28;
+  q.state = 'checking'; q.check = { target: { x: q.x, z: q.z }, walkTo: { x: q.x, z: q.z }, home: { x: q.x, z: q.z }, phase: 'listen', from: 0, until: 99, baseYaw: q.yaw, stuckT: 0, susp: 0 };
+  let t = run(g, 0, 0.2, {});
+  const x0 = g.player.x, z0 = g.player.z, ev = [];
+  const per = 1 / hz;
+  for (let i = 0; i < 120; i++) { t += 1 / 60; g.step(t, { mx: 0, mz: (t % per) / per < 0.5 ? -1 : 0 }); ev.push(...g.drain()); }
+  return { g, d: Math.hypot(g.player.x - x0, g.player.z - z0), mashEv: ev.filter((e) => e.mash).length };
+}
+
+test('亂按：規則預設關，開了以後連按 4 下／秒變慢、慢踩不受影響', () => {
+  assert.strictEqual(R.T.MANUAL_MASH, false, '規則預設照舊，整關由頁面打開');
+  const off4 = mashRun(false, 4), on4 = mashRun(true, 4), off2 = mashRun(false, 2), on2 = mashRun(true, 2);
+  assert.ok(on4.g.manual.on && off4.g.manual.on);
+  assert.ok(on4.d < off4.d * 0.75, `亂按要變慢：${on4.d.toFixed(2)} vs ${off4.d.toFixed(2)}`);
+  assert.ok(on4.d <= 2.6 * 2, '亂按 2 秒不超過 5.2 公尺');
+  assert.ok(Math.abs(on2.d - off2.d) < 1e-6, '一拍一下的慢踩完全不變');
+  assert.ok(on4.mashEv > 0 && off4.mashEv === 0 && on2.mashEv === 0, '只有亂按的腳步帶 mash 記號（給聲音放大）');
+});
