@@ -467,6 +467,7 @@
    * kind = 'blind'（一般：循環開頭 BLIND_LEN 秒）或 'alert'（警戒：兩個低音拍正中央 BLIND_LEN 秒）。
    * 一般盲區用 cycle.anchor 外推，並遵守 nextFake：下一次交接是假驟降時，該次沒有盲區。
    */
+  const WIN_CAP = 4096;   // 12/19 blindWindows 一次最多算幾個窗（正常呼叫只看幾秒到 40 秒，用不到；防壞輸入卡死）
   function blindWindows(a, b, game) {
     if (!(b > a) || !game) return [];
     const K = game.T || T;
@@ -478,11 +479,12 @@
 
     if (alert) {
       const bass = game.bass || {};
-      const period = bass.period || K.BASS_PERIOD;
+      // 12/19 blindwindows-loop：period ≤ 0、NaN、Infinity 一律當沒給（用 BASS_PERIOD）；迴圈最多 WIN_CAP 圈，b = Infinity 或 period 極小也不會卡死整頁
+      const period = bass.period > 0 && Number.isFinite(bass.period) ? bass.period : K.BASS_PERIOD;
       const anchor = Number.isFinite(bass.anchor) ? bass.anchor : 0;
       const half = BL / 2;
       let k = Math.max(0, Math.floor((a - anchor - half) / period));
-      while (true) {
+      for (let guard = 0; guard < WIN_CAP; guard++) {
         const mid = anchor + (k + 0.5) * period;
         const from = mid - half;
         const to = mid + half;
@@ -507,7 +509,9 @@
     const startOf = (cyc) => (cyc === aIdx && Number.isFinite(an.start)) ? an.start : an.t + (cyc - u0) * an.T;
 
     const minCyc = Math.floor(ua) - 1;
-    const maxCyc = Math.ceil(ub) + 1;
+    // 12/19 blindwindows-loop：循環長度 0 或 b = Infinity 時 ua／ub 不是有限值，迴圈會跑不完；回空陣列，範圍最多 WIN_CAP 圈
+    if (!Number.isFinite(minCyc) || !Number.isFinite(ub)) return out;
+    const maxCyc = Math.min(Math.ceil(ub) + 1, minCyc + WIN_CAP);
 
     for (let cyc = minCyc; cyc <= maxCyc; cyc++) {
       if (fakeCyc(cyc)) continue;

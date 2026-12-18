@@ -1175,6 +1175,36 @@ test('11/09 4A：blindWindows 與逐幀 cycle.blind 取樣一致（0.05 秒）',
   }
 });
 
+// 12/19 blindwindows-loop（burn-queue）：警戒分支 while(true)、一般分支 for 迴圈遇到壞輸入不能卡死整頁。
+// 迴圈卡住時同一條執行緒的計時器救不了，所以每個情境開子行程跑，2 秒內沒回來就算卡死。
+test('blindwindows-loop：period ≤ 0／Infinity、b = Infinity、循環長度 0 都在限時內回傳；正常輸入不變', () => {
+  const { spawnSync } = require('node:child_process');
+  const AL = (per) => `{ T: R.T, panic: { active: true }, hunted: false, bass: { anchor: 0, period: ${per} }, cycle: {} }`;
+  const cases = {
+    'alert period 0': [AL(0), '0', '8'],
+    'alert period −2.4': [AL(-2.4), '0', '8'],
+    'alert period Infinity': [AL('Infinity'), '0', '8'],
+    'alert period 1e-12': [AL(1e-12), '0', '8'],
+    'alert b Infinity': [AL(2.4), '0', 'Infinity'],
+    '一般 b Infinity': ['{ T: R.T, panic: { active: false }, hunted: false, time: 0, cycle: { p: 0, anchor: { t: 0, p: 0, T: 10, index: 0 } } }', '0', 'Infinity'],
+    '一般 循環長度 0': ['{ T: R.T, panic: { active: false }, hunted: false, time: 5, cycle: { p: 0, anchor: { t: 5, p: 0, T: 0, index: 0 } } }', '0', '8'],
+  };
+  for (const [name, [g, a, b]] of Object.entries(cases)) {
+    const code = `const R = require(${JSON.stringify(require.resolve('./risset.js'))});` +
+      `try { const w = R.blindWindows(${a}, ${b}, ${g}); if (!Array.isArray(w)) process.exit(3); } catch (e) { process.exit(2); }`;
+    const r = spawnSync(process.execPath, ['-e', code], { timeout: 2000 });
+    assert.ok(r.signal == null && (r.status === 0 || r.status === 2), `${name}：沒在 2 秒內回傳或丟錯（status ${r.status}、signal ${r.signal}）${r.stderr}`);
+  }
+  // 正常輸入：警戒與一般盲區照舊
+  const A = { T: K, panic: { active: true }, hunted: false, bass: { anchor: 0, period: 2.4 }, cycle: {} };
+  const wa = R.blindWindows(0, 8, A);
+  assert.equal(wa.length, 3);
+  for (let i = 0; i < 3; i++) { assert.ok(near(wa[i].from, (i + 0.5) * 2.4 - R.blindLen(K) / 2)); assert.equal(wa[i].kind, 'alert'); }
+  const G = { T: K, panic: { active: false }, hunted: false, time: 0, cycle: { p: 0, anchor: { t: 0, p: 0, T: 10, index: 0 } } };
+  const wg = R.blindWindows(0, 30, G);
+  assert.deepEqual(wg.map((w) => w.from), [0, 10, 20]);
+});
+
 test('8.4 beatsBetween：依 anchor 外推，回傳 [a, b) 內的拍點時間與層別', () => {
   const an = { t: 100, p: 0.25, T: 8, index: 3 };
   const G = fakeGame(an);
