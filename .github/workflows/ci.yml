@@ -80,6 +80,7 @@ jobs:
           node-version: '22'
       - run: node --test prototypes/*/*.test.js prototypes/odyssey-series/*.test.js tools/telemetry/*.test.js
       - name: 打包檢查（相對連結）
+        shell: bash   # 12/18：寫明 bash 才會開 pipefail，打包失敗不再被 tail 的成功蓋掉
         run: bash tools/build-itch.sh | tail -5
       # 11/17：整關冒煙——打包出的站台每一頁用無頭 Chromium 開 3 秒，主控台錯誤、例外、404 就失敗（約 1～2 分鐘）
       - name: 安裝 Playwright（冒煙用）
