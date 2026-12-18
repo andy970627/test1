@@ -3585,7 +3585,7 @@ function demoCard() { storyShow('demo', demoStart); }
 //     calibClicks(n) 回傳的拍點是同一個 actx 的排程時間（秒）。關掉校準畫面時丟掉這個聲音層，開局再照常 makeAudio。
 //   敲擊時間和現有判定同一公式（actx.currentTime − outputLatency，同 pend.actAt）。
 // ------------------------------------------------------------
-const CAL_N = 8, CAL_TAIL = .6, CAL_AUTO_MS = 1600;   // 鼓聲數；最後一拍後再等多久收尾（秒）；校準成功後自動開局（毫秒）
+const CAL_N = DEMO_ON ? 6 : 8, CAL_TAIL = .6, CAL_AUTO_MS = 1600;   // 鼓聲數；最後一拍後再等多久收尾（秒）；校準成功後自動開局（毫秒）   // 12/18：短展示每人都要校準，鼓聲 8→6 下（有效仍要 5 下）
 const CAL = { open: false, phase: 'idle', done: false, offsetMs: null, spreadMs: null, beats: null, taps: [], endAt: 0, poll: 0, auto: 0, inst: null };
 const CAL_OFF = URLQ.get('calib') === '0';
 function calibEstimator() { const C = window.RissetCalib || (Rules && Rules.RissetCalib); return C && typeof C.estimate === 'function' ? C : null; }
@@ -6556,7 +6556,7 @@ function backToIntro() {
   document.body.classList.remove('playing');
   pauseSetMove(false); $('optSlotIntro').appendChild($('opts'));
   FEAT.call('menu');                             // 新功能檔：回到開場
-  if (DEMO_ON) { TRIM.seen = {}; HINT_KEY.clear(); demoCard(); return; }   // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理；提示「第一次長句＋旁白」重新給下一位（12/17 外部審查第 4 題）
+  if (DEMO_ON) { TRIM.seen = {}; HINT_KEY.clear(); CAL.done = false; CAL.offsetMs = null; CAL.spreadMs = null; demoCard(); return; }   // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理；提示「第一次長句＋旁白」重新給下一位（12/17 外部審查第 4 題）   // 12/18：每位觀眾重新校準（換人可能換耳機）
   $('intro').hidden = false; $('intro').scrollTop = 0;
   telSurveyShow('intro'); telCount();               // 回開場＝一局結束：還沒問過就在開場畫面問
 }
@@ -6656,7 +6656,7 @@ const FEAT = (() => {
   };
   return { list, call, names: () => list.filter(F => F.on).map(F => F.name) };
 })();
-window.TroyDebug = { backToIntro, feats: () => FEAT.names(), get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, a3glow: a3Glow, renderer, halo: A3HALO, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
+window.TroyDebug = { backToIntro, trim: TRIM, feats: () => FEAT.names(), get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, a3glow: a3Glow, renderer, halo: A3HALO, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
 // 12/14 使用者「整关试玩等各个开关能都直接按了即开始，而不需再多一个中继页面」：測試入口的連結帶 ?go=1，載入完直接開局（跳過「點一下開始」）。
 //   瀏覽器規定聲音和鎖滑鼠都要在這一頁點一下才行：聲音沒開成就提示點一下畫面，那一下同時開聲音、鎖滑鼠。

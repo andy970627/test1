@@ -127,3 +127,26 @@ test('不是短展示：回開場（同一位玩家）照舊保留已看過的�
   H.backToIntro();
   assert.deepEqual([...H.trimHint({ key: 'step', a: 'x' })], ['長句']);
 });
+
+test('短展示回開場換人：每位觀眾重新校準（12/18）', () => {
+  const { ctx, H } = harness({ demo: true });
+  ctx.CAL.done = true; ctx.CAL.offsetMs = 120;
+  H.backToIntro();
+  assert.equal(ctx.CAL.done, false, '下一位觀眾要重新校準');
+  assert.equal(ctx.CAL.offsetMs, null, '上一位的偏差不能帶給下一位');
+});
+
+test('不是短展示：回開場（同一位玩家）保留校準結果', () => {
+  const { ctx, H } = harness({ demo: false });
+  ctx.CAL.done = true; ctx.CAL.offsetMs = 120;
+  H.backToIntro();
+  assert.equal(ctx.CAL.done, true);
+  assert.equal(ctx.CAL.offsetMs, 120);
+});
+
+test('短展示的校準比較短：鼓聲 6 下，仍不少於有效下數', () => {
+  const m = /^const CAL_N = DEMO_ON \? (\d+) : (\d+),/m.exec(PAGE);
+  assert.ok(m, 'CAL_N 要依短展示分開');
+  const MIN = require('./calibration.js').MIN_TAPS;
+  assert.ok(+m[1] < +m[2] && +m[1] > MIN, `短展示 ${m[1]} 下，一般 ${m[2]} 下，有效要 ${MIN} 下`);
+});
