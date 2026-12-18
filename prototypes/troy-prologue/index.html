@@ -1826,18 +1826,19 @@ const A3UF = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vect
 //   lo＝最暗一階往上的漸亮區（光強從 lo[0] 到 lo[1] 由黑漸亮到半亮；[0,0]＝舊的一像素硬邊）
 //   hi＝半亮到全亮那條邊的過渡寬度（牆面）；地面的全亮邊＝衛兵感知半徑 r 的邊，一律留硬邊
 //   amb＝照不到火的地方留的微光（黑處還隱約看得到牆和輪廓）；最響一擊的閃光、開場黃昏照舊疊在上面
+//   flash＝第 6 段乙版最響一擊的閃光（蓋過 FLASH_AMB）：12/18 使用者選丙，G2 由 .22 調到 .3，讓「微光→閃光」的反差回到原本 0→.22 的程度（約 .21），各版都照這個反差配；G0 不變
 const A3_GLOW = {
-  0: { lo: [0, 0], hi: 0, loF: [0, 0], amb: 0 },
-  1: { lo: [.22, .4], hi: .12, loF: [.62, 1.05], amb: .05 },
-  2: { lo: [.1, .46], hi: .3, loF: [.3, 1.15], amb: .09 },
-  3: { lo: [.03, .62], hi: .55, loF: [.1, 1.4], amb: .13 },
+  0: { lo: [0, 0], hi: 0, loF: [0, 0], amb: 0, flash: .22 },
+  1: { lo: [.22, .4], hi: .12, loF: [.62, 1.05], amb: .05, flash: .26 },
+  2: { lo: [.1, .46], hi: .3, loF: [.3, 1.15], amb: .09, flash: .3 },
+  3: { lo: [.03, .62], hi: .55, loF: [.1, 1.4], amb: .13, flash: .34 },
 };
 const A3_GLOW_Q = (() => { const g = URLQ.get('glow'); return g != null && A3_GLOW[g] ? +g : 2; })();
 function a3Glow(n) {                               // 換漸層版本（TroyDebug.a3glow(n) 截圖對照用）
-  const G = A3_GLOW[n] || A3_GLOW[2]; A3.glow = n in A3_GLOW ? +n : 2; A3.AMB = G.amb;
+  const G = A3_GLOW[n] || A3_GLOW[2]; A3.glow = n in A3_GLOW ? +n : 2; A3.AMB = G.amb; A3.FLASH_AMB = G.flash;
   A3U.a3G.value.set(G.lo[0], G.lo[1], G.hi); A3UF.a3G.value.set(G.loF[0], G.loF[1], 0);
   if (!(A3.flashT > 0) && !A3.camAmb) A3U.a3Amb.value = A3.AMB;
-}   // 地面用的分階邊界（環境光共用）
+}
 // 12/3 地板閃爍（docs/process/flicker-diagnosis-2026-12-03.md 第 1 項）：分階邊在三角形內部，抗鋸齒管不到，光一動邊就爬；
 //   改用 fwidth 量一個像素的亮度變化，邊上做 A3_EDGE_PX 像素寬的 smoothstep，看起來仍是硬切，但不再一格一格跳
 const A3_EDGE_GLSL = 'float a3w = max(fwidth(a3li) * 1.25, 1e-4);\n#define A3E(t) smoothstep((t) - a3w * .5, (t) + a3w * .5, a3li)\n';
