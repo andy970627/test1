@@ -205,6 +205,7 @@
     BACK_EAR_CROUCH: true, // 只有蹲著時才縮；站著走、站著等照舊整個 r(p)
     // 12/2 節拍鍵（docs/design/2026-12-02-beatkey-contract.md 第 5 節）：空白鍵點一下＝踩拍、按住＝屏息。兩個開關都關著時，規則不讀新的輸入欄位，和之前逐幀相同
     HOP_MODE: false,      // 小衝開關
+    HOP_HUNT_ONLY: false, // 12/15 使用者定：小衝只在被追時能用（開著時，沒被追的空白鍵照舊是屏息，不先當「點」）
     HOP_DIV: 1,           // 小衝踩低鼓的幾分之一拍（1＝2.4 秒一拍，2＝1.2 秒）
     HOP_WIN: 0.12,        // 小衝判定寬度（秒，拍點前後各這麼多）
     HOP_LEN: 1.5,         // 踩準滑幾公尺
@@ -257,6 +258,14 @@
     //   'light'＝看燈號（使用者 12/15 定）：任一衛兵火把亮（起疑、查看、高度警覺、追殺）就自己踩；燈全熄後第 MANUAL_OFF_BEATS 下低鼓才切回；
     //     背刺範圍（衛兵背後扇形 MANUAL_BACKSTAB_R 內）一律自己踩。追殺中按住 Shift 仍可跑（跑本來就大聲）。
     MANUAL_TRIGGER: 'circle',
+    // 12/18 手感「踩拍最安靜、亂按最吵」（支援提案 12/17，原帳號 12/18 選「照提案：變慢又變吵」，數值暫定、Mac 實測再定）：
+    //   自己踩時，離上一步不到 MANUAL_MASH_GAP 秒、又沒踩在拍上的一步＝亂按：步長 × MANUAL_MASH_LEN_MUL，聲音傳 MANUAL_MASH_R 公尺，
+    //   巡邏的衛兵任何相位都聽得到（不看 p > HIGH_P）；查看、追殺中的衛兵也用 max(SEARCH_STEP_R, MANUAL_MASH_R)。蹲著照 CROUCH_R ÷ MOVES_STEP_R 等比例縮。
+    //   踩在拍上的步一律不算亂按（被蓋住，照舊最安靜）；單次踩歪照舊。腳步事件多帶 mash: true（聲音層加大一點）。
+    MANUAL_MASH: false,   // 規則預設關，整關由頁面打開（?mash=old 退回）
+    MANUAL_MASH_GAP: 0.27, // ＝STEP_GAP 0.45 × STEP_GAP_MIN 0.6，和自動走最密的一步一樣；比這更快就不是跟鼓【暫定】
+    MANUAL_MASH_LEN_MUL: 0.5, // 亂按那一步的步長倍數（0.9 → 0.45 公尺）【暫定】
+    MANUAL_MASH_R: 6,     // 亂按那一步的聲音半徑：比單次踩歪（巡邏 4、查看 5）遠、比跑（RUN_R 8）近【暫定】
     MANUAL_OFF_BEATS: 2,  // 燈熄後第幾下低鼓切回自動走（2＝多等一到兩拍）【暫定】
     MANUAL_BACKSTAB_R: 3.2, // 背刺強制自己踩的距離（＝HINT_KILL_R，可暗殺提示開始的距離）
     // 12/15 追殺脫身（題 C，參考《潛龍諜影 V》四點）：'old'＝現行；'mgs'＝四點全開：
@@ -1908,7 +1917,7 @@
         reflexPrev = { dir: dirNow, breath: brNow };
       }
       // 12/2 節拍鍵：任一開關開著時，空白鍵按下先當「點」，按住超過 TAP_MAX 才算屏息；右鍵（breathNow）立刻屏息。都關著時 breathIn 就是 inp.breath
-      const beatKey = !!(K.HOP_MODE || (K.MOVES_MODE && K.RUN_BIND_MODE && K.RUN_BIND_MODE !== 'off'));
+      const beatKey = !!((K.HOP_MODE && (!K.HOP_HUNT_ONLY || g.hunted)) || (K.MOVES_MODE && K.RUN_BIND_MODE && K.RUN_BIND_MODE !== 'off'));
       let breathIn = inp.breath, tapPress = null, tapRelease = null;
       if (beatKey) {
         if (inp.beatTap) { pl.tap = { at: inp.beatTapAt != null ? Math.min(inp.beatTapAt - offS, t) : t, done: false, breath: false }; tapPress = pl.tap; }
@@ -2027,7 +2036,7 @@
           if (ok) pl.hopBeat = J.beatT; else hopLoud = true;
           const H = g.hop; H.combo = ok ? H.combo + 1 : 0; H.lastErr = J.err; H.lastLen = len;
           pl.hopSlide = { dx: (inp.mx || 0) / dirLen * len, dz: (inp.mz || 0) / dirLen * len, t0: t, k: 0 };
-          emit('sfx', 'hop', { x: pl.x, z: pl.z, ok, beatT: J.beatT, err: J.err, len, combo: H.combo });
+          emit('sfx', 'hop', { x: pl.x, z: pl.z, ok, beatT: J.beatT, err: J.err, len, combo: H.combo, to: { x: pl.x + pl.hopSlide.dx, z: pl.z + pl.hopSlide.dz }, hunt: !!g.hunted });
         }
         // 'need'：跑的時候一個拍點窗過完都沒踩準，發 run_miss（每拍一次；只算開始跑之後的拍）
         if (running && RB.mode === 'need') {
@@ -2042,7 +2051,7 @@
       // 移動與衝刺（屏息時不能動；開關開著時按住空白鍵就不能動）
       const ox = pl.x, oz = pl.z;
       let walked = false;
-      let strideStepNow = null;   // 走法試驗場：這一幀踏出的一步 {masked, beatT, start, manual}
+      let strideStepNow = null;   // 走法試驗場：這一幀踏出的一步 {masked, beatT, start, manual, mash}
       if (!pl.breathing && !stopHold) {
         let mx = inp.mx, mz = inp.mz;
         const len = Math.hypot(mx, mz);
@@ -2061,11 +2070,13 @@
             const rested = t - pl.lastStrideT > K.STEP_GAP * K.STEP_GAP_MAX + 1e-9;
             const go = inCircle ? edge : (rested || t >= pl.nextStrideT - 1e-9);
             if (go) {
-              const L = K.STRIDE_LEN * (crouching ? K.CROUCH_SPEED_MUL : 1);
+              let L = K.STRIDE_LEN * (crouching ? K.CROUCH_SPEED_MUL : 1);
+              const mashGap = !!K.MANUAL_MASH && inCircle && t - pl.lastStrideT < K.MANUAL_MASH_GAP - 1e-9;   // 12/18 亂按：離上一步太近
               const judgeT = inp.moveAt == null && inCircle ? actT : moveT;   // 新按下方向鍵（圈內、站定起步）都用方向鍵按下的時間
               const start = inCircle || rested;
               const masked = start ? stepMasked(judgeT, g, stepWin) : pl.nextStrideBeat != null;
               strideStepNow = { masked, beatT: masked ? (start ? nearestMaskBeat(judgeT, g, stepWin) : pl.nextStrideBeat) : null, start, manual: inCircle };
+              if (mashGap && !masked) { L *= K.MANUAL_MASH_LEN_MUL; strideStepNow.mash = true; }   // 踩在拍上的不算亂按
               pl.slide = { dx: mx * L, dz: mz * L, t0: t, k: 0 };
               pl.lastStrideT = t;
               const nx = nextStepAt(t, g);
@@ -2133,7 +2144,7 @@
         }
         // 第 18.7 節：新鼓聲（MOVES_MODE 開、T.DRUMS 不是 'old'）時，追殺中、你不在影子裡（追兵知道你在哪）的腳步一律出聲；
         // 躲進影子就恢復照拍點判定；最響一擊照舊有效（掩護窗裡衛兵本來就察覺不到）。?drums=old 照舊。
-        if (stepNow && K.MOVES_MODE && K.DRUMS !== 'old' && g.hunted && !pl.hidden && !blind) stepNow = { masked: false, beatT: null, start: stepNow.start, manual: stepNow.manual };
+        if (stepNow && K.MOVES_MODE && K.DRUMS !== 'old' && g.hunted && !pl.hidden && !blind) stepNow = { masked: false, beatT: null, start: stepNow.start, manual: stepNow.manual, mash: stepNow.mash };
         if (stepNow) {
           lastStepT = t;
           stepLoud = !stepNow.masked;
@@ -2154,7 +2165,7 @@
               emit('sfx', 'step_loud', stepX({ x: pl.x, z: pl.z, beatT: null, start: false }));
             }
           } else
-          emit('sfx', stepNow.masked ? 'step_masked' : 'step_loud', stepX(strideMode ? { x: pl.x, z: pl.z, beatT: stepNow.beatT, stride: true, manual: !!stepNow.manual } : { x: pl.x, z: pl.z, beatT: stepNow.beatT }));
+          emit('sfx', stepNow.masked ? 'step_masked' : 'step_loud', stepX(strideMode ? Object.assign({ x: pl.x, z: pl.z, beatT: stepNow.beatT, stride: true, manual: !!stepNow.manual }, stepNow.mash && !stepNow.masked ? { mash: true } : {}) : { x: pl.x, z: pl.z, beatT: stepNow.beatT }));
           if (g.hunted && !K.MOVES_MODE) {   // 第 16.2 節：開關開著時拿掉「連續踩準三步讓追兵減速」（走路是自動對齊鼓點的，不算玩家的技巧）
             if (stepNow.masked) {
               g.huntSteps++;
@@ -2354,21 +2365,26 @@
         // 第 16.4 節：STEP_MODE 'manual' 時踩歪的腳步一律固定半徑（巡邏 MANUAL_STEP_R、查看／追殺 SEARCH_STEP_R 在各自的分支），
         // 快的時候不再是整個 r(p) 內都聽得到；後果照舊（快的時候進查看、慢的時候加疑心）
         const manualEar = K.STEP_MODE === 'manual';
-        const manualStepR = crouching ? K.MANUAL_STEP_R * K.CROUCH_R / K.MOVES_STEP_R : K.MANUAL_STEP_R;
-        const heardMove = manualEar ? (stepLoud && p > K.HIGH_P && d <= manualStepR)
+        const crouchK = crouching ? K.CROUCH_R / K.MOVES_STEP_R : 1;
+        const manualStepR = K.MANUAL_STEP_R * crouchK;
+        // 12/18 亂按（MANUAL_MASH）：這一步傳 MANUAL_MASH_R，巡邏的衛兵任何相位都進警覺
+        const stepMash = stepLoud && !!(strideStepNow && strideStepNow.mash);
+        const mashR = K.MANUAL_MASH_R * crouchK;
+        const heardMove = manualEar ? (stepLoud && (p > K.HIGH_P || stepMash) && d <= (stepMash ? Math.max(manualStepR, mashR) : manualStepR))
           : mv && d <= hearR && (!coverEar || (stepLoud && p > K.HIGH_P));
         const pantMul = pl.panting ? K.RUN_PANT_MUL : 1;
         // 走法試驗場：P1 兩步之間腳是停的，但按著方向鍵、還在走的節奏裡，不算「站著不動」（不然巡邏的衛兵會在你走路途中聽到站著的呼吸）
         const standing = !moved && !(strideMode && pl.dirHeld && t - pl.lastStrideT < K.STEP_GAP * K.STEP_GAP_MAX);
         const heardBreath = !pl.breathing && standing && d <= rEar * K.BREATH_HEAR * pantMul;
         const heardLoud = loud && d <= Math.max(r, K.LOUD_R);
-        const heardStep = stepLoud && d < (manualEar ? manualStepR : crouching ? K.CROUCH_R : K.STEP_R);
+        const heardStep = stepLoud && d < (manualEar ? (stepMash ? Math.max(manualStepR, mashR) : manualStepR) : crouching ? K.CROUCH_R : K.STEP_R);
+        const searchStepR = Math.max(K.SEARCH_STEP_R * crouchK, stepMash ? mashR : 0);   // 查看、追殺中的耳朵；亂按取較遠的
         const heardRun = runLoud && d <= K.RUN_R;   // 搭配動作 A1：掩護窗外的跑步
 
         if (q.state === 'hunted') {
           // 第 12 節第 2、3 點（開關開）：追兵聽得到 SEARCH_BREATH_R 內沒屏住的呼吸（喘時 × RUN_PANT_MUL）、SEARCH_STEP_R 內踩歪的腳步
           const huntBreath = K.MOVES_MODE && !pl.breathing && d <= K.SEARCH_BREATH_R * pantMul;
-          const huntStep = K.MOVES_MODE && stepLoud && d <= (crouching ? K.SEARCH_STEP_R * K.CROUCH_R / K.MOVES_STEP_R : K.SEARCH_STEP_R);
+          const huntStep = K.MOVES_MODE && stepLoud && d <= searchStepR;
           // 12/15 mgs 第 3 點：拿掉「不在影子裡就永遠知道你在哪」，只有看到、聽到才更新最後位置
           const knows = seen || heardMove || heardLoud || heardStep || heardRun || (!mgs() && !pl.hidden && !blind);
           if (knows || huntBreath || huntStep) {
@@ -2386,7 +2402,7 @@
           //   踩歪的腳步（SEARCH_STEP_R 內）：+CHECK_STEP_SUSP，改朝聲音的位置走；沒屏住的呼吸（SEARCH_BREATH_R 內）：每秒 +CHECK_BREATH_RATE，朝你走；
           //   都沒有：每秒退 CHECK_DECAY。跑、大聲（喘出聲、門閂響）照舊直接追殺。最響的一擊時整段跳過（上面的 blind continue），疑心不動。
           const chkBreath = !pl.breathing && d <= K.SEARCH_BREATH_R * pantMul;
-          const chkStep = stepLoud && d <= (crouching ? K.SEARCH_STEP_R * K.CROUCH_R / K.MOVES_STEP_R : K.SEARCH_STEP_R);
+          const chkStep = stepLoud && d <= searchStepR;
           // 轉向的 CHECK_TURN 秒裡他還在轉頭、不算看到或聽到（不然「被看見一陣子 → 查看」的下一幀就因為還被看見而直接追殺）
           if (q.check && q.check.phase === 'turn') continue;
           if (heardLoud) { startHunt(q, 'loud', '那聲音太大了——衛兵衝過來！'); continue; }

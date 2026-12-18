@@ -688,6 +688,8 @@ if (new URLSearchParams(location.search).get('map') === 'demo') document.write('
 <script src="feat-frieze.js"></script>  <!-- 介面飾帶 -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
 <script src="feat-alertdir.js"></script>  <!-- 12/15 追殺脫身：起疑方向弧形、補救拍、警報倒數（規則串） -->
+<script src="feat-hop.js"></script>       <!-- 12/15 被追時小衝：踩準落腳處的回紋石板（規則串） -->
+<script src="feat-ground.js"></script>    <!-- 12/15 腳印、格子（一格一步、8 公尺粗縫）與聲圈（最響一擊、被追細波紋）（畫面串） -->
 <script>
 (() => {
 'use strict';
@@ -753,7 +755,7 @@ if (MUTE && window.AudioNode && window.AudioDestinationNode) {
 const MOVES_LABS = ['run', 'crouch', 'listen', 'hunt', 'check', 'walk'];
 // 走法試驗場（第 11.4、16.3、16.4 節）：?lab=walk&step=glide|stride|manual（P0 現狀／P1 步子跟著鼓／P1＋P2 圈內自己踩）；沒帶 step 規則預設 stride
 const STEP_Q = ['glide', 'stride', 'manual'].includes(URLQ.get('step')) ? URLQ.get('step') : null;
-// 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：?gate=hits 整關換成三擊；?lab=gate 規則自己預設 hits，配 ?gate=hold 對照現行。沒帶就交給規則（預設 hold）
+// 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：12/18 起整關預設 hits（和地形、走法、追殺一樣由頁面打開）；?gate=hold 回到按住推門；試驗場沒帶就交給規則（規則預設 hold）
 const GATE_Q = ['hits', 'hold'].includes(URLQ.get('gate')) ? URLQ.get('gate') : null;
 // 試驗場的說明側欄內容（共用 ../nav.js 的 OdysseyNav.mount 畫）：這頁在試什麼、注意聽看什麼、面板數字、試玩題目、出處。
 // 面板的字改了這裡要一起改；內容取自各設計文件（出處列在 src）
@@ -1824,18 +1826,19 @@ const A3UF = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vect
 //   lo＝最暗一階往上的漸亮區（光強從 lo[0] 到 lo[1] 由黑漸亮到半亮；[0,0]＝舊的一像素硬邊）
 //   hi＝半亮到全亮那條邊的過渡寬度（牆面）；地面的全亮邊＝衛兵感知半徑 r 的邊，一律留硬邊
 //   amb＝照不到火的地方留的微光（黑處還隱約看得到牆和輪廓）；最響一擊的閃光、開場黃昏照舊疊在上面
+//   flash＝第 6 段乙版最響一擊的閃光（蓋過 FLASH_AMB）：12/18 使用者選丙，G2 由 .22 調到 .3，讓「微光→閃光」的反差回到原本 0→.22 的程度（約 .21），各版都照這個反差配；G0 不變
 const A3_GLOW = {
-  0: { lo: [0, 0], hi: 0, loF: [0, 0], amb: 0 },
-  1: { lo: [.22, .4], hi: .12, loF: [.62, 1.05], amb: .05 },
-  2: { lo: [.1, .46], hi: .3, loF: [.3, 1.15], amb: .09 },
-  3: { lo: [.03, .62], hi: .55, loF: [.1, 1.4], amb: .13 },
+  0: { lo: [0, 0], hi: 0, loF: [0, 0], amb: 0, flash: .22 },
+  1: { lo: [.22, .4], hi: .12, loF: [.62, 1.05], amb: .05, flash: .26 },
+  2: { lo: [.1, .46], hi: .3, loF: [.3, 1.15], amb: .09, flash: .3 },
+  3: { lo: [.03, .62], hi: .55, loF: [.1, 1.4], amb: .13, flash: .34 },
 };
 const A3_GLOW_Q = (() => { const g = URLQ.get('glow'); return g != null && A3_GLOW[g] ? +g : 2; })();
 function a3Glow(n) {                               // 換漸層版本（TroyDebug.a3glow(n) 截圖對照用）
-  const G = A3_GLOW[n] || A3_GLOW[2]; A3.glow = n in A3_GLOW ? +n : 2; A3.AMB = G.amb;
+  const G = A3_GLOW[n] || A3_GLOW[2]; A3.glow = n in A3_GLOW ? +n : 2; A3.AMB = G.amb; A3.FLASH_AMB = G.flash;
   A3U.a3G.value.set(G.lo[0], G.lo[1], G.hi); A3UF.a3G.value.set(G.loF[0], G.loF[1], 0);
   if (!(A3.flashT > 0) && !A3.camAmb) A3U.a3Amb.value = A3.AMB;
-}   // 地面用的分階邊界（環境光共用）
+}
 // 12/3 地板閃爍（docs/process/flicker-diagnosis-2026-12-03.md 第 1 項）：分階邊在三角形內部，抗鋸齒管不到，光一動邊就爬；
 //   改用 fwidth 量一個像素的亮度變化，邊上做 A3_EDGE_PX 像素寬的 smoothstep，看起來仍是硬切，但不再一格一格跳
 const A3_EDGE_GLSL = 'float a3w = max(fwidth(a3li) * 1.25, 1e-4);\n#define A3E(t) smoothstep((t) - a3w * .5, (t) + a3w * .5, a3li)\n';
@@ -1894,8 +1897,8 @@ function a3HullLitMat() {                          // 12/3 第 6 段乙版：描
   const m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: a3Grad(), side: THREE.BackSide });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, A3U);
-    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb;\n' + sh.fragmentShader.replace('#include <aomap_fragment>',
-      'float a3li = dot(reflectedLight.directDiffuse, vec3(.3333));\n' + A3_EDGE_GLSL + 'reflectedLight.directDiffuse = mix(' + v(A3.C_LINE_DARKZONE) + ', ' + v(A3.C_LINE) + ', A3E(a3T.x));\nreflectedLight.indirectDiffuse = vec3(0.);\n#include <aomap_fragment>');
+    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + sh.fragmentShader.replace('#include <aomap_fragment>',
+      'float a3li = dot(reflectedLight.directDiffuse, vec3(.3333));\n' + A3_EDGE_GLSL + 'reflectedLight.directDiffuse = mix(' + v(A3.C_LINE_DARKZONE) + ', ' + v(A3.C_LINE) + ', a3G.y > a3G.x + 1e-4 ? smoothstep(a3G.x, a3G.y, a3li) : A3E(a3T.x));\nreflectedLight.indirectDiffuse = vec3(0.);\n#include <aomap_fragment>');
   };
   m.customProgramCacheKey = () => 'a3hullLit'; m.extensions = { derivatives: true };
   return (A3.hullMats.lit = m);
@@ -3419,9 +3422,12 @@ function newGame() {
   // 12/15 使用者定的三件（docs/decisions/2026-12-15-設計方向確認六項.md）：整關預設開，各自用網址退回舊版（規則不讀網址，由這裡轉）
   //   ?terrain=old 地形回到一區一關口；?walk=old 走法回到按住就走；?hunt=old 追殺回到舊版（不在影子就永遠知道位置、站著不動 6 秒甩掉）
   if (!LAB && !MOVES_OFF_Q) {
+    if (!GATE_Q) opts.T.GATE_MODE = 'hits';                            // 12/18：12/08 選定的三擊落閂整關打開（?gate=hold 回到按住推門）
     if (URLQ.get('terrain') !== 'old') opts.T.TERRAIN_MODE = 'open';
     if (URLQ.get('walk') !== 'old') { opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_TRIGGER = 'light'; }
     if (URLQ.get('hunt') !== 'old') opts.T.HUNT_MODE = 'mgs';
+    if (URLQ.get('hop') !== 'old') { opts.T.HOP_MODE = true; opts.T.HOP_HUNT_ONLY = true; }   // ?hop=old：被追時也沒有小衝
+    if (URLQ.get('mash') !== 'old') opts.T.MANUAL_MASH = true;   // ?mash=old：亂按不變慢也不變吵（12/18 手感提案，暫定，Mac 實測再確認）
   }
   if (LAB === 'walk' && STEP_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
@@ -3507,7 +3513,7 @@ function storyCueStop() {   // 跳過序：0.3 秒內收掉還在響的序聲音
 }
 // 腹中四步（做法丙）：1 聽（只聽，按鍵不收）→ 2 跟著他敲（校準，玩家只覺得在跟拍）→ 3 踩著它走到暗門（預告圈出現）→ 4 暗門開（規則）。
 //   規則的進區提示 'belly' 在新開場換成第 3 步的字。Esc：第 1 步整段跳過（連校準），第 2 步跳過校準。只在第一次出現。
-const INTRO = { seen: false, step: 0, timer: 0, marks: {} };
+const INTRO = { seen: false, step: 0, timer: 0, marks: {}, due: 0, left: null };   // due：第 1 步計時到點（performance.now）；left：暫停時剩下的毫秒
 /** 腹中四步換步：同時告訴聲音層（12/07 聲音第 2 批 PR 15：第 1、2 步只剩低鼓，第 3 步放回；暗門開由規則的 trapdoor_open 收）。聲音關著或舊版聲音沒有這個介面時只改步數 */
 function setIntroStep(n) {
   INTRO.step = n;
@@ -3537,11 +3543,18 @@ function introAfterPrologue() {
   introMark('belly');
   if (CAL.done) return introWalk();
   setIntroStep(1); introMark('listen'); clearHints(); showHint(INTRO_TEXT.listen);
-  INTRO.timer = setTimeout(introTap, INTRO_LISTEN_MS);
+  introListenArm(INTRO_LISTEN_MS);
 }
+// 12/17 外部審查第 3 題：第 1 步「聽。」的計時器跟著暫停停住、繼續時補完剩下的時間（原本暫停中照跑，校準面板會在暫停畫面底下打開）
+function introListenArm(ms) { clearTimeout(INTRO.timer); INTRO.left = null; INTRO.due = performance.now() + ms; INTRO.timer = setTimeout(introTap, ms); }
+function introListenHold() { if (INTRO.step !== 1 || !INTRO.due) return; clearTimeout(INTRO.timer); INTRO.left = Math.max(0, INTRO.due - performance.now()); INTRO.due = 0; }
+function introListenGo() { if (INTRO.step !== 1 || INTRO.left == null || !game) return; introListenArm(INTRO.left); }
+function introListenStop() { clearTimeout(INTRO.timer); INTRO.due = 0; INTRO.left = null; }
 function introTap() {
   clearTimeout(INTRO.timer);
   if (!game || INTRO.step !== 1) return;
+  if (paused) { introListenHold(); return; }       // 暫停中到點：留到繼續再往下
+  INTRO.due = 0;
   if (CAL.done || CAL_OFF || MUTE || !calibEstimator() || !calibClickFn()) { CAL.done = true; return introWalk(); }
   setIntroStep(2); introMark('tap');
   hintFadeOut(() => { hintCur = null; paceOff(hintPace); $('hint').textContent = ''; if (game && INTRO.step === 2) calibShowBelly(); });   // 只收掉「聽。」，排隊中的規則提示留著   // 「聽。」淡出，再淡入校準面板
@@ -3573,7 +3586,7 @@ function demoCard() { storyShow('demo', demoStart); }
 //     calibClicks(n) 回傳的拍點是同一個 actx 的排程時間（秒）。關掉校準畫面時丟掉這個聲音層，開局再照常 makeAudio。
 //   敲擊時間和現有判定同一公式（actx.currentTime − outputLatency，同 pend.actAt）。
 // ------------------------------------------------------------
-const CAL_N = 8, CAL_TAIL = .6, CAL_AUTO_MS = 1600;   // 鼓聲數；最後一拍後再等多久收尾（秒）；校準成功後自動開局（毫秒）
+const CAL_N = DEMO_ON ? 6 : 8, CAL_TAIL = .6, CAL_AUTO_MS = 1600;   // 鼓聲數；最後一拍後再等多久收尾（秒）；校準成功後自動開局（毫秒）   // 12/18：短展示每人都要校準，鼓聲 8→6 下（有效仍要 5 下）
 const CAL = { open: false, phase: 'idle', done: false, offsetMs: null, spreadMs: null, beats: null, taps: [], endAt: 0, poll: 0, auto: 0, inst: null };
 const CAL_OFF = URLQ.get('calib') === '0';
 function calibEstimator() { const C = window.RissetCalib || (Rules && Rules.RissetCalib); return C && typeof C.estimate === 'function' ? C : null; }
@@ -6506,6 +6519,7 @@ function pause() {
   { const z = String($('zoneNo').textContent || '').trim(), n = String($('zoneName').textContent || '').trim();
     $('pauseWhere').innerHTML = z || n ? '現在在 <b></b>' : ''; const b = $('pauseWhere').querySelector('b'); if (b) b.textContent = [z, n].filter(Boolean).join('　'); }
   $('pause').hidden = false; lockHintSync();
+  introListenHold();                               // 腹中第 1 步「聽。」的計時一起停
   try { if (actx && actx.state === 'running') actx.suspend(); } catch (e) {}   // 暫停＝音訊時鐘也停，規則的時間不會跳
 }
 function resume() {
@@ -6514,6 +6528,7 @@ function resume() {
   $('intro').hidden = true; $('pause').hidden = true;
   try { if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {}
   lockPointer(); lockHintSync();
+  introListenGo();                                 // 腹中第 1 步「聽。」補完剩下的時間
 }
 pauseSetMove(false); $('optSlotIntro').appendChild($('opts'));
 $('btnStart').onclick = startFromTop;
@@ -6534,7 +6549,7 @@ function backToIntro() {
   unlockPointer();
   resetActionFx(); cinReset();
   if (audio && typeof audio.stop === 'function') { try { audio.stop(); } catch (e) {} }
-  audio = null; game = null;
+  audio = null; game = null; introListenStop();   // 腹中第 1 步留下的計時不帶到下一局
   for (const k in keys) keys[k] = false;
   pend = {}; drag = null;
   clearHints(); $('msgs').innerHTML = ''; $('stepRing').hidden = true; if (CAL.open) calibClose(false);   // 步伐提示、校準畫面：沒有遊戲就不畫，免得停在字卡上
@@ -6542,7 +6557,7 @@ function backToIntro() {
   document.body.classList.remove('playing');
   pauseSetMove(false); $('optSlotIntro').appendChild($('opts'));
   FEAT.call('menu');                             // 新功能檔：回到開場
-  if (DEMO_ON) { demoCard(); return; }             // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理
+  if (DEMO_ON) { TRIM.seen = {}; HINT_KEY.clear(); CAL.done = false; CAL.offsetMs = null; CAL.spreadMs = null; demoCard(); return; }   // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理；提示「第一次長句＋旁白」重新給下一位（12/17 外部審查第 4 題）   // 12/18：每位觀眾重新校準（換人可能換耳機）
   $('intro').hidden = false; $('intro').scrollTop = 0;
   telSurveyShow('intro'); telCount();               // 回開場＝一局結束：還沒問過就在開場畫面問
 }
@@ -6642,7 +6657,7 @@ const FEAT = (() => {
   };
   return { list, call, names: () => list.filter(F => F.on).map(F => F.name) };
 })();
-window.TroyDebug = { backToIntro, feats: () => FEAT.names(), get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, a3glow: a3Glow, renderer, halo: A3HALO, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
+window.TroyDebug = { backToIntro, trim: TRIM, feats: () => FEAT.names(), get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, a3glow: a3Glow, renderer, halo: A3HALO, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
 // 12/14 使用者「整关试玩等各个开关能都直接按了即开始，而不需再多一个中继页面」：測試入口的連結帶 ?go=1，載入完直接開局（跳過「點一下開始」）。
 //   瀏覽器規定聲音和鎖滑鼠都要在這一頁點一下才行：聲音沒開成就提示點一下畫面，那一下同時開聲音、鎖滑鼠。
