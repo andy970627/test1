@@ -84,6 +84,27 @@ test('第二輪 validateLevel：城門區沒有 gate.latch → 錯誤', () => {
   assert.throws(() => R.validateLevel(lv3), /gate\.latch/);
 });
 
+// 12/19 horse-check（burn-queue）：HORSE_MODE（畫面層 11/28 起預設開）讀到缺 horse 的關卡，開局就報錯，不要通關那一刻才當
+test('horse-check：HORSE_MODE 開著、關卡缺 horse 或缺 x0／x1／z0／z1 → createLevel 開局就丟「關卡資料錯誤」', () => {
+  const H = { T: { HORSE_MODE: true } };
+  const lv = clone(R.buildLevel()); delete lv.horse;
+  assert.throws(() => R.createLevel(Object.assign({ level: lv }, H)), /關卡資料錯誤：.*horse/);
+  for (const k of ['x0', 'x1', 'z0', 'z1']) {
+    const lk = clone(R.buildLevel()); delete lk.horse[k];
+    assert.throws(() => R.createLevel(Object.assign({ level: lk }, H)), new RegExp('關卡資料錯誤：.*horse.*' + k), '缺 ' + k);
+  }
+  const ls = clone(R.buildLevel()); ls.horse.x1 = 'abc';
+  assert.throws(() => R.createLevel(Object.assign({ level: ls }, H)), /關卡資料錯誤：.*horse/, '不是數字也擋');
+  // HORSE_MODE 關著：缺 horse 照常可以玩（舊玩法不用木馬）
+  assert.doesNotThrow(() => R.createLevel({ level: clone(lv), T: { HORSE_MODE: false } }));
+  // 三張地圖、木馬試驗場都照常
+  for (const f of ['./level-troy.js', './level-troy-final.js', './level-troy-demo.js']) {
+    assert.doesNotThrow(() => R.createLevel(Object.assign({ level: R.resolveLevel(require(f)) }, H)), f);
+  }
+  assert.doesNotThrow(() => R.createLevel({ lab: 'belly' }));
+  assert.doesNotThrow(() => R.createLevel({ lab: 'horse' }));
+});
+
 // ---------------- 起步合拍判定：校準偏差、方向鍵按下時間 ----------------
 /** 找一個「可聽拍 b」與「b 之後 d 秒（離拍）」的時間點。 */
 function offBeatAfter(h, d) {

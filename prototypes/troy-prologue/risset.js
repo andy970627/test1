@@ -1098,6 +1098,12 @@
     const rng = opts.rng || mulberry32(opts.seed == null ? 1 : opts.seed);
     let level = validateLevel(opts.level || buildLevel());
     if (horseLab) level = Object.assign({}, level, { guards: [] });
+    // 12/19 horse-check：HORSE_MODE 讀 level.horse（木馬陰影、通關後 horse_signal）。缺了開局就報錯，不要通關那一刻才當
+    if (K.HORSE_MODE) {
+      const h = level.horse, miss = !h || typeof h !== 'object' ? ['x0', 'x1', 'z0', 'z1']
+        : ['x0', 'x1', 'z0', 'z1'].filter((k) => typeof h[k] !== 'number' || !Number.isFinite(h[k]));
+      if (miss.length) throw new Error('關卡資料錯誤：木馬開著（HORSE_MODE），但 level.horse 缺少或沒有數字 ' + miss.join('、'));
+    }
     if (K.HORSE_MODE) {
       const hs = horseShadowFor(level);
       if (hs && !level.shadows.some((s) => s.name === hs.name)) level = Object.assign({}, level, { shadows: level.shadows.concat([hs]) });
