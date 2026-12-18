@@ -84,6 +84,7 @@
         last = null; prevBlind = false; lastBass = null; pulse = 0; fineAt = 0;
         if (grid) grid.visible = false;
       };
+      const footY = P => (Number(P.y) || 0) + (Number(P.floorY) || 0);   // 地形甲：站上台階、瓦礫時跟著抬高（規則 P.floorY）
       const playing = g => !!(g && g.phase === 'play' && g.player && !g.player.inBelly);
       return {
         start() { if (build()) clearAll(); },
@@ -91,7 +92,7 @@
         event(e) {
           if (!e || e.type !== 'sfx' || (e.a !== 'step_masked' && e.a !== 'step_loud')) return;
           const g = host.game(); if (!playing(g) || !build()) return;
-          const P = g.player, x = Number.isFinite(e.x) ? e.x : P.x, z = Number.isFinite(e.z) ? e.z : P.z, y = Number(P.y) || 0;
+          const P = g.player, x = Number.isFinite(e.x) ? e.x : P.x, z = Number.isFinite(e.z) ? e.z : P.z, y = footY(P);
           // 方向：從上一個腳印到這一個；第一步用玩家朝向
           let yaw = Number(P.yaw) || 0;
           if (last && Math.hypot(x - last.x, z - last.z) > 0.05) yaw = Math.atan2(x - last.x, z - last.z);
@@ -123,7 +124,7 @@
           if (grid) {
             grid.visible = on;
             if (on) {
-              grid.position.set(P.x, (Number(P.y) || 0) + 0.035, P.z);
+              grid.position.set(P.x, (footY(P)) + 0.035, P.z);
               grid.material.uniforms.uC.value.set(P.x, P.z);
               grid.material.uniforms.uPulse.value = FX.pulse * pk * (lit ? 0.6 : 1);
             }
@@ -135,7 +136,7 @@
             if (p.life <= 0 || !on) { p.m.visible = false; if (!on) p.life = 0; }
           }
           if (on) {
-            const y = Number(P.y) || 0;
+            const y = footY(P);
             const blind = !!(g.cycle && g.cycle.blind);
             if (blind && !prevBlind) addRing(P.x, y, P.z, SEAM, FX.bigCol, FX.bigOp, FX.bigDur, false);
             prevBlind = blind;

@@ -48,7 +48,8 @@
             }
           }
           const g = host.game(), fy = g && g.player && Number.isFinite(+g.player.floorY) ? +g.player.floorY : 0;
-          s.m.position.set(e.to.x, fy + 0.08, e.to.z);   // 地面石板頂約 0.06 公尺高，貼在上面一點；站在台階上就跟著抬高 s.m.rotation.z = Math.atan2(e.to.x - e.x, e.to.z - e.z);
+          s.m.position.set(e.to.x, fy + 0.08, e.to.z);   // 地面石板頂約 0.06 公尺高，貼在上面一點；站在台階上就跟著抬高
+          if (Number.isFinite(e.x) && Number.isFinite(e.z)) s.m.rotation.z = Math.atan2(e.to.x - e.x, e.to.z - e.z);   // 石板轉向衝的方向
           s.m.visible = true; s.t = performance.now() / 1000; s.m.material.opacity = 0.95;
         },
         frame({ nowMs }) {
