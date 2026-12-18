@@ -755,7 +755,7 @@ if (MUTE && window.AudioNode && window.AudioDestinationNode) {
 const MOVES_LABS = ['run', 'crouch', 'listen', 'hunt', 'check', 'walk'];
 // 走法試驗場（第 11.4、16.3、16.4 節）：?lab=walk&step=glide|stride|manual（P0 現狀／P1 步子跟著鼓／P1＋P2 圈內自己踩）；沒帶 step 規則預設 stride
 const STEP_Q = ['glide', 'stride', 'manual'].includes(URLQ.get('step')) ? URLQ.get('step') : null;
-// 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：?gate=hits 整關換成三擊；?lab=gate 規則自己預設 hits，配 ?gate=hold 對照現行。沒帶就交給規則（預設 hold）
+// 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：12/18 起整關預設 hits（和地形、走法、追殺一樣由頁面打開）；?gate=hold 回到按住推門；試驗場沒帶就交給規則（規則預設 hold）
 const GATE_Q = ['hits', 'hold'].includes(URLQ.get('gate')) ? URLQ.get('gate') : null;
 // 試驗場的說明側欄內容（共用 ../nav.js 的 OdysseyNav.mount 畫）：這頁在試什麼、注意聽看什麼、面板數字、試玩題目、出處。
 // 面板的字改了這裡要一起改；內容取自各設計文件（出處列在 src）
@@ -3422,6 +3422,7 @@ function newGame() {
   // 12/15 使用者定的三件（docs/decisions/2026-12-15-設計方向確認六項.md）：整關預設開，各自用網址退回舊版（規則不讀網址，由這裡轉）
   //   ?terrain=old 地形回到一區一關口；?walk=old 走法回到按住就走；?hunt=old 追殺回到舊版（不在影子就永遠知道位置、站著不動 6 秒甩掉）
   if (!LAB && !MOVES_OFF_Q) {
+    if (!GATE_Q) opts.T.GATE_MODE = 'hits';                            // 12/18：12/08 選定的三擊落閂整關打開（?gate=hold 回到按住推門）
     if (URLQ.get('terrain') !== 'old') opts.T.TERRAIN_MODE = 'open';
     if (URLQ.get('walk') !== 'old') { opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_TRIGGER = 'light'; }
     if (URLQ.get('hunt') !== 'old') opts.T.HUNT_MODE = 'mgs';
