@@ -3510,7 +3510,7 @@ function storyCueStop() {   // 跳過序：0.3 秒內收掉還在響的序聲音
 }
 // 腹中四步（做法丙）：1 聽（只聽，按鍵不收）→ 2 跟著他敲（校準，玩家只覺得在跟拍）→ 3 踩著它走到暗門（預告圈出現）→ 4 暗門開（規則）。
 //   規則的進區提示 'belly' 在新開場換成第 3 步的字。Esc：第 1 步整段跳過（連校準），第 2 步跳過校準。只在第一次出現。
-const INTRO = { seen: false, step: 0, timer: 0, marks: {} };
+const INTRO = { seen: false, step: 0, timer: 0, marks: {}, due: 0, left: null };   // due：第 1 步計時到點（performance.now）；left：暫停時剩下的毫秒
 /** 腹中四步換步：同時告訴聲音層（12/07 聲音第 2 批 PR 15：第 1、2 步只剩低鼓，第 3 步放回；暗門開由規則的 trapdoor_open 收）。聲音關著或舊版聲音沒有這個介面時只改步數 */
 function setIntroStep(n) {
   INTRO.step = n;
@@ -3540,11 +3540,18 @@ function introAfterPrologue() {
   introMark('belly');
   if (CAL.done) return introWalk();
   setIntroStep(1); introMark('listen'); clearHints(); showHint(INTRO_TEXT.listen);
-  INTRO.timer = setTimeout(introTap, INTRO_LISTEN_MS);
+  introListenArm(INTRO_LISTEN_MS);
 }
+// 12/17 外部審查第 3 題：第 1 步「聽。」的計時器跟著暫停停住、繼續時補完剩下的時間（原本暫停中照跑，校準面板會在暫停畫面底下打開）
+function introListenArm(ms) { clearTimeout(INTRO.timer); INTRO.left = null; INTRO.due = performance.now() + ms; INTRO.timer = setTimeout(introTap, ms); }
+function introListenHold() { if (INTRO.step !== 1 || !INTRO.due) return; clearTimeout(INTRO.timer); INTRO.left = Math.max(0, INTRO.due - performance.now()); INTRO.due = 0; }
+function introListenGo() { if (INTRO.step !== 1 || INTRO.left == null || !game) return; introListenArm(INTRO.left); }
+function introListenStop() { clearTimeout(INTRO.timer); INTRO.due = 0; INTRO.left = null; }
 function introTap() {
   clearTimeout(INTRO.timer);
   if (!game || INTRO.step !== 1) return;
+  if (paused) { introListenHold(); return; }       // 暫停中到點：留到繼續再往下
+  INTRO.due = 0;
   if (CAL.done || CAL_OFF || MUTE || !calibEstimator() || !calibClickFn()) { CAL.done = true; return introWalk(); }
   setIntroStep(2); introMark('tap');
   hintFadeOut(() => { hintCur = null; paceOff(hintPace); $('hint').textContent = ''; if (game && INTRO.step === 2) calibShowBelly(); });   // 只收掉「聽。」，排隊中的規則提示留著   // 「聽。」淡出，再淡入校準面板
@@ -6509,6 +6516,7 @@ function pause() {
   { const z = String($('zoneNo').textContent || '').trim(), n = String($('zoneName').textContent || '').trim();
     $('pauseWhere').innerHTML = z || n ? '現在在 <b></b>' : ''; const b = $('pauseWhere').querySelector('b'); if (b) b.textContent = [z, n].filter(Boolean).join('　'); }
   $('pause').hidden = false; lockHintSync();
+  introListenHold();                               // 腹中第 1 步「聽。」的計時一起停
   try { if (actx && actx.state === 'running') actx.suspend(); } catch (e) {}   // 暫停＝音訊時鐘也停，規則的時間不會跳
 }
 function resume() {
@@ -6517,6 +6525,7 @@ function resume() {
   $('intro').hidden = true; $('pause').hidden = true;
   try { if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {}
   lockPointer(); lockHintSync();
+  introListenGo();                                 // 腹中第 1 步「聽。」補完剩下的時間
 }
 pauseSetMove(false); $('optSlotIntro').appendChild($('opts'));
 $('btnStart').onclick = startFromTop;
@@ -6537,7 +6546,7 @@ function backToIntro() {
   unlockPointer();
   resetActionFx(); cinReset();
   if (audio && typeof audio.stop === 'function') { try { audio.stop(); } catch (e) {} }
-  audio = null; game = null;
+  audio = null; game = null; introListenStop();   // 腹中第 1 步留下的計時不帶到下一局
   for (const k in keys) keys[k] = false;
   pend = {}; drag = null;
   clearHints(); $('msgs').innerHTML = ''; $('stepRing').hidden = true; if (CAL.open) calibClose(false);   // 步伐提示、校準畫面：沒有遊戲就不畫，免得停在字卡上
@@ -6545,7 +6554,7 @@ function backToIntro() {
   document.body.classList.remove('playing');
   pauseSetMove(false); $('optSlotIntro').appendChild($('opts'));
   FEAT.call('menu');                             // 新功能檔：回到開場
-  if (DEMO_ON) { demoCard(); return; }             // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理
+  if (DEMO_ON) { TRIM.seen = {}; HINT_KEY.clear(); demoCard(); return; }   // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理；提示「第一次長句＋旁白」重新給下一位（12/17 外部審查第 4 題）
   $('intro').hidden = false; $('intro').scrollTop = 0;
   telSurveyShow('intro'); telCount();               // 回開場＝一局結束：還沒問過就在開場畫面問
 }
