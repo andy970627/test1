@@ -161,3 +161,35 @@ test('程式玩家：新規則三件全開，完美 40 局至少過 34 局', () 
   }
   assert.ok(wins >= 34, '過了 ' + wins + ' 局');
 });
+
+test('小衝只在被追時（HOP_HUNT_ONLY）：沒被追點空白鍵不衝；被追時踩在低鼓上點一下滑出去', () => {
+  for (const hunted of [false, true]) {
+    const g = mk({ HOP_MODE: true, HOP_HUNT_ONLY: true, HUNT_MODE: 'mgs', REFLEX_MAX: 0, MOVES_MODE: true }, 3);
+    g.player.x = 20; g.player.z = 21; g.player.yaw = -Math.PI / 2;
+    if (hunted) g.forceHunt('g3b');
+    const b = g.bass.anchor, P = g.T.BASS_PERIOD;
+    let beat = b; while (beat < 2) beat += P;
+    let t = run(g, 0, beat - 0.02, { mx: 1, mz: 0 });
+    g.drain();
+    const x0 = g.player.x;
+    g.step(beat, { mx: 1, mz: 0, beatTap: true, beatTapAt: beat });
+    t = run(g, beat, 0.1, { mx: 1, mz: 0, beatUp: true });
+    const hops = g.drain().filter((e) => e.a === 'hop');
+    if (hunted) { assert.strictEqual(hops.length, 1, '被追時有小衝'); assert.ok(hops[0].ok && hops[0].to); }
+    else assert.strictEqual(hops.length, 0, '沒被追不衝');
+  }
+});
+
+test('地形甲：倒塌的屋子瓦礫能走、越往西北越高；殘牆照樣擋；關著時整塊擋', () => {
+  for (const [T, ok] of [[{ TERRAIN_MODE: 'open' }, true], [{}, false]]) {
+    const g = mk(T, 6); down(g, 6);
+    g.player.x = 75; g.player.z = 12.4;
+    let t = run(g, 0, 2.5, { mx: -1, mz: 0 });
+    if (!ok) { assert.ok(g.player.x > 73.5, '舊地形撞到屋子東牆 x ' + g.player.x); continue; }
+    assert.ok(g.player.x < 72.4, '從東邊走上瓦礫 x ' + g.player.x);
+    assert.ok(g.player.floorY >= 0.6 - 1e-9, '第二層 floorY ' + g.player.floorY);
+    t = run(g, t, 2.5, { mx: -0.7, mz: -0.7 });
+    assert.ok(Math.abs(g.player.floorY - 0.9) < 1e-9, '西北角最高 0.9 公尺');
+    assert.ok(g.player.x > 68.6 - 1e-6 && g.player.z > 9.6 - 1e-6, '被西、北殘牆擋住 ' + g.player.x.toFixed(2) + ',' + g.player.z.toFixed(2));
+  }
+});
