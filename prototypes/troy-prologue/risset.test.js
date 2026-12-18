@@ -773,6 +773,33 @@ test('城門：低頻（p ≤ 0.5）按住 interact 累積，高頻按住發出�
   assert.ok(near(g.gate.progress, 5, 0.05));
 });
 
+// 12/19 latch-regression-test（burn-queue；草稿出自 docs/process/burn/latch-phase-1207.md）：
+// 鎖住「按住 E 時只有按下那一幀帶 actAt，第 2 幀起用幀相位」。畫面層若改成每幀重送 keydown 的 actAt，
+// 按住期間相位會卡在按下那一刻（p≈0.45，一直算低頻）→ 高頻也一直安靜推門。下面第二段直接示範那種送法會讓同樣的判斷不過。
+test('門閂：按住期間只有按下當幀有 actAt，第 2 幀起用幀相位；高頻持續按住照樣出聲', () => {
+  const hold = (everyFrame) => {
+    const g = lvl({ startZone: 4 });
+    for (const q of g.guards) { q.state = 'down'; q.active = false; }
+    const L = g.level.gate.latch; place(g, L.x - 0.5, L.z);
+    g.step(0, {});
+    let t = 0; while (g.cycle.p < 0.45) { t += DT; g.step(t, {}); }
+    g.drain();
+    const keyAt = t; let noise = 0, first = true;
+    for (let i = 0; i < 180; i++) {   // 按住 3 秒，跨進 p > 0.5
+      t += DT;
+      g.step(t, first || everyFrame ? { interact: true, actAt: keyAt } : { interact: true });
+      first = false;
+      noise += sfx(g).filter((x) => x === 'latch').length;
+    }
+    return { progress: g.gate.progress, noise };
+  };
+  const ok = hold(false);   // 現行 index.html 的送法（readInput 每幀清 pend）
+  assert.ok(ok.progress < 1, `進度 ${ok.progress}：高頻不該一直推`);
+  assert.ok(ok.noise >= 3, `高頻要出聲，實際 ${ok.noise} 次`);
+  const bad = hold(true);   // 假設畫面層每幀都重送按下那一刻的 actAt
+  assert.ok(!(bad.progress < 1 && bad.noise >= 3), `每幀重送 actAt 時上面的判斷應該抓得到（進度 ${bad.progress}、門閂聲 ${bad.noise}）`);
+});
+
 test('11/09 4A 城門：高頻推門閂是大聲音，附近衛兵先高度警覺、再犯轉追殺', () => {
   const g = lvl({ startZone: 4 });
   const q = solo(g, 'g4b', 52, 15 - 3, 0);
