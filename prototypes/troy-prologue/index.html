@@ -1896,8 +1896,8 @@ function a3HullLitMat() {                          // 12/3 第 6 段乙版：描
   const m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: a3Grad(), side: THREE.BackSide });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, A3U);
-    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb;\n' + sh.fragmentShader.replace('#include <aomap_fragment>',
-      'float a3li = dot(reflectedLight.directDiffuse, vec3(.3333));\n' + A3_EDGE_GLSL + 'reflectedLight.directDiffuse = mix(' + v(A3.C_LINE_DARKZONE) + ', ' + v(A3.C_LINE) + ', A3E(a3T.x));\nreflectedLight.indirectDiffuse = vec3(0.);\n#include <aomap_fragment>');
+    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + sh.fragmentShader.replace('#include <aomap_fragment>',
+      'float a3li = dot(reflectedLight.directDiffuse, vec3(.3333));\n' + A3_EDGE_GLSL + 'reflectedLight.directDiffuse = mix(' + v(A3.C_LINE_DARKZONE) + ', ' + v(A3.C_LINE) + ', a3G.y > a3G.x + 1e-4 ? smoothstep(a3G.x, a3G.y, a3li) : A3E(a3T.x));\nreflectedLight.indirectDiffuse = vec3(0.);\n#include <aomap_fragment>');
   };
   m.customProgramCacheKey = () => 'a3hullLit'; m.extensions = { derivatives: true };
   return (A3.hullMats.lit = m);
