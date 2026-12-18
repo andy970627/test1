@@ -13,8 +13,8 @@
  *     - tapTimesSec：玩家每一下的時間（秒），和聲音層 calibClicks() 回傳的拍點用同一個時鐘。
  *     - 每下對最近的拍點取差；|差| > 200 毫秒的當離群值剔除。
  *     - 有效 ≥ 5 下才 ok。
- *     - 12/19：有效不夠時，若全部敲擊一致地晚（或早）超過 200 毫秒（離中位數 ±50 毫秒內 ≥ 5 下、占 3/4 以上），
- *       當成穩定的大延遲：ok、medianMs 是實際值、offsetMs 照樣夾 ±150，另帶 tooLarge: true（其他情況沒有這個欄位）。
+ *     - 12/19：有效不夠時，若全部敲擊一致地晚（或早）超過 200 毫秒（離中位數 ±50 毫秒內 ≥ 5 下、達 3/4 以上），
+ *       當成穩定的大延遲：ok、medianMs 是實際值、offsetMs 照樣夾 ±150，另帶 tooLarge: true（其他時候沒有這個欄位）。
  *     - medianMs：有效差的中位數（沒夾）；offsetMs：夾在 ±150 毫秒內的中位數。ok 為 false 時 offsetMs 一律 0，
  *       畫面就算忘了看 ok，直接寫進 state.inputOffsetMs 也不會亂偏。
  *     - spreadMs：有效差和中位數的「中位絕對偏差」（一半的敲擊離中位數不超過這麼多毫秒），
@@ -37,7 +37,7 @@
   const MAX_MS = 150;       // 偏差上限（夾在 ±150 毫秒）
   const MIN_TAPS = 5;       // 有效下數 ≥ 5 才算數
   const STABLE_MS = 50;     // 12/19 calib-outlier：「穩定的大延遲」一致的範圍（離全部敲擊中位數 ±50 毫秒）
-  const STABLE_SHARE = 0.75; // 一致的下數至少占全部的 3/4
+  const STABLE_SHARE = 0.75; // 一致的下數至少要有全部的 3/4
 
   const r1 = (x) => Math.round(x * 10) / 10;
   const median = (arr) => {
@@ -68,8 +68,8 @@
     }
     let used = diffs.length, ok = used >= MIN_TAPS, kept = diffs, tooLarge = false;
     // 12/19 calib-outlier：|差| ≤ 200 的有效下數不夠時，看是不是「穩定但很大」的延遲（藍牙耳機常見 > 200 毫秒）：
-    //   全部敲擊對最近拍點的差取中位數 m，離 m ≤ STABLE_MS 的算一致；一致的 ≥ MIN_TAPS 下、且占全部 ≥ STABLE_SHARE，
-    //   而且 |m| > OUTLIER_MS → 量得到、tooLarge（offsetMs 照舊夾在 ±MAX_MS，上限不動）。亂敲湊不到這麼多一致的下數，照舊失敗。
+    //   全部敲擊對最近拍點的差取中位數 m，離 m ≤ STABLE_MS 的算一致；一致的 ≥ MIN_TAPS 下、且達全部的 STABLE_SHARE 以上，
+    //   而且 |m| > OUTLIER_MS → 量得到、tooLarge（offsetMs 照舊夾在 ±MAX_MS，上限不動）。亂敲達不到這麼多一致的下數，照舊失敗。
     if (!ok && beats.length && taps.length) {
       const raw = taps.map((t) => (t - nearest(beats, t)) * 1000);
       const m = median(raw);

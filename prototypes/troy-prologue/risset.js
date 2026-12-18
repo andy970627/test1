@@ -2729,7 +2729,7 @@
 
     /** 失敗後從這一區開頭重來（這一區與之後的衛兵復原；已放倒的前區衛兵維持）。 */
     /**
-     * 12/19 retry-reset（burn-queue）：重來時把「這一趟」的狀態放回開局值。原本 retry 沒清：
+     * 12/19 retry-reset（burn-queue）：重來時把「這一局」的狀態放回開局值。原本 retry 沒清：
      *   定格（freeze）、追殺知道你在哪的時間與起跑寬限（huntKnownAt、huntStartUntil）、小衝連擊（hop）、跑的踩拍（runBind）、
      *   腹中練習（belly）、暗示階梯的假驟降觀察（fakeWatch）與感知範圍計時（radiusOkT）。
      * 故意不清（跨重來保留）：放倒次數 takedowns、失敗計數 failStreak／causeFails、提示紀錄、校準偏差 inputOffsetMs；
