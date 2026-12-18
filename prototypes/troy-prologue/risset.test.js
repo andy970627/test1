@@ -873,6 +873,29 @@ test('retry：失敗後從這一區開頭重來，這一區衛兵復原，前一
   assert.ok(g.drain().some((e) => e.type === 'msg' && /重新開始/.test(e.a)));
 });
 
+test('retry-reset：製造定格、連擊、跑的踩拍、腹中進度、追殺後重來，這些欄位都回到新局的值', () => {
+  const fresh = lvl({ startZone: 3 });
+  const g = lvl({ startZone: 3 });
+  g.step(0, {});
+  // 製造一局玩過的狀態（直接寫進欄位，模擬定格、連擊、跑的踩拍、腹中練習、追殺到一半時失敗）
+  g.freeze = { guardId: 'g3a', dur: 1.2, at: 0.5 };
+  g.hop.combo = 5; g.hop.lastErr = 0.04; g.hop.lastLen = 3;
+  Object.assign(g.runBind, { mode: 'bound', streak: 7, lastErr: 0.03, maskedUntil: 9, lastBeat: 4, missBeat: 2, runFrom: 1, wasRunning: true });
+  Object.assign(g.belly, { n: 3, ready: true, open: true });
+  g.huntKnownAt = 1.5; g.huntStartUntil = 2.5;
+  g.phase = 'fail';
+  g.retry();
+  assert.equal(g.phase, 'play');
+  assert.equal(g.freeze, null, '定格清掉');
+  assert.equal(g.huntKnownAt ?? null, null, '追殺知道位置的時間清掉');
+  assert.equal(g.huntStartUntil ?? null, null, '追殺起跑寬限清掉');
+  assert.deepEqual(g.hop, fresh.hop, '小衝連擊回新局');
+  assert.deepEqual(g.runBind, fresh.runBind, '跑的踩拍回新局');
+  assert.deepEqual(g.belly, fresh.belly, '腹中練習回新局');
+  // 重來後不和舊物件共用（改新局的不會動到重來前留下的參照）
+  assert.notEqual(g.hop, fresh.hop);
+});
+
 test('從區 3 走進區 4：玩家移到區 4 的起點（暗處），和重來時的起點一致', () => {
   const g = lvl({ startZone: 3 });
   g.step(0, {});

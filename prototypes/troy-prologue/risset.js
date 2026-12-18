@@ -1136,13 +1136,17 @@
     const teachOf = (z) => zoneAt(z).teach || null;
     const tierOf = (z) => zoneTier(level, z);
     const bellyRect = () => zoneAt(g.zone).belly || (level.zones.find((Z) => Z.belly) || {}).belly;
+    // 12/19 retry-reset：開局和重來共用同一份初值（resetRunState 用），兩邊不會各寫各的
+    const freshBelly = () => ({ n: 0, need: K.BELLY_STEPS_NEED, ready: false, open: false });
+    const freshHop = () => ({ combo: 0, lastErr: null, lastLen: 0 });
+    const freshRunBind = () => ({ mode: 'off', streak: 0, lastErr: null, maskedUntil: -1e9, lastBeat: null, missBeat: null, runFrom: 0, wasRunning: false });
 
     const g = {
       T: K,
       lab,
       labGuard,   // 12/14：試驗場的主角衛兵 id（舊地圖 g2b、正式地圖 g3b），畫面層面板用
       // 木馬腹中練習（HORSE_MODE）：n 連續踩準幾步、need 要幾步、ready 達成（等下一個掩護窗）、open 暗門開了
-      belly: { n: 0, need: K.BELLY_STEPS_NEED, ready: false, open: false },
+      belly: freshBelly(),
       phase: startZone === 0 ? 'intro' : 'play',
       zone: startZone,
       manual: { on: false, why: null, offAt: null },   // 12/15 走法看燈號（MANUAL_TRIGGER 'light'）：現在是否自己踩、原因、何時切回
@@ -1184,8 +1188,8 @@
       takedowns: 0,
       freeze: null,
       // 12/2 節拍鍵（面板讀）：小衝 {combo, lastErr, lastLen}；跑的踩拍 {mode, streak, lastErr, maskedUntil}
-      hop: { combo: 0, lastErr: null, lastLen: 0 },
-      runBind: { mode: 'off', streak: 0, lastErr: null, maskedUntil: -1e9, lastBeat: null, missBeat: null, runFrom: 0, wasRunning: false },
+      hop: freshHop(),
+      runBind: freshRunBind(),
       // 暗示階梯：每種機制 {fails（連續失敗次數，成功歸零）, level（1～3）, lastFail（上次算進去的音訊時間）}
       hints: {},
       visualAidMode: opts.visualAid == null ? 'auto' : opts.visualAid, // 畫面層可隨時改：'auto'|'on'|'off'|數字
@@ -2724,6 +2728,19 @@
     };
 
     /** 失敗後從這一區開頭重來（這一區與之後的衛兵復原；已放倒的前區衛兵維持）。 */
+    /**
+     * 12/19 retry-reset（burn-queue）：重來時把「這一趟」的狀態放回開局值。原本 retry 沒清：
+     *   定格（freeze）、追殺知道你在哪的時間與起跑寬限（huntKnownAt、huntStartUntil）、小衝連擊（hop）、跑的踩拍（runBind）、
+     *   腹中練習（belly）、暗示階梯的假驟降觀察（fakeWatch）與感知範圍計時（radiusOkT）。
+     * 故意不清（跨重來保留）：放倒次數 takedowns、失敗計數 failStreak／causeFails、提示紀錄、校準偏差 inputOffsetMs；
+     * 循環時鐘與節奏（PACE、drive）也不動——那是設計決定，修法另附在交接總表第 7 項。
+     */
+    function resetRunState() {
+      g.freeze = null;
+      g.huntKnownAt = null; g.huntStartUntil = null;
+      g.hop = freshHop(); g.runBind = freshRunBind(); g.belly = freshBelly();
+      fakeWatch = null; radiusOkT = 0;
+    }
     g.retry = function () {
       const z = Math.max(1, openTerrain() ? g.checkpoint : g.zone);
       g.player = makePlayer(z);
@@ -2740,6 +2757,7 @@
       g.manual = { on: false, why: null, offAt: null };
       g.reflex = null; g.reflexLeft = K.REFLEX_MAX; g.huntPhase = null; g.huntCount = null;
       latchNoiseAt = -1e9; latchLockAt = -1e9;
+      resetRunState();
       enterZone(z, true);
       if (lab === 'hunt') setupHuntLab();
       if (lab === 'check') setupCheckLab();
