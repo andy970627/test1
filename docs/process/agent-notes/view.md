@@ -459,3 +459,9 @@ ode_modules`，再設 FFMPEG、FFPROBE。
 - 背景素材在 `prototypes/troy-prologue/media/lobby/`：fly.mp4（H.264）＋fly.webm（VP9，給沒有 H.264 的 Chromium）、fly-last.jpg、still1～6.jpg。重錄運鏡用 `tools/lobby-fly/fly.cjs`，定格用 `tools/stills-shots/shoot.cjs`。
 - 設定、工坊是把主檔元素（四個 label、播放裝置那一列、#opts）搬進面板，關掉再用註解錨點搬回原位；改主檔的這些元素時記得大廳也會借用。
 - 自動化瀏覽器（navigator.webdriver）、?demo=1、?lab= 預設不開大廳，免得擋住既有測試按 #btnStart；測大廳加 ?lobby=1，關掉對照 ?lobby=0。
+
+## 12/15 腳印、格子與聲圈（feat-ground.js）
+- 使用者 12/15 21:45 定案：步子跟著低鼓、留淡腳印；燈亮（game.manual.on）後腳印半透明；地面格子（一格＝STRIDE_LEN 0.9 公尺、每 RUN_R 8 公尺粗縫，地面波形甲）；最響一擊（cycle.blind 由關轉開）大聲圈擴到 8 公尺；被追（hunted）腳下每 0.45 秒一圈細波紋。每一下低鼓（bass，2.4 秒）格子與腳印微亮再退。?ground=0 關；motion=reduce 時不畫細波紋、低鼓不亮。
+- 只讀規則：腳印吃 step_masked／step_loud 事件；步子落在哪一拍是規則決定（走法 P1 本來就落在可聽拍上），畫面沒改規則。
+- 格子是跟著玩家移動的一塊 ShaderMaterial 板（世界座標畫線，線本身不動），fwidth 太大處不畫細格以免遠處糊成一片閃。
+- 陷阱：無頭截圖時 nolock=1 而滑鼠停在 (0,0) 會觸發「貼邊慢慢轉」，鏡頭會自己低頭轉向；開局後先 mouse.move 到畫面中央、截圖前再設 V.pitch／V.yaw。startZone=3 開局後玩家會被帶到「木馬下」。截圖腳本 /mnt/project-files/ground-1215/shot.cjs。

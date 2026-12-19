@@ -149,6 +149,7 @@
     LATCH_HIT_UNIT: 0.22,      // 句內音符 1 unit 的秒數（和主題里拉琴一致）
     STEP_MASKED_GAIN: 0.05,    // 被鼓聲蓋過的腳步
     STEP_LOUD_GAIN: 0.55,      // 清楚的腳步
+    STEP_MASH_MUL: 1.3,        // 12/18 亂按（規則 MANUAL_MASH，腳步事件帶 mash: true）：腳步與碎石各 × 1.3（約 +2 dB），讓玩家聽出自己在亂按【暫定，耳機與展場喇叭各聽一次再定】
     ALERTED_DRONE_GAIN: 0.04,  // 高度警覺嗡鳴峰值（11/10 從草稿的 0.18 降下來：0.18 時整體比鼓聲還響約 10 dB）
     // 搭配動作（規則 T.MOVES_MODE 開時才用；docs/design/2026-11-11-companion-mechanics.md 第 7.3、7.4 節）
     LISTEN_DUCK_DB: 6,         // C1 屏息聽：鼓聲退後幾 dB、衛兵聲提高同樣的量（規則有 T.LISTEN_DUCK_DB 就用規則的）
@@ -2817,10 +2818,11 @@
           var p = selfPanner(); setPos(p, +d.x, 0.05, +d.z, ctx.currentTime, true);
           dest = ctx.createGain(); dest.gain.value = 1; dest.connect(p);
         }
-        stepSound(dest, t, C.STEP_LOUD_GAIN / 0.45);
+        var mm = d && d.mash === true ? C.STEP_MASH_MUL : 1;   // 12/18 亂按大聲一點
+        stepSound(dest, t, mm * C.STEP_LOUD_GAIN / 0.45);
         // 碎石被踩碎的「喀嚓」（11/08）：1～4 kHz 為主、要比鼓點亮，筆電喇叭也聽得清楚。
         // 腳就在自己腳下，不走 HRTF（會損失約 6 dB），直接進 cueBus；幾顆小石子互相碰的短促「叮」錯開 12 ms，加三段摩擦噪音
-        var cg = C.STEP_CRUNCH_GAIN;
+        var cg = C.STEP_CRUNCH_GAIN * mm;
         for (var i = 0; i < 5; i++) tone(cueBus, t + 0.004 + i * 0.012, 'sine', 1500 + Math.random() * 2000, 0, 0, cg * 0.5, 0.001, 0.03);
         noise(cueBus, t + 0.004, 'bandpass', 1800, 0.8, cg * 2.2, 0.001, 0.05);
         noise(cueBus, t + 0.012, 'bandpass', 2800, 1.0, cg * 1.8, 0.001, 0.07);
@@ -3299,6 +3301,16 @@
       cyclePhase: function (t) { return Pof(t == null ? ctx.currentTime : t); },   // 累計相位（測試用）
       timeAtPhase: function (P) { return tAt(P); },
       isBlind: function (t) { t = (t == null ? ctx.currentTime : t); return !!inWins(t, windowsBetween(t - 1, t + 1)) || gateR.forced; },
+      // 12/19 支援（交接總表第 7 項乙 (6)，待 Andy 勾，要聽）：重來時直接回到巡邏的聲音，不走「甩掉追兵」那段（脈衝 2 秒淡出、長音 1 秒收）。
+      //   清追殺模式、脈衝、長音、還沒響的拍；濾波和殘響 0.05 秒內回原位。畫面層 retryZone 在規則重來後呼叫。
+      resetHunt: function () {
+        if (dead) return;
+        var now = ctx.currentTime;
+        hideFilter(false, now, 0.05); killBeatsAfter(now + 0.02, now);
+        hm.mode = 'none'; hm.pulse = null; hm.back = null; hm.huntT0 = null;
+        glideOff(now, 0.05); huntVerbG.gain.cancelScheduledValues(now); huntVerbG.gain.setTargetAtTime(1, now, 0.02);
+        if (log) log.push({ type: 'huntMode', mode: 'none', from: 'retry', t: now });
+      },
       // 讀規則狀態：cycle（anchor、blind）、alarm、hunted、bass、panic、zone、guards（可以直接傳整個 game）
       update: function (s) {
         if (!s || dead) return;
