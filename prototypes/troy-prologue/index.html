@@ -184,7 +184,7 @@ body.demoMode #win .card { transition: opacity .8s; }
 /* 11/28 開場第一批（docs/design/2026-11-27-opening-and-tutorial.md）：序改黑底一次一句（做法甲）；腹中「跟著同伴敲」的校準面板；標題畫面的耳機與滑鼠提示 */
 #story.seqCard .storyArt, #story.seqCard #storyTitle, #story.seqCard #storyPage, #story.seqCard #storyNext, #story.seqCard #storyKeys { display: none; }
 #story.seqCard .storyCard { width: min(760px, 100%); justify-items: center; text-align: center; }
-#story.seqCard #storyText { min-height: 4.4em; display: grid; place-items: center; }
+#story.seqCard #storyText { min-height: 4.4em; display: grid; place-content: center; justify-items: center; gap: .2em; }
 #story.seqCard #storyText p { font-size: clamp(20px, 2.6vw, 28px); line-height: 1.7; opacity: 0; transition: opacity .9s; }
 #story.seqCard #storyText p.on { opacity: 1; }
 #story.seqCard .storyFoot { position: fixed; right: calc(20px + var(--sr)); bottom: calc(20px + var(--sb)); }
@@ -657,8 +657,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 <div class="screen" id="win" hidden>
   <div class="card dkBox">
     <h2 id="winTitle">城門開了</h2>
-    <p id="winText">希臘人的火把湧進沉睡的街道。十年的圍城，在這一夜結束。</p>
-    <p class="later">十年後……</p>
+    <p id="winText">他們以為贏了，就不再看門。<br>城門，是從裡面打開的。</p>
     <div class="btns">
       <button class="primary" id="btnAgain">再玩一次</button>
       <button type="button" class="btnIntro">回到大廳</button>
@@ -687,6 +686,7 @@ if (new URLSearchParams(location.search).get('map') === 'demo') document.write('
 <script src="feat-lobby.js"></script>   <!-- 城牆火把大廳（開場選單） -->
 <script src="feat-frieze.js"></script>  <!-- 介面飾帶 -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
+<script src="feat-bellytalk.js"></script>  <!-- 12/18 腹中「按 E 聽同伴說」三句（可選看） -->
 <script src="feat-alertdir.js"></script>  <!-- 12/15 追殺脫身：起疑方向弧形、補救拍、警報倒數（規則串） -->
 <script src="feat-hop.js"></script>       <!-- 12/15 被追時小衝：踩準落腳處的回紋石板（規則串） -->
 <script src="feat-ground.js"></script>    <!-- 12/15 腳印、格子（一格一步、8 公尺粗縫）與聲圈（最響一擊、被追細波紋）（畫面串） -->
@@ -1100,7 +1100,7 @@ const CLEAN_Q = URLQ.get('clean') === '1' || MAP_DEMO_Q;   // 短展示關卡也
 const MOVES_SUPPORTED = !!(Rules.T && 'MOVES_MODE' in Rules.T);
 const movesOn = () => !!K().MOVES_MODE;
 const horseOn = () => !!K().HORSE_MODE;
-const WIN_TEXT0 = $('winText').textContent;   // 正常過關畫面的原文（試驗場過關時換字，回來要還原）
+const WIN_TEXT0 = $('winText').innerHTML;   // 正常過關畫面的原文（試驗場過關時換字，回來要還原）
 const COVER_SUPPORTED = !!(Rules.T && 'COVER_MODE' in Rules.T);
 const coverMode = () => COVER_SUPPORTED && !!K().COVER_MODE;
 if (!COVER_SUPPORTED) { $('oCover').value = 'gap'; $('oCover').disabled = true; $('oCoverNote').hidden = false; }
@@ -3495,12 +3495,11 @@ const STORY_CARDS = {
     { title: '全城慶祝', lines: ['城裡點滿火把，酒一桶接一桶打開。', '歌聲和鼓聲，從神殿一路傳到城牆。'] },
     { title: '夜深', lines: ['火把一支支熄了。醉倒的人睡在街上。', '木馬肚子裡，有人屏住了呼吸。'] },
   ],
-  prologue: [   // 11/28 做法甲：黑底、一次一句，主要靠聲音講。cue＝那一句的聲音（聲音角色 audio.storyCue 的名稱：RissetAudio.STORY_CUE_ORDER；null＝不放新聲音）
-    { line: '黃昏。特洛伊人拉著粗繩，把木馬拖進城門。', cue: 'cart' },
-    { line: '城門在木馬身後關上。', cue: 'gate' },
-    { line: '全城點起火把，歌聲和鼓聲一路傳到城牆。', cue: 'cheer' },
-    { line: '夜深了。火把一支支熄滅，醉倒的人睡在街上。', cue: null },
-    { line: '木馬肚子裡，有人屏住了呼吸。', cue: 'feast', ms: 5000 },   // 祭典的鼓隔著木板傳進來：聽的位置換到木馬肚子裡
+  prologue: [   // 12/18 敘事定案（docs/decisions/2026-12-18-敘事定案.md）：五句併成三張，每張兩句，各配一段聲音（拖木馬／慶典／木板裡的鼓）。
+    //   cue＝那一張的聲音（聲音角色 audio.storyCue 的名稱：RissetAudio.STORY_CUE_ORDER；null＝不放新聲音）；lines＝這一張的句子，一起淡入；ms＝至少停多久
+    { lines: ['三千多年前，有一座城收下了一份大禮，一匹木馬。', '沒有人問，它是誰送的。'], cue: 'cart', ms: 7000 },
+    { lines: ['他們以為仗打完了，喝酒、唱歌，鬧到半夜。', '最後一個守門的人，也睡著了。'], cue: 'cheer', ms: 7000 },
+    { lines: ['木馬肚子裡，你睜開眼睛。'], cue: 'feast', ms: 5000 },   // 祭典的鼓隔著木板傳進來：聽的位置換到木馬肚子裡
   ],
   outro: [
     { title: '城門開了', lines: ['門閂落地，城門慢慢打開。', '城外，希臘人舉著火把連成一片，湧進沉睡的城。'] },
@@ -3745,8 +3744,8 @@ function storyRender() {
   clearTimeout(STORY.timer);
   $('storySkip').textContent = seq ? '略過（Esc）' : '略過';
   if (seq) {   // 序：黑底一次一句，淡入；停 SEQ_MS 自動換下一句
-    const p = document.createElement('p'); p.textContent = c.line;
-    $('storyText').replaceChildren(p); setTimeout(() => p.classList.add('on'), 30);
+    const ps = (c.lines || [c.line]).map(t => { const p = document.createElement('p'); p.textContent = t; return p; });   // 12/18 一張可以有兩句（lines），一起淡入
+    $('storyText').replaceChildren(...ps); setTimeout(() => ps.forEach(p => p.classList.add('on')), 30);
     $('storySkip').hidden = false; storyCue(c.cue, STORY.i + 1 === n ? Math.max(cueDur(c.cue), seqMs(c) / 1000 + .6) : 0);   // 最後一句的聲音至少撐到序結束
     STORY.timer = setTimeout(storyNext, seqMs(c));
     return;
@@ -3913,7 +3912,7 @@ function hintStaleFrame(g) {
   for (let i = hintQ.length - 1; i >= 0; i--) if (bad(hintQ[i])) hintQ.splice(i, 1);
   if (hintCur != null && !hintFading && performance.now() - hintAt >= HINT_STALE && bad(hintCur)) nextHint();
 }
-const MSG_3RD = { '他看清楚是你了——追兵衝過來！': '衛兵看清楚了。追兵衝過來。', '他聽見你的腳步——追兵衝過來！': '衛兵聽見了腳步。追兵衝過來。', '他聽見你的呼吸——追兵衝過來！': '衛兵聽見了呼吸。追兵衝過來。' };   // 12/3 旁白改第三人稱、不用驚嘆號（規則檔的字不動，畫面這一層換）
+const MSG_3RD = { '他看清楚是你了——追兵衝過來！': '被看見了，快跑。', '他聽見你的腳步——追兵衝過來！': '被聽見了，快跑。', '他聽見你的呼吸——追兵衝過來！': '被聽見了，快跑。', '衛兵覺得不對勁，走過來查看。': '有人還醒著，走過來看。' };   // 12/18 敘事定案：起疑、被追換句（被聽見的兩種照同一個句型寫成「被聽見了」）   // 12/3 旁白改第三人稱、不用驚嘆號（規則檔的字不動，畫面這一層換）
 function trimMsg(a) {                              // 規則的 msg（上方旁白）：和左上區名重複的不說；用「你」的換成第三人稱
   if (!HINT_TRIM || typeof a !== 'string') return a;
   const g = game; if (g && g.level && a === zoneNameOf(g.level, g.zone)) return null;
@@ -6356,7 +6355,7 @@ function showOver() {
     const lab = !!game.lab;   // 試驗場過關：不是城門，是爬下暗門
     if (STORY_ON && !lab && !STORY.outroDone) { STORY.outroDone = true; storyShow('outro', () => { if (game && game.phase === 'win') showOver(); }); return; }   // 終：城門打開的字卡
     $('winTitle').textContent = lab ? '爬下暗門了' : '城門開了';
-    $('winText').textContent = lab ? '起步踩準了，同伴趁最響的那一擊替你拉開木栓。（' + LABS.summary() + '）' : WIN_TEXT0;
+    if (lab) $('winText').textContent = '起步踩準了，同伴趁最響的那一擊替你拉開木栓。（' + LABS.summary() + '）'; else $('winText').innerHTML = WIN_TEXT0;   // 原文有換行（<br>）
     $('win').hidden = false;
     if (REC.mr) { clearTimeout(REC.endTimer); REC.endTimer = setTimeout(() => recStop('過關'), 4000); }   // 11/30 錄這一局：過關畫面錄 4 秒再收
     telSurveyShow('win');
