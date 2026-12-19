@@ -896,6 +896,20 @@ test('retry-reset：製造定格、連擊、跑的踩拍、腹中進度、追殺
   assert.notEqual(g.hop, fresh.hop);
 });
 
+test('重來速度歸零（交接總表第 7 項，待 Andy 勾）：被追到節奏變快、快鼓層疊滿後重來，一圈回到 CYCLE_FAR、DRIVE 回 DRIVE_MIN', () => {
+  const g = R.createLevel({ startZone: 2 });
+  g.step(0, {});
+  const near = g.guards.find((q) => q.zone === 2 && q.active);
+  let t = 0;
+  for (let i = 0; i < 200 && g.phase === 'play'; i++) { t += 0.05; g.player.x = near.x + 1.5; g.player.z = near.z; g.step(t, {}); }
+  assert.ok(g.cycle.T < K.CYCLE_FAR - 1, `前提：被追時一圈變短（${g.cycle.T}）`);
+  g.phase = 'fail';
+  g.retry();
+  assert.equal(g.cycle.T, K.CYCLE_FAR);
+  assert.equal(g.cycle.targetT, K.CYCLE_FAR);
+  assert.equal(g.drive, K.DRIVE_MIN);
+});
+
 test('從區 3 走進區 4：玩家移到區 4 的起點（暗處），和重來時的起點一致', () => {
   const g = lvl({ startZone: 3 });
   g.step(0, {});

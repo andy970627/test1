@@ -2758,6 +2758,7 @@
       g.reflex = null; g.reflexLeft = K.REFLEX_MAX; g.huntPhase = null; g.huntCount = null;
       latchNoiseAt = -1e9; latchLockAt = -1e9;
       resetRunState();
+      PACE.sT = K.CYCLE_FAR; PACE.sv = K.DRIVE_MIN; if (K.DRIVE_MODE) g.drive = K.DRIVE_MIN; g.cycle.T = g.cycle.targetT = K.CYCLE_FAR;
       enterZone(z, true);
       if (lab === 'hunt') setupHuntLab();
       if (lab === 'check') setupCheckLab();
