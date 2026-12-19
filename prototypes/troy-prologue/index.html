@@ -3407,6 +3407,17 @@ const PREFS = (() => {
   };
   return { trackMode: () => (saved.trackMode === 'mix' ? 'mix' : 'track'), key: KEY, defaults: def };
 })();
+// 12/19 支援（交接總表第 7 項丙，待 Andy 勾）：開新局和重來都要清的畫面暫存，集中在一處，兩邊不再各寫各的
+let playEpoch = 0;                               // 每次開新局或重來就 +1；lag() 用它擋掉重來前排的舊提示
+function resetScreenState() {
+  playEpoch++;
+  VIS.prevT = VIS.prevP = VIS.prevI = null; VIS.beats = []; VIS.shock = 0; VIS.wasBlind = false;
+  A3.flashT = 0; A3.wasBlind = false;            // 第 6 段最響一擊閃光（閃到一半重來會在新位置閃完；wasBlind 留著會吃掉重來後第一次閃光）
+  GV.x = null; GV.kick = 0; GV.rattle = 0; HW.latchLockTold = false; HW.nowN = 0; HW.nowCycle = null; HW.gaspAt = -1e9; HW.gate = null; HW.hushKick = 0;
+  HW.susp = {}; HW.growlAt = {}; HW.hand = HW.handKick = HW.back = HW.blade = 0;
+  resetActionFx(); cinReset(); S.lastPrint = null;
+  for (const P of S.prints) { P.life = 0; P.tier = 0; P.m.visible = false; }
+}
 function newGame() {
   // 規則：opts.T 是常數覆寫；從開場字卡（區 0）進入區 1，讓第一個提示照規則出現
   const aidMode = $('oAid').value;
@@ -3449,9 +3460,8 @@ function newGame() {
   if (MAP_DEMO_Q && !LEVEL_DEMO && !LEVEL_LOCAL) showMsg('短展示關卡載入失敗，先用原本的地圖。');
   if (MAP_FINAL_Q && !LEVEL_LOCAL && (!LEVEL_FINAL || !HINT_TRIM)) showMsg(LEVEL_FINAL ? '期末七段版地圖。' : '期末七段版的地圖檔還沒到，先用原本的地圖。');   // 12/2 提示精簡：載入成功不再說
   if (LEVEL_LOCAL_Q) showMsg(LEVEL_LOCAL ? '這是關卡編輯器的關卡（存在這台電腦）。按瀏覽器的上一頁回編輯器。' : '找不到關卡編輯器存的關卡，先用原本的關卡。');
-  GV.x = null; GV.kick = 0; GV.rattle = 0; HW.latchLockTold = false; HW.nowN = 0; HW.nowCycle = null; HW.gaspAt = -1e9; HW.gate = null; HW.hushKick = 0; LABS.steps.length = 0; bellyLpI = 0; resetMovesFx(); HW.susp = {}; HW.growlAt = {}; HW.lastLadder = null; HW.hand = HW.handKick = HW.back = HW.blade = 0;
-  resetActionFx(); cinReset(); S.lastPrint = null;
-  for (const P of S.prints) { P.life = 0; P.tier = 0; P.m.visible = false; }
+  LABS.steps.length = 0; bellyLpI = 0; resetMovesFx(); HW.lastLadder = null;
+  resetScreenState();                            // 跟重來共用：特效、腳印、震波、第 6 段閃光、手部、起疑聲、演出鏡頭
   $('fail').hidden = true; $('win').hidden = true; $('win').classList.remove('dark');
   FEAT.call('start', game);                      // 新功能檔：開新局、重來（第 6 節）
 }
@@ -3798,20 +3808,21 @@ function retryZone() {
   if (!game) return startFromTop();
   if (!actx) makeAudio(curT);
   game.retry();                                  // 規則：從這一區開頭重來（前區已放倒的衛兵維持）
-  HW.gate = null;                                // 同伴「就是現在」的閘門跟規則一起重算
+  resetScreenState();                            // 特效、腳印、震波、第 6 段閃光、手部、起疑聲、演出鏡頭跟新局一樣歸零（HW.gate 也在裡面）
   if (TEL && TEL.active()) { try { TEL.event('retry', { zone: game.zone }); } catch (e) {} tel.phase = game.phase; }
   const L = HW.lastLadder;
   if (L && performance.now() - L.at < 15000) { clearHints(); queueHint(L.a); }
   overShown = false; winT = 0; $('fail').hidden = true;
   V.yaw = num(game.player.yaw, V.yaw); V.pitch = -.1; V.snap = true;   // 重來：鏡頭直接回到區域開頭，不滑過去
   resetMovesFx();                                // 重來：試驗場面板的計數、波紋、走法圈一起歸零
+  FEAT.call('start', game);                      // 新功能檔的開局鉤子（腳印、格子、聲圈、石板）：註解寫「開新局、重來」，重來原本沒叫
   resume();
 }
 
 // 介面延遲：p>0.8 時刻意慢 0.15 秒（視聽不協調）
 function curP() { return game && game.cycle ? game.cycle.p || 0 : 0; }
 const desync = () => game && game.cycle && (game.cycle.desync != null ? !!game.cycle.desync : curP() > num(K().DESYNC_P, .8));
-function lag(fn) { if (desync()) { const g0 = game; setTimeout(() => { if (game === g0) fn(); }, num(K().DESYNC_LAG, .15) * 1000); } else fn(); }   // 延遲期間換局（R 重來、從頭開始）就不顯示舊提示
+function lag(fn) { if (desync()) { const g0 = game, e0 = playEpoch; setTimeout(() => { if (game === g0 && playEpoch === e0) fn(); }, num(K().DESYNC_LAG, .15) * 1000); } else fn(); }   // 延遲期間換局（R 重來、從頭開始）就不顯示舊提示
 
 const KEYNAMES = { 'E': 'E', 'Q': 'Q', 'V': 'V', 'Shift': 'Shift', 'Alt': 'Alt', '空白鍵': '空白鍵', 'W A S D': 'W A S D' };
 const KEY_RE = /(空白鍵|Shift|Alt|W A S D|\bE\b|\bQ\b|\bV\b)/;   // V：彈弓弦（失敗畫面第 3 階）
