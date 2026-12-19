@@ -3808,6 +3808,7 @@ function retryZone() {
   if (!game) return startFromTop();
   if (!actx) makeAudio(curT);
   game.retry();                                  // 規則：從這一區開頭重來（前區已放倒的衛兵維持）
+  if (audio && typeof audio.resetHunt === 'function') { try { audio.resetHunt(); } catch (e) {} }   // 12/19 支援（待勾）：重來不播「甩掉追兵」
   resetScreenState();                            // 特效、腳印、震波、第 6 段閃光、手部、起疑聲、演出鏡頭跟新局一樣歸零（HW.gate 也在裡面）
   if (TEL && TEL.active()) { try { TEL.event('retry', { zone: game.zone }); } catch (e) {} tel.phase = game.phase; }
   const L = HW.lastLadder;

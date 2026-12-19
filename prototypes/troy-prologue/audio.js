@@ -3301,6 +3301,16 @@
       cyclePhase: function (t) { return Pof(t == null ? ctx.currentTime : t); },   // 累計相位（測試用）
       timeAtPhase: function (P) { return tAt(P); },
       isBlind: function (t) { t = (t == null ? ctx.currentTime : t); return !!inWins(t, windowsBetween(t - 1, t + 1)) || gateR.forced; },
+      // 12/19 支援（交接總表第 7 項乙 (6)，待 Andy 勾，要聽）：重來時直接回到巡邏的聲音，不走「甩掉追兵」那段（脈衝 2 秒淡出、長音 1 秒收）。
+      //   清追殺模式、脈衝、長音、還沒響的拍；濾波和殘響 0.05 秒內回原位。畫面層 retryZone 在規則重來後呼叫。
+      resetHunt: function () {
+        if (dead) return;
+        var now = ctx.currentTime;
+        hideFilter(false, now, 0.05); killBeatsAfter(now + 0.02, now);
+        hm.mode = 'none'; hm.pulse = null; hm.back = null; hm.huntT0 = null;
+        glideOff(now, 0.05); huntVerbG.gain.cancelScheduledValues(now); huntVerbG.gain.setTargetAtTime(1, now, 0.02);
+        if (log) log.push({ type: 'huntMode', mode: 'none', from: 'retry', t: now });
+      },
       // 讀規則狀態：cycle（anchor、blind）、alarm、hunted、bass、panic、zone、guards（可以直接傳整個 game）
       update: function (s) {
         if (!s || dead) return;

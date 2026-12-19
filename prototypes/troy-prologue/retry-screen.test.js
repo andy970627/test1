@@ -26,3 +26,11 @@ test('重來畫面歸零：resetScreenState 清第 6 段閃光、特效、腳印
 test('重來畫面歸零：延遲提示 lag() 也看 playEpoch，重來前排的提示不會在重來後跳出', () => {
   assert.match(body('lag'), /playEpoch === e0/);
 });
+test('重來聲音歸零：聲音層有 resetHunt，retryZone 在規則重來後呼叫（Web Audio 在 node 跑不起來，要在瀏覽器聽）', () => {
+  const a = fs.readFileSync(path.join(__dirname, 'audio.js'), 'utf8');
+  assert.match(a, /resetHunt: function \(\)/);
+  const r = body('retryZone');
+  assert.ok(r.indexOf('game.retry()') < r.indexOf('audio.resetHunt()'));
+  const A = require('./audio.js');
+  assert.strictEqual(typeof A.createAudio, 'function', 'audio.js 照樣載得進來');
+});
