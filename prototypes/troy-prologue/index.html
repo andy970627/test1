@@ -3461,6 +3461,7 @@ function newGame() {
   if (g.phase === 'intro' && typeof g.start === 'function') g.start();
   if (CAL.offsetMs != null) g.inputOffsetMs = CAL.offsetMs;            // 規則讀 state.inputOffsetMs；createLevel 沒接 opts 也照樣帶上
   game = g; overShown = false; winT = 0; DEMO.ringT = 0; DEMO.lastGT = null;
+  try { if (TEACH.land) clearTimeout(TEACH.land.timer); TEACH.land = null; } catch (e) {}   // 12/20 教學 B：開新局重新算落地（TEACH 在下面才定義，保險起見包起來）
   VIS.prevT = VIS.prevP = VIS.prevI = null; VIS.beats = []; VIS.aid = aidTarget(); VIS.shock = 0; VIS.wasBlind = false;
   if (game.level !== builtFor) build(game.level);
   V.yaw = num(game.player.yaw, Math.PI); V.pitch = -.1;
@@ -3581,9 +3582,63 @@ function introWalk() {
   clearTimeout(INTRO.timer);
   setIntroStep(3); INTRO.walkGo = false; introMark('walk');
   const held = hintQ.filter(t => t !== INTRO_TEXT.walk); clearHints(); hintQ.push(...held);   // 第 1、2 步排隊的規則提示接在第 3 步的字後面
-  hintQ.unshift(INTRO_TEXT.walk); nextHint();
+  hintQ.unshift(INTRO_TEXT.walk);
+  if (TEACH_ON) hintQ.splice(1, 0, ...TEACH_BELLY);   // 12/20 教學 A：開始踩之後，分段教（每段停滿最短時間就換，不擋操作）
+  nextHint();
   lockPointer();
 }
+// ============================================================
+// 12/20 教學 A／B（Andy 決定，jerry 在支援頻道代為拍板）：教學適量、不鎖操作，時間到就放手讓玩家自己試。?teach=0 關掉畫面這一層
+//   A 腹中：「踩著它走到暗門。」之後接幾段短句（踩準鼓應一聲、最響一擊、屏息、火把下自己踩、可以直接下馬）；
+//     規則的保底：約 20 秒或起步踩歪 3 次，同伴照樣開門；按 Enter 同伴立刻開門。下馬後在木馬底下按 E 可以爬回去重走一次。
+//   B 下馬後：落地出一行「踩鼓點走。」，踩準 3 步或 6 秒就退；落地 60 秒後不再主動教（最響一擊、衝刺、屏息這類），
+//     只留規則的「同一件事又錯了」那一層（level ≥ 2）和第一次遇到時的提示（起疑、查看、被追、暗殺、城門）
+// ============================================================
+const TEACH_ON = URLQ.get('teach') !== '0';
+const TEACH_BELLY = ['不想練了，按 Enter 同伴就開門。', '踩準時，鼓會低低應一聲：腳步被蓋過了。', '木魚一響，下一擊最響，也最安全。', '外面有人走過時，按住空白鍵屏息。', '火把亮起來，就一步一步踩。'];
+const TEACH_LAND = '踩鼓點走。', TEACH_RETURN = '想再練一次：在木馬底下按 E 爬回去。';
+const TEACH_LAND_MS = 6000, TEACH_LAND_STEPS = 3, TEACH_QUIET_S = 60;
+const TEACH_PROACTIVE = new Set(['blind', 'dash', 'step', 'breath', 'listen', 'radius', 'fake']);   // 60 秒後不再主動教的提示
+const TEACH = { land: null };   // land：{ t 落地的規則時間, steps 踩準幾步, timer, returnShown }
+function teachDropHint(text) {   // 把排隊中、正在顯示的某些句子拿掉
+  const drop = new Set(Array.isArray(text) ? text : [text]);
+  for (let i = hintQ.length - 1; i >= 0; i--) if (drop.has(hintQ[i])) hintQ.splice(i, 1);
+  if (hintCur != null && drop.has(hintCur)) nextHint();
+}
+function teachEvent(e) {
+  if (!TEACH_ON || !e || e.type !== 'sfx' || !game) return;
+  if (e.a === 'trapdoor') {                                   // 爬下暗門：腹中的句子收掉，換落地那一行
+    teachDropHint(TEACH_BELLY);
+    clearTimeout(TEACH.land && TEACH.land.timer);
+    TEACH.land = { t: num(game.time, 0), steps: 0, returnShown: false, timer: setTimeout(() => teachDropHint(TEACH_LAND), TEACH_LAND_MS) };
+    hintQ.unshift(TEACH_LAND); if (hintCur == null || TEACH_BELLY.includes(hintCur)) nextHint();
+  } else if (e.a === 'step_masked' && TEACH.land && game.player && !game.player.inBelly) {
+    if (++TEACH.land.steps >= TEACH_LAND_STEPS) teachDropHint(TEACH_LAND);
+  } else if (e.a === 'horse_return') {                        // 回木馬重走：腹中練習從「踩著它走到暗門。」再來一次
+    if (TEACH.land) { clearTimeout(TEACH.land.timer); TEACH.land.returnShown = true; }
+    teachDropHint([TEACH_LAND, TEACH_RETURN]);
+    CAL.done = true; introWalk();
+  }
+}
+/** 落地 60 秒後：主動教的提示（第一次、不是「又錯了」那一層）不再出 */
+function teachMuted(e) {
+  if (!TEACH_ON || !TEACH.land || !game || num(game.time, 0) - TEACH.land.t < TEACH_QUIET_S) return false;
+  if (e && num(e.level, 0) >= 2) return false;
+  return TEACH_PROACTIVE.has(hintKeyOf(e));
+}
+/** 每幀：站在木馬底下、規則說可以回去時，提一次「按 E 爬回去」 */
+function teachFrame() {
+  const L = TEACH.land;
+  if (!TEACH_ON || !L || L.returnShown || !game || game.phase !== 'play' || typeof game.canReturnHorse !== 'function') return;
+  if (num(game.time, 0) - L.t < TEACH_LAND_MS / 1000 || hintCur === TEACH_LAND || !game.canReturnHorse()) return;
+  L.returnShown = true; queueHint(TEACH_RETURN);
+}
+// 腹中練習時按 Enter：不練了，同伴立刻開門（規則 inp.bellyOpen）。Esc 會解開滑鼠、叫出暫停，所以用 Enter
+window.addEventListener('keydown', e => {
+  if (e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
+  if (e.repeat || paused || STORY.kind || CAL.open || !game || game.phase !== 'play' || !game.player || !game.player.inBelly || !game.belly || game.belly.open || INTRO.step < 3) return;
+  pend.bellyOpen = true; e.preventDefault();
+});
 // 攔按鍵的畫面（第 1 步聽、校準、字卡、鏡頭動畫）放行 Tab 和功能鍵（F1～F12）：遊戲收不到，但瀏覽器照常處理（移焦點到按鈕、F5、F11）
 function passKey(e) { return e.code === 'Tab' || /^F\d{1,2}$/.test(e.code) || e.ctrlKey || e.metaKey; }   // Ctrl／Cmd 組合鍵（重新整理、縮放、網址列）也交給瀏覽器
 window.addEventListener('keydown', e => {                // 第 1 步「聽」：只聽，按鍵不收；Esc 整段跳過
@@ -3833,8 +3888,8 @@ function curP() { return game && game.cycle ? game.cycle.p || 0 : 0; }
 const desync = () => game && game.cycle && (game.cycle.desync != null ? !!game.cycle.desync : curP() > num(K().DESYNC_P, .8));
 function lag(fn) { if (desync()) { const g0 = game, e0 = playEpoch; setTimeout(() => { if (game === g0 && playEpoch === e0) fn(); }, num(K().DESYNC_LAG, .15) * 1000); } else fn(); }   // 延遲期間換局（R 重來、從頭開始）就不顯示舊提示
 
-const KEYNAMES = { 'E': 'E', 'Q': 'Q', 'V': 'V', 'Shift': 'Shift', 'Alt': 'Alt', '空白鍵': '空白鍵', 'W A S D': 'W A S D' };
-const KEY_RE = /(空白鍵|Shift|Alt|W A S D|\bE\b|\bQ\b|\bV\b)/;   // V：彈弓弦（失敗畫面第 3 階）
+const KEYNAMES = { 'E': 'E', 'Q': 'Q', 'V': 'V', 'Shift': 'Shift', 'Alt': 'Alt', '空白鍵': '空白鍵', 'W A S D': 'W A S D', 'Enter': 'Enter' };
+const KEY_RE = /(空白鍵|Shift|Alt|W A S D|Enter|\bE\b|\bQ\b|\bV\b)/;   // 12/20 教學 A：Enter 直接下馬   // V：彈弓弦（失敗畫面第 3 階）
 // 提示排隊：一次一則，每則至少 HINT_MIN 秒；排隊中有下一則時，顯示滿 HINT_SKIP 秒後按任意鍵可提早換
 // （避免一進區就連發的提示互相覆蓋，屏息提示一定看得到）；同一則已在顯示或排隊中就不再排
 const HINT_MIN = 4000, HINT_SKIP = 1200, HINT_LAST = 7000;
@@ -4153,6 +4208,7 @@ function drain() {
     if (e.type === 'sfx' && INTRO.step >= 3 && !INTRO.walkGo && (e.a === 'trapdoor_open' || (game.player && game.player.inBelly && ['step_masked', 'step_loud', 'belly_hush'].includes(e.a)))) introWalkGo();   // 11/28 開始踩或暗門開了
     if (e.type === 'sfx' && (e.a === 'step_loud' || (e.a && e.a.name === 'step_loud'))) { VIS.stepFlash = 1; SIG.slipT = .5; tiltGuards(e.x, e.z); }   // 這一步被聽到了
     if (e.type === 'sfx' && e.a === 'step_masked') spawnPrint(e.x, e.z);
+    if (e.type === 'sfx') teachEvent(e);                                           // 12/20 教學 A／B
     if (gateHits()) gateEvent(e);                                                 // 12/08 三擊落閂：門閂滑一格、試驗場記錄
     if (e.type === 'sfx' && movesOn()) movesEvent(e);                               // 搭配動作：跑步波紋、試驗場計數                // 合拍：腳印發亮
     if (e.type === 'sfx' && e.a === 'hunt_step') upgradeLatestPrint(num(e.index, 1));     // 合拍甩追兵：每步腳印亮一階
@@ -4164,7 +4220,7 @@ function drain() {
       else if (e.a === 'down') lag(() => flash(.25));
     }
     else if (e.type === 'hint' && INTRO_NEW && e.key === 'belly') { /* 11/28 新開場：腹中進區提示換成第 3 步「踩著它走到暗門。」（introWalk） */ }
-    else if (e.type === 'hint') { if (e.key && e.level >= 2) HW.lastLadder = { key: e.key, level: e.level, a: e.a, at: performance.now() }; const ht = trimHint(e); lag(() => queueHint(ht)); }
+    else if (e.type === 'hint') { if (e.key && e.level >= 2) HW.lastLadder = { key: e.key, level: e.level, a: e.a, at: performance.now() }; if (!teachMuted(e)) { const ht = trimHint(e); lag(() => queueHint(ht)); } }   // 12/20 教學 B：落地 60 秒後不再主動教
     else if (e.type === 'msg') { const mt = trimMsg(e.a); if (mt) lag(() => showMsg(mt)); }
     FEAT.call('event', e);                        // 新功能檔：規則事件（唯讀，主檔處理完才給）
   }
@@ -4184,6 +4240,7 @@ function readInput() {
     // 12/2 節拍鍵（docs/design/2026-12-02-beatkey-contract.md 第 5 節）：規則的 HOP_MODE／RUN_BIND_MODE 都關著時不讀，行為不變
     //   beatTap 空白鍵剛按下（只有那一幀）、beatTapAt 按下時間（和 actAt 同算法）、beatUp 空白鍵剛放開、breathNow 右鍵按著（規則立刻屏息，不等 TAP_MAX）
     beatTap: !!pend.beatTap, beatTapAt: pend.beatTapAt, beatUp: !!pend.beatUp, breathNow: !!mouseBreath,
+    bellyOpen: !!pend.bellyOpen,                   // 12/20 教學 A：腹中按 Enter，同伴立刻開門
     interact: k('KeyE'),
     run: k('ShiftLeft') || k('ShiftRight'), crouch: k('AltLeft') || k('AltRight'),   // 搭配動作：按住的狀態（規則 MOVES_MODE 關著時不讀）
   };
@@ -5213,6 +5270,7 @@ function movesFrame(dt) {
   if (on) guardStepRipples(dt);
   huntFrame(dt, on);
   walkFrame(dt, on);
+  teachFrame();                                   // 12/20 教學 A：木馬底下提一次「按 E 爬回去」
 }
 // ============================================================
 // 追殺重做的畫面（docs/design/2026-11-11-companion-mechanics.md 第 12 節；規則 697da85）。只在 T.MOVES_MODE 開著時

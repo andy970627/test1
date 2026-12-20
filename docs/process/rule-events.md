@@ -59,7 +59,8 @@
 | `takedown` | `takedown` | 暗殺成功 |
 | `takedown_fail` | `takedownFail` | 暗殺失敗 |
 | `trapdoor` | `trapdoor` | 暗門 |
-| `trapdoor_open` | `trapdoorOpen` | 同伴拉開暗門木栓 |
+| `trapdoor_open` | `trapdoorOpen` | 同伴拉開暗門木栓（12/20：Esc 略過改 Enter 直接開門時帶 `skip: true`） |
+| `horse_return` | `trapdoor` | 12/20 教學 A：下馬後在木馬底下按 E 爬回腹中重走教學 |
 
 ## 刻意沒有聲音的事件（只給試驗場畫面用）
 

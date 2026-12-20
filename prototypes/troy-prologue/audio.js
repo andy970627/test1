@@ -460,6 +460,7 @@
     breath: 'breathIn', breathin: 'breathIn', hold: 'breathIn', inhale: 'breathIn',
     breathend: 'breathOut', breathout: 'breathOut', release: 'breathOut', exhale: 'breathOut',
     gasp: 'gasp', pant: 'gasp',
+    horsereturn: 'trapdoor',   // 12/20 教學 A：下馬後爬回木馬重走教學，借暗門的木頭吱呀聲
     step: 'step', footstep: 'step', move: 'step',
     latch: 'latch', bolt: 'latch', door: 'latch', push: 'latch', latchhit: 'latchHit',
     down: 'down', thud: 'down', fall: 'down', takedown: 'takedown', kill: 'down',
