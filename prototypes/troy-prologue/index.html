@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="vendor/fonts/fonts.css">   <!-- 11/27 離線：字體放在專案裡（只含本頁用到的字），來源與授權見 vendor/LICENSES.md -->
 <link rel="stylesheet" href="../ui-tokens.css">
 <script>   // 11/28 起預設：介面風格（ui2，思源黑＋霞鶩文楷）＋配色 A「陶土紅黑」（palA，選單換淺陶土底，遊戲中保留深色）。?ui=0 回到舊樣子對照；?ui=2 和預設相同
+if (new URLSearchParams(location.search).get('cardfont') === 'kai') document.documentElement.classList.add('seqKai');   // 12/20：開場字卡改黑體特粗；?cardfont=kai 換回原本的霞鶩文楷對照
 if (new URLSearchParams(location.search).get('ui') !== '0') { document.documentElement.classList.add('ui2', 'palA'); document.write('<link rel="stylesheet" href="vendor/fonts/fonts-ui2.css">'); }
 </script>
 <style>
@@ -326,6 +327,10 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 .ui2 #fail h2 { border-left-color: var(--blood); }
 .ui2 #failHint { border-left-color: var(--torch); background: rgba(var(--torch-rgb), .07); }
 @media (max-width: 640px) { .ui2 #hint { font-size: 15px; } .ui2 #storyText p { font-size: 19px; } }
+/* 12/20（Andy 12/20 通話同意）：開場三張字卡（序，#story.seqCard）改黑體特粗 Noto Sans TC 900，大字比文楷清楚有力。
+   字級沿用原本 clamp(20px, 2.6vw, 28px)，字距從 .02em 拉到 .06em（筆畫粗，字靠太近不好讀）。只改這三張；過關句、腹中同伴的話、其他字卡照舊。
+   ?cardfont=kai 換回原本的霞鶩文楷，方便前後對照。字體子集：vendor/fonts/notosanstc-900-*（fonts-ui2.css，make-fonts.py --only notosanstc-900） */
+.ui2:not(.seqKai) #story.seqCard #storyText p { font-family: var(--text); font-weight: 900; letter-spacing: .06em; }
 /* ---------- 11/28 配色 A「陶土紅黑」（使用者選定；色票同 playtest-2026-11-28.html 的 A）----------
    選單類（開場、設定、暫停、失敗、過關、短版開場字卡、獨立的校準頁）換淺陶土底：底 #EFDDC3、卡片 #FAF1E2、字 #1E1611、重點紅褐 #9A3412、黑紅相間的飾帶。
    疊在 3D 夜景上的（抬頭顯示、遊戲中提示、#lockHint、腹中面板、序的黑底字句、鏡頭動畫跳過鈕）底照舊深色，只把火把橘換成深底上看得清楚的紅褐色 #E0865A（對夜空墨 6.8:1）。
