@@ -148,6 +148,7 @@
     LATCH_HIT_SPLIT: [3, 3, 2],// 每擊奏幾步；總數要等於 8，擊數和規則 GATE_HITS 不同時改成平均分
     LATCH_HIT_UNIT: 0.22,      // 句內音符 1 unit 的秒數（和主題里拉琴一致）
     STEP_MASKED_GAIN: 0.05,    // 被鼓聲蓋過的腳步
+    STEP_ANSWER_GAIN: 0.09,    // 12/20 手感 D（Andy 決定）：踩準時鼓「應一聲」的低音。腳步本身照樣 0.05；這一下要低、要短，免得被當成被聽到。畫面 ?feel=0 設成 0 關掉
     STEP_LOUD_GAIN: 0.55,      // 清楚的腳步
     STEP_MASH_MUL: 1.3,        // 12/18 亂按（規則 MANUAL_MASH，腳步事件帶 mash: true）：腳步與碎石各 × 1.3（約 +2 dB），讓玩家聽出自己在亂按【暫定，耳機與展場喇叭各聽一次再定】
     ALERTED_DRONE_GAIN: 0.04,  // 高度警覺嗡鳴峰值（11/10 從草稿的 0.18 降下來：0.18 時整體比鼓聲還響約 10 dB）
@@ -2660,6 +2661,8 @@
       stepMasked: function (t, d) {       // 合拍的腳步：被鼓聲蓋過，極小聲、更悶
         var ck = movesOn() && d && d.crouch === true;   // 蹲走（MOVES_MODE）：再輕一半、更悶
         noise(cueBus, t, 'lowpass', (ck ? 200 : 260) + Math.random() * 60, 0.8, C.STEP_MASKED_GAIN * (ck ? C.CROUCH_STEP_MUL : 1), 0.003, 0.06);
+        // 12/20 手感 D：踩準時鼓多應一記很低、很短的皮鼓音（80→55 Hz），聽得出「腳步被鼓蓋過了」；不在空間裡定位，不像衛兵聽到的聲音
+        if (C.STEP_ANSWER_GAIN > 0) tone(cueBus, t + 0.005, 'sine', 80, 55, 0.09, C.STEP_ANSWER_GAIN * (ck ? 0.6 : 1), 0.004, 0.14);
         // 木馬腹中練習（方向 A）：起步踩準亮一格（start: true、n＝第幾格），多一個往上的里拉琴音；續步不加
         if (horseOn() && d && d.start === true && isFinite(d.n) && d.n > 0) {
           var ns = C.BELLY_STEP_NOTES; lyre(cueBus, t + 0.01, ns[clamp(d.n | 0, 1, ns.length) - 1], C.BELLY_STEP_VEL);
