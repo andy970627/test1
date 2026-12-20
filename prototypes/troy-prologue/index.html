@@ -260,6 +260,7 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
 #labBtns button, #driveBtns button { font: 500 12px/1.4 var(--text); padding: 4px 8px; background: var(--panel); color: var(--bronze); border: 1px solid var(--bronze); border-radius: var(--r-btn); cursor: pointer; }
 /* 12/20 教學 A 第二版（jerry 試玩：只有短句不夠明顯）：腹中練習清單。做到就打勾、放大一下（只用大小變化，不閃亮度） */
 #teachBox { right: calc(24px + var(--sr, 0px)); top: 30%; width: 300px; padding: 12px 14px; border-radius: 10px; background: rgba(20,14,10,.72); color: var(--ash, #d6cfc2); font: 15px/1.5 var(--text); text-shadow: 0 1px 2px #000; }
+#doorTip { left: 50%; top: 62%; transform: translateX(-50%); padding: 6px 12px; border-radius: 8px; background: rgba(20,14,10,.72); color: #f2ecdd; font: 16px/1.4 var(--text); text-shadow: 0 1px 2px #000; }
 #teachBox h4 { margin: 0 0 6px; font-size: 15px; color: #f2ecdd; }
 #teachBox .it { display: flex; gap: 8px; align-items: baseline; opacity: .55; transition: opacity .3s, transform .25s; }
 #teachBox .it.cur { opacity: 1; }
@@ -3637,7 +3638,7 @@ const TEACH_ON = URLQ.get('teach') !== '0';
 const TEACH_BELLY = ['火把亮起來，就一步一步踩。'];   // 第二版起腹中改用練習清單；這句留在清單做完之後
 // 腹中練習清單（12/20 第二版，參考 Rhythm Heaven 的練習段：先做一次、立刻有回應；NecroDancer 開頭：跟拍走就有回應）
 //   一次只亮一項；做到：打勾、那一行放大一下、里拉琴一聲。起步踩歪：同伴在下一個最響的鼓點敲一下給你聽（準星的圈同時收到底）。
-//   三項都做到：同伴替你開暗門（做完的回報）。不擋操作：隨時按 Enter 直接下馬，或等保底（約 20 秒、踩歪 3 次）
+//   三項都做到：同伴替你開暗門（做完的回報）。不擋操作：隨時走到前端暗門按 E 爬下去，或等保底（約 20 秒、踩歪 3 次）
 const TEACH_ITEMS = [
   { id: 'step', label: '聽到鼓點再起步', sub: '踩準兩次：腳步被鼓蓋過，鼓會低低應一聲', need: 2 },
   { id: 'loud', label: '等最響的一擊踏出去', sub: '木魚一響，下一擊最響，也最安全', need: 1 },
@@ -3662,7 +3663,7 @@ function teachBoxDraw(popId) {
     if (cur) { const sb = document.createElement('div'); sb.className = 'sub'; sb.textContent = it.sub; d.appendChild(sb); }
   });
   if (TB.doneAll) { const ok = document.createElement('div'); ok.className = 'ok'; ok.textContent = '都會了。同伴替你拉開暗門。'; d.appendChild(ok); }
-  const ft = document.createElement('div'); ft.className = 'ft'; keyText(ft, '不想練了：按 Enter 直接下馬'); d.appendChild(ft);
+  const ft = document.createElement('div'); ft.className = 'ft'; keyText(ft, '不想練了：走到前端的暗門按 E 爬下去'); d.appendChild(ft);
   if (popId) setTimeout(() => { const r = d.querySelector('.it.pop'); if (r) r.classList.remove('pop'); }, 260);
 }
 function teachBoxStart() {
@@ -3757,12 +3758,25 @@ function teachFrame() {
   if (num(game.time, 0) - L.t < TEACH_LAND_MS / 1000 || hintCur === TEACH_LAND || !game.canReturnHorse()) return;
   L.returnShown = true; queueHint(TEACH_RETURN);
 }
-// 腹中練習時按 Enter：不練了，同伴立刻開門（規則 inp.bellyOpen）。Esc 會解開滑鼠、叫出暫停，所以用 Enter
-window.addEventListener('keydown', e => {
-  if (e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
-  if (e.repeat || paused || STORY.kind || CAL.open || !game || game.phase !== 'play' || !game.player || !game.player.inBelly || !game.belly || game.belly.open || INTRO.step < 3) return;
-  pend.bellyOpen = true; e.preventDefault();
-});
+// 12/20 jerry：下馬不用按 Enter。木馬前端的暗門木板上有一圈慢慢縮放的月光圈（只變大小、不閃亮度），
+//   走到木板旁就出「E 打開暗門」，按 E 同伴拉開木栓、就地爬下去（規則 g.nearTrapdoor／TRAPDOOR_OPEN_R）
+const DOOR = { ring: null, tip: null, world: null };
+function doorFrame(now) {
+  const g = game, on = !!(g && g.phase === 'play' && g.player && g.player.inBelly && g.belly && !g.belly.open && horseOn() && INTRO.step >= 3 && S.bellyGeom);
+  const ex = on && g.level.zones[g.zone] && g.level.zones[g.zone].exit;
+  if (!DOOR.tip) {
+    DOOR.tip = document.createElement('div'); DOOR.tip.className = 'hud'; DOOR.tip.id = 'doorTip'; DOOR.tip.hidden = true;
+    keyText(DOOR.tip, '按 E 打開暗門，爬下去'); document.body.appendChild(DOOR.tip);
+  }
+  if (DOOR.ring && DOOR.world !== world) DOOR.ring = null;
+  if (on && ex && ex.kind === 'trapdoor' && !DOOR.ring) {
+    const geo = new THREE.RingGeometry(.42, .5, 48); geo.rotateX(-Math.PI / 2);
+    DOOR.ring = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xd6cfc2, transparent: true, opacity: .5, depthWrite: false }));
+    DOOR.ring.position.set(ex.x, S.bellyGeom.fy + .03, ex.z); world.add(DOOR.ring); DOOR.world = world;
+  }
+  if (DOOR.ring) { DOOR.ring.visible = !!on; if (on) { const k = 1 + .12 * Math.sin(now * 2.2); DOOR.ring.scale.set(k, 1, k); } }
+  DOOR.tip.hidden = !(on && typeof g.nearTrapdoor === 'function' && g.nearTrapdoor());
+}
 // 攔按鍵的畫面（第 1 步聽、校準、字卡、鏡頭動畫）放行 Tab 和功能鍵（F1～F12）：遊戲收不到，但瀏覽器照常處理（移焦點到按鈕、F5、F11）
 function passKey(e) { return e.code === 'Tab' || /^F\d{1,2}$/.test(e.code) || e.ctrlKey || e.metaKey; }   // Ctrl／Cmd 組合鍵（重新整理、縮放、網址列）也交給瀏覽器
 window.addEventListener('keydown', e => {                // 第 1 步「聽」：只聽，按鍵不收；Esc 整段跳過
@@ -4013,7 +4027,7 @@ const desync = () => game && game.cycle && (game.cycle.desync != null ? !!game.c
 function lag(fn) { if (desync()) { const g0 = game, e0 = playEpoch; setTimeout(() => { if (game === g0 && playEpoch === e0) fn(); }, num(K().DESYNC_LAG, .15) * 1000); } else fn(); }   // 延遲期間換局（R 重來、從頭開始）就不顯示舊提示
 
 const KEYNAMES = { 'E': 'E', 'Q': 'Q', 'V': 'V', 'Shift': 'Shift', 'Alt': 'Alt', '空白鍵': '空白鍵', 'W A S D': 'W A S D', 'Enter': 'Enter' };
-const KEY_RE = /(空白鍵|Shift|Alt|W A S D|Enter|\bE\b|\bQ\b|\bV\b)/;   // 12/20 教學 A：Enter 直接下馬   // V：彈弓弦（失敗畫面第 3 階）
+const KEY_RE = /(空白鍵|Shift|Alt|W A S D|Enter|\bE\b|\bQ\b|\bV\b)/;   // V：彈弓弦（失敗畫面第 3 階）
 // 提示排隊：一次一則，每則至少 HINT_MIN 秒；排隊中有下一則時，顯示滿 HINT_SKIP 秒後按任意鍵可提早換
 // （避免一進區就連發的提示互相覆蓋，屏息提示一定看得到）；同一則已在顯示或排隊中就不再排
 const HINT_MIN = 4000, HINT_SKIP = 1200, HINT_LAST = 7000;
@@ -4364,7 +4378,7 @@ function readInput() {
     // 12/2 節拍鍵（docs/design/2026-12-02-beatkey-contract.md 第 5 節）：規則的 HOP_MODE／RUN_BIND_MODE 都關著時不讀，行為不變
     //   beatTap 空白鍵剛按下（只有那一幀）、beatTapAt 按下時間（和 actAt 同算法）、beatUp 空白鍵剛放開、breathNow 右鍵按著（規則立刻屏息，不等 TAP_MAX）
     beatTap: !!pend.beatTap, beatTapAt: pend.beatTapAt, beatUp: !!pend.beatUp, breathNow: !!mouseBreath,
-    bellyOpen: !!pend.bellyOpen,                   // 12/20 教學 A：腹中按 Enter，同伴立刻開門
+    bellyOpen: !!pend.bellyOpen,                   // 12/20 教學 A：練習清單做完，同伴立刻開門
     interact: k('KeyE'),
     run: k('ShiftLeft') || k('ShiftRight'), crouch: k('AltLeft') || k('AltRight'),   // 搭配動作：按住的狀態（規則 MOVES_MODE 關著時不讀）
   };
@@ -5427,6 +5441,7 @@ function movesFrame(dt) {
   walkFrame(dt, on);
   teachFrame();                                   // 12/20 教學 A：木馬底下提一次「按 E 爬回去」
   teachBoxFrame(dt);                              // 12/20 教學 A 第二版：腹中練習清單（屏息、最響一擊）
+  doorFrame(performance.now() / 1000);            // 12/20：暗門木板上的月光圈與「E 打開暗門」
 }
 // ============================================================
 // 追殺重做的畫面（docs/design/2026-11-11-companion-mechanics.md 第 12 節；規則 697da85）。只在 T.MOVES_MODE 開著時

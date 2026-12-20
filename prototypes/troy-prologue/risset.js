@@ -94,6 +94,8 @@
     // 12/20 支援（跑贏衛兵修正）：true＝被追時不能跑（Shift 按住只當走），被追時的移動只有走、踩低鼓小衝（HOP）、最響一擊衝刺（DASH_HUNT）。
     //   規則預設 false（舊測試照舊）；整關頁面打開（?huntrun=old 退回）
     HUNT_NO_RUN: false,
+    // 12/20 jerry：下馬不用按 Enter，走到木馬前端的暗門木板上按 E 就拉開木栓爬下去（TRAPDOOR_OPEN_R 公尺內）
+    TRAPDOOR_OPEN_R: 1.5,
     BELLY_MISS_COST: 1,   // 木馬腹中練習：起步踩歪扣幾格（最少扣到 0）【第 1.1 節；0、1、4 實測後取三條驗收都過的最小值】
     // 11/11 搭配動作（docs/design/2026-11-11-companion-mechanics.md 第 7 節）：跑（按住 Shift）、蹲走（按住 Alt；11/15 由 C 改）。
     // 預設開（和木馬不同）；網址 ?moves=0 關。關著時所有路徑和報告版（c1d4aa3）完全一樣。新常數都是假設值。
@@ -1372,6 +1374,13 @@
       return true;
     }
     g.canReturnHorse = () => canReturnHorse();   // 畫面層用來決定要不要顯示「E 回木馬」
+    /** 12/20：站在暗門木板旁、門還沒開（腹中練習），按 E 就能開門下去。畫面層用來顯示「E 打開暗門」 */
+    function nearTrapdoor() {
+      const pl = g.player, Z = level.zones[g.zone], ex = Z && Z.exit;
+      if (!K.HORSE_MODE || lab || !pl || !pl.inBelly || g.phase !== 'play' || !ex || ex.kind !== 'trapdoor' || !g.belly || g.belly.open) return false;
+      return Math.hypot(pl.x - ex.x, pl.z - ex.z) <= K.TRAPDOOR_OPEN_R;
+    }
+    g.nearTrapdoor = () => nearTrapdoor();
     function enterZone(z, quiet) {
       g.zone = z;
       if (z > g.checkpoint) g.checkpoint = z;
@@ -2373,7 +2382,10 @@
       //   inp.bellyOpen（畫面的 Esc 略過）＝立刻拉開木栓
       if (K.HORSE_MODE && !lab && isBelly(g.zone) && !g.belly.open) {   // ?lab=belly 是量時間用的，不加保底
         const B = g.belly;
-        if (inp.bellyOpen) { B.ready = true; B.assist = true; B.open = true; emit('sfx', 'trapdoor_open', { skip: true }); }
+        if (inp.bellyOpen || (inp.takedown && nearTrapdoor())) {   // 畫面送的略過，或站在暗門木板上按 E
+          const hand = !inp.bellyOpen;
+          B.ready = true; B.assist = true; B.open = true; B.hand = hand; emit('sfx', 'trapdoor_open', { skip: true, hand });
+        }
         else if (!B.ready && ((K.BELLY_OPEN_AFTER > 0 && B.t0 != null && t - B.t0 >= K.BELLY_OPEN_AFTER) || (K.BELLY_OPEN_MISSES > 0 && B.misses >= K.BELLY_OPEN_MISSES))) {
           B.ready = true; B.assist = true; emit('sfx', 'belly_ready', { assist: true });
         }
@@ -2725,7 +2737,7 @@
       if (Z.exit) {
         let reached = false;
         if (Z.exit.kind === 'trapdoor') {
-          reached = Math.hypot(pl.x - Z.exit.x, pl.z - Z.exit.z) <= K.TRAPDOOR_R;
+          reached = Math.hypot(pl.x - Z.exit.x, pl.z - Z.exit.z) <= (g.belly && g.belly.hand ? Math.max(K.TRAPDOOR_R, K.TRAPDOOR_OPEN_R) : K.TRAPDOOR_R);   // 12/20：自己在木板上按 E 開的，就地爬下去
           if (K.HORSE_MODE && !g.belly.open) reached = false;      // 腹中練習：同伴還沒拉開木栓，暗門不開
           if (pl.x > Z.belly.x0 + 2 && (!K.HORSE_MODE || g.belly.open)) hint('trapdoor');
         } else if (Z.exit.kind === 'rect' && openTerrain()) {

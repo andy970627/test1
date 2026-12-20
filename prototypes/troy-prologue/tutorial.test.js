@@ -118,3 +118,28 @@ test('教學 A 第二版：腹中練習清單三項都要真的做一次（踩�
   assert.match(A, /companionKnock: function \(t\)/);
   assert.match(A, /'latchClick', 'companionKnock'\]/);
 });
+
+test('12/20 下馬不用 Enter：站在暗門木板旁按 E，同伴拉開木栓、就地爬下去；離木板太遠按 E 沒事', () => {
+  const g = mk(1);
+  const Z = g.level.zones[1].exit;
+  g.player.x = Z.x - R.T.TRAPDOOR_OPEN_R - 0.5; g.player.z = Z.z;
+  assert.equal(g.nearTrapdoor(), false);
+  let r = run(g, 0, 1 / 60, { takedown: true });
+  assert.equal(g.belly.open, false, '太遠');
+  g.player.x = Z.x - R.T.TRAPDOOR_OPEN_R + 0.2;
+  assert.equal(g.nearTrapdoor(), true);
+  r = run(g, r.t, 1 / 60, { takedown: true });
+  assert.ok(g.belly.open && g.belly.hand);
+  assert.equal(sfx(r.ev, 'trapdoor_open')[0].hand, true);
+  run(g, r.t, 0.2);
+  assert.equal(g.zone, 2, '不用再走到正中央，就地爬下去');
+});
+test('12/20 下馬不用 Enter（畫面）：拿掉 Enter 鍵，暗門木板上有縮放的月光圈和「按 E 打開暗門」；同伴的 E 提示在木板旁讓開', () => {
+  assert.ok(!/e\.code !== 'Enter'/.test(html), 'Enter 鍵的處理拿掉了');
+  const d = body('doorFrame');
+  assert.match(d, /g\.nearTrapdoor\(\)/);
+  assert.match(d, /DOOR\.ring\.scale\.set\(k, 1, k\)/, '只變大小');
+  assert.match(html, /keyText\(ft, '不想練了：走到前端的暗門按 E 爬下去'\)/);
+  const bt = fs.readFileSync(path.join(__dirname, 'feat-bellytalk.js'), 'utf8');
+  assert.match(bt, /g\.nearTrapdoor\(\)/);
+});
