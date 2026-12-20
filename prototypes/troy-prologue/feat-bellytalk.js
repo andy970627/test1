@@ -30,7 +30,8 @@
       window.TroyBellyTalk = ST;                    // 自動驗證讀；不是給別的功能用的介面
       const hiddenEl = id => { const el = host.$(id); return !el || el.hidden; };
       // 等鼓的空檔：人在腹中、沒有字卡、校準面板沒開、沒在演開場鏡頭
-      const idle = g => !!(g && g.phase === 'play' && g.player && g.player.inBelly && !g.story && hiddenEl('story') && hiddenEl('calib') && !host.cam.active());
+      const idle = g => !!(g && g.phase === 'play' && g.player && g.player.inBelly && !g.story && hiddenEl('story') && hiddenEl('calib') && !host.cam.active()
+        && !(typeof g.nearTrapdoor === 'function' && g.nearTrapdoor()));   // 12/20：站在暗門木板旁時 E 是開暗門，這裡不搶
       function say(i) {
         const el = host.$('whisper'); if (!el) return;
         ST.i = i;
