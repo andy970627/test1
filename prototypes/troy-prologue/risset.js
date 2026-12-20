@@ -89,6 +89,11 @@
     BELLY_OPEN_MISSES: 3,
     // 下馬後站在木馬底下（落地點 HORSE_RETURN_R 公尺內）、沒被追、沒有衛兵在查看時，按 E 爬回腹中重走一次教學（安全地）
     HORSE_RETURN_R: 2.5,
+    // 12/20 支援（衛兵定住修正）：地形甲（TERRAIN_MODE 'open'）下了木馬後，所有區的衛兵都醒著（巡邏、偵測）。false＝回到只有本區和查看／追殺中的醒著
+    OPEN_ALL_ACTIVE: true,
+    // 12/20 支援（跑贏衛兵修正）：true＝被追時不能跑（Shift 按住只當走），被追時的移動只有走、踩低鼓小衝（HOP）、最響一擊衝刺（DASH_HUNT）。
+    //   規則預設 false（舊測試照舊）；整關頁面打開（?huntrun=old 退回）
+    HUNT_NO_RUN: false,
     BELLY_MISS_COST: 1,   // 木馬腹中練習：起步踩歪扣幾格（最少扣到 0）【第 1.1 節；0、1、4 實測後取三條驗收都過的最小值】
     // 11/11 搭配動作（docs/design/2026-11-11-companion-mechanics.md 第 7 節）：跑（按住 Shift）、蹲走（按住 Alt；11/15 由 C 改）。
     // 預設開（和木馬不同）；網址 ?moves=0 關。關著時所有路徑和報告版（c1d4aa3）完全一樣。新常數都是假設值。
@@ -715,7 +720,7 @@
     // 第 10 節短版：跑很吵，只有最響的一擊蓋得住；被追的時候就跑。（9.2 的「鼓慢、火暗、附近沒人可以跑」先拿掉：現在的關卡幾乎做不到）
     const beat = cover ? '最響的那一擊' : '節奏斷掉的瞬間';
     const runDash = '按住 Shift 可以跑，速度' + speedText(K.RUN_SPEED_MUL) + '，但很吵，' + num(K.RUN_R) + ' 公尺內的衛兵都聽得到，只有' + beat +
-      '蓋得住；被追的時候就跑。' + beat + (cover ? '落下時' : '') + '點一下 Shift，再近也能衝出一小段。';
+      (K.HUNT_NO_RUN ? '蓋得住；被追的時候跑不掉，只能踩低鼓小衝、躲進陰影。' : '蓋得住；被追的時候就跑。') + beat + (cover ? '落下時' : '') + '點一下 Shift，再近也能衝出一小段。';
     const H = {
       breath: (cover ? '最響那一擊快來的時候，衛兵最敏銳。來不及躲開時，按住空白鍵屏住呼吸，站著別動。'
         : '節奏越快，衛兵越敏銳。節奏快起來時按住空白鍵屏住呼吸，不要動。') + listen,
@@ -730,7 +735,7 @@
       panic: '有衛兵起疑了！別跟著急促的節奏亂按。聽最底下那聲很慢的低音，每響一下按一次 Q，對準 ' + num(K.CALM_NEED) + ' 次；' + num(K.CALM_TIMEOUT) + ' 秒內要完成。' +
         (moves ? '同一個人 ' + num(K.CALM_MEMORY) + ' 秒內騙不了第' + cnNum(K.CALM_MEMORY_N) + '次。' : ''),
       alerted: '衛兵高度警覺了！' + num(K.ALERTED_DURATION) + ' 秒內別再動、別出聲，否則就會被追殺。',
-      hunted: moves ? '被發現了！按住 Shift 跑開，躲進陰影。'   // 第 17.4 節：分兩次出現，這是第一次被追殺（畫面角色定稿）
+      hunted: moves ? (K.HUNT_NO_RUN ? '被發現了！跑不贏他——踩著低鼓點空白鍵小衝，躲進陰影。' : '被發現了！按住 Shift 跑開，躲進陰影。')   // 第 17.4 節：分兩次出現，這是第一次被追殺（畫面角色定稿）
         : '被發現了！躲進陰影不動 ' + num(K.ESCAPE_STILL) + ' 秒，或連續 ' + num(K.HUNT_STEP_ESCAPE) + ' 步踩在鼓點上甩開他。',
       takedown: cover ? '最響的那一擊落下時，從衛兵背後靠近按 E，可以把他放倒。時機不對，他會起疑。'
         : '節奏斷掉的瞬間，從衛兵背後靠近按 E，可以把他放倒。時機不對，他會起疑。',
@@ -903,7 +908,7 @@
         : cover ? { text: '最響的那一擊落下後才推門閂，鼓聲變密就放手', keys: 'E 最響的那一擊落下後按住，鼓聲變密就放開' }
         : { text: '鼓聲慢的時候才推門閂，快起來就放手', keys: 'E 鼓聲慢時按住推門閂，一快就放開' },
       loud: { text: '大的聲響要等' + hit + '才蓋得住', keys: 'Shift、E 這類大動作，等' + hit + '落下再按' },
-      run: { text: '平常用走的，' + hit + '或被追的時候才跑', keys: 'Shift 只在' + hit + '落下時點一下，平常放開' },
+      run: { text: K.HUNT_NO_RUN ? '平常用走的，' + hit + '時才跑；被追時跑不了' : '平常用走的，' + hit + '或被追的時候才跑', keys: 'Shift 只在' + hit + '落下時點一下，平常放開' },
       takedown: { text: '等' + hit + '落下，再從背後出手', keys: 'E 在' + hit + '落下時按，人要在他背後 ' + num(K.TAKEDOWN_R) + ' 公尺內' },
       fake: { text: '沒聽到那聲預告的輕響，就不要動', keys: 'W A S D 先放開，聽到預告的輕響、鼓聲真的斷掉再按' },
       calm_fast: { text: '跟著最低的那聲慢慢按，不要連按', keys: 'Q 最低的那聲每響一下按一次，不要連按' },
@@ -1314,7 +1319,11 @@
     const terrainHasArea = level.zones.some((Z) => Z && Z.area);   // 沒有 area 的地圖（舊的短地圖）不能開，照 'zones'
     const openTerrain = () => K.TERRAIN_MODE === 'open' && !lab && terrainHasArea;
     const engaged = (q) => q.state === 'hunted' || q.state === 'checking' || q.state === 'suspicious' || q.state === 'alerted';
-    function setActive() { g.guards.forEach((q) => { q.active = q.state !== 'down' && (q.zone === g.zone || (openTerrain() && engaged(q))); }); }
+    // 12/20 支援（Andy 試玩回報「一個衛兵發現你時，其他衛兵站著不動、也不偵測」）：地形甲讓你自由跨區、被追時也能跑進別區，
+    //   但別區的衛兵沒有被叫醒（只有查看、追殺中的才跨區），你走到他們旁邊他們也是定格的雕像。
+    //   OPEN_ALL_ACTIVE 開著時，地形甲下了木馬之後全部衛兵照常巡邏、照常偵測（高牆擋視線照舊）；木馬腹中、開場照舊只有本區
+    const allAwake = () => openTerrain() && !!K.OPEN_ALL_ACTIVE && g.zone > 0 && !(level.zones[g.zone] && level.zones[g.zone].belly) && !g.player.inBelly;
+    function setActive() { const all = allAwake(); g.guards.forEach((q) => { q.active = q.state !== 'down' && (all || q.zone === g.zone || (openTerrain() && engaged(q))); }); }
     /** 12/15 地形甲：x 落在哪一區（zone.area 的 x 範圍；兩區之間的隔牆算前一區）。腹中、開場不算；沒有 area 的地圖回 null。 */
     function zoneOfX(x) {
       let best = null;
@@ -2025,6 +2034,9 @@
       if (K.MOVES_MODE) {
         pl.runHeld = inp.run && !pl.breathing && !stopHold ? (pl.runHeld || 0) + dt : 0;
         running = pl.runHeld >= K.RUN_HOLD - 1e-9 && Math.hypot(inp.mx, inp.mz) > 1e-6 && (!inCircle || (K.MANUAL_TRIGGER === 'light' && g.hunted));   // 12/15：看燈號時追殺中仍可跑
+        // 12/20 支援（Andy 多次回報「被追時跑得贏衛兵」）：HUNT_NO_RUN 開著時，被追（含喊聲空檔）就不能跑，只能踩低鼓小衝、最響一擊衝刺、躲影子。
+        //   12/15 只做了「小衝只在被追時」，跑沒拿掉：跑 5.2 公尺／秒比追兵 3 公尺／秒快，按住 Shift 一路就甩掉了
+        if (running && K.HUNT_NO_RUN && g.hunted) running = false;
         crouching = inp.crouch && !running;
         if (running !== !!pl.running) emit('sfx', running ? 'run_start' : 'run_stop', { x: pl.x, z: pl.z });
         if (crouching !== !!pl.crouching) emit('sfx', crouching ? 'crouch_on' : 'crouch_off', { x: pl.x, z: pl.z });
