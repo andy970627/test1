@@ -258,6 +258,18 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
 #labBtns { left: calc(18px + var(--sl)); top: 300px; pointer-events: auto; display: flex; gap: 6px; }
 #driveBtns { left: calc(18px + var(--sl)); top: 300px; pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; width: 320px; }   /* DRIVE 試驗場的按鈕列 */
 #labBtns button, #driveBtns button { font: 500 12px/1.4 var(--text); padding: 4px 8px; background: var(--panel); color: var(--bronze); border: 1px solid var(--bronze); border-radius: var(--r-btn); cursor: pointer; }
+/* 12/20 教學 A 第二版（jerry 試玩：只有短句不夠明顯）：腹中練習清單。做到就打勾、放大一下（只用大小變化，不閃亮度） */
+#teachBox { right: calc(24px + var(--sr, 0px)); top: 30%; width: 300px; padding: 12px 14px; border-radius: 10px; background: rgba(20,14,10,.72); color: var(--ash, #d6cfc2); font: 15px/1.5 var(--text); text-shadow: 0 1px 2px #000; }
+#teachBox h4 { margin: 0 0 6px; font-size: 15px; color: #f2ecdd; }
+#teachBox .it { display: flex; gap: 8px; align-items: baseline; opacity: .55; transition: opacity .3s, transform .25s; }
+#teachBox .it.cur { opacity: 1; }
+#teachBox .it.done { opacity: .8; }
+#teachBox .it .bx { flex: 0 0 1.2em; text-align: center; }
+#teachBox .it.pop { transform: scale(1.12); }
+#teachBox .it.cue { transform: scale(1.06); }
+#teachBox .sub { font-size: 13px; opacity: .85; margin-left: 1.9em; }
+#teachBox .ft { margin-top: 8px; font-size: 13px; opacity: .75; }
+#teachBox .ok { margin-top: 6px; color: #f0a85a; }
 #stepRing.aim { top: 50%; transform: translate(-50%, -32px); }   /* 12/20 手感 C：自己一步一步踩時，圈直接套在畫面正中（準星）上往中心收 */
 #stepRing { left: 50%; top: 58%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font: 12px/1.4 var(--text); color: var(--ash); text-shadow: 0 1px 3px #000, 0 0 8px #000; }   /* 走法試驗場：下一步什麼時候 */
 #labPanel { left: calc(18px + var(--sl)); top: 70px; width: 320px; font: 13px/1.6 var(--text); color: var(--ash); background: var(--panel); border-radius: var(--r-panel); padding: 10px 12px; white-space: pre-wrap; }
@@ -3610,8 +3622,8 @@ function introWalk() {
   setIntroStep(3); INTRO.walkGo = false; introMark('walk');
   const held = hintQ.filter(t => t !== INTRO_TEXT.walk); clearHints(); hintQ.push(...held);   // 第 1、2 步排隊的規則提示接在第 3 步的字後面
   hintQ.unshift(INTRO_TEXT.walk);
-  if (TEACH_ON) hintQ.splice(1, 0, ...TEACH_BELLY);   // 12/20 教學 A：開始踩之後，分段教（每段停滿最短時間就換，不擋操作）
   nextHint();
+  if (TEACH_ON) teachBoxStart();                    // 12/20 教學 A 第二版：腹中練習清單（每段要真的做一次，做到就打勾）
   lockPointer();
 }
 // ============================================================
@@ -3622,7 +3634,87 @@ function introWalk() {
 //     只留規則的「同一件事又錯了」那一層（level ≥ 2）和第一次遇到時的提示（起疑、查看、被追、暗殺、城門）
 // ============================================================
 const TEACH_ON = URLQ.get('teach') !== '0';
-const TEACH_BELLY = ['不想練了，按 Enter 同伴就開門。', '踩準時，鼓會低低應一聲：腳步被蓋過了。', '木魚一響，下一擊最響，也最安全。', '外面有人走過時，按住空白鍵屏息。', '火把亮起來，就一步一步踩。'];
+const TEACH_BELLY = ['火把亮起來，就一步一步踩。'];   // 第二版起腹中改用練習清單；這句留在清單做完之後
+// 腹中練習清單（12/20 第二版，參考 Rhythm Heaven 的練習段：先做一次、立刻有回應；NecroDancer 開頭：跟拍走就有回應）
+//   一次只亮一項；做到：打勾、那一行放大一下、里拉琴一聲。起步踩歪：同伴在下一個最響的鼓點敲一下給你聽（準星的圈同時收到底）。
+//   三項都做到：同伴替你開暗門（做完的回報）。不擋操作：隨時按 Enter 直接下馬，或等保底（約 20 秒、踩歪 3 次）
+const TEACH_ITEMS = [
+  { id: 'step', label: '聽到鼓點再起步', sub: '踩準兩次：腳步被鼓蓋過，鼓會低低應一聲', need: 2 },
+  { id: 'loud', label: '等最響的一擊踏出去', sub: '木魚一響，下一擊最響，也最安全', need: 1 },
+  { id: 'breath', label: '按住空白鍵屏息一秒', sub: '衛兵在附近時，站著也聽得到你呼吸', need: 1 }
+];
+const TB = { on: false, i: 0, n: {}, el: null, breathT: 0, wasBlind: false, demoTimer: 0, doneAll: false };
+function teachBoxEl() {
+  if (TB.el) return TB.el;
+  const d = document.createElement('div'); d.id = 'teachBox'; d.className = 'hud'; d.hidden = true;
+  document.body.appendChild(d); TB.el = d; return d;
+}
+function teachBoxDraw(popId) {
+  const d = teachBoxEl(); d.innerHTML = '';
+  const h = document.createElement('h4'); h.textContent = '跟同伴練一次'; d.appendChild(h);
+  TEACH_ITEMS.forEach((it, k) => {
+    const done = (TB.n[it.id] || 0) >= it.need, cur = !TB.doneAll && k === TB.i;
+    const row = document.createElement('div'); row.className = 'it' + (done ? ' done' : '') + (cur ? ' cur' : '') + (popId === it.id ? ' pop' : '');
+    row.dataset.id = it.id;
+    const bx = document.createElement('span'); bx.className = 'bx'; bx.textContent = done ? '✓' : cur ? '→' : '·';
+    const tx = document.createElement('span'); keyText(tx, it.label + (it.need > 1 && !done ? '（' + (TB.n[it.id] || 0) + '／' + it.need + '）' : ''));
+    row.append(bx, tx); d.appendChild(row);
+    if (cur) { const sb = document.createElement('div'); sb.className = 'sub'; sb.textContent = it.sub; d.appendChild(sb); }
+  });
+  if (TB.doneAll) { const ok = document.createElement('div'); ok.className = 'ok'; ok.textContent = '都會了。同伴替你拉開暗門。'; d.appendChild(ok); }
+  const ft = document.createElement('div'); ft.className = 'ft'; keyText(ft, '不想練了：按 Enter 直接下馬'); d.appendChild(ft);
+  if (popId) setTimeout(() => { const r = d.querySelector('.it.pop'); if (r) r.classList.remove('pop'); }, 260);
+}
+function teachBoxStart() {
+  Object.assign(TB, { on: true, i: 0, n: {}, breathT: 0, wasBlind: false, doneAll: false });
+  clearTimeout(TB.demoTimer);
+  teachBoxEl().hidden = false; teachBoxDraw();
+}
+function teachBoxStop() { TB.on = false; clearTimeout(TB.demoTimer); if (TB.el) TB.el.hidden = true; }
+function teachBoxGot(id) {
+  const it = TEACH_ITEMS[TB.i]; if (!TB.on || TB.doneAll || !it || it.id !== id) return;
+  TB.n[id] = (TB.n[id] || 0) + 1;
+  try { audio.cue('checkpoint'); } catch (e) {}        // 做到一次：里拉琴輕輕一聲
+  if (TB.n[id] >= it.need) {
+    TB.i++;
+    if (TB.i >= TEACH_ITEMS.length) {                   // 三項都做到：同伴開門（規則 inp.bellyOpen）
+      TB.doneAll = true;
+      if (game && game.belly && !game.belly.open) pend.bellyOpen = true;
+      setTimeout(() => { if (TB.on) queueHint(TEACH_BELLY[0]); }, 1500);
+    }
+  }
+  teachBoxDraw(id);
+}
+/** 起步踩歪：在下一個最響的鼓點，同伴敲一下木板給你聽，準星的圈同時收到底（示範正確的拍） */
+function teachDemo() {
+  if (!TB.on || TB.doneAll || !game || !audio) return;
+  clearTimeout(TB.demoTimer);
+  let bs = [];
+  const t = audio.now();
+  try { bs = loudestBeats(Rules.beatsBetween(t + .25, t + 2.5, game, { minGain: num(K().MASK_GAIN, 0) })); } catch (e) { bs = []; }
+  const b = bs[0]; if (!b) return;
+  TB.demoTimer = setTimeout(() => {
+    if (!TB.on) return;
+    try { audio.cue('companionKnock'); } catch (e) {}   // 木板空心的一聲「咚」（同伴敲給你聽）
+    const r = TB.el && TB.el.querySelector('.it.cur'); if (r) { r.classList.add('cue'); setTimeout(() => r.classList.remove('cue'), 200); }
+    showMsg('聽，就是這一下。');
+  }, Math.max(0, (b.t - t) * 1000));
+}
+/** 每幀：屏息一秒、最響一擊來臨的提醒 */
+function teachBoxFrame(dt) {
+  if (!TB.on || !game || !game.player) return;
+  if (!game.player.inBelly) { teachBoxStop(); return; }
+  const it = TEACH_ITEMS[TB.i];
+  if (it && it.id === 'breath') {
+    TB.breathT = game.player.breathing ? TB.breathT + dt : 0;
+    if (TB.breathT >= 1) { TB.breathT = 0; teachBoxGot('breath'); }
+  }
+  const blind = !!(game.cycle && game.cycle.blind);
+  if (it && it.id === 'loud' && blind && !TB.wasBlind && TB.el) {   // 最響一擊到了：那一行放大一下
+    const r = TB.el.querySelector('.it.cur'); if (r) { r.classList.add('cue'); setTimeout(() => r.classList.remove('cue'), 250); }
+  }
+  TB.wasBlind = blind;
+}
 const TEACH_LAND = '踩鼓點走。', TEACH_RETURN = '想再練一次：在木馬底下按 E 爬回去。';
 const TEACH_LAND_MS = 6000, TEACH_LAND_STEPS = 3, TEACH_QUIET_S = 60;
 const TEACH_PROACTIVE = new Set(['blind', 'dash', 'step', 'breath', 'listen', 'radius', 'fake']);   // 60 秒後不再主動教的提示
@@ -3634,7 +3726,12 @@ function teachDropHint(text) {   // 把排隊中、正在顯示的某些句子�
 }
 function teachEvent(e) {
   if (!TEACH_ON || !e || e.type !== 'sfx' || !game) return;
+  if (e.a === 'step_masked' && game.player && game.player.inBelly && e.start) {   // 腹中練習清單：起步踩準
+    teachBoxGot('step');
+    if (game.cycle && game.cycle.blind) teachBoxGot('loud');
+  } else if (e.a === 'belly_hush') teachDemo();               // 起步踩歪：同伴示範下一個鼓點
   if (e.a === 'trapdoor') {                                   // 爬下暗門：腹中的句子收掉，換落地那一行
+    teachBoxStop();
     teachDropHint(TEACH_BELLY);
     clearTimeout(TEACH.land && TEACH.land.timer);
     TEACH.land = { t: num(game.time, 0), steps: 0, returnShown: false, timer: setTimeout(() => teachDropHint(TEACH_LAND), TEACH_LAND_MS) };
@@ -5329,6 +5426,7 @@ function movesFrame(dt) {
   huntFrame(dt, on);
   walkFrame(dt, on);
   teachFrame();                                   // 12/20 教學 A：木馬底下提一次「按 E 爬回去」
+  teachBoxFrame(dt);                              // 12/20 教學 A 第二版：腹中練習清單（屏息、最響一擊）
 }
 // ============================================================
 // 追殺重做的畫面（docs/design/2026-11-11-companion-mechanics.md 第 12 節；規則 697da85）。只在 T.MOVES_MODE 開著時

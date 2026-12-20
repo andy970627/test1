@@ -89,7 +89,7 @@ const body = (name) => {
   throw new Error(name + ' 沒有結尾');
 };
 test('教學 A 畫面：開始踩之後接分段短句，按 Enter 送 bellyOpen，回木馬時重走腹中', () => {
-  assert.match(body('introWalk'), /if \(TEACH_ON\) hintQ\.splice\(1, 0, \.\.\.TEACH_BELLY\)/);
+  assert.match(body('introWalk'), /if \(TEACH_ON\) teachBoxStart\(\)/);
   assert.match(body('readInput'), /bellyOpen: !!pend\.bellyOpen/);
   const ev = body('teachEvent');
   assert.match(ev, /e\.a === 'horse_return'/);
@@ -102,4 +102,19 @@ test('教學 B 畫面：落地一行踩準 3 步或 6 秒就退；落地 60 秒�
   assert.match(m, /num\(e\.level, 0\) >= 2\) return false/);
   assert.match(html, /if \(!teachMuted\(e\)\) \{ const ht = trimHint\(e\)/);
   for (const k of ['takedown', 'gate', 'check', 'hunted', 'panic']) assert.ok(!html.match(/const TEACH_PROACTIVE = new Set\(\[[^\]]*'/ + k + "'"), k + ' 是第一次遇到才教的，不關');
+});
+
+test('教學 A 第二版：腹中練習清單三項都要真的做一次（踩準兩次、最響一擊踏出、屏息一秒），做完同伴開門；踩歪時同伴示範下一拍', () => {
+  const ids = [...html.matchAll(/\{ id: '(\w+)', label: '[^']+', sub: '[^']+', need: (\d) \}/g)].map((m) => m[1] + m[2]);
+  assert.deepEqual(ids, ['step2', 'loud1', 'breath1']);
+  assert.match(body('teachBoxGot'), /pend\.bellyOpen = true/);
+  assert.match(body('teachBoxGot'), /audio\.cue\('checkpoint'\)/);
+  assert.match(body('teachDemo'), /loudestBeats\(Rules\.beatsBetween/);
+  assert.match(body('teachDemo'), /audio\.cue\('companionKnock'\)/);
+  assert.match(body('teachEvent'), /e\.a === 'belly_hush'\) teachDemo\(\)/);
+  assert.match(body('teachBoxFrame'), /TB\.breathT >= 1/);
+  assert.match(html, /#teachBox \.it\.pop \{ transform: scale\(1\.12\); \}/, '打勾只用大小變化');
+  const A = fs.readFileSync(path.join(__dirname, 'audio.js'), 'utf8');
+  assert.match(A, /companionKnock: function \(t\)/);
+  assert.match(A, /'latchClick', 'companionKnock'\]/);
 });
