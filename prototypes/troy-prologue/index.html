@@ -1419,7 +1419,10 @@ function buildRouteHints(L, gate, walls) {
   const mR = owlMat(false), mL = owlMat(true);
   // [x, z, 面向]：'s' = 面南（貼在北側牆上）、'n' = 面北、'w' = 面西
   const marks = [[29.97, 16.2, 'w'], [32.6, 17.02, 's'], [37.4, 17.02, 's'], [44.2, 17.02, 's'], [41.6, 27.98, 'n'], [45.2, 27.98, 'n']];
+  // 12/19 支援（總審中 4，待 Andy 勾）：座標是原本 60×30 地圖的；換地圖（?map=demo、?map=final）時沒貼牆的記號會浮在廣場中間，只畫貼得到牆的
+  const onWall = (x, z) => walls.some(w => x >= w.x0 - .15 && x <= w.x1 + .15 && z >= w.z0 - .15 && z <= w.z1 + .15);
   for (const [mx, mz, face] of marks) {
+    if (!onWall(mx, mz)) continue;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(.95, .6), face === 'n' ? mL : mR);
     m.position.set(mx, 1.45, mz);
     m.rotation.y = face === 's' ? 0 : face === 'n' ? Math.PI : -Math.PI / 2;
