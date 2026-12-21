@@ -36,3 +36,8 @@ test('上馬：落地點有月光圈（只變大小），能回去時出「按 E
   const LV = require('./level-troy-final.js');
   assert.ok(LV.horse && LV.horse.drop, '期末地圖有落地點');
 });
+
+test('第一區牆面亮暗移動：陶瓶畫的牆上火光亮度固定，不再跟著玩家速度起落；?wallfire=old 退回', () => {
+  assert.match(html, /const WALLFIRE_OLD = URLQ\.get\('wallfire'\) === 'old';/);
+  assert.match(html, /const fmT = WALLFIRE_OLD \? fireMul : 1;\n  A3\.fm = A3\.fm == null \? fmT : A3\.fm \+ \(fmT - A3\.fm\)/);
+});
