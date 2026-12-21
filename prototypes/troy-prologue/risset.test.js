@@ -2419,7 +2419,7 @@ test('11/11 木馬：HORSE_MODE 預設關；開關關著時腹中、陰影都和
 });
 
 test('11/11 木馬 A：腹中零失敗——起步出聲發 belly_hush（扣格），不進高度警覺、不失敗；衛兵就在正下方也一樣', () => {
-  const g = hrs({ startZone: 1 });
+  const g = hrs({ startZone: 1, T: { BELLY_OPEN_AFTER: 0, BELLY_OPEN_MISSES: 0 } });   // 12/20 教學 A 的保底另外測（tutorial.test.js）；這裡照舊驗「沒亮滿就不開」
   const q = g.guards.find((x) => x.zone === 1);
   q.x = 8; q.z = 15; q.route = [{ x: 8, z: 15 }]; q.wp = 0;   // 衛兵就站在腹中正下方
   let t = 6.4; g.step(t, {}); g.drain();                      // p > HIGH_P：舊版這時在腹中出聲就會被發現

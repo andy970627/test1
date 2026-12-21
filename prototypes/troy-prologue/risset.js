@@ -82,6 +82,15 @@
     // 關著時所有路徑和 11/11 報告版（c1d4aa3）完全一樣。網址 ?horse=1 開；createLevel({lab: 'belly'}) 自己開。
     HORSE_MODE: false,
     BELLY_STEPS_NEED: 4,  // 木馬腹中練習：亮滿幾格，同伴才在下一個掩護窗替你拉開暗門。只有「起步」算數（第 1.1 節）【假設，待量】
+    // 12/20 教學 A（Andy 決定：教學不封太久、可以直接下馬、之後能回木馬重走）：
+    //   BELLY_OPEN_AFTER 從腹中第一次起步算起幾秒，同伴照樣替你開門（保底）；BELLY_OPEN_MISSES 起步踩歪幾次，同伴也照樣開門。
+    //   畫面送 inp.bellyOpen（Esc 略過）＝同伴立刻拉開木栓，不用等掩護窗。0 或不是數字＝關掉那一條
+    BELLY_OPEN_AFTER: 20,
+    BELLY_OPEN_MISSES: 3,
+    // 下馬後站在木馬底下（落地點 HORSE_RETURN_R 公尺內）、沒被追、沒有衛兵在查看時，按 E 爬回腹中重走一次教學（安全地）
+    HORSE_RETURN_R: 2.5,
+    // 12/20 jerry：下馬不用按 Enter，走到木馬前端的暗門木板上按 E 就拉開木栓爬下去（TRAPDOOR_OPEN_R 公尺內）
+    TRAPDOOR_OPEN_R: 1.5,
     BELLY_MISS_COST: 1,   // 木馬腹中練習：起步踩歪扣幾格（最少扣到 0）【第 1.1 節；0、1、4 實測後取三條驗收都過的最小值】
     // 11/11 搭配動作（docs/design/2026-11-11-companion-mechanics.md 第 7 節）：跑（按住 Shift）、蹲走（按住 Alt；11/15 由 C 改）。
     // 預設開（和木馬不同）；網址 ?moves=0 關。關著時所有路徑和報告版（c1d4aa3）完全一樣。新常數都是假設值。
@@ -1137,7 +1146,7 @@
     const tierOf = (z) => zoneTier(level, z);
     const bellyRect = () => zoneAt(g.zone).belly || (level.zones.find((Z) => Z.belly) || {}).belly;
     // 12/19 retry-reset：開局和重來共用同一份初值（resetRunState 用），兩邊不會各寫各的
-    const freshBelly = () => ({ n: 0, need: K.BELLY_STEPS_NEED, ready: false, open: false });
+    const freshBelly = () => ({ n: 0, need: K.BELLY_STEPS_NEED, ready: false, open: false, t0: null, misses: 0, assist: false });
     const freshHop = () => ({ combo: 0, lastErr: null, lastLen: 0 });
     const freshRunBind = () => ({ mode: 'off', streak: 0, lastErr: null, maskedUntil: -1e9, lastBeat: null, missBeat: null, runFrom: 0, wasRunning: false });
 
@@ -1341,6 +1350,28 @@
     }
     function clearPanic() { g.panic.active = false; g.panic.count = 0; g.panic.lastPress = null; g.bass.anchor = t0; refreshBass(); }
 
+    /** 12/20 教學 A：現在能不能爬回木馬重走教學（HORSE_MODE、木馬底下落地點 HORSE_RETURN_R 內、沒被追、沒有衛兵起疑／查看／追殺、附近沒有能暗殺的衛兵） */
+    function canReturnHorse(t) {
+      const H = level.horse, pl = g.player;
+      if (!K.HORSE_MODE || lab || !H || !H.drop || pl.inBelly || g.phase !== 'play' || !(K.HORSE_RETURN_R > 0)) return false;
+      if (!level.zones.some((z) => z && z.belly)) return false;
+      if (g.hunted || (g.panic && g.panic.active) || g.alerted) return false;
+      if (Math.hypot(pl.x - H.drop.x, pl.z - H.drop.z) > K.HORSE_RETURN_R) return false;
+      for (const q of g.guards) {
+        if (!q.active || q.state === 'down') continue;
+        if (q.state !== 'patrol') return false;
+        if (dist2(q, pl) <= K.TAKEDOWN_R) return false;
+      }
+      return true;
+    }
+    g.canReturnHorse = () => canReturnHorse();   // 畫面層用來決定要不要顯示「E 回木馬」
+    /** 12/20：站在暗門木板旁、門還沒開（腹中練習），按 E 就能開門下去。畫面層用來顯示「E 打開暗門」 */
+    function nearTrapdoor() {
+      const pl = g.player, Z = level.zones[g.zone], ex = Z && Z.exit;
+      if (!K.HORSE_MODE || lab || !pl || !pl.inBelly || g.phase !== 'play' || !ex || ex.kind !== 'trapdoor' || !g.belly || g.belly.open) return false;
+      return Math.hypot(pl.x - ex.x, pl.z - ex.z) <= K.TRAPDOOR_OPEN_R;
+    }
+    g.nearTrapdoor = () => nearTrapdoor();
     function enterZone(z, quiet) {
       g.zone = z;
       if (z > g.checkpoint) g.checkpoint = z;
@@ -1789,7 +1820,8 @@
         interact: !!i.interact, start: !!i.start,
         run: !!i.run, crouch: !!i.crouch,   // 搭配動作：Shift、Alt 是否按住（dash 仍是「按下那一刻」）
         // 12/2 節拍鍵：空白鍵剛按下／按下的音訊時間／剛放開、右鍵按著（立刻屏息）。HOP_MODE、RUN_BIND_MODE 都關著時規則不讀
-        beatTap: !!i.beatTap, beatTapAt: Number.isFinite(i.beatTapAt) ? i.beatTapAt : null, beatUp: !!i.beatUp, breathNow: !!i.breathNow
+        beatTap: !!i.beatTap, beatTapAt: Number.isFinite(i.beatTapAt) ? i.beatTapAt : null, beatUp: !!i.beatUp, breathNow: !!i.breathNow,
+        bellyOpen: !!i.bellyOpen   // 12/20 教學 A：畫面的 Esc 略過，同伴立刻開門
       };
     }
     // ----- 循環時鐘（越危險越快） -----
@@ -2168,6 +2200,8 @@
             //   接著連續走的後續步不亮不扣，帶 start: false，出聲的照一般腳步發 step_loud。
             const B = g.belly, start = !!stepNow.start;
             stepLoud = false;
+            if (B.t0 == null) B.t0 = t;                            // 12/20 教學 A：保底從第一次起步算
+            if (start && !stepNow.masked) B.misses++;
             if (stepNow.masked) {
               if (start && !B.ready) B.n = Math.min(B.need, B.n + 1);
               emit('sfx', 'step_masked', stepX({ x: pl.x, z: pl.z, beatT: stepNow.beatT, n: B.n, need: B.need, start }));
@@ -2229,6 +2263,20 @@
         }
       }
 
+      // 12/20 教學 A：下馬後回木馬重走教學（安全地）。木馬底下、沒被追、沒人在查看或警戒時，按 E 爬回腹中；腹中練習重新來過。
+      //   這一下 E 不算暗殺（木馬底下附近沒有可暗殺的衛兵時才成立，有的話照舊暗殺）
+      if (inp.takedown && canReturnHorse(t)) {
+        const bz = level.zones.findIndex((z) => z && z.belly);
+        const s0 = level.zones[bz].start;
+        enterZone(bz, true);
+        pl.x = s0.x; pl.z = s0.z; pl.y = s0.y || 0; pl.yaw = s0.yaw || 0; pl.inBelly = true; pl.hidden = isHidden(pl);
+        pl.running = false; pl.crouching = false; pl.slide = null; pl.hopSlide = null;
+        g.belly = freshBelly();
+        g.hintsShown.belly = false;
+        emit('sfx', 'horse_return', { zone: bz });
+        hint('belly');
+        return g;
+      }
       // 致命一擊
       // 站在門閂旁時，E 只算推門閂，不算暗殺
       const atLatch = isGate(g.zone) && !g.gate.open && level.gate && Math.hypot(pl.x - level.gate.latch.x, pl.z - level.gate.latch.z) <= K.LATCH_R;
@@ -2318,6 +2366,18 @@
       if (g.panic.active && t - g.panic.start > K.CALM_TIMEOUT) startHunt(null, 'calm_slow', '安撫得太慢——衛兵大喊有人！');
       if (g.phase !== 'play') return g;
 
+      // 12/20 教學 A 保底：起步後 BELLY_OPEN_AFTER 秒、或起步踩歪 BELLY_OPEN_MISSES 次，同伴照樣開門（下一個掩護窗）；
+      //   inp.bellyOpen（畫面的 Esc 略過）＝立刻拉開木栓
+      if (K.HORSE_MODE && !lab && isBelly(g.zone) && !g.belly.open) {   // ?lab=belly 是量時間用的，不加保底
+        const B = g.belly;
+        if (inp.bellyOpen || (inp.takedown && nearTrapdoor())) {   // 畫面送的略過，或站在暗門木板上按 E
+          const hand = !inp.bellyOpen;
+          B.ready = true; B.assist = true; B.open = true; B.hand = hand; emit('sfx', 'trapdoor_open', { skip: true, hand });
+        }
+        else if (!B.ready && ((K.BELLY_OPEN_AFTER > 0 && B.t0 != null && t - B.t0 >= K.BELLY_OPEN_AFTER) || (K.BELLY_OPEN_MISSES > 0 && B.misses >= K.BELLY_OPEN_MISSES))) {
+          B.ready = true; B.assist = true; emit('sfx', 'belly_ready', { assist: true });
+        }
+      }
       // 木馬腹中練習：達成之後的下一個掩護窗一開始，同伴趁那一擊拉開木栓（玩家什麼都不用按）
       if (K.HORSE_MODE && isBelly(g.zone) && g.belly.ready && !g.belly.open && blind && !horsePrevBlind) {
         g.belly.open = true;
@@ -2665,7 +2725,7 @@
       if (Z.exit) {
         let reached = false;
         if (Z.exit.kind === 'trapdoor') {
-          reached = Math.hypot(pl.x - Z.exit.x, pl.z - Z.exit.z) <= K.TRAPDOOR_R;
+          reached = Math.hypot(pl.x - Z.exit.x, pl.z - Z.exit.z) <= (g.belly && g.belly.hand ? Math.max(K.TRAPDOOR_R, K.TRAPDOOR_OPEN_R) : K.TRAPDOOR_R);   // 12/20：自己在木板上按 E 開的，就地爬下去
           if (K.HORSE_MODE && !g.belly.open) reached = false;      // 腹中練習：同伴還沒拉開木栓，暗門不開
           if (pl.x > Z.belly.x0 + 2 && (!K.HORSE_MODE || g.belly.open)) hint('trapdoor');
         } else if (Z.exit.kind === 'rect' && openTerrain()) {

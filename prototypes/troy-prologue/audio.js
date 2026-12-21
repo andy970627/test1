@@ -460,6 +460,7 @@
     breath: 'breathIn', breathin: 'breathIn', hold: 'breathIn', inhale: 'breathIn',
     breathend: 'breathOut', breathout: 'breathOut', release: 'breathOut', exhale: 'breathOut',
     gasp: 'gasp', pant: 'gasp',
+    horsereturn: 'trapdoor',   // 12/20 教學 A：下馬後爬回木馬重走教學，借暗門的木頭吱呀聲
     step: 'step', footstep: 'step', move: 'step',
     latch: 'latch', bolt: 'latch', door: 'latch', push: 'latch', latchhit: 'latchHit',
     down: 'down', thud: 'down', fall: 'down', takedown: 'takedown', kill: 'down',
@@ -2674,6 +2675,10 @@
         noise(cueBus, t, 'bandpass', 600, 1.4, 0.18, 0.002, 0.08);
         noise(cueBus, t + 0.12, 'bandpass', 2600, 0.9, 0.1, 0.03, 0.3);
       },
+      companionKnock: function (t) {      // 12/20 教學 A 第二版：起步踩歪後，同伴在下一個最響的鼓點敲一下木板示範（只有「咚」，沒有「噓」）
+        tone(cueBus, t, 'sine', 150, 110, 0.12, 0.3, 0.003, 0.22);
+        tone(cueBus, t, 'triangle', 420, 330, 0.06, 0.1, 0.002, 0.1);
+      },
       bellyReady: function (t) {          // 刻痕亮滿：四個音連成主題動機的開頭（里拉琴）
         for (var i = 0; i < 4; i++) lyre(cueBus, t + i * 0.2, THEME.notes[i].midi, C.LATCH_VEL);
       },
@@ -3529,7 +3534,7 @@
                  'alert', 'alerted', 'alertOver', 'caught', 'takedown', 'takedownFail', 'calmOk', 'calmBad', 'calmDone', 'checkpoint', 'dash', 'escape', 'trapdoor',
                  'huntStep', 'huntSlip', 'bellyHush', 'bellyReady', 'trapdoorOpen', 'horseSignal', 'runStart', 'runStep', 'runStop', 'crouchOn', 'crouchOff',
                  'checkStart', 'checkArrive', 'checkOver', 'huntCall', 'searchStart', 'searchDone', 'huntHeard', 'pantStart', 'pantEnd', 'checkRetarget',
-                 'gravel', 'companionGasp', 'whisperNow', 'growl', 'latchClick'],
+                 'gravel', 'companionGasp', 'whisperNow', 'growl', 'latchClick', 'companionKnock'],
       // 開場跟拍校準：calibClicks(n = 8, opts) → n 個拍點時間（ctx 時間）；opts {at, bpm, interval, countIn, rules, calib} 試驗場覆寫用
       calibClicks: function (n, o) { return calibClicks(n, o); },
       calibStop: function () { calibStop(); },
