@@ -539,7 +539,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
       <dt class="revealOnly" hidden><kbd>[</kbd> <kbd>]</kbd></dt><dd class="revealOnly" hidden>調整暗度（照亮場景版：平常很暗，最響的一擊落下時照出衛兵）</dd>
       <dt><kbd>E</kbd></dt><dd>點一下：從背後暗殺；在城門按住：推開門閂</dd>
       <dt class="calmOnly"><kbd>Q</kbd></dt><dd class="calmOnly">衛兵起疑時，跟著底層的低音慢慢按，讓他平靜下來</dd>
-      <dt><kbd>Esc</kbd></dt><dd>暫停（可回開場或總首頁）</dd>
+      <dt><kbd>Esc</kbd> 或 <kbd>P</kbd></dt><dd>暫停（可回開場或總首頁）</dd>
     </dl>
    </div>
    <div class="col">
@@ -1315,20 +1315,23 @@ function build(L) {
       if (gz0 > w.z0) segs.push([w.x0, w.z0, w.x1, gz0]);
       if (gz1 < w.z1) segs.push([w.x0, gz1, w.x1, w.z1]);
     } else segs.push([w.x0, w.z0, w.x1, w.z1]);
-    for (const [a0, b0, a1, b1] of segs) {
-      const sw = a1 - a0, sd = b1 - b0, sx = (a0 + a1) / 2, sz2 = (b0 + b1) / 2, th = isCity ? 1.6 : 0;
-      box(sw + th, h, sd + th, isCity ? 0x4c4740 : 0x3c3833, sx, h / 2, sz2);
-      for (let k = 1.1; k < h; k += 1.1) box(sw + th + .04, .05, sd + th + .04, 0x2a2724, sx, k, sz2);
+    for (const seg of segs) {
+      // 12/20 支援（穿牆修正）：城牆以前往兩邊各加厚 0.8 公尺，裡面那 0.8 公尺擋不住人（規則只擋原本 1 公尺），
+      //   貼著城牆或城門走，鏡頭就進到牆裡、整片亮色塊。改成只往城外加厚：城內那一面和規則的擋路範圍切齊（cityWallVis）
+      const v = isCity ? cityWallVis(seg, w, sz) : { x0: seg[0], z0: seg[1], x1: seg[2], z1: seg[3] };
+      const sw = v.x1 - v.x0, sd = v.z1 - v.z0, sx = (v.x0 + v.x1) / 2, sz2 = (v.z0 + v.z1) / 2;
+      box(sw, h, sd, isCity ? 0x4c4740 : 0x3c3833, sx, h / 2, sz2);
+      for (let k = 1.1; k < h; k += 1.1) box(sw + .04, .05, sd + .04, 0x2a2724, sx, k, sz2);
       if (isCity) {
-        const along = sw > sd, len = Math.max(sw, sd);
-        for (let k = 0; k < len; k += 1.4) box(along ? .7 : sw + th, .8, along ? sd + th : .7, 0x4c4740, along ? a0 + k + .35 : sx, h + .4, along ? sz2 : b0 + k + .35);
+        const along = sw > sd, len = Math.max(sw, sd), a0 = v.x0, b0 = v.z0;
+        for (let k = 0; k < len; k += 1.4) box(along ? .7 : sw, .8, along ? sd : .7, 0x4c4740, along ? a0 + k + .35 : sx, h + .4, along ? sz2 : b0 + k + .35);
       }
     }
   }
-  // 門洞上方的門樓
+  // 門洞上方的門樓（12/20 支援：整個放在城牆城內那一面之外，和城牆一起往城外）
   if (gate) {
-    const gx = (gate.x0 + gate.x1) / 2, gzc = (gate.z0 + gate.z1) / 2, gw = gate.z1 - gate.z0;
-    box(1.6, 2.5, gw + 1.6, 0x4c4740, gx, 9.75, gzc);
+    const gx = gate.x1 + CITY_WALL_TH / 2, gzc = (gate.z0 + gate.z1) / 2, gw = gate.z1 - gate.z0;
+    box(CITY_WALL_TH, 2.5, gw + 1.6, 0x4c4740, gx, 9.75, gzc);
   }
   // 陰影區：地上的深色塊（火光照不到），有遮蔽物的地方加上屋簷或布篷
   const shadeMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .6, depthWrite: false });
@@ -1407,7 +1410,7 @@ function buildRouteHints(L, gate, walls) {
   // 城門塔樓：永遠在屋頂上方看得到的剪影（不受霧影響，比夜空略亮一點，塔頂有一點火光）
   if (gate) {
     const sil = new THREE.MeshBasicMaterial({ color: 0x1b2234, fog: false }), rim = new THREE.MeshBasicMaterial({ color: 0x252e46, fog: false });
-    const gx = gate.x1 + 1.5, gz0 = gate.z0 - 2.2, gz1 = gate.z1 + 2.2;
+    const gx = gate.x1 + 1.75, gz0 = gate.z0 - 2.2, gz1 = gate.z1 + 2.2;   // 12/20 支援：1.5 → 1.75，塔城內那一面（寬 3.4）不再凸進城牆內 0.2 公尺
     for (const tz of [gz0, gz1]) {
       box(3.4, 19, 3.4, 0, gx, 9.5, tz, world, sil);
       box(3.9, .6, 3.9, 0, gx, 19.2, tz, world, rim);
@@ -1453,6 +1456,25 @@ function buildRouteHints(L, gate, walls) {
   }
 }
 
+// 12/20 支援（穿牆修正）：城牆（名字有「界」或「城門牆」）畫出來的範圍。只往城外加厚 CITY_WALL_TH，城內那一面就是規則擋路的那一面；
+//   沿牆方向只在牆的兩端（城角）各多伸 CITY_WALL_TH / 2 補角，城門缺口那一端不伸（不擋門）。
+//   seg＝[x0, z0, x1, z1]（整面或城門兩側的一段），w＝整面牆的矩形，sz＝地圖大小 {w, h}。回傳 {x0, z0, x1, z1}。
+const CITY_WALL_TH = 1.6;
+function cityWallVis(seg, w, sz) {
+  const th = CITY_WALL_TH, e = 1e-6;
+  let [x0, z0, x1, z1] = seg;
+  const alongX = (x1 - x0) >= (z1 - z0);
+  if (alongX) {
+    if (z1 <= e) z0 -= th; else if (z0 >= sz.h - e) z1 += th; else { z0 -= th / 2; z1 += th / 2; }
+    if (Math.abs(x0 - w.x0) < e) x0 -= th / 2;
+    if (Math.abs(x1 - w.x1) < e) x1 += th / 2;
+  } else {
+    if (x1 <= e) x0 -= th; else if (x0 >= sz.w - e) x1 += th; else { x0 -= th / 2; x1 += th / 2; }
+    if (Math.abs(z0 - w.z0) < e) z0 -= th / 2;
+    if (Math.abs(z1 - w.z1) < e) z1 += th / 2;
+  }
+  return { x0, z0, x1, z1 };
+}
 function buildTemple(w, porch) {
   const ww = w.x1 - w.x0, x = (w.x0 + w.x1) / 2, z = (w.z0 + w.z1) / 2, front = porch ? porch.z1 : w.z1 + 2;
   for (let k = 0; k < 3; k++) box(ww + 1 - k * .4, .25, w.z1 - w.z0 + 1 - k * .4, 0x6a6458, x, .125 + k * .25, z);   // 台階
@@ -1642,6 +1664,7 @@ function buildHorse(H, L) {
 }
 
 const BEAM_TMP = new THREE.Vector3(), BEAM_NEAR = .6, BEAM_FAR = 2.4;   // 月光斜光：鏡頭離那片光 BEAM_NEAR 公尺內全透明，BEAM_FAR 以外照原樣
+const GATE_OUT = .3;
 function buildGate(G, gr) {
   // 門在 x = gate.x 那面牆上，沿 z 展開；城內在門閂那一側
   const alongZ = (gr.x1 - gr.x0) < (gr.z1 - gr.z0);
@@ -1653,6 +1676,9 @@ function buildGate(G, gr) {
   const latch = G.latch || { x: cxw - 1, z: czw };
   if (alongZ) root.rotation.y = (latch.x < cxw) ? -Math.PI / 2 : Math.PI / 2;
   else root.rotation.y = (latch.z > czw) ? 0 : Math.PI;
+  // 12/20 支援（穿牆修正）：門板 0.35 厚、鐵箍和釘頭再往城內凸 0.33，以前門中心就在門的矩形中間，
+  //   玩家貼著城門（規則讓你站到牆前 0.3 公尺）鏡頭會進到門板裡。整扇門往城外推 GATE_OUT，城內最凸的釘頭離你能站的地方還有 0.15 公尺以上
+  root.position.x -= Math.sin(root.rotation.y) * GATE_OUT; root.position.z -= Math.cos(root.rotation.y) * GATE_OUT;
   const doors = [];
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group(); pivot.position.set(side * gw / 2, 0, 0); root.add(pivot);
@@ -3460,6 +3486,7 @@ function newGame() {
     if (URLQ.get('walk') !== 'old') { opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_TRIGGER = 'light'; }
     if (URLQ.get('hunt') !== 'old') opts.T.HUNT_MODE = 'mgs';
     if (URLQ.get('hop') !== 'old') { opts.T.HOP_MODE = true; opts.T.HOP_HUNT_ONLY = true; }   // ?hop=old：被追時也沒有小衝
+    if (URLQ.get('huntrun') !== 'old') opts.T.HUNT_NO_RUN = true;   // 12/20 支援：被追時不能跑，只能小衝（?huntrun=old：被追照舊能跑）
     if (URLQ.get('mash') !== 'old') opts.T.MANUAL_MASH = true;   // ?mash=old：亂按不變慢也不變吵（12/18 手感提案，暫定，Mac 實測再確認）
   }
   if (LAB === 'walk' && STEP_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
@@ -4016,7 +4043,7 @@ const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵, 
   blind: () => ['W A S D 最響一擊落下就走', '最響一擊時走'],
   breath: () => ['空白鍵 按住屏息，站著別動', '空白鍵 屏息'],
   dash: () => ['Shift 按住跑，很吵', 'Shift 跑', 'Shift 最響一擊時點一下衝'],
-  hunted: () => ['Shift 跑開，躲進陰影', 'Shift 跑'],
+  hunted: () => K().HUNT_NO_RUN ? ['空白鍵 踩低鼓小衝，躲進陰影', '空白鍵 小衝'] : ['Shift 跑開，躲進陰影', 'Shift 跑'],   // 12/20 支援：被追不能跑時改教小衝
   huntSearch: () => ['往旁邊躲，他近了按住 空白鍵', '躲開，近了按 空白鍵'],
   check: () => ['踩鼓點退開，近了按住 空白鍵', '退開或按 空白鍵'],
   takedown: () => ['E 從背後放倒（等最響一擊）', 'E 背後放倒'],
@@ -4438,6 +4465,34 @@ function shoutProg() {
   if ('huntStartUntil' in g && g.huntStartUntil != null) return clamp(1 - (g.huntStartUntil - num(g.time, audio ? audio.now() : 0)) / d, 0, 1);
   return HV.shout ? clamp(1 - (HV.shout.until - performance.now()) / (d * 1000), 0, 1) : 0;
 }
+// 12/20 支援：鏡頭不進牆。擋路的矩形照規則（地形甲時有 walkCore 的牆用 walkCore；腹中不算）；pad＝外擴幾公尺
+const CAM_PAD = .18;
+let CAM_RECTS = null, CAM_RECTS_FOR = null;
+function camRects(L) {
+  if (CAM_RECTS_FOR === L && CAM_RECTS) return CAM_RECTS;
+  const open = K().TERRAIN_MODE === 'open' && !LAB;
+  CAM_RECTS = [];
+  for (const w of arr(L && L.walls)) {
+    if (!w || !Number.isFinite(+w.x0)) continue;
+    const rs = open && Array.isArray(w.walkCore) && w.walkCore.length ? w.walkCore : [w];
+    for (const r of rs) CAM_RECTS.push({ x0: Math.min(+r.x0, +r.x1), z0: Math.min(+r.z0, +r.z1), x1: Math.max(+r.x0, +r.x1), z1: Math.max(+r.z0, +r.z1) });
+  }
+  CAM_RECTS_FOR = L; return CAM_RECTS;
+}
+function camClear(x, z, rects, pad = CAM_PAD) {
+  for (let it = 0; it < 3; it++) {
+    let moved = false;
+    for (const r of rects) {
+      const x0 = r.x0 - pad, x1 = r.x1 + pad, z0 = r.z0 - pad, z1 = r.z1 + pad;
+      if (x <= x0 || x >= x1 || z <= z0 || z >= z1) continue;
+      const dl = x - x0, dr = x1 - x, du = z - z0, dd = z1 - z, m = Math.min(dl, dr, du, dd);
+      if (m === dl) x = x0; else if (m === dr) x = x1; else if (m === du) z = z0; else z = z1;
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  return { x, z };
+}
 function sync(dt, now) {
   const g = game, P = g.player, L = g.level;
   const p = curP(), blind = g.cycle && g.cycle.blind;
@@ -4460,6 +4515,9 @@ function sync(dt, now) {
     const cx = V.dx - P.x, tx = (num(V.vx, 0) + w * cx) * h; V.vx = (num(V.vx, 0) - w * tx) * ex; V.dx = P.x + (cx + tx) * ex;
     const cz = V.dz - P.z, tz = (num(V.vz, 0) + w * cz) * h; V.vz = (num(V.vz, 0) - w * tz) * ex; V.dz = P.z + (cz + tz) * ex;
   } else { const kd = 1 - Math.exp(-dt / DISP_TAU); V.dx += (P.x - V.dx) * kd; V.dz += (P.z - V.dz) * kd; }
+  // 12/20 支援（穿牆修正的保險）：鏡頭是追著規則位置滑過去的，繞過牆角或衝刺時滑行的直線可能切過牆角；
+  //   顯示位置落進任何擋路矩形（外擴 CAM_PAD，小於身體半徑 0.3，平常站得到的地方都不會被推）就推到最近的邊上
+  if (!inHorse) { const c = camClear(V.dx, V.dz, camRects(L)); V.dx = c.x; V.dz = c.z; }
   // 走路的晃動（照顯示位置算，衝刺滑過去時也是連續的）
   const mv = S.lastP ? Math.hypot(V.dx - S.lastP.x, V.dz - S.lastP.z) : 0; S.lastP = { x: V.dx, z: V.dz };
   if (mv > .001 && mv < 1) V.bob += mv * 5;
@@ -6612,7 +6670,8 @@ const LOCK_COOLDOWN_MS = 1500, LOCK = { req: 0, err: 0, lost: 0, self: 0, hintSh
 ['mousedown', 'pointerdown', 'click'].forEach(t => window.addEventListener(t, () => { clickAt = performance.now(); }, true));
 function lockBlocked() { return !!(STORY.kind || CAL.open || CAMI.active); }   // 這些畫面要滑鼠點按鈕，不鎖
 function lockPointer() {
-  if (lockFailed || locked || lockBlocked()) return;
+  // 12/20 支援（jerry 回報「滑鼠沒鎖在遊戲裡，可以一直移到視窗外」）：以前點擊鎖不到一次就永遠放棄；現在之後每次點畫面還會再試一次（點擊當下才試，不會一直跳要求）
+  if (NOLOCK || (lockFailed && performance.now() - clickAt >= 80) || locked || lockBlocked()) return;
   lockReqClick = performance.now() - clickAt < 80; LOCK.req++;
   try {
     if (!canvas.requestPointerLock) { lockFailed = true; return; }
@@ -6622,7 +6681,10 @@ function lockPointer() {
 }
 function lockErr() {
   LOCK.err++;
-  if (lockReqClick && performance.now() - lockLostAt > LOCK_COOLDOWN_MS) lockFailed = true;   // 點擊也鎖不了：這個頁面不給鎖，改拖曳
+  if (lockReqClick && performance.now() - lockLostAt > LOCK_COOLDOWN_MS) {   // 點擊也鎖不了：這個頁面不給鎖，改拖曳／自由看
+    if (!lockFailed && !LOCK.told) { LOCK.told = true; showMsg('這個頁面不讓遊戲鎖住滑鼠，游標會跑出畫面：貼著左右邊緣會一直轉頭，按 P 暫停。要鎖住滑鼠，請在自己電腦上開遊戲。'); }
+    lockFailed = true;
+  }
   lockHintSync();
 }
 function unlockPointer() { try { if (document.pointerLockElement) { lockSelfExit = true; document.exitPointerLock(); } } catch (e) {} }
@@ -6633,7 +6695,7 @@ document.addEventListener('pointerlockchange', () => {
   if (!locked) {
     if (lockSelfExit) { lockSelfExit = false; LOCK.self++; }
     else { lockLostAt = performance.now(); LOCK.lost++; if (active() && !lockBlocked()) pause(); }   // 玩家按 Esc（或切走視窗）：暫停
-  } else { lockSelfExit = false; if (lockBlocked()) unlockPointer(); }
+  } else { lockSelfExit = false; lockFailed = false; if (lockBlocked()) unlockPointer(); }   // 12/20 支援：之後點擊鎖到了，就回到鎖定模式
   lockHintSync();
 });
 function lockHintSync() {   // 可以操作、卻沒鎖住：畫面中間提示點一下
@@ -6713,7 +6775,8 @@ window.addEventListener('keydown', e => {
   if (!game) return;
   if (game.phase === 'win' && CIN.pending && !CIN.done) { if (!e.repeat && !was) cinFinish(true); return; }   // 回頭看木馬：任意鍵跳過（只認新按下的鍵；推門閂、走路按住不放的自動重複不算）
   if (game.phase === 'fail' || game.phase === 'win') { if (e.code === 'KeyR' && game.phase === 'fail') retryZone(); return; }
-  if (e.code === 'Escape') { if (paused && startedOnce && !$('pause').hidden) { if (performance.now() - pausedAt > 400) resume(); } else if (!paused) pause(); return; }   // 解除鎖定的同一下 Esc 也送進來時，不要暫停又馬上繼續
+  // 12/20 支援：claude.ai 試玩頁的 Esc 可能先被外面的頁面拿走（收起全螢幕、關框架），叫不出暫停；P 一樣能暫停／繼續
+  if (e.code === 'Escape' || (e.code === 'KeyP' && !e.repeat)) { if (paused && startedOnce && !$('pause').hidden) { if (performance.now() - pausedAt > 400) resume(); } else if (!paused) pause(); return; }   // 解除鎖定的同一下 Esc 也送進來時，不要暫停又馬上繼續
   if (paused || e.repeat || was) return;
   telInput(e.code, true);                         // 試玩數據：按下（時間、相對拍點的差、當下狀態）
   // 按鍵當下的音訊時間（扣掉輸出延遲＝玩家聽到的時間）：衝刺、暗殺、門閂、安撫的時間判定都用它，不用幀時間
