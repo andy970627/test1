@@ -178,7 +178,7 @@ button.primary:hover { background: var(--parchment); border-color: var(--parchme
 #story.noArt .storyFoot { justify-content: center; margin-top: 18px; }
 #story.noArt #storyPage:empty { display: none; }
 /* 短展示關卡：結束畫面只留再玩一次，不放試玩數據、切換台等開發用按鈕 */
-body.demoMode #opts, body.demoMode #survey, body.demoMode .btnExport, body.demoMode .btnHub, body.demoMode .btnSwitch, body.demoMode #pause p.dim, body.demoMode #fail > .card > p.dim { display: none !important; }
+body.demoMode #opts, body.demoMode #survey, body.demoMode .btnExport, body.demoMode .btnHub, body.demoMode .odnav-hub, body.demoMode #feetKeys, body.demoMode .btnSwitch, body.demoMode #pause p.dim, body.demoMode #fail > .card > p.dim { display: none !important; }
 body.demoMode #fail .btnIntro, body.demoMode #win .btnIntro { display: none !important; }
 body.demoMode #win .card { transition: opacity .8s; }
 #storyPage { color: var(--dim); font-size: 14px; margin-right: auto; }
@@ -774,6 +774,11 @@ if (MUTE && window.AudioNode && window.AudioDestinationNode) {
 const MOVES_LABS = ['run', 'crouch', 'listen', 'hunt', 'check', 'walk'];
 // 走法試驗場（第 11.4、16.3、16.4 節）：?lab=walk&step=glide|stride|manual（P0 現狀／P1 步子跟著鼓／P1＋P2 圈內自己踩）；沒帶 step 規則預設 stride
 const STEP_Q = ['glide', 'stride', 'manual'].includes(URLQ.get('step')) ? URLQ.get('step') : null;
+// 12/21 操作方案 A「左右腳」（Andy 12/21 選；操作形式樹 A3＋C2＋D2＋E6）：?ctl=feet 開。
+//   F＝左腳、J＝右腳，輪流按一下就是一步；方向鍵只管方向，沒按方向鍵就朝鏡頭（滑鼠）正前方；兩鍵差不到 FEET_CHORD_MS 一起按＝衝刺（同 Shift 點一下）。
+const FEET_Q = URLQ.get('ctl') === 'feet';
+const FEET_KEYS = { KeyF: 'L', KeyJ: 'R' }, FEET_CHORD_MS = 70;
+let feetLast = null;                               // 上一下腳鍵 {code, at（performance.now）}
 // 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：12/18 起整關預設 hits（和地形、走法、追殺一樣由頁面打開）；?gate=hold 回到按住推門；試驗場沒帶就交給規則（規則預設 hold）
 const GATE_Q = ['hits', 'hold'].includes(URLQ.get('gate')) ? URLQ.get('gate') : null;
 // 試驗場的說明側欄內容（共用 ../nav.js 的 OdysseyNav.mount 畫）：這頁在試什麼、注意聽看什麼、面板數字、試玩題目、出處。
@@ -3488,8 +3493,10 @@ function newGame() {
     if (URLQ.get('hop') !== 'old') { opts.T.HOP_MODE = true; opts.T.HOP_HUNT_ONLY = true; }   // ?hop=old：被追時也沒有小衝
     if (URLQ.get('huntrun') !== 'old') opts.T.HUNT_NO_RUN = true;   // 12/20 支援：被追時不能跑，只能小衝（?huntrun=old：被追照舊能跑）
     if (URLQ.get('mash') !== 'old') opts.T.MANUAL_MASH = true;   // ?mash=old：亂按不變慢也不變吵（12/18 手感提案，暫定，Mac 實測再確認）
+    if (URLQ.get('huntwalk') !== 'old') opts.T.HUNT_HOLD_WALK = true;   // 12/21 支援：被追時按住方向鍵照拍子走（不然燈亮要一步一步踩、又不能跑，像定住）；?huntwalk=old 退回
   }
-  if (LAB === 'walk' && STEP_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
+  if (FEET_Q) { opts.T.FEET_MODE = true; if (opts.T.STEP_MODE !== 'manual') opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_MASH = true; }   // 12/21 左右腳
+  if (LAB === 'walk' && STEP_Q && !FEET_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
   if (LAB) opts.lab = LAB === 'flash' ? 'run' : LAB;          // ?lab=flash（2026-11-14 發想第 4 節）只動畫面：借規則 run 試驗場的場景（第 2 區、衛兵照常、出口擋住）
   if (LAB === 'horse') { opts.T.HORSE_MODE = true; opts.startZone = 2; }   // 規則的 lab: 'horse' 也會這樣設；先寫上，規則還沒支援時一樣能看共鳴
@@ -4378,7 +4385,8 @@ function readInput() {
     // 12/2 節拍鍵（docs/design/2026-12-02-beatkey-contract.md 第 5 節）：規則的 HOP_MODE／RUN_BIND_MODE 都關著時不讀，行為不變
     //   beatTap 空白鍵剛按下（只有那一幀）、beatTapAt 按下時間（和 actAt 同算法）、beatUp 空白鍵剛放開、breathNow 右鍵按著（規則立刻屏息，不等 TAP_MAX）
     beatTap: !!pend.beatTap, beatTapAt: pend.beatTapAt, beatUp: !!pend.beatUp, breathNow: !!mouseBreath,
-    bellyOpen: !!pend.bellyOpen,                   // 12/20 教學 A：練習清單做完，同伴立刻開門
+    bellyOpen: !!pend.bellyOpen,
+    foot: pend.foot || null, footAt: pend.footAt,   // 12/21 左右腳：這一幀按下的腳鍵與按下時間（規則 FEET_MODE 關著時不讀）                   // 12/20 教學 A：練習清單做完，同伴立刻開門
     interact: k('KeyE'),
     run: k('ShiftLeft') || k('ShiftRight'), crouch: k('AltLeft') || k('AltRight'),   // 搭配動作：按住的狀態（規則 MOVES_MODE 關著時不讀）
   };
@@ -5797,9 +5805,14 @@ function walkLabLines() {
     const d = Math.hypot(q.x - P.x, q.z - P.z), st = { patrol: '巡邏', checking: '查看', hunted: '追殺' }[q.state] || q.state;
     lines.push('衛兵：' + st + '・離你 ' + d.toFixed(1) + ' 公尺' + (mode === 'manual' ? '・圈半徑 ' + walkR(q) + ' 公尺' : ''));
   }
-  if (mode === 'manual') lines.push('你：' + (P.inCircle ? '在圈內（一步按一下方向鍵，不能跑）' : '在圈外（按住走）') + '・進圈 ' + n.enter + ' 次');
+  if (FEET_Q) {
+    const F = g.feet || {};
+    lines.push('左右腳：F 左、J 右輪流按一下＝一步；兩鍵一起＝衝刺；方向鍵只管方向');
+    lines.push('上一腳 ' + (F.last === 'L' ? '左' : F.last === 'R' ? '右' : '—') + '・間隔 ' + (F.gap == null ? '重新起步' : F.gap.toFixed(2) + ' 秒') + '・步長 ' + (F.len == null ? '—' : F.len.toFixed(2) + ' 公尺'));
+    lines.push('共 ' + num(F.n, 0) + ' 步・踩準 ' + num(F.ok, 0) + '・同腳連踩 ' + num(F.stumble, 0));
+  } else if (mode === 'manual') lines.push('你：' + (P.inCircle ? '在圈內（一步按一下方向鍵，不能跑）' : '在圈外（按住走）') + '・進圈 ' + n.enter + ' 次');
   if (mode !== 'glide') {
-    lines.push('下一步：' + (P.slide ? '正在滑' : P.inCircle ? '等你按' : P.dirHeld ? Math.max(0, num(P.nextStrideT, t) - t).toFixed(2) + ' 秒後' : '—'));
+    if (!FEET_Q) lines.push('下一步：' + (P.slide ? '正在滑' : P.inCircle ? '等你按' : P.dirHeld ? Math.max(0, num(P.nextStrideT, t) - t).toFixed(2) + ' 秒後' : '—'));
     lines.push('按住走的步：踩準 ' + n.masked + '・出聲 ' + n.loud);
     if (mode === 'manual') lines.push('圈內自己踩的步：踩準 ' + n.manualMasked + '・出聲 ' + n.manualLoud);
   } else lines.push('P0 沒有分步：腳步照原本的方式自動對拍');
@@ -6771,7 +6784,7 @@ window.addEventListener('keydown', e => {
   if (LAB === 'belly' && e.code === 'KeyL' && !e.repeat && !paused) { cycleBellyLowpass(); return; }   // 腹中練習試驗場：L 切換低通（自動→開→關）；第二輪：移到快問檢查之後、暫停時不處理
   if (['Space', 'ArrowUp', 'ArrowDown', 'AltLeft', 'AltRight'].includes(e.code)) e.preventDefault();   // Alt＝蹲：擋掉瀏覽器把焦點移到選單
   const was = keys[e.code]; keys[e.code] = true;
-  if (!e.repeat && !was && !MOVE_KEYS.has(e.code)) skipHint();   // 走路鍵一直在按，不拿來換提示
+  if (!e.repeat && !was && !MOVE_KEYS.has(e.code) && !(FEET_Q && FEET_KEYS[e.code])) skipHint();   // 走路鍵一直在按，不拿來換提示
   if (!game) return;
   if (game.phase === 'win' && CIN.pending && !CIN.done) { if (!e.repeat && !was) cinFinish(true); return; }   // 回頭看木馬：任意鍵跳過（只認新按下的鍵；推門閂、走路按住不放的自動重複不算）
   if (game.phase === 'fail' || game.phase === 'win') { if (e.code === 'KeyR' && game.phase === 'fail') retryZone(); return; }
@@ -6787,6 +6800,12 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyQ') { pend.calm = true; pend.calmAt = pend.actAt; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') pend.dash = true;
   if (e.code === 'Space') { pend.beatTap = true; pend.beatTapAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }   // 12/2 節拍鍵：按下那一刻
+  if (FEET_Q && FEET_KEYS[e.code]) {                  // 12/21 左右腳：F 左、J 右；另一腳差不到 FEET_CHORD_MS 跟著按＝衝刺
+    const now = performance.now(), at = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined;
+    if (feetLast && feetLast.code !== e.code && now - feetLast.at < FEET_CHORD_MS) { pend.dash = true; pend.actAt = feetLast.audioAt != null ? feetLast.audioAt : at; feetLast = null; return; }
+    if (!pend.foot) { pend.foot = FEET_KEYS[e.code]; pend.footAt = at; }
+    feetLast = { code: e.code, at: now, audioAt: at };
+  }
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();   // Windows 的 Chrome／Edge 是放開 Alt 時才把焦點移到選單，放開也要擋
@@ -6856,6 +6875,13 @@ function backToIntro() {
   if (DEMO_ON) { TRIM.seen = {}; HINT_KEY.clear(); CAL.done = false; CAL.offsetMs = null; CAL.spreadMs = null; demoCard(); return; }   // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理；提示「第一次長句＋旁白」重新給下一位（12/17 外部審查第 4 題）   // 12/18：每位觀眾重新校準（換人可能換耳機）
   $('intro').hidden = false; $('intro').scrollTop = 0;
   telSurveyShow('intro'); telCount();               // 回開場＝一局結束：還沒問過就在開場畫面問
+}
+// 12/21 左右腳：左下角常駐一行按鍵說明（教學先不動，等走法定了再一起改）
+if (FEET_Q) {
+  const d = document.createElement('div'); d.id = 'feetKeys';
+  d.style.cssText = 'position:fixed;z-index:8000;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(44px + env(safe-area-inset-bottom,0px));pointer-events:none;font:13px/1.6 var(--text,system-ui);color:#efe4cf;background:rgba(20,16,16,.72);padding:4px 10px;border-radius:2px';
+  d.textContent = '左右腳：F 左、J 右輪流踩・兩鍵一起＝衝刺・方向鍵或滑鼠管方向';
+  document.body.appendChild(d);
 }
 // 回總首頁：共用的 ../nav.js；沒載到或沒有總首頁可去（claude.ai 試玩頁未設定網址）就隱藏按鈕
 const NAV = window.OdysseyNav;
