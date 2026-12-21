@@ -188,6 +188,7 @@ body.demoMode #win .card { transition: opacity .8s; }
 #story.seqCard #storyText { min-height: 4.4em; display: grid; place-content: center; justify-items: center; gap: .2em; }
 #story.seqCard #storyText p { font-size: clamp(20px, 2.6vw, 28px); line-height: 1.7; opacity: 0; transition: opacity .9s; }
 #story.seqCard #storyText p.on { opacity: 1; }
+#story.seqCard #storyText p.gap { height: .5em; }   /* 12/20：字卡裡空一行，停一拍 */
 #story.seqCard .storyFoot { position: fixed; right: calc(20px + var(--sr)); bottom: calc(20px + var(--sb)); }
 #story.seqCard #storySkip { background: transparent; border-color: var(--rule); color: var(--dim); }
 #calib.inBelly { background: transparent; align-items: end; pointer-events: none; transition: opacity var(--pace-fade, .3s); }   /* 11/28 腹中字的節奏：面板淡入淡出 */
@@ -676,7 +677,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 <div class="screen" id="win" hidden>
   <div class="card dkBox">
     <h2 id="winTitle">城門開了</h2>
-    <p id="winText">他們以為贏了，就不再看門。<br>城門，是從裡面打開的。</p>
+    <p id="winText">他們以為贏了，就不再看門。<br><br>你從裡面，打開了城門。</p>   <!-- 12/20 文案修改（docs/decisions/2026-12-20-字卡文案修改.md）：改成玩家自己打開城門，空一行停一拍 -->
     <div class="btns">
       <button class="primary" id="btnAgain">再玩一次</button>
       <button type="button" class="btnIntro">回到大廳</button>
@@ -3554,9 +3555,10 @@ const STORY_CARDS = {
   ],
   prologue: [   // 12/18 敘事定案（docs/decisions/2026-12-18-敘事定案.md）：五句併成三張，每張兩句，各配一段聲音（拖木馬／慶典／木板裡的鼓）。
     //   cue＝那一張的聲音（聲音角色 audio.storyCue 的名稱：RissetAudio.STORY_CUE_ORDER；null＝不放新聲音）；lines＝這一張的句子，一起淡入；ms＝至少停多久
-    { lines: ['三千多年前，有一座城收下了一份大禮，一匹木馬。', '沒有人問，它是誰送的。'], cue: 'cart', ms: 7000 },
-    { lines: ['他們以為仗打完了，喝酒、唱歌，鬧到半夜。', '最後一個守門的人，也睡著了。'], cue: 'cheer', ms: 7000 },
-    { lines: ['木馬肚子裡，你睜開眼睛。'], cue: 'feast', ms: 5000 },   // 祭典的鼓隔著木板傳進來：聽的位置換到木馬肚子裡
+    //   12/20 文案修改（docs/decisions/2026-12-20-字卡文案修改.md）：一行一個停頓；'' ＝空一行（停一拍）
+    { lines: ['三千多年前，', '有一座城收下了一匹木馬。', '沒有人問，它是誰送的。'], cue: 'cart', ms: 7000 },
+    { lines: ['他們以為仗打完了。', '喝酒、唱歌，鬧到半夜。', '', '最後一個守門的，也睡著了。'], cue: 'cheer', ms: 7000 },
+    { lines: ['木馬肚子裡。', '你睜開眼睛。'], cue: 'feast', ms: 5000 },   // 祭典的鼓隔著木板傳進來：聽的位置換到木馬肚子裡
   ],
   outro: [
     { title: '城門開了', lines: ['門閂落地，城門慢慢打開。', '城外，希臘人舉著火把連成一片，湧進沉睡的城。'] },
@@ -3953,7 +3955,7 @@ function storyRender() {
   clearTimeout(STORY.timer);
   $('storySkip').textContent = seq ? '略過（Esc）' : '略過';
   if (seq) {   // 序：黑底一次一句，淡入；停 SEQ_MS 自動換下一句
-    const ps = (c.lines || [c.line]).map(t => { const p = document.createElement('p'); p.textContent = t; return p; });   // 12/18 一張可以有兩句（lines），一起淡入
+    const ps = (c.lines || [c.line]).map(t => { const p = document.createElement('p'); if (t) p.textContent = t; else p.className = 'gap'; return p; });   // 12/18 一張可以有兩句（lines），一起淡入；12/20 '' 是空一行
     $('storyText').replaceChildren(...ps); setTimeout(() => ps.forEach(p => p.classList.add('on')), 30);
     $('storySkip').hidden = false; storyCue(c.cue, STORY.i + 1 === n ? Math.max(cueDur(c.cue), seqMs(c) / 1000 + .6) : 0);   // 最後一句的聲音至少撐到序結束
     STORY.timer = setTimeout(storyNext, seqMs(c));
