@@ -1883,6 +1883,7 @@ const A3 = {
   region: null, inRegion: false, lit: false, litAt: -1e9, mats: {}, hullMats: {}, grad: null, vm: null, bars: null, msgShown: false,
   stats: { meshes: 0, hulls: 0, guards: 0, litFlips: 0 },
 };
+const WALLFIRE_OLD = URLQ.get('wallfire') === 'old';   // 12/22：牆上火光亮度固定（見 a3Frame）
 const A3U = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: { value: 0 }, a3G: { value: new THREE.Vector3() } };
 const A3UF = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: A3U.a3Amb, a3G: { value: new THREE.Vector3() } };   // 地面用的分階邊界（環境光共用）
 // 12/16 火把光漸層（使用者 12/16 19:21：明暗一刀切要改成漸暗）：?glow=0 舊版硬切；1 窄、2 中（預設）、3 寬
@@ -2307,7 +2308,10 @@ function a3Frame(dt, now, g, fireMul) {
   if (!A3.region || !g.player) return;
   const P = g.player;
   // 火光先抹平再交給材質（分階的邊界才不會跟著閃爍跳）
-  A3.fm = A3.fm == null ? fireMul : A3.fm + (fireMul - A3.fm) * Math.min(1, dt * A3.FM_K);   // 12/3 閃爍第 1 項：火光跟玩家速度的倍率再抹慢（約 2 秒追上），呼吸拿掉
+  // 12/22 Andy（第一區試玩：牆面有亮暗在移動、像閃爍，要跟陶瓶畫整合）：火光倍率跟著玩家速度走，左右腳一步一步踩時速度一直起落，
+  //   牆上三階硬邊就跟著來回爬。陶瓶畫照 12/3 閃爍分析建議的方向：牆和地上的火光亮度固定，晃動只留給火焰本身；?wallfire=old 退回
+  const fmT = WALLFIRE_OLD ? fireMul : 1;
+  A3.fm = A3.fm == null ? fmT : A3.fm + (fmT - A3.fm) * Math.min(1, dt * A3.FM_K);   // 12/3 閃爍第 1 項：火光跟玩家速度的倍率再抹慢（約 2 秒追上），呼吸拿掉
   if (S.horseLight) { const t = S.horseLight.intensity; A3.hl = A3.hl == null ? t : A3.hl + (t - A3.hl) * Math.min(1, dt * A3.FM_K); S.horseLight.intensity = A3.hl; }   // 第 4 項：木馬燈每幀亂跳，抹平
   for (const F of S.fires) if (F.a3) {
     const tgt = F.base * A3.fm;
