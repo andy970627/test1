@@ -258,6 +258,7 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
 #labBtns { left: calc(18px + var(--sl)); top: 300px; pointer-events: auto; display: flex; gap: 6px; }
 #driveBtns { left: calc(18px + var(--sl)); top: 300px; pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; width: 320px; }   /* DRIVE 試驗場的按鈕列 */
 #labBtns button, #driveBtns button { font: 500 12px/1.4 var(--text); padding: 4px 8px; background: var(--panel); color: var(--bronze); border: 1px solid var(--bronze); border-radius: var(--r-btn); cursor: pointer; }
+#stepRing.aim { top: 50%; transform: translate(-50%, -32px); }   /* 12/20 手感 C：自己一步一步踩時，圈直接套在畫面正中（準星）上往中心收 */
 #stepRing { left: 50%; top: 58%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font: 12px/1.4 var(--text); color: var(--ash); text-shadow: 0 1px 3px #000, 0 0 8px #000; }   /* 走法試驗場：下一步什麼時候 */
 #labPanel { left: calc(18px + var(--sl)); top: 70px; width: 320px; font: 13px/1.6 var(--text); color: var(--ash); background: var(--panel); border-radius: var(--r-panel); padding: 10px 12px; white-space: pre-wrap; }
 #labPanel .lpTitle { display: block; font: 900 20px/1.3 var(--display); letter-spacing: .04em; margin-bottom: 4px; white-space: normal; }   /* 試驗場名：題字 20px */
@@ -4242,6 +4243,10 @@ function loopFrame() {
 
 // ---------- 畫面同步 ----------
 function guardColor(state) { return state === 'hunted' ? 0xd23a2a : 0xe0b04a; }
+// 12/20 手感 A／C／D（Andy 決定，分析見支援視覺頁「潛行與節奏」）：?feel=0 全部關掉，回到原本的鏡頭、小圈與腳步回饋，方便對照
+const FEEL_ON = URLQ.get('feel') !== '0';
+if (!FEEL_ON && AudioMod && AudioMod.CONST) AudioMod.CONST.STEP_ANSWER_GAIN = 0;   // 手感 D 的「鼓應一聲」
+const FEEL_SMOOTH = .09;                          // 手感 A：鏡頭用平滑追法追規則位置（起步加速、到站減速）；約 0.1 秒追上
 const DISP_TAU = .045, DISP_SNAP = 8;            // 鏡頭追規則位置的時間常數（0.15 秒追上約 96%）、超過這麼遠直接對齊
 const CROUCH_EYE = .62, RUN_LEAN = .07;          // 蹲：眼睛 1.62 → 約 1.0 公尺；跑：前傾約 4°
 // 減少動態（12/07 燈號重做第 6 題）：設定「減少動態」auto＝跟系統 prefers-reduced-motion；?motion=reduce／?motion=full 優先
@@ -4280,12 +4285,25 @@ function sync(dt, now) {
   //   衝刺是規則的一瞬間位移（DASH／DASH_HUNT），這樣約 0.15 秒滑過去、看起來像衝出去；聲音時鐘一塊一塊推進造成的走路頓挫也一併抹平
   //   換區、重來、開新局、一次跳超過 DISP_SNAP 公尺：直接對齊。規則位置與判定不動
   if (V.snap || V.dg !== g || V.dzone !== g.zone || !Number.isFinite(V.dx) || Math.hypot(P.x - V.dx, P.z - V.dz) > DISP_SNAP) {
-    V.dx = P.x; V.dz = P.z; V.dg = g; V.dzone = g.zone; V.snap = false; S.lastP = null;
+    V.dx = P.x; V.dz = P.z; V.dg = g; V.dzone = g.zone; V.snap = false; S.lastP = null; V.vx = 0; V.vz = 0;
+  } else if (FEEL_ON) {
+    // 手感 A：平滑追法（smoothDamp，先加速再減速）。走路的「衝 0.18 秒、停半秒」變成先加速再減速的一步，不再像卡住
+    const w = 2 / FEEL_SMOOTH, x = w * Math.min(dt, .1), ex = 1 / (1 + x + .48 * x * x + .235 * x * x * x), h = Math.min(dt, .1);
+    const cx = V.dx - P.x, tx = (num(V.vx, 0) + w * cx) * h; V.vx = (num(V.vx, 0) - w * tx) * ex; V.dx = P.x + (cx + tx) * ex;
+    const cz = V.dz - P.z, tz = (num(V.vz, 0) + w * cz) * h; V.vz = (num(V.vz, 0) - w * tz) * ex; V.dz = P.z + (cz + tz) * ex;
   } else { const kd = 1 - Math.exp(-dt / DISP_TAU); V.dx += (P.x - V.dx) * kd; V.dz += (P.z - V.dz) * kd; }
   // 走路的晃動（照顯示位置算，衝刺滑過去時也是連續的）
   const mv = S.lastP ? Math.hypot(V.dx - S.lastP.x, V.dz - S.lastP.z) : 0; S.lastP = { x: V.dx, z: V.dz };
   if (mv > .001 && mv < 1) V.bob += mv * 5;
-  const bob = Math.sin(V.bob) * .035 * (1 + .8 * V.lean);
+  let bob = Math.sin(V.bob) * .035 * (1 + .8 * V.lean);
+  // 手感 A：按住走（一步跟一拍）時，頭的起伏改跟步子走：兩拍之間抬起、落地那一刻（拍上）最低，再加 V.dip 的一沉
+  const strideNow = FEEL_ON && !inHorse && stepMode() !== 'glide' && !P.inCircle && (P.dirHeld || P.slide) && Number.isFinite(P.nextStrideT) && Number.isFinite(P.lastStrideT) && P.nextStrideT > P.lastStrideT;
+  V.sb = num(V.sb, 0) + ((strideNow ? 1 : 0) - num(V.sb, 0)) * Math.min(1, dt * 8);
+  if (V.sb > .001) {
+    const tg = num(g.time, 0), u = strideNow ? clamp((tg - P.lastStrideT) / (P.nextStrideT - P.lastStrideT), 0, 1) : num(V.su, 0);
+    V.su = u;
+    bob = bob * (1 - V.sb) + (Math.sin(Math.PI * u) * .03 - .01) * V.sb;
+  }
   const shake = g.hunted ? .02 : 0;
   // 重合擊震波：鏡頭往下一沉再彈回（只有鼓聲不中斷模式，× visualAid）
   const thump = VIS.shock > 0 ? -Math.sin((1 - VIS.shock) * Math.PI * 3) * VIS.shock * .05 * VIS.aid : 0;
@@ -5096,7 +5114,7 @@ function resetMovesFx() {
   MV.run = { masked: 0, quiet: 0, heard: 0 }; MV.crouch = { masked: 0, loud: 0 }; MV.last = ''; MV.gsteps.clear(); MV.gripN = 0; MV.gstepQ = -Infinity; MV.gpend = []; resetHuntFx();
   for (const r of RIP.list) { r.life = 0; r.m.visible = false; }
 }
-function ripple(x, z, r1, color, op, dur) {
+function ripple(x, z, r1, color, op, dur, r0) {   // r0：起始半徑（預設 0.25 往外擴；比 r1 大就是往內收，12/20 手感 D 用）
   if (typeof CAMI !== 'undefined' && CAMI.active) return;   // 12/3：鏡頭動畫時玩家不能操作，聲音提示不畫
   if (A3.on && A3.region) color = A3.C_CREAM;               // 陶瓶畫：灰藍的聲音波紋改米白
   if (!RIP.geo) { RIP.geo = new THREE.RingGeometry(.9, 1, 48); RIP.geo.rotateX(-Math.PI / 2); }
@@ -5109,7 +5127,7 @@ function ripple(x, z, r1, color, op, dur) {
   }
   if (r.m.parent !== world) world.add(r.m);     // 換場景時 world 會換新
   r.m.material.color.setHex(color); r.m.position.set(x, .06, z);
-  Object.assign(r, { life: 1, r1, op, dur });
+  Object.assign(r, { life: 1, r1, op, dur, r0: r0 == null ? .25 : r0 });
   r.m.visible = true;
 }
 const activeGuards = () => arr(game && game.guards).filter(q => q && q.state !== 'down' && q.active !== false && Number.isFinite(q.x));
@@ -5181,7 +5199,7 @@ function movesFrame(dt) {
   for (const r of RIP.list) if (r.life > 0) {
     r.life = Math.max(0, r.life - dt / r.dur);
     const u = 1 - r.life, k = 1 - (1 - u) * (1 - u);              // 先快後慢
-    const sc = .25 + (r.r1 - .25) * k;
+    const r0 = num(r.r0, .25), sc = r0 + (r.r1 - r0) * k;
     r.m.scale.set(sc, 1, sc); r.m.material.opacity = r.op * r.life;
     if (r.life <= 0) r.m.visible = false;
   }
@@ -5432,7 +5450,18 @@ function walkEvent(e) {
     if (e.manual) { if (ok) WK.n.manualMasked++; else WK.n.manualLoud++; } else if (ok) WK.n.masked++; else WK.n.loud++;
     V.dip = 1;
     const P = game && game.player, x = num(e.x, P && P.x), z = num(e.z, P && P.z);
-    ripple(x, z, ok ? .55 : 1.3, ok ? WALK_FX.ringCol : 0xff8a3a, ok ? .22 : .55, ok ? .45 : .7);
+    if (!FEEL_ON) ripple(x, z, ok ? .55 : 1.3, ok ? WALK_FX.ringCol : 0xff8a3a, ok ? .22 : .55, ok ? .45 : .7);
+    else if (ok) {
+      // 手感 D：踩準——自己的腳步小圈，被鼓聲的大圈從外往裡收掉（聲音層同時應一記低鼓）
+      ripple(x, z, .5, WALK_FX.ringCol, .22, .4);
+      ripple(x, z, .45, 0xd6cfc2, .26, .32, 2.4);
+    } else {
+      // 手感 D：踩歪——橘圈擴到這一步真的傳得到的距離（規則的耳朵半徑）；亂按的那一步傳得更遠，最吵
+      const T = K(), ck = e.crouch ? num(T.CROUCH_R, 1.5) / num(T.MOVES_STEP_R, 2.5) : 1;
+      const base = stepMode() === 'manual' ? num(T.MANUAL_STEP_R, 4) * ck : e.crouch ? num(T.CROUCH_R, 1.5) : num(T.STEP_R, 2.5);
+      const rr = e.mash ? Math.max(base, num(T.MANUAL_MASH_R, base) * ck) : base;
+      ripple(x, z, rr, 0xff8a3a, e.mash ? .6 : .5, e.mash ? .9 : .75);
+    }
   }
 }
 /** 衛兵聽得到你踩歪腳步的半徑（manual 走法，第 16.4 節）：巡邏 MANUAL_STEP_R（沒有就 STEP_R），查看、追殺 SEARCH_STEP_R */
@@ -5477,6 +5506,16 @@ function demoRingAlpha(dt, on) {
   DEMO.lastGT = counting ? gt : null;
   return clamp(1 - (DEMO.ringT - DEMO_RING_ON) / DEMO_RING_FADE, 0, 1);
 }
+/** 12/20 手感 C：只留最響那一層的鼓點（增益 ≥ 這段最大值的 FEEL_LOUD_FRAC）。判定不變（規則照樣收所有聽得到的拍）；
+ *  跟著看得到的拍踩一定算對，圈也不會在燈下每 0.1 秒閃一次 */
+const FEEL_LOUD_FRAC = .8;
+function loudestBeats(bs) {
+  let gm = 0; for (const b of bs) gm = Math.max(gm, num(b.gain, 0));
+  if (!(gm > 0)) return bs;
+  const out = []; let last = -Infinity;
+  for (const b of bs) if (num(b.gain, 0) >= gm * FEEL_LOUD_FRAC && b.t - last > .2) { out.push(b); last = b.t; }   // 同一時間附近兩層一起響只算一下；兩拍至少隔 0.2 秒
+  return out;
+}
 // 準星下方的小圈
 function stepRingFrame(show, alpha) {
   const box = $('stepRing'); if (!box) return;
@@ -5491,6 +5530,7 @@ function stepRingFrame(show, alpha) {
     const win = P.crouching ? num(T.CROUCH_STEP_WIN, .16) : num(T.STEP_WIN, .08);
     let bs = [];
     try { bs = Rules.beatsBetween(t - win, t + 1.6, g, { minGain: num(T.MASK_GAIN, 0) }); } catch (e) { bs = []; }
+    if (FEEL_ON) bs = loudestBeats(bs);
     const near = bs.find(b => Math.abs(b.t - t) <= win), nx = bs.find(b => b.t > t);
     hit = !!near;
     if (nx) { const span = Math.max(.15, Math.min(1.2, nx.t - t + .25)); u = clamp(1 - (nx.t - t) / span, 0, 1); }
@@ -5500,6 +5540,7 @@ function stepRingFrame(show, alpha) {
     const win = P.crouching ? num(T.CROUCH_STEP_WIN, .16) : num(T.STEP_WIN, .08);
     let bs = [];
     try { bs = Rules.beatsBetween(t - win, t + 1.6, g, { minGain: num(T.MASK_GAIN, 0) }); } catch (e) { bs = []; }
+    if (FEEL_ON) bs = loudestBeats(bs);
     const near = bs.find(b => Math.abs(b.t - t) <= win), nx = bs.find(b => b.t > t);
     hit = !!near;
     if (nx) { const span = Math.max(.15, Math.min(1.2, nx.t - t + .25)); u = clamp(1 - (nx.t - t) / span, 0, 1); }
@@ -5511,8 +5552,10 @@ function stepRingFrame(show, alpha) {
     text = '下一步 ' + Math.max(0, b - t).toFixed(2) + ' 秒';
   } else { box.hidden = true; return; }
   const R = 26 - 18 * u;                              // 外圈固定、內圈往裡縮
+  box.classList.toggle('aim', FEEL_ON && !!P.inCircle);
   c2.lineWidth = 2; c2.strokeStyle = 'rgba(159,176,216,.45)'; c2.beginPath(); c2.arc(32, 32, 26, 0, Math.PI * 2); c2.stroke();
-  c2.lineWidth = hit ? 4 : 2.5; c2.strokeStyle = hit ? '#f0a85a' : P.inCircle ? 'rgba(240,168,90,.8)' : 'rgba(214,207,194,.8)';
+  // 手感 C：顏色不跟著拍子換（光敏安全：只用大小變化），收到底只是線變粗
+  c2.lineWidth = hit ? 4 : 2.5; c2.strokeStyle = FEEL_ON ? (P.inCircle ? 'rgba(240,168,90,.8)' : 'rgba(214,207,194,.8)') : hit ? '#f0a85a' : P.inCircle ? 'rgba(240,168,90,.8)' : 'rgba(214,207,194,.8)';
   c2.beginPath(); c2.arc(32, 32, Math.max(4, R), 0, Math.PI * 2); c2.stroke();
   lab.textContent = text;
 }
