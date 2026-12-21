@@ -82,10 +82,10 @@ test('左右腳：踩得越密步子越碎、隔久一點步子越大；停太�
   assert.ok(c <= K.STRIDE_LEN * K.FEET_LEN_MAX + 1e-9 && a >= K.STRIDE_LEN * K.FEET_LEN_MIN * K.MANUAL_MASH_LEN_MUL - 1e-9);
 });
 
-test('左右腳：規則預設關、頁面 ?ctl=feet 才開；F 左 J 右、兩鍵一起＝衝刺', () => {
+test('左右腳：規則預設關、頁面整關預設開（12/22，?ctl=old 退回）；F 左 J 右、兩鍵一起＝衝刺', () => {
   assert.equal(R.T.FEET_MODE, false);
   assert.equal(R.T.HUNT_HOLD_WALK, false);
-  assert.match(html, /const FEET_Q = URLQ\.get\('ctl'\) === 'feet';/);
+  assert.match(html, /const FEET_Q = URLQ\.get\('ctl'\) === 'feet' \|\| \(URLQ\.get\('ctl'\) !== 'old' && !URLQ\.get\('lab'\)/);
   assert.match(html, /const FEET_KEYS = \{ KeyF: 'L', KeyJ: 'R' \}/);
   assert.match(html, /now - feetLast\.at < FEET_CHORD_MS\) \{ pend\.dash = true;/);
   assert.match(html, /foot: pend\.foot \|\| null, footAt: pend\.footAt/);
