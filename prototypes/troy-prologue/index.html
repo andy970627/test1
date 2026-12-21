@@ -1,5 +1,11 @@
 <title>木馬之夜</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<script>   // 12/22 支援：?direct=1 直接進要測的段落——在畫面畫出任何東西之前就決定，舊開始頁、火把大廳、開場字卡都不畫；開局（body.playing）前整面黑底
+(function () { var s = location.search || '', h = location.hash || ''; try { h = decodeURIComponent(h); } catch (e) {}
+  if (!/[?&]direct=1(&|$)/.test(s) && !/^#q=(.*&)?direct=1(&|$)/.test(h)) return;
+  document.documentElement.classList.add('odDirect');
+  document.write('<style>html.odDirect #intro,html.odDirect .feat-lobby{display:none!important}html.odDirect body:not(.playing)::before{content:"";position:fixed;inset:0;background:#000;z-index:9000}</style>'); })();
+</script>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">   <!-- 11/27 離線：字體放在專案裡（只含本頁用到的字），來源與授權見 vendor/LICENSES.md -->
 <link rel="stylesheet" href="../ui-tokens.css">
 <script>   // 11/28 起預設：介面風格（ui2，思源黑＋霞鶩文楷）＋配色 A「陶土紅黑」（palA，選單換淺陶土底，遊戲中保留深色）。?ui=0 回到舊樣子對照；?ui=2 和預設相同
@@ -738,6 +744,8 @@ const num = (...v) => v.find(x => Number.isFinite(x));
 //             音訊環境照常建立，因為規則用音訊時鐘推進，關掉它遊戲就不會動
 //   ?nolock=1 不呼叫 requestPointerLock，不鎖使用者的滑鼠
 const URLQ = new URLSearchParams(location.search);
+const DIRECT_Q = URLQ.get('direct') === '1';                         // 12/22 ?direct=1：跳過開始頁與火把大廳，載入完直接開局
+const DIRECT_SKIP_PROLOGUE = DIRECT_Q && URLQ.get('prologue') !== '1';   // ?direct=1 時序（開場字卡）也略過；要看字卡加 &prologue=1
 const MUTE = URLQ.get('mute') === '1', NOLOCK = URLQ.get('nolock') === '1';
 // 12/08 選用介面檢查（docs/process/architecture.md 4.5）：頁面叫聲音、規則的選用函式前都先檢查「有才叫」，模組還沒做時遊戲照跑，
 // 但名字打錯也一樣不會報錯。?debug=1 或自動化瀏覽器（navigator.webdriver，錄影與自動測試）時，模組缺了下面任何一個就在 console 印一行警告；平常不印。
@@ -3532,8 +3540,10 @@ function startFromTop() {
   startedOnce = true;
   resume();
   STORY.outroDone = false;
+  document.documentElement.classList.remove('odDirect');               // 12/22 開局後拿掉黑底與隱藏（之後回開始頁照常顯示）
+  if (DIRECT_SKIP_PROLOGUE) INTRO.seen = true;                          // 12/22 ?direct=1：當作序已看過，直接進腹中
   if (STORY_ON && !LAB && game && game.zone <= 1) {                    // 序：翻完才進腹中（從別區開始就不放）
-    if (!INTRO_NEW) storyShow('intro');
+    if (!INTRO_NEW) { if (!DIRECT_SKIP_PROLOGUE) storyShow('intro'); }
     else if (!INTRO.seen) { INTRO.seen = true; storyShow('prologue', () => (camWanted() ? camStart(introAfterPrologue) : introAfterPrologue())); }   // 新開場：序只放第一次，再玩一次直接進腹中；?intro=cam 在序之後放鏡頭動畫
     else introAfterPrologue();
   }
@@ -6987,7 +6997,7 @@ window.TroyDebug = { backToIntro, trim: TRIM, feats: () => FEAT.names(), get gam
 requestAnimationFrame(loop);
 // 12/14 使用者「整关试玩等各个开关能都直接按了即开始，而不需再多一个中继页面」：測試入口的連結帶 ?go=1，載入完直接開局（跳過「點一下開始」）。
 //   瀏覽器規定聲音和鎖滑鼠都要在這一頁點一下才行：聲音沒開成就提示點一下畫面，那一下同時開聲音、鎖滑鼠。
-if (URLQ.get('go') === '1' && !$('btnStart').disabled) setTimeout(() => {
+if ((URLQ.get('go') === '1' || DIRECT_Q) && !$('btnStart').disabled) setTimeout(() => {   // 12/22 ?direct=1 也直接開局
   try { startFromTop(); } catch (e) { return; }
   if (actx && actx.state !== 'running') showMsg('點一下畫面就開始（瀏覽器要先點一下才能出聲、鎖住滑鼠）');
 }, 0);

@@ -76,7 +76,7 @@
     init(host) {
       const q = host.query;
       const auto = !!(navigator && navigator.webdriver);
-      if (q.get('lobby') !== '1' && (auto || q.get('demo') === '1' || q.has('lab'))) return {};   // 自動化、展示機、試驗場不擋
+      if (q.get('lobby') !== '1' && (auto || q.get('demo') === '1' || q.has('lab') || q.get('direct') === '1')) return {};   // 自動化、展示機、試驗場、直接進段落（?direct=1）不擋
       const intro = host.$('intro'), btnStart = host.$('btnStart');
       if (!intro || !btnStart) { host.warn('找不到開場頁或開始鍵，大廳不開'); return {}; }
 
