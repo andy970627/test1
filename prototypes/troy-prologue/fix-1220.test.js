@@ -149,7 +149,7 @@ test('跑贏衛兵：空曠的街上追兵在背後 2 公尺，按住 Shift 一�
 test('跑贏衛兵：被追時的提示改教小衝，不再叫你按 Shift 跑', () => {
   const g = R.createLevel({ level: R.resolveLevel(LEVELS.final), startZone: 3, T: Object.assign({}, NEW, { HUNT_NO_RUN: true }) });
   assert.ok(!/Shift 跑開/.test(JSON.stringify(g.hintText ? g.hintText : '')));
-  assert.match(html, /hunted: \(\) => K\(\)\.HUNT_NO_RUN \? \['空白鍵 踩低鼓小衝，躲進陰影'/);
+  assert.match(html, /hunted: \(\) => K\(\)\.HUNT_NO_RUN \? \['被追了：空白鍵 小衝，躲進暗處'/);
 });
 
 test('Esc 叫不出暫停：P 鍵也能暫停／繼續，按鍵說明寫 Esc 或 P', () => {
