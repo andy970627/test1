@@ -82,6 +82,7 @@
 | `lab=…` | 試驗場：`belly`（腹中）、`horse`、`run`、`crouch`、`listen`、`hunt`、`check`、`walk`（配 `step=glide｜stride｜manual`）、`drive`、`flash`、`backstab`、`beatkey`、`gate`（12/08 城門三擊落閂，配 `map=final&art=3`）。12/14 起全部試驗場都配 `map=final&art=3`：`hunt`、`check`、`walk`、`backstab`、`beatkey` 在正式地圖搬到第 3 區神殿廣場（主角衛兵 g3b），舊地圖照舊 |
 | `gate=hits`／`gate=hold` | 城門玩法：`hits` 三擊落閂（整關都換）；`?lab=gate` 預設 hits，加 `gate=hold` 對照現行按住推（12/08） |
 | `hear=1～3` | 衛兵腳步聲加亮加大（1 小、2 中、3 大），遊戲中按 0～3 換檔；0 是 12/22 以前的聲音；沒帶＝中（使用者 12/23 選定，`feat-hear.js`） |
+| `shortdrum=1` | 鼓聲改成先錄短音再播（修玩約一分鐘後的畫面停頓），遊戲中按 G 切換新舊；沒帶＝舊做法，等使用者聽過再決定（12/23，`feat-shortdrum.js`） |
 | `startZone=N` | 從第 N 段開始 |
 | `level=local` | 玩關卡編輯器存在本機的關卡 |
 | `moves=0` | 退回報告版（關搭配動作）；`drums=old` 用舊鼓聲；`drive=0` 關越來越急的層 |
