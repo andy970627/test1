@@ -296,6 +296,25 @@
     FEET_REF_GAP: 0.5,    // 間隔這麼長時步長＝STRIDE_LEN【假設】
     FEET_LEN_MIN: 0.65,   // 最碎的步（間隔約 0.21 秒以下）× STRIDE_LEN【假設】
     FEET_LEN_MAX: 1.5,    // 最大的步 × STRIDE_LEN【假設】
+    // 12/22 操作方案 B「影子跳點」（Andy 12/21 選、12/22 開工；操作形式樹 B6＋C3＋D4＋E6）：JUMP_MODE 開著時，
+    //   按住「對準」（inp.jumpAim）就從視線方向 JUMP_CONE 度、JUMP_RANGE 公尺內挑一塊影子（中間沒有高牆），落點在影子裡往內 JUMP_IN 公尺；
+    //   放開（inp.jumpRel、時間 inp.jumpAt）那一刻在最響一擊的掩護窗（含前沿寬限，和衝刺同一套）裡＝一口氣滑進影子，不出聲；
+    //   同一個掩護窗只能跳一次。窗外放開＝只往那邊踏 JUMP_MISS_LEN 公尺、當亂按出聲（傳 MANUAL_MASH_R）。沒有目標時放開什麼都不做。
+    //   規則預設關；網址 ?jump=1（左鍵按住對準）或 ?jump=feet（F、J 一起按住對準）由頁面打開。數值都是假設，要 Mac 實測。
+    JUMP_MODE: false,
+    JUMP_RANGE: 7,        // 最遠跳多遠（公尺）【假設】
+    JUMP_CONE: 40,        // 視線左右各幾度內的影子才算對得到【假設】
+    JUMP_IN: 0.5,         // 落點離影子邊緣往內多少（公尺）
+    JUMP_MIN: 0.8,        // 太近的不算（已經在旁邊就走過去）
+    JUMP_MISS_LEN: 0.45,  // 窗外放開：只踏這麼遠，而且出聲【假設】
+    // 外部設定（12/22，給接路線的工作串用；都可由 createLevel({T: {...}}) 或頁面網址改）：
+    //   JUMP_SPOTS：落點從哪來。'auto'＝關卡資料有 jumpSpots 就只用它，沒有就用影子；'shadows'＝只用影子；'level'＝只用 jumpSpots；'both'＝兩種都挑。
+    //     關卡 jumpSpots：[{ x, z, name?, zone?, r? }]，落點就是 (x, z)；zone 有寫時只在那一區（g.zone）能對到；r 是這一點自己的最遠距離（沒寫用 JUMP_RANGE）。
+    //   JUMP_WINDOW：放開要對到什麼。'cover'＝最響一擊的掩護窗（和衝刺同一套，預設）；'bass'＝低鼓拍點 ±BASS_WIN；'any'＝隨時都算成功（試位置用）。
+    //   JUMP_WHEN：什麼時候能跳。'always'＝隨時；'lit'＝只有燈亮、要自己踩的時候（g.player.inCircle）。
+    JUMP_SPOTS: 'auto',
+    JUMP_WINDOW: 'cover',
+    JUMP_WHEN: 'always',
     // 12/15 追殺脫身（題 C，參考《潛龍諜影 V》四點）：'old'＝現行；'mgs'＝四點全開：
     //   1 方向提示：hintSignals().alertDirs 給每名燈亮衛兵相對玩家的方向（畫面畫邊緣弧形）；
     //   2 補救拍：第一次被發現時不立刻追，下一下低鼓（至少 REFLEX_LEAD 秒後）前後 REFLEX_WIN 秒內踩一步或點空白鍵＝壓下騷動；
@@ -1177,6 +1196,7 @@
       belly: freshBelly(),
       phase: startZone === 0 ? 'intro' : 'play',
       zone: startZone,
+      jump: { aiming: false, target: null, n: 0, ok: 0, miss: 0, none: 0, lastId: null, last: null },   // 12/22 影子跳點（JUMP_MODE）：對準中、目標、次數、成功、窗外、沒目標、最近一次 {ok, err, dist}
       feet: { last: null, gap: null, len: null, n: 0, ok: 0, stumble: 0 },   // 12/21 左右腳（FEET_MODE）：上一腳、間隔、步長、步數、踩準數、踩錯腳幾次（試驗場面板讀）
       manual: { on: false, why: null, offAt: null },   // 12/15 走法看燈號（MANUAL_TRIGGER 'light'）：現在是否自己踩、原因、何時切回
       checkpoint: startZone,   // 12/15 地形甲：重來從這一區開始（只在沒被追時往前推；'zones' 模式永遠等於 zone）
@@ -1580,6 +1600,44 @@
       }
       return false;
     }
+    /**
+     * 12/22 影子跳點：從玩家視線方向挑一塊影子，回傳落點 {x, z, name, d} 或 null。
+     *   落點＝影子矩形裡離玩家最近的點再往內 JUMP_IN（影子太窄就取中線）；距離 JUMP_MIN～JUMP_RANGE、偏離視線 JUMP_CONE 度內、
+     *   中間沒有高牆（矮掩體不擋）。偏離角度優先、近的其次。
+     */
+    function jumpCandidates(pl) {
+      const IN = K.JUMP_IN, out = [];
+      const spots = Array.isArray(level.jumpSpots) ? level.jumpSpots : [];
+      const mode = K.JUMP_SPOTS === 'auto' ? (spots.length ? 'level' : 'shadows') : K.JUMP_SPOTS;
+      if (mode === 'shadows' || mode === 'both') for (const s of level.shadows) {
+        const lx = s.x1 - s.x0 > 2 * IN ? Math.max(s.x0 + IN, Math.min(pl.x, s.x1 - IN)) : (s.x0 + s.x1) / 2;
+        const lz = s.z1 - s.z0 > 2 * IN ? Math.max(s.z0 + IN, Math.min(pl.z, s.z1 - IN)) : (s.z0 + s.z1) / 2;
+        out.push({ x: lx, z: lz, name: s.name, range: K.JUMP_RANGE });
+      }
+      if (mode === 'level' || mode === 'both') for (const p of spots) {
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
+        if (p.zone != null && p.zone !== g.zone) continue;
+        out.push({ x: p.x, z: p.z, name: p.name || '跳點', range: Number.isFinite(p.r) ? p.r : K.JUMP_RANGE });
+      }
+      return out;
+    }
+    function jumpTarget(pl) {
+      const f = forward(pl.yaw || 0), cone = K.JUMP_CONE * Math.PI / 180;
+      let best = null, bestS = Infinity;
+      for (const s of jumpCandidates(pl)) {
+        const lx = s.x, lz = s.z;
+        const dx = lx - pl.x, dz = lz - pl.z, d = Math.hypot(dx, dz);
+        if (d < K.JUMP_MIN || d > s.range) continue;
+        const ang = Math.acos(Math.max(-1, Math.min(1, (dx * f.x + dz * f.z) / d)));
+        if (ang > cone) continue;
+        let wall = false;
+        for (const w of level.walls) { if (w.low) continue; for (const r of w.walkCore || [w]) if (segHitsRect(pl.x, pl.z, lx, lz, r)) { wall = true; break; } if (wall) break; }
+        if (wall) continue;
+        const sc = ang * 4 + d * 0.15;
+        if (sc < bestS) { bestS = sc; best = { x: lx, z: lz, name: s.name, d }; }
+      }
+      return best;
+    }
     /** 12/15 地形甲：鏡頭高度（台階上抬高）。規則判定不讀，只給畫面。 */
     function floorYAt(x, z) {
       let y = 0;
@@ -1846,7 +1904,8 @@
         // 12/2 節拍鍵：空白鍵剛按下／按下的音訊時間／剛放開、右鍵按著（立刻屏息）。HOP_MODE、RUN_BIND_MODE 都關著時規則不讀
         beatTap: !!i.beatTap, beatTapAt: Number.isFinite(i.beatTapAt) ? i.beatTapAt : null, beatUp: !!i.beatUp, breathNow: !!i.breathNow,
         bellyOpen: !!i.bellyOpen,   // 12/20 教學 A：畫面的 Esc 略過，同伴立刻開門
-        foot: i.foot === 'L' || i.foot === 'R' ? i.foot : null, footAt: Number.isFinite(i.footAt) ? i.footAt : null   // 12/21 左右腳：這一幀按下的腳鍵與時間
+        foot: i.foot === 'L' || i.foot === 'R' ? i.foot : null, footAt: Number.isFinite(i.footAt) ? i.footAt : null,   // 12/21 左右腳：這一幀按下的腳鍵與時間
+        jumpAim: !!i.jumpAim, jumpRel: !!i.jumpRel, jumpAt: Number.isFinite(i.jumpAt) ? i.jumpAt : null   // 12/22 影子跳點：按住對準、這一幀放開、放開的時間
       };
     }
     // ----- 循環時鐘（越危險越快） -----
@@ -2211,6 +2270,44 @@
             // 12/08 dash_miss：報告版（沒有跑）當下就丟；搭配動作版等放開 Shift 再看是點還是按住（見上面跑的段落）
             if (!K.MOVES_MODE || !inp.run) emit('sfx', 'dash_miss', { x: pl.x, z: pl.z, hunt: !!g.hunted });
             else pl.dashMissAt = t;
+          }
+        }
+        if (K.JUMP_MODE) {
+          // 12/22 影子跳點：按住對準時每幀更新目標；放開那一刻判在不在最響一擊的掩護窗裡
+          const J = g.jump;
+          const canJump = K.JUMP_WHEN !== 'lit' || inCircle;   // 外部設定 JUMP_WHEN
+          J.aiming = !!inp.jumpAim && canJump;
+          J.target = canJump && (inp.jumpAim || inp.jumpRel) ? jumpTarget(pl) : null;
+          if (inp.jumpRel) {
+            const jt = inp.jumpAt != null ? Math.min(inp.jumpAt - offS, t) : t, tg = J.target;
+            const near = Number.isFinite(c.blindFrom) && Math.abs(jt - c.blindFrom) < Math.abs(jt - c.start) ? c.blindFrom : c.start;
+            const err = jt - near;
+            J.n++;
+            if (!tg) { J.none++; J.last = { ok: null, err, dist: 0 }; emit('sfx', 'jump', { x: pl.x, z: pl.z, ok: null, err }); }
+            else {
+              // 外部設定 JUMP_WINDOW：cover 最響一擊（同一窗只算一次）｜bass 低鼓拍點（同一拍只算一次）｜any 隨時
+              let ok, jid;
+              if (K.JUMP_WINDOW === 'any') { ok = true; jid = 't' + J.n; }
+              else if (K.JUMP_WINDOW === 'bass') { const bb = bassBeatNear(jt, g.bass.anchor, K.BASS_PERIOD, K.BASS_WIN); ok = !!bb.ok; jid = 'b' + (bb.beat != null ? bb.beat.toFixed(3) : J.n); }
+              else { ok = blindLike(jt); jid = blind || c.alertBlind || !ok ? c.blindId : 'c' + (c.index + 1); }
+              if (ok && J.lastId !== jid) {
+                J.lastId = jid; J.ok++;
+                const fx = pl.x, fz = pl.z, n = Math.max(1, Math.ceil(tg.d / 0.1));
+                for (let k = 0; k < n; k++) moveBody(pl, (tg.x - fx) / n, (tg.z - fz) / n);
+                const dist = Math.hypot(pl.x - fx, pl.z - fz);
+                J.last = { ok: true, err, dist };
+                emit('sfx', 'dash', { hunt: !!g.hunted, jump: true });
+                emit('sfx', 'jump', { x: pl.x, z: pl.z, ok: true, err, dist, shadow: tg.name, from: { x: fx, z: fz } });
+                hintOk('blind');
+              } else {
+                J.miss++;
+                const L = Math.min(K.JUMP_MISS_LEN, tg.d), fx = pl.x, fz = pl.z;
+                moveBody(pl, (tg.x - fx) / tg.d * L, (tg.z - fz) / tg.d * L);
+                J.last = { ok: false, err, dist: Math.hypot(pl.x - fx, pl.z - fz), again: ok };
+                strideStepNow = { masked: false, beatT: null, start: true, manual: true, mash: true };   // 窗外放開：當亂按的一步，出聲
+                emit('sfx', 'jump', { x: pl.x, z: pl.z, ok: false, err, again: ok, shadow: tg.name });
+              }
+            }
           }
         }
       }
@@ -2869,6 +2966,7 @@
       g.phase = 'play'; g.retries++;
       g.manual = { on: false, why: null, offAt: null };
       g.feet = { last: null, gap: null, len: null, n: 0, ok: 0, stumble: 0 };
+      g.jump = { aiming: false, target: null, n: 0, ok: 0, miss: 0, none: 0, lastId: null, last: null };
       g.reflex = null; g.reflexLeft = K.REFLEX_MAX; g.huntPhase = null; g.huntCount = null;
       latchNoiseAt = -1e9; latchLockAt = -1e9;
       resetRunState();
