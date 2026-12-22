@@ -4,6 +4,13 @@
 三個檔都是**純邏輯**：不碰 DOM、three.js、Web Audio，數字進、數字出，之後要一對一翻成 C#（Unity 用 dspTime 推進）。
 最後更新：2026-12-08（程式玩家合併、事件約定測試）。
 
+## 12/23 衛兵會繞路（`GUARD_NAV`，規則預設關、整關與試驗場由 `newGame()` 打開，`?nav=old` 退回）
+
+- 走不通直線時才算繞路：`navGraph`（牆角可視圖）、`findPath`、`detour()`，接在 `moveNav`。查看的目標先過 `clipWalk`，要繞太遠就停在擋住處。
+- `HUNT_NAV`（追殺也繞）預設關，`?nav=hunt` 試；開了追到率 34／78 → 78／78，是難度改動。
+- 規則檔預設若改成開，`risset.test.js`「最早原因優先」會失敗，先看那一項再改。
+- 柱子、火盆、木馬腿沒有碰撞，清單、建議與過關率見 `docs/process/collision-audit-2026-12-23.md`。測試 `guard-nav.test.js`。
+
 ## 12/15 地形甲、走法看燈號、追殺脫身四點（Claude 專案「做地形甲與走法追殺脫身」，分支 thread/terrain-walk-1215，基於 PR 61）
 
 - 三個開關，規則預設照舊、整關由 `index.html` newGame 打開（`?terrain=old`／`?walk=old`／`?hunt=old` 各自退回；試驗場與 `moves=0` 不開）：

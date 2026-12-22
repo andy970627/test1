@@ -1,0 +1,63 @@
+// 衛兵繞路（12/23）：巡邏路線走得通；查看不頂牆；被引開後從任何地方都走得回崗位；黑窗黑門只開在屋子上。
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const R = require('./risset.js');
+const L = R.resolveLevel(require('./level-troy-final.js'));
+const T = { COVER_MODE: true, GATE_MODE: 'hits', TERRAIN_MODE: 'open', HUNT_MODE: 'mgs', GUARD_NAV: true };
+const mk = (zone, seed, extra) => { const g = R.createLevel({ t0: 1, seed, level: L, startZone: zone, T: Object.assign({}, T, extra) }); g.step(2, {}); g.drain(); return g; };
+const away = (g) => { g.player.x = -50; g.player.z = -50; };   // 玩家移開，只看衛兵走路
+const hits = (x, z, r) => L.walls.some((w) => (w.walkCore || [w]).some((q) => Math.hypot(x - Math.max(q.x0, Math.min(x, q.x1)), z - Math.max(q.z0, Math.min(z, q.z1))) < r));
+
+test('巡邏路線：每名衛兵的每一段都沒有被牆或東西擋住', () => {
+  for (const d of L.guards) d.route.forEach((a, i) => {
+    const b = d.route[(i + 1) % d.route.length];
+    for (let u = 0; u <= 1; u += 0.02) { const x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u; assert.ok(!hits(x, z, 0.3), `${d.id} 的路線在 (${x.toFixed(1)}, ${z.toFixed(1)}) 被擋住`); }
+  });
+});
+
+test('走回崗位：把衛兵放到同一區任何走得到的地方，一分鐘內都回得到路線（開關關著會有人卡住）', () => {
+  const run = (nav) => {
+    const rng = R.mulberry32(5), bad = [];
+    for (const d of L.guards) for (let k = 0; k < 14; k++) {
+      const A = L.zones[d.zone].area; let p;
+      do p = { x: A.x0 + rng() * (A.x1 - A.x0), z: rng() * 30 }; while (hits(p.x, p.z, 0.31));
+      const g = mk(d.zone, 7, { GUARD_NAV: nav }), q = g.guards.find((o) => o.id === d.id), w = q.route[q.wp];
+      q.x = p.x; q.z = p.z; let ok = false;
+      for (let t = 2; t < 62 && !ok; t += 1 / 30) { away(g); g.step(t, {}); g.drain(); ok = Math.hypot(q.x - w.x, q.z - w.z) < 0.1; }
+      if (!ok) bad.push(`${d.id} 從 (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) 卡在 (${q.x.toFixed(1)}, ${q.z.toFixed(1)})`);
+    }
+    return bad;
+  };
+  assert.deepStrictEqual(run(true), []);
+  assert.ok(run(false).length > 5, '舊走法應該抓得到卡住的例子，不然這個測試沒有在測');
+});
+
+test('查看：聲音在建築後面也不會頂著牆走超過半秒', () => {
+  const rng = R.mulberry32(5); let n = 0;
+  for (let i = 0; i < 120; i++) {
+    const zone = 2 + i % 6, g = mk(zone, i), A = L.zones[zone].area, p = { x: A.x0 + rng() * (A.x1 - A.x0), z: rng() * 30 };
+    let t = 2, q = null;
+    for (let k = 0; k < 60 && !q; k++) { t += 1 / 10; away(g); g.step(t, {}); g.noise({ t, x: p.x, z: p.z }); q = g.guards.find((o) => o.state === 'checking'); }
+    if (!q) continue;
+    n++; let st = 0, mx = 0;
+    for (const s = t; t < s + 60 && q.state === 'checking';) {
+      t += 1 / 30; away(g); const x = q.x, z = q.z, ph = q.check.phase; g.step(t, {}); g.drain();
+      st = (ph === 'walk' || ph === 'back') && Math.hypot(q.x - x, q.z - z) < 0.008 ? st + 1 / 30 : 0; mx = Math.max(mx, st);
+    }
+    assert.ok(q.state !== 'checking', `${q.id} 查看 (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) 一分鐘沒做完`);
+    assert.ok(mx <= 0.5, `${q.id} 查看 (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) 頂牆 ${mx.toFixed(1)} 秒`);
+  }
+  assert.ok(n > 40, '查看次數太少：' + n);
+});
+
+test('遊戲頁面有打開繞路、追殺繞路預設關；黑窗黑門只開在標了 house 的屋子', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.ok(/URLQ\.get\('nav'\) !== 'old'\) \{ opts\.T\.GUARD_NAV = true;/.test(html));
+  assert.strictEqual(R.T.HUNT_NAV, false);
+  const body = html.slice(html.indexOf('function a3Details('), html.indexOf('function a3Sky('));
+  assert.ok(body.indexOf('if (!o.userData.house) continue;') > 0 && body.indexOf('if (!o.userData.house) continue;') < body.indexOf('for (const k of wk) put('), '開窗前要先認 house');
+  assert.strictEqual((html.match(/userData\.house = true/g) || []).length, 2, '只有屋舍／倉庫和酒館');
+});

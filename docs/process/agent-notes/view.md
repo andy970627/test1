@@ -1,5 +1,9 @@
 # 角色筆記：畫面
 
+## 12/23 黑窗黑門只開在屋子上
+- `a3Details()` 以前只看牆的尺寸，連神殿、長桌、翻倒的車都開黑窗。現在只開在 `userData.house` 的牆（`buildHouses` 的屋子、酒館）。新增屋子要記得標。
+- 畫面自己加的東西（棚柱、火盆、木馬腿）沒有碰撞。加會擋人的東西時，`level-troy-final.js` 的 `walls` 要一起加；`tools/playtest-scan/ghost-scan.mjs` 會抓出漏掉的。
+
 ## 12/22 被追時拉寬視野（`?chasefov=88`，預設關，使用者選鏡頭 A1）
 - `index.html` 的 `CHASE`／`chaseFov()`，在 `sync()` 裡、`bsCamera()` 之前呼叫。拉寬 0.7 秒、收回 1.4 秒，數字在 `CHASE.IN`／`CHASE.OUT`。
 - **背刺定格也會改視野**：`BS.fov0` 記著定格前的值。定格中 `chaseFov` 只改這個值、不碰鏡頭，定格結束會接回正確的視野。之後再加會改視野的效果，也照這個順序接。

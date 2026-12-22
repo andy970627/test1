@@ -91,6 +91,11 @@
     HORSE_RETURN_R: 2.5,
     // 12/20 支援（衛兵定住修正）：地形甲（TERRAIN_MODE 'open'）下了木馬後，所有區的衛兵都醒著（巡邏、偵測）。false＝回到只有本區和查看／追殺中的醒著
     OPEN_ALL_ACTIVE: true,
+    // 12/23 衛兵繞路：直線被牆或東西擋住時，沿著牆角繞過去，不再頂著牆走。
+    //   GUARD_NAV 管巡邏、查看、走回崗位（規則檔預設關、逐幀照舊；遊戲頁面一律打開，?nav=old 退回）；
+    //   HUNT_NAV 管追殺與搜索，會讓追兵更難甩，預設關（?nav=hunt 試）
+    GUARD_NAV: false,
+    HUNT_NAV: false,
     // 12/20 支援（跑贏衛兵修正）：true＝被追時不能跑（Shift 按住只當走），被追時的移動只有走、踩低鼓小衝（HOP）、最響一擊衝刺（DASH_HUNT）。
     //   規則預設 false（舊測試照舊）；整關頁面打開（?huntrun=old 退回）
     HUNT_NO_RUN: false,
@@ -1561,10 +1566,80 @@
     }
     /** 12/15 地形甲：衛兵走向 (tx, tz)，跨區時經過缺口（navPoint）；回傳離最終目標還剩多遠。'zones' 模式等於 moveToward。 */
     function moveNav(q, tx, tz, speed, dt) {
-      const n = navPoint(q, tx, tz);
+      let n = navPoint(q, tx, tz);
+      if (q.state === 'hunted' ? K.HUNT_NAV : K.GUARD_NAV) n = detour(q, n);
       if (n.x === tx && n.z === tz) return moveToward(q, tx, tz, speed, dt);
       moveToward(q, n.x, n.z, speed, dt);
       return Math.hypot(tx - q.x, tz - q.z);
+    }
+    // ----- 12/23 衛兵繞路：牆和東西的四角當路口，找最短的一條（只在直線走不通時才算，直線走得通時和以前逐幀相同） -----
+    const navGraphs = {};
+    /** 半徑 BODY_R 的身體沿直線 a→b 走，會不會碰到矩形。 */
+    function sweepClear(ax, az, bx, bz, rects) {
+      const r = K.BODY_R - 1e-3, dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+      for (const w of rects) {
+        if (Math.max(ax, bx) < w.x0 - r || Math.min(ax, bx) > w.x1 + r || Math.max(az, bz) < w.z0 - r || Math.min(az, bz) > w.z1 + r) continue;
+        if (segHitsRect(ax, az, bx, bz, { x0: w.x0 - r, x1: w.x1 + r, z0: w.z0, z1: w.z1 })
+          || segHitsRect(ax, az, bx, bz, { x0: w.x0, x1: w.x1, z0: w.z0 - r, z1: w.z1 + r })) return false;
+        for (const [cx, cz] of [[w.x0, w.z0], [w.x1, w.z0], [w.x0, w.z1], [w.x1, w.z1]]) {
+          const u = l2 > 0 ? Math.max(0, Math.min(1, ((cx - ax) * dx + (cz - az) * dz) / l2)) : 0;
+          if (Math.hypot(ax + dx * u - cx, az + dz * u - cz) < r) return false;
+        }
+      }
+      return true;
+    }
+    function navGraph() {
+      const open = openTerrain(), key = open ? 'open' : 'zones';
+      if (navGraphs[key]) return navGraphs[key];
+      const rects = level.walls.flatMap((w) => (open && w.walkCore ? w.walkCore : [w])), e = K.BODY_R + 0.06, nodes = [];
+      for (const w of rects) for (const [x, z] of [[w.x0 - e, w.z0 - e], [w.x1 + e, w.z0 - e], [w.x0 - e, w.z1 + e], [w.x1 + e, w.z1 + e]]) if (!blocked(x, z, K.BODY_R)) nodes.push({ x, z, to: [] });
+      for (let i = 0; i < nodes.length; i++) for (let j = 0; j < i; j++) {
+        const a = nodes[i], b = nodes[j];
+        if (!sweepClear(a.x, a.z, b.x, b.z, rects)) continue;
+        const d = Math.hypot(a.x - b.x, a.z - b.z); a.to.push([j, d]); b.to.push([i, d]);
+      }
+      return (navGraphs[key] = { rects, nodes });
+    }
+    /** 從 a 到 b 的最短繞路：{ pts, len }；走不到（目標在牆裡、被圍住）回 null。 */
+    function findPath(a, b) {
+      const { rects, nodes } = navGraph();
+      if (sweepClear(a.x, a.z, b.x, b.z, rects)) return { pts: [b], len: Math.hypot(b.x - a.x, b.z - a.z) };
+      if (blocked(b.x, b.z, K.BODY_R - 1e-3)) return null;
+      const n = nodes.length, D = new Array(n).fill(Infinity), prev = new Array(n).fill(-1), done = new Array(n).fill(false);
+      const end = nodes.map((p) => (sweepClear(p.x, p.z, b.x, b.z, rects) ? Math.hypot(p.x - b.x, p.z - b.z) : Infinity));
+      nodes.forEach((p, i) => { if (sweepClear(a.x, a.z, p.x, p.z, rects)) D[i] = Math.hypot(p.x - a.x, p.z - a.z); });
+      let best = Infinity, last = -1;
+      for (;;) {
+        let u = -1; for (let i = 0; i < n; i++) if (!done[i] && D[i] < best && (u < 0 || D[i] < D[u])) u = i;
+        if (u < 0) break;
+        done[u] = true;
+        if (D[u] + end[u] < best) { best = D[u] + end[u]; last = u; }
+        for (const [v, d] of nodes[u].to) if (D[u] + d < D[v]) { D[v] = D[u] + d; prev[v] = u; }
+      }
+      if (last < 0) return null;
+      const pts = [b]; for (let i = last; i >= 0; i = prev[i]) pts.unshift({ x: nodes[i].x, z: nodes[i].z });
+      return { pts, len: best };
+    }
+    /** 衛兵走向 n 時，這一刻該朝哪一點走（沒被擋＝n 本身）。路徑記在 q.nav，目標沒變就沿用。 */
+    function detour(q, n) {
+      let N = q.nav;
+      if (!N || N.x !== n.x || N.z !== n.z || Math.hypot(q.x - N.px, q.z - N.pz) > 1) {
+        const P = findPath(q, n);
+        N = q.nav = { x: n.x, z: n.z, pts: P ? P.pts : [n] };
+      }
+      while (N.pts.length > 1 && Math.hypot(N.pts[0].x - q.x, N.pts[0].z - q.z) < 0.03) N.pts.shift();
+      N.px = q.x; N.pz = q.z;
+      return N.pts.length > 1 ? N.pts[0] : n;
+    }
+    /** 查看要走到的點：直線走不通又繞太遠（超過直線的兩倍）或在牆裡，就走到擋住的地方為止，不頂著牆。 */
+    function clipWalk(q, w) {
+      if (!K.GUARD_NAV) return w;
+      const d = Math.hypot(w.x - q.x, w.z - q.z), P = findPath(q, w);
+      if (P && P.len <= 2 * d + 0.5) return w;
+      let k = 1; const { rects } = navGraph();
+      while (k > 0 && !sweepClear(q.x, q.z, q.x + (w.x - q.x) * k, q.z + (w.z - q.z) * k, rects)) k -= 0.05;
+      k = Math.max(0, k);
+      return { x: q.x + (w.x - q.x) * k, z: q.z + (w.z - q.z) * k };
     }
     function moveToward(b, tx, tz, speed, dt) {
       const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
@@ -1719,7 +1794,7 @@
       const dx = pos.x - q.x, dz = pos.z - q.z, d = Math.hypot(dx, dz);
       // 第 17.2 節：最多走 CHECK_WALK，而且離目標 CHECK_STOP_R 就停（不走到你身上）
       const k = cause === 'call' && K.CALL_LOOK_ONLY ? 0 : d > 1e-6 ? Math.min(K.CHECK_WALK, Math.max(0, d - K.CHECK_STOP_R)) / d : 0;
-      const walkTo = { x: q.x + dx * k, z: q.z + dz * k };
+      const walkTo = clipWalk(q, { x: q.x + dx * k, z: q.z + dz * k });
       q.state = 'checking'; q.susp = K.CHECK_SUSP0; q.calm = 0;
       q.check = { target: { x: pos.x, z: pos.z }, walkTo, home: { x: q.x, z: q.z }, phase: 'turn', from: t, until: t + K.CHECK_TURN,
         yaw0: q.yaw, yaw1: d > 1e-6 ? yawTo(dx, dz) : q.yaw, cause, stuckT: 0, susp: K.CHECK_SUSP0, breathAt: -1e9 };
@@ -1734,7 +1809,7 @@
       const C = q.check;
       const dx = pos.x - q.x, dz = pos.z - q.z, d = Math.hypot(dx, dz);
       const k = d > 1e-6 ? Math.min(K.CHECK_WALK, Math.max(0, d - K.CHECK_STOP_R)) / d : 0;   // 改目標時最近也只到 CHECK_STOP_R
-      C.target = { x: pos.x, z: pos.z }; C.walkTo = { x: q.x + dx * k, z: q.z + dz * k };
+      C.target = { x: pos.x, z: pos.z }; C.walkTo = clipWalk(q, { x: q.x + dx * k, z: q.z + dz * k });
       if (C.phase !== 'turn') { C.phase = 'walk'; C.stuckT = 0; }
       q.lookAt = { x: pos.x, z: pos.z };
       if (why !== 'breath' || t - C.breathAt > 1) emit('sfx', 'check_retarget', { id: q.id, x: pos.x, z: pos.z, why, susp: C.susp });
@@ -2687,10 +2762,12 @@
         } else if (q.state === 'checking') {
           const C = q.check;
           const go = (tx, tz) => {   // 走向 (tx, tz)；到了或卡住 1.5 秒回傳 true
-            const d0 = Math.hypot(tx - q.x, tz - q.z);
+            const d0 = Math.hypot(tx - q.x, tz - q.z), x0 = q.x, z0 = q.z;
             if (d0 <= 0.05) return true;
             moveNav(q, tx, tz, K.PATROL_SPEED, dt);
-            C.stuckT = d0 - Math.hypot(tx - q.x, tz - q.z) < 0.005 ? C.stuckT + dt : 0;
+            // 繞路時離目標可能先變遠，所以改看有沒有真的在動；GUARD_NAV 關著照舊看有沒有靠近
+            const still = K.GUARD_NAV ? Math.hypot(q.x - x0, q.z - z0) < 0.2 * K.PATROL_SPEED * dt : d0 - Math.hypot(tx - q.x, tz - q.z) < 0.005;
+            C.stuckT = still ? C.stuckT + dt : 0;
             return C.stuckT > 1.5;
           };
           const listen = () => {

@@ -116,6 +116,11 @@
       ] },
     { id: 'report', name: '暫停時試看試聽', pr: 106, branch: 'claude/project-thread-j308r6', test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
+    { id: 'huntnav', name: '追你的衛兵會不會繞路', branch: 'claude/project-thread-r5qfhi', test: '躲到建築另一側時，追你的衛兵該被擋住，還是繞過來', what: '故意踩錯拍讓衛兵追你，再繞著酒館或車子跑', look: '他頂在牆邊，還是從旁邊繞過來',
+      vers: [
+        { k: '現況 不會繞', q: RUN + '&startZone=4', rec: true, note: '躲到建築後面常能甩掉他' },
+        { k: '會繞', q: RUN + '&startZone=4&nav=hunt', note: '難很多，幾乎都追得到' },
+      ] },
     { id: 'steps', name: '衛兵腳步聲聽得出方向', pr: 111, branch: 'claude/project-thread-8t0esm', test: '閉著眼聽，說不說得出衛兵在哪一邊；哪一檔剛好', what: '戴耳機。站著聽，隨時按 <kbd>0</kbd>～<kbd>3</kbd> 換檔：<kbd>0</kbd> 現況、<kbd>1</kbd> 小、<kbd>2</kbd> 中（推薦）、<kbd>3</kbd> 大；按住 <kbd>空白鍵</kbd> 屏息再聽一次', look: '畫面上方寫著現在哪一檔；睜眼對照衛兵是不是在你說的那邊',
       picks: ['0 現況', '1 小', '2 中', '3 大'],   // 遊戲裡按鍵就能換檔，所以只要一個連結，選哪一檔另外列
       vers: [
