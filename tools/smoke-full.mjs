@@ -12,6 +12,7 @@
  * 外部網址（Google 字型等）連不上只列警告、不算失敗：本機曾因外部連線逾時讓 4 頁誤判。
  * 退出碼：有任何頁失敗為 1，否則 0。
  */
+import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
@@ -59,6 +60,15 @@ function pages() {
       if (list.some((x) => x.url === h)) continue;
       list.push({ name: '切換台：' + h, url: h, needs: /map=final/.test(h) ? 'troy-prologue/level-troy-final.js' : undefined });
     }
+  }
+  // 12/11：切換台改成由 troy-links.js 產生連結（照試玩層級 L0～L4），靜態 href 抓不到；直接讀連結表，連同層級試玩清單頁一起開
+  const tl = path.join(ROOT, 'troy-links.js');
+  if (fs.existsSync(tl)) {
+    const box = {}; vm.runInNewContext(fs.readFileSync(tl, 'utf8'), { window: box });
+    const T = box.TroyLinks, add = (name, u) => { if (!list.some((x) => x.url === u)) list.push({ name: '切換台：' + name, url: u, needs: /map=final/.test(u) ? 'troy-prologue/level-troy-final.js' : undefined }); };
+    for (const id of Object.keys(T.LABS)) add(T.LABS[id].name, T.labUrl(id));
+    for (let z = 2; z < T.ZONES.length; z++) add('第 ' + z + ' 區開始', T.formal('startZone=' + z));
+    for (const f of fs.readdirSync(ROOT).filter((f) => /^playtest-\d{4}-L\d\.html$/.test(f))) add(f, f);
   }
   return list;
 }

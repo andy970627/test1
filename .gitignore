@@ -123,3 +123,8 @@ __pycache__/
 
 # Adobe Stock 授權圖只留本機，不放公開 repo（使用者 11/25）
 docs/process/proposal-assets/adobestock-*
+
+# 12/18 流程冒煙與大廳錄影的輸出
+flow-out/
+out/flow-*/
+out/lobby-*/

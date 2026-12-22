@@ -77,6 +77,44 @@ test('estimate 超出上限：中位數 180 毫秒 → 夾到 150；−190 → �
   assert.equal(C.MIN_TAPS, 5);
 });
 
+// 12/19 calib-outlier（burn-queue）：藍牙耳機這類「穩定但很大」的延遲（> 200 毫秒）原本整串被當離群值丟掉，靜默回 0。
+// 現在量得到：ok、medianMs 約 250、offsetMs 照舊夾在 ±150（上限不動），另帶 tooLarge: true 讓畫面能說「延遲過大」。
+const BEATS6 = Array.from({ length: 10 }, (_, i) => 1 + i * 0.6);   // 實際校準拍距 0.6 秒（BASS_PERIOD 2.4 ÷ 4）
+test('calib-outlier：一致 250 毫秒延遲 → 量得到（medianMs 約 250、offsetMs 夾 150、tooLarge）；早 250 → −150', () => {
+  const jit = [0, 8, -6, 4, -9, 5];   // CAL_N 6 下
+  const late = C.estimate(jit.map((j, i) => BEATS6[i + 1] + (250 + j) / 1000), BEATS6);
+  assert.equal(late.ok, true, '不再靜默失敗');
+  assert.equal(late.tooLarge, true);
+  assert.ok(Math.abs(late.medianMs - 250) <= 10, `medianMs ${late.medianMs}`);
+  assert.equal(late.offsetMs, 150, '上限 150 不動');
+  assert.equal(late.used, 6);
+  assert.ok(late.spreadMs <= 10);
+  const early = C.estimate(jit.map((j, i) => BEATS6[i + 1] - (250 + j) / 1000), BEATS6);
+  assert.equal(early.ok, true);
+  assert.equal(early.tooLarge, true);
+  assert.equal(early.offsetMs, -150);
+  // 8 下裡 1 下手滑（差 −40）照樣量得到
+  const slip = C.estimate([250, 255, 245, 260, 240, 250, -40, 252].map((d, i) => BEATS6[i + 1] + d / 1000), BEATS6);
+  assert.equal(slip.ok, true);
+  assert.equal(slip.tooLarge, true);
+  assert.equal(slip.used, 7);
+  // 一般延遲（≤ 200）結果和舊版一樣，不帶 tooLarge
+  const ok40 = C.estimate([40, 45, 35, 42, 38, 40].map((d, i) => BEATS6[i] + d / 1000), BEATS6);
+  assert.equal(ok40.ok, true);
+  assert.equal(ok40.offsetMs, 40);
+  assert.equal(ok40.tooLarge, undefined);
+});
+
+test('calib-outlier：亂敲仍判失敗（不會被當成「穩定的大延遲」）', () => {
+  const messy = [[-280, 250, -230, 260, 10, -100, 290, 220], [210, -220, 240, -260, 280, -290], [230, 290, 215, 270, -250, 205]];
+  for (const ds of messy) {
+    const r = C.estimate(ds.map((d, i) => BEATS6[i + 1] + d / 1000), BEATS6);
+    assert.equal(r.ok, false, `差 ${ds.join(',')} 應判失敗`);
+    assert.equal(r.offsetMs, 0);
+    assert.equal(r.tooLarge, undefined);
+  }
+});
+
 test('apply 與 inputOffsetSec：扣偏差、夾 ±150、非數字當 0', () => {
   assert.ok(Math.abs(C.apply(10, 40) - 9.96) < 1e-12);
   assert.ok(Math.abs(C.apply(10, 900) - 9.85) < 1e-12);

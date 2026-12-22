@@ -181,10 +181,21 @@ function makeBot(opts = {}) {
     let dx = w.x - pl.x, dz = w.z - pl.z, dw = Math.hypot(dx, dz);
     // 11/11 修：到了路線點同一幀就轉向下一個點，不停一幀（停了再起步，幀率抖動時起步那一步可能離拍出聲；
     // 整夜驗證 seed 191、315 就是這樣在窄巷驚動 g3a、之後被盯著站在他面前而被抓）
-    while (dw < 0.35) {
+    const openGap = K.TERRAIN_MODE === 'open' && g.level.zones[g.zone] && g.level.zones[g.zone].exit && g.level.zones[g.zone].exit.kind === 'rect';
+    while (dw < 0.35 && !(openGap && !WP[g.zone][wi + 1])) {   // 12/15 地形甲：最後一點不算走完，要一路穿過缺口（下面改目標）
       wi++;
       if (!WP[g.zone][wi]) return inp;
       w = WP[g.zone][wi]; dx = w.x - pl.x; dz = w.z - pl.z; dw = Math.hypot(dx, dz);
+    }
+    // 12/15 地形甲（TERRAIN_MODE 'open'）：缺口不再把人擺到下一區，路線最後一點（缺口另一側）要先對準缺口再穿過去，
+    //   不然斜著走會卡在隔牆的牆角（以前碰到出口矩形就換區，碰不到牆角）
+    const ZX = g.level.zones[g.zone];
+    if (K.TERRAIN_MODE === 'open' && !WP[g.zone][wi + 1] && ZX && ZX.exit && ZX.exit.kind === 'rect' && ZX.area) {
+      const N = g.level.zones[ZX.exit.to], wx = N && N.area ? (ZX.area.x1 + N.area.x0) / 2 : ZX.exit.rect.x0 + 0.5;
+      const gz = (ZX.exit.rect.z0 + ZX.exit.rect.z1) / 2;
+      if (Math.abs(pl.z - gz) > 0.4 && pl.x < wx - 0.8) { dx = wx - 1.0 - pl.x; dz = gz - pl.z; }
+      else { dx = wx + 1.6 - pl.x; dz = gz - pl.z; }
+      dw = Math.max(1e-6, Math.hypot(dx, dz));
     }
     const ux = dx / dw, uz = dz / dw;
     // 暗殺目標：區 3 的站崗衛兵
@@ -222,7 +233,7 @@ function makeBot(opts = {}) {
   };
   // 12/07：常數放在函式內——錄影設定檔把 makeBot.toString() 送進頁面，模組層常數在頁面裡找不到（ReferenceError，程式玩家停住）
   const BREATH_MIN_HOLD = 0.25;
-  let breathPrev = false, breathOnAt = -1e9;
+  let breathPrev = false, breathOnAt = -1e9, manualPrev = false, manualHold = null, reflexErr = null, reflexPressed = false;
   return function (g) {
     const out = inner(g);
     // 12/07：屏息鍵最短按住時間，免得 breath_in／breath_out 一秒切二十幾次、聲音層統計失真。
@@ -236,7 +247,22 @@ function makeBot(opts = {}) {
     }
     if (out.breath && !breathPrev) breathOnAt = t;
     breathPrev = !!out.breath;
-    const moving = !!(out.mx || out.mz);
+    // 12/15 走法看燈號（STEP_MODE 'manual'）：自己踩的時候每一步要新按一下方向鍵。程式玩家：滑步中、或上一幀按著就放開一幀；
+    //   放開後等到接下來幾種幀長都踩得到鼓點才按（同 coverStep 的檢查）；跑（追殺中可以跑）不受影響
+    if (pl.inCircle && (out.mx || out.mz) && !out.run && !out.breath) {
+      const ok = g.cycle.blind || [1 / 144, 1 / 60, 1 / 30].every((d) => R.stepMasked(t + d, g));   // 最響一擊的掩護窗裡衛兵聽不到，隨時可踩
+      if (pl.slide || manualPrev || !ok) { manualHold = { mx: out.mx, mz: out.mz }; out.mx = 0; out.mz = 0; }
+    }
+    // 12/15 補救拍（HUNT_MODE 'mgs'）：等那一下低鼓，先放開方向鍵，到了（加上起步誤差）才踩一步；手不準的程式玩家照 sigma 抽誤差
+    if (g.reflex) {
+      if (reflexErr == null) reflexErr = opts.sigma ? gauss() * opts.sigma : 0;
+      const due = t + 1 / 60 >= g.reflex.at + reflexErr - 1 / 120;
+      if (!due || reflexPressed) { out.mx = 0; out.mz = 0; out.breath = false; out.run = false; out.dash = false; }
+      else { const f = R.forward(pl.yaw || 0); out.mx = f.x; out.mz = f.z; out.breath = false; reflexPressed = true; }
+    } else { reflexErr = null; reflexPressed = false; }
+    manualPrev = !!(pl.inCircle && (out.mx || out.mz));
+    const moving = !!(out.mx || out.mz) || !!(pl.inCircle && manualHold && pl.slide);
+    if (!pl.inCircle) manualHold = null;
     if (moving && !walkingPrev && opts.sigma) curErr = gauss() * opts.sigma;   // 起步了：下一次起步重新抽誤差
     walkingPrev = moving;
     return out;

@@ -1,7 +1,7 @@
 // 各原型共用的導覽：「回總首頁」「回試玩切換台」，以及試驗場與試聽頁旁邊的「說明」側欄。
 // 用法：頁面用相對路徑載入本檔（例如 ../nav.js），再呼叫 OdysseyNav.goHub()／OdysseyNav.mount({...})。
 // 總首頁＝和本檔同一層的 index.html；試玩切換台＝同一層的 switch.html（本機用），所以 repo、本機伺服器都通。
-// 在 claude.ai 試玩頁（沙盒裡沒有相鄰檔案）時，總首頁改去 HUB_ARTIFACT；試玩切換台沒有，按鈕隱藏。
+// 在 claude.ai 試玩頁（沙盒裡沒有相鄰檔案）時，總首頁改去 HUB_ARTIFACT；試玩切換台只有打包進去（window.ODY_BUNDLE，12/11 起）才顯示。
 // 說明側欄只用到本檔，不需要其他檔案；顏色與字體照設計系統「Odyssey 音樂系列」的 tokens。
 (function (g) {
   'use strict';
@@ -17,16 +17,21 @@
   }
 
   function hubUrl() {
+    // 12/21：打包進試玩總入口時，postprocess 會設 window.ODY_HUB（例如 '../index.html'，同一個 Artifact 裡的總入口頁）
+    if (g.ODY_HUB) { try { return new URL(g.ODY_HUB, location.href).href; } catch (e) {} }
     if (sandboxed()) return HUB_ARTIFACT || '';
     try { return new URL('index.html', base || location.href).href; } catch (e) { return ''; }
   }
   function switchUrl() {
-    if (sandboxed()) return '';
+    // 12/11：claude.ai 試玩頁也打包了切換台（build-troy.mjs 設 window.ODY_BUNDLE），和遊戲同一層
+    if (sandboxed()) return g.ODY_BUNDLE ? new URL('switch.html', location.href).href : '';
     try { return new URL('switch.html', base || location.href).href; } catch (e) { return ''; }
   }
 
   function go(url) {
     if (!url) return false;
+    if (sandboxed() && g.ODY_BUNDLE && url.indexOf(new URL('.', location.href).href) === 0) { location.href = url; return true; }   // 打包在一起的頁：同一個框架裡換頁
+    if (g.ODY_HUB && url === hubUrl()) { location.href = url; return true; }   // 試玩總入口在同一個 Artifact 裡：同一個框架換頁
     if (sandboxed()) {
       // 試玩頁在框架裡：先試著換掉整個分頁，不行就開新分頁
       try { g.top.location.href = url; return true; } catch (e) {}
@@ -52,6 +57,9 @@
     '.odnav-switch { position: fixed; z-index: 9000; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px));',
     '  background: ' + TOKENS.panel + '; border: 1px solid ' + TOKENS.line + '; border-radius: 2px; padding: 4px 10px; text-decoration: none; font-size: 12px; }',
     '.odnav-switch:hover, .odnav-switch:focus-visible { border-color: ' + TOKENS.fire + '; }',
+    '.odnav-hub { position: fixed; z-index: 9003; left: calc(10px + env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); cursor: pointer; opacity: .72;',
+    '  background: ' + TOKENS.panel + '; color: ' + TOKENS.fire + '; border: 1px solid ' + TOKENS.line + '; border-radius: 2px; padding: 4px 10px; font: 12px/1.6 ' + TOKENS.fontText + '; }',
+    '.odnav-hub:hover, .odnav-hub:focus-visible { opacity: 1; border-color: ' + TOKENS.fire + '; }',
     '.odnav-switch-inline { display: inline-block; align-self: flex-start; justify-self: start; border-radius: 2px; margin: 0 0 8px; font-size: 12px; text-decoration: none; border: 1px solid ' + TOKENS.line + '; padding: 3px 10px; background: ' + TOKENS.panel + '; }',
     '.odnav-switch-inline:hover, .odnav-switch-inline:focus-visible { border-color: ' + TOKENS.fire + '; }',
     '.odnav-tab { position: fixed; z-index: 9001; right: 0; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; letter-spacing: .2em;',
@@ -174,7 +182,34 @@
     return api;
   }
 
+  // ---------- 12/21 隨時回總入口（Andy：任何時候都要能回去，按鍵和按鈕都要有） ----------
+  // 有總入口可去的頁面（不是總入口自己）自動加：左下角小按鈕「回總入口」＋反斜線鍵（\）。按鍵在事件最前面先收，遊戲、字卡、校準、暫停都擋不到。
+  // 頁面可設 window.ODY_NO_QUICKHUB = 1 不要這兩樣。
+  var QUICK_KEY = 'Backslash';
+  function samePage(a, b) { try { var x = new URL(a), y = new URL(b); return x.origin + x.pathname === y.origin + y.pathname; } catch (e) { return false; } }
+  function quickHub() {
+    if (g.ODY_NO_QUICKHUB || g.ODY_QUICKHUB_ON) return;
+    var hub = hubUrl();
+    if (!hub || samePage(hub, location.href)) return;
+    g.ODY_QUICKHUB_ON = 1;
+    style();
+    var b = el('button', 'odnav odnav-hub', '回總入口（\\）'); b.type = 'button'; b.title = '回試玩總入口（任何時候按反斜線鍵 \\ 也可以）';
+    ['mousedown', 'pointerdown', 'click'].forEach(function (t) { b.addEventListener(t, function (e) { e.stopPropagation(); if (t === 'click') go(hubUrl()); }); });
+    document.body.appendChild(b);
+    g.addEventListener('keydown', function (e) {
+      if (e.code !== QUICK_KEY || e.repeat) return;
+      var t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      try { if (document.pointerLockElement) document.exitPointerLock(); } catch (x) {}
+      go(hubUrl());
+    }, true);
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', quickHub); else setTimeout(quickHub, 0);
+  }
+
   g.OdysseyNav = {
+    quickHub: quickHub,
     hubUrl: hubUrl,
     hasHub: function () { return !!hubUrl(); },
     goHub: function () { return go(hubUrl()); },
