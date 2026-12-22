@@ -1,0 +1,43 @@
+// 12/22 按鍵試玩版（?keys=left｜mouse｜kbd，docs/design/2026-12-22-按鍵重新分配.md）：三套鍵表不撞到其他動作的鍵、預設不變、提示字讀同一張表。
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+
+const line = (re) => { const m = re.exec(html); assert.ok(m, '找不到 ' + re); return m[0]; };
+const feetLine = line(/const FEET_KEYS = .*;/);
+const tables = [...feetLine.matchAll(/\{([^}]*)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/(\w+): '([LR])'/g)].map((x) => [x[1], x[2]])));
+const [left, mouse, dflt] = tables;
+// 其他動作佔用的鍵：屏息、互動、安撫、衝刺、蹲、暫停、重來、標記問題
+const RESERVED = ['Space', 'KeyE', 'KeyQ', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight', 'KeyP', 'Escape', 'KeyR', 'KeyB'];
+
+test('按鍵試玩版：沒帶 ?keys 時仍是 F 左腳、J 右腳（預設不變）', () => {
+  assert.deepEqual(dflt, { KeyF: 'L', KeyJ: 'R' });
+  assert.match(html, /const KEYS_Q = FEET_Q && \['left', 'mouse', 'kbd'\]\.includes\(URLQ\.get\('keys'\)\) \? URLQ\.get\('keys'\) : null;/, '只認三個值，而且只在左右腳操作下有用');
+});
+
+test('按鍵試玩版：三套各有左右兩隻腳，而且不撞到其他動作的鍵', () => {
+  assert.deepEqual(left, { KeyD: 'L', KeyF: 'R' });
+  assert.deepEqual(mouse, { Mouse0: 'L', Mouse2: 'R' });
+  for (const t of tables) {
+    assert.deepEqual(Object.values(t).sort(), ['L', 'R']);
+    for (const k of Object.keys(t)) assert.ok(!RESERVED.includes(k), k + ' 已經是別的動作');
+  }
+  const turn = Object.keys(Object.fromEntries([...line(/const TURN_KEYS = .*;/).matchAll(/(Key\w): (-?1)/g)].map((x) => [x[1], x[2]])));
+  assert.deepEqual(turn, ['KeyD', 'KeyK']);
+  for (const k of turn) assert.ok(!RESERVED.includes(k) && !(k in dflt), '轉頭鍵 ' + k + ' 撞鍵');
+});
+
+test('按鍵試玩版：D 當腳或轉頭時，W A S D 不再管方向；滑鼠雙腳時右鍵不再屏息', () => {
+  assert.match(html, /const WASD_DIR = KEYS_Q !== 'left' && KEYS_Q !== 'kbd';/);
+  assert.match(html, /\(WASD_DIR && k\('KeyD'\)\) \|\| k\('ArrowRight'\)/);
+  const md = html.slice(html.indexOf("canvas.addEventListener('mousedown'"));
+  assert.ok(md.indexOf("KEYS_Q === 'mouse'") > 0 && md.indexOf("KEYS_Q === 'mouse'") < md.indexOf('mouseBreath = true'), '滑鼠雙腳要排在右鍵屏息之前');
+});
+
+test('按鍵試玩版：畫面上的鍵名都讀同一張表，沒有寫死的 F J', () => {
+  const body = html.replace(/\/\/.*$/gm, '');
+  for (const s of ["'F J ", "'F＋J ", '<kbd>F</kbd>', '踩 F 或 J']) assert.ok(!body.includes(s), '還有寫死的 ' + s);
+});

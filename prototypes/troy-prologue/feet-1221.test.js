@@ -86,7 +86,7 @@ test('左右腳：規則預設關、頁面整關預設開（12/22，?ctl=old 退
   assert.equal(R.T.FEET_MODE, false);
   assert.equal(R.T.HUNT_HOLD_WALK, false);
   assert.match(html, /const FEET_Q = URLQ\.get\('ctl'\) === 'feet' \|\| \(URLQ\.get\('ctl'\) !== 'old' && !URLQ\.get\('lab'\)/);
-  assert.match(html, /const FEET_KEYS = \{ KeyF: 'L', KeyJ: 'R' \}/);
+  assert.match(html, /const FEET_KEYS = .* : \{ KeyF: 'L', KeyJ: 'R' \}, FEET_CHORD_MS = 70;/, '沒帶 ?keys 時仍是 F、J（12/22 按鍵試玩版）');
   assert.match(html, /now - feetLast\.at < FEET_CHORD_MS\) \{ pend\.dash = true;/);
   assert.match(html, /foot: pend\.foot \|\| null, footAt: pend\.footAt/);
 });
