@@ -1,4 +1,4 @@
-// 12/22 按鍵試玩版（?keys=left｜mouse｜kbd，docs/design/2026-12-22-按鍵重新分配.md）：三套鍵表不撞到其他動作的鍵、預設不變、提示字讀同一張表。
+// 12/22 按鍵試玩版、12/23 預設改甲（?keys=left｜mouse｜kbd｜fj，docs/design/2026-12-22-按鍵重新分配.md）：三套鍵表不撞到其他動作的鍵、預設不變、提示字讀同一張表。
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,9 +13,9 @@ const [left, mouse, dflt] = tables;
 // 其他動作佔用的鍵：屏息、互動、安撫、衝刺、蹲、暫停、重來、標記問題
 const RESERVED = ['Space', 'KeyE', 'KeyQ', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight', 'KeyP', 'Escape', 'KeyR', 'KeyB'];
 
-test('按鍵試玩版：沒帶 ?keys 時仍是 F 左腳、J 右腳（預設不變）', () => {
-  assert.deepEqual(dflt, { KeyF: 'L', KeyJ: 'R' });
-  assert.match(html, /const KEYS_Q = FEET_Q && \['left', 'mouse', 'kbd'\]\.includes\(URLQ\.get\('keys'\)\) \? URLQ\.get\('keys'\) : null;/, '只認三個值，而且只在左右腳操作下有用');
+test('按鍵預設：12/23 起沒帶 ?keys 就是甲（D 左腳、F 右腳），?keys=fj 退回 F、J', () => {
+  assert.deepEqual(dflt, { KeyF: 'L', KeyJ: 'R' }, 'fj 那一套還在');
+  assert.match(html, /const KEYS_Q = !FEET_Q \? null : \['left', 'mouse', 'kbd', 'fj'\]\.includes\(URLQ\.get\('keys'\)\) \? URLQ\.get\('keys'\) : 'left';/, '只認四個值，其他一律甲；只在左右腳操作下有用');
 });
 
 test('按鍵試玩版：三套各有左右兩隻腳，而且不撞到其他動作的鍵', () => {
@@ -35,9 +35,10 @@ test('12/23 腳步說明掛在屏息欄裡（跟 HUD 一起收），滑鼠雙腳
   assert.match(html, /BREATH_KEYS = KEYS_Q === 'mouse' \? '空白鍵' : '空白鍵／右鍵'/);
   assert.match(html, /trapdoor: g => !!\(g\.player && g\.player\.inBelly\)/);
 });
-test('按鍵試玩版：D 當腳或轉頭時，W A S D 不再管方向；滑鼠雙腳時右鍵不再屏息', () => {
+test('按鍵試玩版：D 當腳或轉頭時，A、D 不再管左右；滑鼠雙腳時右鍵不再屏息', () => {
   assert.match(html, /const WASD_DIR = KEYS_Q !== 'left' && KEYS_Q !== 'kbd';/);
   assert.match(html, /\(WASD_DIR && k\('KeyD'\)\) \|\| k\('ArrowRight'\)/);
+  assert.match(html, /const fwd = \(k\('KeyW'\) \|\| k\('ArrowUp'\)/, 'W、S 不撞鍵，照舊管前後');
   const md = html.slice(html.indexOf("canvas.addEventListener('mousedown'"));
   assert.ok(md.indexOf("KEYS_Q === 'mouse'") > 0 && md.indexOf("KEYS_Q === 'mouse'") < md.indexOf('mouseBreath = true'), '滑鼠雙腳要排在右鍵屏息之前');
 });

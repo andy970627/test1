@@ -764,18 +764,19 @@ const STEP_Q = ['glide', 'stride', 'manual'].includes(URLQ.get('step')) ? URLQ.g
 //   ?ctl=old 退回按住方向鍵走；試驗場（?lab=）照舊各自的操作，要試左右腳帶 ?ctl=feet。
 //   F＝左腳、J＝右腳，輪流按一下就是一步；方向鍵只管方向，沒按方向鍵就朝鏡頭（滑鼠）正前方；兩鍵差不到 FEET_CHORD_MS 一起按＝衝刺（同 Shift 點一下）。
 const FEET_Q = URLQ.get('ctl') === 'feet' || (URLQ.get('ctl') !== 'old' && !URLQ.get('lab') && URLQ.get('moves') !== '0');
-// 12/22 按鍵試玩版（docs/design/2026-12-22-按鍵重新分配.md）：?keys=left｜mouse｜kbd，沒帶＝照舊 F、J（預設不變）。只在左右腳操作下有用。
-//   left 甲「左手雙腳」：D 左腳、F 右腳，右手留給滑鼠；W A S D 不再管方向（D 是腳），側走倒退用方向鍵
+// 12/22 按鍵試玩版（docs/design/2026-12-22-按鍵重新分配.md）：?keys=left｜mouse｜kbd｜fj。只在左右腳操作下有用。
+//   12/23 Andy 試過三套選甲（docs/decisions/2026-12-23-按鍵預設改左手雙腳.md）：沒帶參數＝left；?keys=fj 退回原本的 F、J。
+//   left 甲「左手雙腳」：D 左腳、F 右腳，右手留給滑鼠；A、D 不再管左右（D 是腳），側走用方向鍵，W、S 照舊
 //   mouse 乙「滑鼠雙腳」：滑鼠左鍵左腳、右鍵右腳；右鍵屏息取消，屏息只剩空白鍵
-//   kbd 丙「純鍵盤」：F、J 照舊，加 D 向左轉頭、K 向右轉頭（按住等速轉）；W A S D 一樣不管方向
-const KEYS_Q = FEET_Q && ['left', 'mouse', 'kbd'].includes(URLQ.get('keys')) ? URLQ.get('keys') : null;
+//   kbd 丙「純鍵盤」：F、J 照舊，加 D 向左轉頭、K 向右轉頭（按住等速轉）；A、D 一樣不管左右
+const KEYS_Q = !FEET_Q ? null : ['left', 'mouse', 'kbd', 'fj'].includes(URLQ.get('keys')) ? URLQ.get('keys') : 'left';
 const FEET_KEYS = KEYS_Q === 'left' ? { KeyD: 'L', KeyF: 'R' } : KEYS_Q === 'mouse' ? { Mouse0: 'L', Mouse2: 'R' } : { KeyF: 'L', KeyJ: 'R' }, FEET_CHORD_MS = 70;
 // 畫面上的鍵名跟著這張表走（L 左腳、R 右腳、pair 兩鍵並列、chord 一起按），提示、暫停頁、左下角說明都讀它
 const KL = KEYS_Q === 'left' ? { L: 'D', R: 'F', pair: 'D F', chord: 'D＋F' } : KEYS_Q === 'mouse' ? { L: '左鍵', R: '右鍵', pair: '左鍵 右鍵', chord: '左鍵＋右鍵' } : { L: 'F', R: 'J', pair: 'F J', chord: 'F＋J' };
 const KL_KBD = k => k.split(/([ ＋])/).map(x => x === ' ' || x === '＋' || !x ? x : '<kbd>' + x + '</kbd>').join('');
 const TURN_KEYS = KEYS_Q === 'kbd' ? { KeyD: 1, KeyK: -1 } : null, KBD_TURN = 1.8;   // 每秒轉幾弧度，和自由看貼邊的轉速一樣
 const BREATH_KEYS = KEYS_Q === 'mouse' ? '空白鍵' : '空白鍵／右鍵';   // 12/23 滑鼠雙腳時右鍵是右腳，不再屏息
-const WASD_DIR = KEYS_Q !== 'left' && KEYS_Q !== 'kbd';
+const WASD_DIR = KEYS_Q !== 'left' && KEYS_Q !== 'kbd';   // D 當腳或轉頭時，A、D 不管左右（側走用方向鍵）；W、S 不撞鍵，照舊管前後（被追時按住 W 照拍子走還能用）
 let feetLast = null;                               // 上一下腳鍵 {code, at（performance.now）}
 // 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：12/18 起整關預設 hits（和地形、走法、追殺一樣由頁面打開）；?gate=hold 回到按住推門；試驗場沒帶就交給規則（規則預設 hold）
 const GATE_Q = ['hits', 'hold'].includes(URLQ.get('gate')) ? URLQ.get('gate') : null;
@@ -4476,7 +4477,7 @@ function readInput() {
     run: k('ShiftLeft') || k('ShiftRight'), crouch: k('AltLeft') || k('AltRight'),   // 搭配動作：按住的狀態（規則 MOVES_MODE 關著時不讀）
   };
   // 規則要世界座標的移動方向：前方 (−sin yaw, −cos yaw)、右方 (cos yaw, −sin yaw)
-  const fwd = ((WASD_DIR && k('KeyW')) || k('ArrowUp') ? 1 : 0) - ((WASD_DIR && k('KeyS')) || k('ArrowDown') ? 1 : 0);   // 12/22 ?keys=left｜kbd：W A S D 不管方向
+  const fwd = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0);   // 12/22 ?keys=left｜kbd：A、D 不管方向（下一行）
   const str = ((WASD_DIR && k('KeyD')) || k('ArrowRight') ? 1 : 0) - ((WASD_DIR && k('KeyA')) || k('ArrowLeft') ? 1 : 0);
   const sy = Math.sin(V.yaw), cy = Math.cos(V.yaw);
   I.mx = str * cy - fwd * sy; I.mz = -str * sy - fwd * cy;
