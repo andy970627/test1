@@ -7,6 +7,7 @@
  *   node tools/flow-smoke.mjs --strict                 # 已知問題也算失敗（12/18 兩個舊 bug 與每人重校已修，CI 用這個）
  *   node tools/flow-smoke.mjs --chrome                 # 用裝好的 Google Chrome（有 H.264）
  *   node tools/flow-smoke.mjs --repo ~/test1           # 從別的資料夾跑
+ *   node tools/flow-smoke.mjs --only full --site dist/trojan-offline/game   # 測離線版：直接開檔案（file://）、斷網，有任何對外連線就算失敗
  *
  * 12/23：雲端容器用真的瀏覽器跑過，--strict 全過。CI 目前設成「失敗不擋」（continue-on-error）。
  *
@@ -30,6 +31,7 @@ import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import { runFull, runKeys } from './flow-full.mjs';
 
 const argv = process.argv.slice(2);
@@ -37,7 +39,8 @@ const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[
 const flag = (k) => argv.includes('--' + k);
 const expand = (p) => (p && p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p);
 const REPO = path.resolve(expand(opt('repo', '.')));
-const ROOT = path.join(REPO, 'prototypes');
+const SITE = opt('site', '') && path.resolve(expand(opt('site', '')));   // 離線版資料夾（裡面有 troy-prologue/）
+const ROOT = SITE || path.join(REPO, 'prototypes');
 const GAME = 'troy-prologue/index.html';
 const ALL = ['lobby', 'belly', 'pause', 'fail', 'tap', 'demo', 'keys', 'full'];
 const ONLY = (opt('only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -90,11 +93,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let browser, base;
 async function open(test, query, { init, viewport } = {}) {
   const ctx = await browser.newContext({ viewport: viewport || { width: 1280, height: 720 } });
+  if (SITE) await ctx.setOffline(true);
   const page = await ctx.newPage();
   if (init) await page.addInitScript(init);
   page.__errors = [];
   page.on('pageerror', (e) => page.__errors.push(String(e && e.message || e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) page.__errors.push(m.text()); });
+  if (SITE) {   // 離線版：不准連網，也不准少檔案（播到一半換頁而中斷的影片 ERR_ABORTED 不算）
+    page.on('request', (q) => { if (/^(https?|wss?):/.test(q.url())) page.__errors.push('離線版想連網：' + q.url()); });
+    page.on('requestfailed', (q) => { const e = (q.failure() || {}).errorText || ''; if (!/ERR_ABORTED/.test(e)) page.__errors.push('讀不到：' + q.url() + ' ' + e); });
+  }
   // 模擬「切走視窗」：遊戲在 visibilitychange 時會暫停（和玩家按 Esc 放開滑鼠走同一個 pause()）
   await page.addInitScript(() => {
     let fake = null; const d = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
@@ -252,15 +260,15 @@ async function tDemo() {
 }
 
 // ---------- 主程式 ----------
-const srv = await serve(ROOT);
-base = `http://127.0.0.1:${srv.address().port}`;
+const srv = SITE ? null : await serve(ROOT);
+base = SITE ? pathToFileURL(SITE).href : `http://127.0.0.1:${srv.address().port}`;
 try {
   browser = await chromium.launch({
     headless: !flag('headed'),
     channel: flag('chrome') ? 'chrome' : undefined,
     args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'],
   });
-} catch (e) { srv.close(); console.error('瀏覽器開不起來：先在這個資料夾跑 npx playwright install chromium（用 --chrome 則要先裝 Google Chrome）。\n' + String(e.message).split('\n')[0]); process.exit(2); }
+} catch (e) { if (srv) srv.close(); console.error('瀏覽器開不起來：先在這個資料夾跑 npx playwright install chromium（用 --chrome 則要先裝 Google Chrome）。\n' + String(e.message).split('\n')[0]); process.exit(2); }
 const started = Date.now();
 console.log(`木馬之夜流程冒煙｜repo：${REPO}｜輸出：${OUT}`);
 let lobbyPage = null;
@@ -277,7 +285,7 @@ for (const k of RUN) {
   } catch (e) { rec(k, '腳本例外', 'fail', String(e && e.message || e).split('\n')[0]); }
 }
 if (lobbyPage) await lobbyPage.context().close();
-await browser.close(); srv.close();
+await browser.close(); if (srv) srv.close();
 
 let head = '';
 try { head = fs.readFileSync(path.join(REPO, '.git', 'HEAD'), 'utf8').trim(); } catch (e) { /* 沒有 .git */ }
