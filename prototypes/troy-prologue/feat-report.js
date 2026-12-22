@@ -32,6 +32,9 @@
   const dur = s => (s >= 60 ? Math.floor(s / 60) + ' 分 ' + Math.round(s % 60) + ' 秒' : Math.round(s) + ' 秒');
   const KIND = { zone: '進入', hunt: '被發現、開始追', caught: '被抓', fail: '失敗', win: '過關', stuck: '卡住（25 秒沒走開）', takedown: '暗殺', retry: '重來', mark: '標記' };
   function whereOf(a) { return (a.zoneLabel || ('第 ' + a.zone + ' 區')) + '｜遊戲 ' + mmss(a.gt) + (a.vt != null ? '｜影片 ' + mmss(a.vt) : ''); }
+  // 素材回饋（feat-review.js 存的，m.asset 有值）：記的是素材播到第幾秒，不是遊戲時間
+  const assetLine = m => '[' + m.assetName + '] ' + [m.ver, '播到 ' + mmss(m.at)].filter(Boolean).join('，') + '：' + ([m.pick && '結論「' + m.pick + '」', m.note].filter(Boolean).join('，') || '（沒寫備註）');
+  function assetText(marks) { const A = (marks || []).filter(m => m.asset); return A.length ? ['【素材回饋】', ...A.map((m, i) => (i + 1) + '. ' + assetLine(m))].join('\n') : ''; }
   function summaryText(sessions) {
     const L = [];
     for (const S of sessions) {
@@ -44,8 +47,10 @@
       for (const k of zs) { const Z = S.zones[k]; L.push('- ' + (Z.label || '第 ' + k + ' 區') + '：' + dur(Z.sec) + '，進入 ' + Z.enters + ' 次，被發現 ' + Z.hunts + '，被抓 ' + Z.caught + '，失敗 ' + Z.fails + '，暗殺 ' + Z.takedowns + '，卡住 ' + Z.stuck); }
       if (S.tel) L.push('- 整局（試玩數據）：失敗 ' + S.tel.fails + '，重來 ' + S.tel.retries + (S.tel.steps && S.tel.steps.rate != null ? '，腳步踩在鼓聲裡的比例 ' + Math.round(S.tel.steps.rate * 100) + '%' : '') + (S.tel.fpsMedian ? '，幀率中位數 ' + Math.round(S.tel.fpsMedian) : ''));
       L.push('【問題標記】');
-      if (!(S.marks || []).length) L.push('- （沒有）');
-      (S.marks || []).forEach((m, i) => L.push((i + 1) + '. [' + (m.cat || '未分類') + '] ' + whereOf(m) + '：' + (m.note || '（沒寫備註）') + '｜' + [m.hunted ? '被追中' : '', m.hint ? '提示：' + m.hint : '', m.beat || '', m.pt ? '點在畫面 ' + Math.round(m.pt[0] * 100) + '%,' + Math.round(m.pt[1] * 100) + '%' : '沒點位置', m.img ? '截圖 ' + m.img : ''].filter(Boolean).join('｜')));
+      const gm = (S.marks || []).filter(m => !m.asset);
+      if (!gm.length) L.push('- （沒有）');
+      gm.forEach((m, i) => L.push((i + 1) + '. [' + (m.cat || '未分類') + '] ' + whereOf(m) + '：' + (m.note || '（沒寫備註）') + '｜' + [m.hunted ? '被追中' : '', m.hint ? '提示：' + m.hint : '', m.beat || '', m.pt ? '點在畫面 ' + Math.round(m.pt[0] * 100) + '%,' + Math.round(m.pt[1] * 100) + '%' : '沒點位置', m.img ? '截圖 ' + m.img : ''].filter(Boolean).join('｜')));
+      const at = assetText(S.marks); if (at) L.push(at);
       L.push('【時間軸重點】');
       const ev = (S.log || []).filter(e => e.k !== 'zone' || e.first);
       if (!ev.length) L.push('- （沒有）');
@@ -56,7 +61,7 @@
   }
 
   TF.report = {
-    _t: { crc32, zip, mmss, summaryText },
+    _t: { crc32, zip, mmss, summaryText, assetLine, assetText },
     init(host) {
       const q = host.query;
       if (!q || q.get('report') !== '1' || typeof document === 'undefined') return {};
@@ -83,8 +88,15 @@
       addEventListener('pagehide', () => save(true));
 
       // ---------- 自動錄影 ----------
-      let mr = null, recT0 = null, vidN = 0, vidBytes = 0;
-      const vt = () => (recT0 == null ? null : (performance.now() - recT0) / 1000);
+      let mr = null, recT0 = null, vidN = 0, vidBytes = 0, holdAt = null;
+      const vt = () => (recT0 == null ? null : ((holdAt == null ? performance.now() : holdAt) - recT0) / 1000);
+      // 看素材可能一待半小時：這段不錄（不然影片全是靜止畫面），影片時間軸也一起停，之後的標記仍對得上影片秒數
+      function recHold(on) {
+        try {
+          if (on && holdAt == null && mr && mr.state === 'recording') { mr.pause(); holdAt = performance.now(); }
+          else if (!on && holdAt != null) { recT0 += performance.now() - holdAt; holdAt = null; mr.resume(); }
+        } catch (e) { host.warn(e); }
+      }
       function recStart() {
         if (mr || typeof MediaRecorder !== 'function') return;
         try {
@@ -144,7 +156,8 @@ body.playing .rpChip{display:block}.rpChip b{color:#d9573a;font-weight:600}
       ov.addEventListener('keyup', e => e.stopPropagation());
       const el = (tag, cls, text) => { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; };
       const btn = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
-      function closeOv() { ov.hidden = true; ov.textContent = ''; mark = null; }
+      let onClose = null;
+      function closeOv() { ov.hidden = true; ov.textContent = ''; mark = null; const f = onClose; onClose = null; if (f) f(); }
 
       // ---------- 標問題 ----------
       let mark = null;
@@ -188,10 +201,24 @@ body.playing .rpChip{display:block}.rpChip b{color:#d9573a;font-weight:600}
         if (m.canvas) {   // 截圖上直接畫紅圈，單看圖也知道指哪裡
           const x = m.canvas.getContext('2d');
           if (m.pt) { const px = m.pt[0] * m.canvas.width, py = m.pt[1] * m.canvas.height; x.lineWidth = 5; x.strokeStyle = '#000'; x.beginPath(); x.arc(px, py, 22, 0, 7); x.stroke(); x.lineWidth = 3; x.strokeStyle = '#ff3b1f'; x.stroke(); }
-          x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, 0, m.canvas.width, 22); x.fillStyle = '#e8dcc0'; x.font = '14px sans-serif'; x.fillText('#' + (S.marks.length + 1) + ' [' + rec.cat + '] ' + whereOf(rec) + ' ' + rec.note, 6, 16);
+          x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, 0, m.canvas.width, 22); x.fillStyle = '#e8dcc0'; x.font = '14px sans-serif'; x.fillText('#' + (S.marks.filter(k => !k.asset).length + 1) + ' [' + rec.cat + '] ' + whereOf(rec) + ' ' + rec.note, 6, 16);
           const url = m.canvas.toDataURL('image/jpeg', .75); memImg[m.id] = url; put('img', url, m.id).catch(() => {});
         }
         S.marks.push(rec); log('mark', host.game(), { id: rec.id, cat: rec.cat }); save(true); closeOv();
+      }
+      // 給 feat-review.js（暫停時試看試聽素材）：借同一個蓋版面板、同一份紀錄
+      TF.report.api = {
+        busy: () => !ov.hidden,
+        open(nodes, done) { ov.textContent = ''; ov.hidden = false; ov.append(...nodes); recHold(true); onClose = () => { recHold(false); done(); }; },
+        close: closeOv,
+        marks: () => S.marks,
+        addMark(m) { S.marks.push(Object.assign({ id: SID + '-' + (S.marks.length + 1), img: null }, stamp(host.game()), m)); save(true); },
+        assetLine, assetText: () => assetText(S.marks),
+        copy: copyText,
+      };
+      function copyText(text) {
+        const old = () => { const t = el('textarea'); t.value = text; ov.append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); return ok; };
+        return navigator.clipboard ? navigator.clipboard.writeText(text).then(() => true, old) : Promise.resolve(old());
       }
 
       // ---------- 紀錄面板與匯出 ----------
@@ -239,8 +266,9 @@ body.playing .rpChip{display:block}.rpChip b{color:#d9573a;font-weight:600}
         const sc = el('div', 'rpScroll'), tb = el('table'), hd = el('tr');
         ['區', '花多久', '被發現', '被抓', '失敗', '暗殺', '卡住'].forEach(h => hd.append(el('th', null, h))); tb.append(hd);
         for (const k of Object.keys(S.zones).sort((a, b) => a - b)) { const Z = S.zones[k], tr = el('tr'); [Z.label || '第 ' + k + ' 區', dur(Z.sec), Z.hunts, Z.caught, Z.fails, Z.takedowns, Z.stuck].forEach(v => tr.append(el('td', null, String(v)))); tb.append(tr); }
-        sc.append(el('div', 'rpDim', '這一次的各區數字'), tb, el('div', 'rpDim', '這一次的問題標記（' + S.marks.length + '）'));
-        S.marks.forEach((m, i) => { const d = el('div', 'rpMark'); if (memImg[m.id]) { const im = el('img'); im.src = memImg[m.id]; d.append(im); } d.append(el('div', null, (i + 1) + '. [' + m.cat + '] ' + whereOf(m) + '：' + (m.note || '（沒寫備註）'))); sc.append(d); });
+        sc.append(el('div', 'rpDim', '這一次的各區數字'), tb, el('div', 'rpDim', '這一次的問題標記（' + S.marks.filter(m => !m.asset).length + '）'));
+        S.marks.filter(m => !m.asset).forEach((m, i) => { const d = el('div', 'rpMark'); if (memImg[m.id]) { const im = el('img'); im.src = memImg[m.id]; d.append(im); } d.append(el('div', null, (i + 1) + '. [' + m.cat + '] ' + whereOf(m) + '：' + (m.note || '（沒寫備註）'))); sc.append(d); });
+        if (assetText(S.marks)) { const d = el('div', null, assetText(S.marks)); d.style.whiteSpace = 'pre-line'; sc.append(d); }
         sc.append(el('div', 'rpDim', '文字摘要（貼回聊天用）'), ta);
         ov.append(top, st, row, note, sc);
       }
