@@ -3502,6 +3502,10 @@ function newGame() {
     if (URLQ.get('mash') !== 'old') opts.T.MANUAL_MASH = true;   // ?mash=old：亂按不變慢也不變吵（12/18 手感提案，暫定，Mac 實測再確認）
     if (URLQ.get('huntwalk') !== 'old') opts.T.HUNT_HOLD_WALK = true;   // 12/21 支援：被追時按住方向鍵照拍子走（不然燈亮要一步一步踩、又不能跑，像定住）；?huntwalk=old 退回
   }
+  // 12/22 貼身例外試玩版（預設關）：?contact=mix｜fail｜hunt；?contactr=、?facer= 調兩個圈的公尺數（規則不讀網址，由這裡轉）
+  { const cq = URLQ.get('contact'); if (cq === 'mix' || cq === 'fail' || cq === 'hunt') { opts.T.CONTACT_MODE = cq;
+      const cr = parseFloat(URLQ.get('contactr')), fr = parseFloat(URLQ.get('facer'));
+      if (cr > 0 && cr <= 3) opts.T.CONTACT_R = cr; if (fr >= 0 && fr <= 6) opts.T.CONTACT_FACE_R = fr; } }
   if (FEET_Q) { opts.T.FEET_MODE = true; if (opts.T.STEP_MODE !== 'manual') opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_MASH = true; }   // 12/21 左右腳
   if (LAB === 'walk' && STEP_Q && !FEET_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
