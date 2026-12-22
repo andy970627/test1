@@ -78,3 +78,27 @@ test('大衝穿不過人：關著會穿到他前面，開著停在背後的碰�
     else { assert.ok(g.player.x < 58, '停在背後，x ' + g.player.x.toFixed(2)); assert.strictEqual(G(g).state, 'hunted'); }
   }
 });
+
+// 12/23 使用者在決定卡選「把影子移開巡邏線」：窄巷「巷尾的暗角」原本蓋在 g5b 的南北巡邏線上，躲進去會被撞到
+test('巷尾的暗角不在 g5b 的巡邏線上：影子裡每一點離路線都超過碰到圈', () => {
+  const L = require('./level-troy-final.js');
+  const s = L.shadows.find((w) => w.name === '巷尾的暗角'), r = L.guards.find((q) => q.id === 'g5b').route;
+  assert.ok(r.every((p) => p.x === r[0].x), 'g5b 是南北直線');
+  const gap = Math.max(s.x0 - r[0].x, r[0].x - s.x1);
+  assert.ok(gap >= R.T.CONTACT_R + 0.1, '離巡邏線 ' + gap.toFixed(2) + ' 公尺');
+  assert.ok(s.x1 - s.x0 >= 2 && s.z1 - s.z0 >= 3, '影子大小沒有縮');
+});
+
+// 只驗「不會被撞到」：站太久被聽到呼吸、憋太久換氣是原本就有的規則，不在這裡驗
+test('mix：躲在巷尾的暗角、衛兵靠近就屏息，g5b 巡過 60 秒都不會撞到人', () => {
+  const g = R.createLevel({ level: LV(), startZone: 5, T: Object.assign({}, FULL, { CONTACT_MODE: 'mix' }) }); g.step(0, {});
+  for (const q of g.guards) if (q.id !== 'g5b') { q.state = 'down'; q.active = false; }
+  const s = g.level.shadows.find((w) => w.name === '巷尾的暗角');
+  g.player.x = s.x1 - 0.05; g.player.z = (s.z0 + s.z1) / 2;   // 影子裡離巡邏線最近的那一側
+  const q = g.guards.find((w) => w.id === 'g5b'); let near = 9, t = 0;
+  for (let i = 0; i < 60 * 60 && g.phase === 'play'; i++) {
+    t += 1 / 60; const d = Math.hypot(q.x - g.player.x, q.z - g.player.z); near = Math.min(near, d); g.step(t, { breath: d < 3 });
+  }
+  assert.notStrictEqual(g.failCode, 'caught_bump', '沒有被撞到');
+  assert.ok(near < 1.2 && near > R.T.CONTACT_R, '衛兵從旁邊走過但沒碰到（最近 ' + near.toFixed(2) + ' 公尺）');
+});
