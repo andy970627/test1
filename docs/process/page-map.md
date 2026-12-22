@@ -11,6 +11,8 @@ flowchart TD
   H["測試入口 switch.html<br>主關卡＋八層測試卡＋結果"]
   H -->|開始玩整關／發表入口／從某區開始| G["遊戲 index.html?map=final&art=3…"]
   H -->|每張測試卡| L["試驗場 index.html?map=final&art=3&lab=…"]
+  H -->|今晚待試（TRIALS）| G
+  H -->|今晚待試・還沒合併的版本，開新分頁| PV["那條分支的 Vercel 預覽"]
   H -->|試玩清單| S["playtest-1211-L0／L1.html"]
   H -->|加速感試聽| AU["audio-test.html"]
   G -->|首頁的試驗場連結| L
@@ -32,6 +34,10 @@ flowchart TD
   3. 遊戲首頁 `#labLinks` 加連結。
   4. 新頁面或圖檔要加進 `tools/claude-artifact/build-troy.mjs` 打包。
   5. 重新發布試玩頁，並開一次測試入口、點一次新項目確認。
+- **待試清單**（12/22）：等使用者試完選版本的題目登記在 `troy-links.js` 的 `TRIALS`，測試入口排在最上面「今晚待試」。
+  - 每題直接落在最快遇到那個情況的位置（`startZone` 或 `lab`），版本並排，剛好標一個推薦版（`rec`）。
+  - PR 還沒合併：填 `branch`，連結會改去那條分支的公開預覽。合併後刪掉 `branch` 那行。
+  - 還沒做好：先填 `wait` 留位置。定案後整筆刪掉。
 
 ## 3. 需求怎麼一次到位（工作串做法）
 
