@@ -100,7 +100,7 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'shortdrum', name: '鼓聲新做法', pr: 0, branch: 'claude/project-thread-8t0esm', test: '新舊鼓聲聽起來一不一樣；新做法是為了修玩一分鐘後畫面停住', what: '走著走著按 <kbd>G</kbd> 切換新舊，畫面上方會寫現在是哪一種', look: '鼓聲的厚度、清脆度、大小有沒有變；被追時鼓最密，最容易聽出差別',
+    { id: 'shortdrum', name: '鼓聲新做法', pr: 0, branch: 'claude/project-thread-8t0esm', test: '新舊鼓聲聽起來一不一樣；新做法是為了修玩一分鐘後畫面停住', what: '走著走著按 <kbd>G</kbd> 切換新舊，畫面上方會寫現在是哪一種。被追那版先按住 <kbd>S</kbd> 倒退、再加 <kbd>Shift</kbd> 跑，比較不會馬上被抓', look: '鼓聲的厚度、清脆度、大小有沒有變；被追時鼓最密，最容易聽出差別',
       vers: [
         { k: '平常走路', q: RUN + '&startZone=3&shortdrum=1' },
         { k: '被追', q: FORMAL + '&lab=hunt&shortdrum=1', rec: true, note: '鼓最密' },
@@ -119,7 +119,7 @@
         { k: '90 度', q: FORMAL + '&lab=hunt&chasefov=90', note: '拉寬多一點' },
         { k: '現況 72 度', q: FORMAL + '&lab=hunt', note: '不拉寬' },
       ] },
-    { id: 'report', name: '暫停時試看試聽', pr: 106, branch: 'claude/project-thread-j308r6', test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
+    { id: 'report', name: '暫停時試看試聽', pr: 106, test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
   ];
   function trialUrl(t, v) {

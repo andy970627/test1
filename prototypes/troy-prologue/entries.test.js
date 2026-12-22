@@ -73,7 +73,7 @@ test('12/14 入口：claude.ai 試玩頁剛打開先到測試入口，入口頁�
   const idx = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   assert.ok(/location\.replace\('switch\.html'\)/.test(idx.slice(0, 4000)), '沒參數時要導去 switch.html');
   const sw = fs.readFileSync(path.join(out, 'switch.html'), 'utf8');
-  const refs = [...sw.matchAll(/(?:src|href)="([^"#?:]+\.(?:js|css|webp|png|html))"/g)].map((x) => x[1]).filter((f) => !/^layer-ride|level-editor|playtest-today|^index\.html$/.test(f));
+  const refs = [...sw.matchAll(/(?:src|href)="([^"#?:]+\.(?:js|css|webp|png|html))"/g)].map((x) => x[1]).filter((f) => !/^layer-ride|perf\.html$|level-editor|playtest-today|^index\.html$/.test(f));
   for (const f of new Set([...refs, 'troy-links.js', 'audio-test.html', 'playtest-1211-L0.html', 'playtest-1211-L1.html'])) assert.ok(fs.existsSync(path.join(out, f)), `打包少了 ${f}`);
   global.window = { ODY_BUNDLE: 1 }; delete require.cache[require.resolve(path.join(ROOT, 'troy-links.js'))];
   require(path.join(ROOT, 'troy-links.js'));

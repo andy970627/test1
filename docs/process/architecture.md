@@ -126,7 +126,7 @@ flowchart LR
 | 項目 | 約定 |
 |---|---|
 | 放哪 | `prototypes/troy-prologue/`，和 `index.html` 同層（claude.ai 試玩頁載不到上一層的檔） |
-| 檔名 | `feat-<名稱>.js`，名稱全小寫英數、一個字：`lobby`（城牆火把大廳）、`frieze`（介面飾帶）、`stills`（開場六定格）、`bellytalk`（12/18 腹中「按 E 聽同伴說」三句，`?bellytalk=0` 關）。三個空殼檔已建好並接上 |
+| 檔名 | `feat-<名稱>.js`，名稱全小寫英數、一個字：`lobby`（城牆火把大廳）、`frieze`（介面飾帶）、`stills`（開場六定格）、`bellytalk`（12/18 腹中「按 E 聽同伴說」三句，`?bellytalk=0` 關）。三個空殼檔已建好並接上。`review`（12/22 暫停時試看試聽素材）只在 `?report=1` 出現，借用 `feat-report.js` 的 `TroyFeatures.report.api`（同一個面板、同一份紀錄） |
 | 載入 | `index.html` 在 `risset.js` 之後、主程式之前用 `<script src="feat-….js">` 載入（已有三行）。之後要加第四個功能，才在那段加一行 |
 | 全域名稱 | 只准用 `window.TroyFeatures.<名稱>`；其餘變數包在檔內的 `(function(){ 'use strict'; … })()` |
 | 開關 | `?<名稱>=0` 只關這一個（對照用）；`?feat=lobby,stills` 只開這幾個；`?feat=0` 全關 |
