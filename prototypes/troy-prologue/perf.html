@@ -183,7 +183,7 @@
       else s.rec.work.push(cpu);
       s.rec.calls.push(st.info.calls); s.rec.tris.push(st.info.tris); if (st.n % 10 === 0) s.rec.lights.push(lightsNow());
       const long = st.prevForce ? 0 : st.dtMs;
-      if (long > Math.max(HITCH, 1.8 * (med(s.rec.dt.slice(-30)) || 0)) && R.hitches.length < 400) R.hitches.push({ at: +((now - st.first) / 1000).toFixed(1), lap: st.lap, seg: s.name, ms: Math.round(long), prev: st.prev, zoneChanged: st.prev && st.prev.zone !== (st.prev2 || st.prev).zone, x: +st.x.toFixed(1), z: +st.z.toFixed(1) });
+      if (long > Math.max(HITCH, 1.8 * (med(s.rec.dt.slice(-30)) || 0)) && R.hitches.length < 400) R.hitches.push({ wall: Math.round(now), at: +((now - st.first) / 1000).toFixed(1), lap: st.lap, seg: s.name, ms: Math.round(long), prev: st.prev, zoneChanged: st.prev && st.prev.zone !== (st.prev2 || st.prev).zone, x: +st.x.toFixed(1), z: +st.z.toFixed(1) });
     }
     st.prev2 = st.prev; st.prev = { cpu: +cpu.toFixed(1), step: +parts.step.toFixed(1), audio: +parts.audio.toFixed(1), render: +parts.render.toFixed(1), prog, newProg: st.prev ? prog - st.prev.prog : 0, tex, newTex: st.prev ? tex - st.prev.tex : 0, geo, newGeo: st.prev ? geo - st.prev.geo : 0, zone, hunted: !!st.g.hunted };
     if (st.n % 10 === 0) { const d = s.rec.dt.slice(-30), fps = d.length ? 1000 * d.length / d.reduce((x, y) => x + y, 0) : 0; $('hud').innerHTML = '<b>' + fps.toFixed(0) + '</b> 格／秒<br>' + s.name + (LAPS > 1 ? '・第 ' + (st.lap + 1) + ' 圈' : ''); }
