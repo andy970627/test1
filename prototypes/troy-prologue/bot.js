@@ -52,7 +52,22 @@ function makeBot(opts = {}) {
     const tv = t - err;
     const pV = err === 0 ? p : (((p + (tv - t) / c.T) % 1) + 1) % 1;
     const blindV = err === 0 ? blind : R.blindWindows(tv - 1e-6, tv + 1e-6, g).some((w) => tv >= w.from && tv < w.to);
-    if (g.zone !== zone) { zone = g.zone; wi = 0; }
+    if (g.zone !== zone) {
+      const back = g.zone < zone; zone = g.zone; wi = 0;
+      // 12/23 開放地形：查看時會退回上一區，從第 0 點重走會被貨堆擋住（第 5 區 (56.3, 25.5) 頂著牆站到逾時）。改從直線走得到的最後一個路線點接著走
+      if (back && K.TERRAIN_MODE === 'open') {
+        const rt = WP[zone] || [];
+        const clear = (w) => {
+          const n = Math.max(1, Math.ceil(Math.hypot(w.x - pl.x, w.z - pl.z) / 0.25));
+          for (let k = 1; k <= n; k++) {
+            const x = pl.x + (w.x - pl.x) * k / n, z = pl.z + (w.z - pl.z) * k / n;
+            if (g.level.walls.some((wl) => x > wl.x0 - 0.3 && x < wl.x1 + 0.3 && z > wl.z0 - 0.3 && z < wl.z1 + 0.3)) return false;
+          }
+          return true;
+        };
+        for (let k = rt.length - 1; k > 0; k--) if (clear(rt[k])) { wi = k; break; }
+      }
+    }
     const act = g.guards.filter(q => q.active);
     const r = (q, pp = p) => R.radiusAt(pp, q.state !== 'patrol', K);
     const d3 = (q, x = pl.x, z = pl.z) => Math.hypot(q.x - x, q.z - z, pl.y || 0);
