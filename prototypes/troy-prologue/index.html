@@ -2611,6 +2611,19 @@ function bsFreeze(e) {                            // 規則 emit('freeze', id, {
   if (!q || dur <= 0) return;
   const g = game; lag(() => { if (game === g) BS.td = { g, id, t0: performance.now() / 1000, dur, gx: q.x, gz: q.z }; });
 }
+// 12/22 鏡頭 A1（使用者選）：平常視野 72 度不動，被追時平滑拉寬、甩掉後平滑收回。?chasefov=88 打開（上限 100），沒帶或 0＝關。
+//   減少動態開著不拉寬。背刺定格會暫時改視野（BS.fov0 記著原值），定格中只改那個原值，兩邊不打架。
+const CHASE = { BASE: camera.fov, MAX: 100, IN: .7, OUT: 1.4, k: 0, g: null };
+CHASE.to = (v => (v > CHASE.BASE ? Math.min(v, CHASE.MAX) : 0))(parseFloat(URLQ.get('chasefov')));
+function chaseFov(g, dt) {                        // sync() 擺好鏡頭之後、bsCamera 之前呼叫
+  if (!CHASE.to) return;
+  if (CHASE.g !== g) { CHASE.g = g; CHASE.k = 0; }                       // 新的一局從平常視野開始
+  const on = g.phase === 'play' && !!g.hunted && !REDUCED_MOTION;
+  CHASE.k = on ? Math.min(1, CHASE.k + dt / CHASE.IN) : Math.max(0, CHASE.k - dt / CHASE.OUT);
+  const fov = CHASE.BASE + (CHASE.to - CHASE.BASE) * CHASE.k * CHASE.k * (3 - 2 * CHASE.k);
+  if (BS.fov0 != null) { BS.fov0 = fov; return; }
+  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+}
 function bsFovBack() { if (BS.fov0 != null) { camera.fov = BS.fov0; camera.updateProjectionMatrix(); BS.fov0 = null; } }
 function bsCamera(g) {                            // sync() 擺好鏡頭之後呼叫；沒有定格時什麼都不做
   const T0 = BS.td;
@@ -4564,6 +4577,7 @@ function sync(dt, now) {
   camera.position.set(V.dx + rand(-shake, shake), V.eye + bob + thump - .035 * Math.sin(Math.PI * clamp(num(V.dip, 0), 0, 1)), V.dz);   // V.dip：走法 P1／P2 每一步落下
   const roll = g.phase === 'play' && !REDUCED_MOTION ? Math.sin(now * 2.6) * DESYNC_ROLL * desyncAmt() : 0;   // p>0.8 耳鳴般搖晃
   camera.rotation.set(V.pitch - RUN_LEAN * V.lean, V.yaw, roll);
+  chaseFov(g, dt);                                // 12/22 被追時拉寬視野（?chasefov=88 才開）
   bsCamera(g);                                    // 12/1 背刺做法乙：放倒時的定格鏡頭（沒有定格時不動）
 
   // 視覺輔助：凝結（火焰停住）、拍點（火焰縮放）、月亮
