@@ -18,7 +18,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const Bots = require('./troy-bots.js'), R = Bots.R;
-const { makeFeetWorld } = require('./feet-player.js');   // 左右腳程式玩家：和整關流程檢查（tools/flow-full.mjs）共用
+const { makeFeetWorld, PAGE_T } = require('./feet-player.js');   // 左右腳程式玩家：和整關流程檢查（tools/flow-full.mjs）共用
 const LEVEL_SRC = require('../../prototypes/troy-prologue/level-troy-final.js');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] === undefined || /^--/.test(process.argv[i + 1]) ? true : process.argv[i + 1]); };
@@ -31,8 +31,7 @@ if (!OUT) { console.error('要給 --out <資料夾>'); process.exit(1); }
 fs.mkdirSync(OUT, { recursive: true });
 
 // 正式整關的開關（index.html newGame() 沒帶網址參數時的樣子）
-const T = Object.assign({ COVER_MODE: true, GATE_MODE: 'hits', TERRAIN_MODE: 'open', STEP_MODE: 'manual', MANUAL_TRIGGER: 'light', HUNT_MODE: 'mgs', HOP_MODE: true, HOP_HUNT_ONLY: true,
-  HUNT_NO_RUN: true, MANUAL_MASH: true, HUNT_HOLD_WALK: true, CONTACT_MODE: 'mix', FEET_MODE: true, HORSE_MODE: true }, SET.T || {});
+const T = Object.assign({}, PAGE_T, SET.T || {});
 const src = JSON.parse(JSON.stringify(LEVEL_SRC));
 for (const [id, o] of Object.entries(SET.guards || {})) { const q = src.guards.find((g) => g.id === id); if (!q) throw new Error('沒有衛兵 ' + id); Object.assign(q, o); }
 for (const [name, o] of Object.entries(SET.shadows || {})) { const s = src.shadows.find((x) => x.name === name); if (!s) throw new Error('沒有影子 ' + name); Object.assign(s, o); }

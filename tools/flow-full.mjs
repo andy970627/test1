@@ -14,7 +14,7 @@
  */
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { makeFeetWorld } = require('./telemetry/feet-player.js');
+const { makeFeetWorld, PAGE_T } = require('./telemetry/feet-player.js');
 const { makeBot, forBotLevel } = require('../prototypes/troy-prologue/bot.js');
 
 const FPS = 60, CHUNK = 120, RENDER_EVERY = 12, MAX_FAILS = 25, MAX_GAME_S = 1500, STALL_S = 90;   // STALL_S：遊戲裡這麼久都沒有走到新的地方就當卡死，不用等到逾時
@@ -55,7 +55,7 @@ function installClock() {
 }
 
 /** 頁面裡的玩家與記錄：window.__full.run(幀數) 跑一段、回報狀態。 */
-function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery }) {
+function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, pageKeys }) {
   const R = window.RissetRules, D = window.TroyDebug, load = (s, ...n) => new Function(...n, 'return (' + s + ')');
   const makeBot = load(botSrc, 'R')(R), level = R.resolveLevel(window.TroyLevelFinal), BO = load(blSrc)()(level);
   const makePlayer = load(worldSrc)()(R, makeBot, level, BO);
@@ -107,7 +107,7 @@ function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery }) {
     const g = D.game;
     if (g && g.feet) { S.steps = g.feet.n; S.stumble = g.feet.stumble; }
     return { ...S, run: undefined, t: g && g.time != null ? +g.time.toFixed(1) : null, vt: +(window.__vc.now / 1000).toFixed(1), zone: g ? g.zone : null, phase: g ? g.phase : null, x: g && +g.player.x.toFixed(1), z: g && +g.player.z.toFixed(1),
-      story: D.story.kind, contact: g && g.T.CONTACT_MODE, hear: window.RissetAudio.CONST.GUARD_HEAR, errors: window.__vc.errors.slice(0, 5) };
+      story: D.story.kind, T: g && Object.fromEntries(pageKeys.map((k) => [k, g.T[k]])), hear: window.RissetAudio.CONST.GUARD_HEAR, errors: window.__vc.errors.slice(0, 5) };
   };
   /** 不操作、只讓時間走（等畫面、按鈕） */
   S.idle = (n) => { for (let i = 0; i < n; i++) window.__vc.tick(1 / 60); };
@@ -118,7 +118,7 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 240000 } = {
   const T = 'full', t0 = Date.now();
   // 發表入口的參數，加 lobby=1（自動化瀏覽器預設不開大廳）、nolock=1（不鎖滑鼠）
   const page = await h.open(T, 'map=final&art=3&clean=1&aid=on&lobby=1&nolock=1', { init: installClock, viewport: { width: 640, height: 360 } });
-  await page.evaluate(installDriver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY });
+  await page.evaluate(installDriver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY, pageKeys: Object.keys(PAGE_T) });
   await page.evaluate(() => window.__full.idle(60));
   const torches = await page.evaluate(() => document.querySelectorAll('.lbTorches .torch').length);
   await page.keyboard.press('Enter');
@@ -134,7 +134,8 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 240000 } = {
   const where = `停在第 ${s.zone} 區 (${s.x}, ${s.z})、${s.phase}、字卡 ${s.story || '沒開'}`;
   h.rec(T, '大廳 Enter → 序字卡 → 腹中校準', torches === 4 && s.cards.some((c) => c.startsWith('prologue')) && s.calib ? 'pass' : 'fail', `看到的字卡：${s.cards.join('、')}`);
   h.rec(T, '按 D、F 走完七區', new Set(s.zones.filter((z) => z >= 1)).size === 7 ? 'pass' : 'fail', `走過 ${s.zones.join('→')}；D ${s.keys.KeyD || 0} 下、F ${s.keys.KeyF || 0} 下`);
-  h.rec(T, '整關跑的是定案的預設', s.contact === 'mix' && s.hear === 2 ? 'pass' : 'fail', `撞衛兵＝${s.contact}（應為 mix）、衛兵腳步聲＝第 ${s.hear} 檔（應為 2 中）`);
+  const diff = Object.keys(PAGE_T).filter((k) => !s.T || s.T[k] !== PAGE_T[k]);
+  h.rec(T, '整關跑的是定案的預設', !diff.length && s.hear === 2 ? 'pass' : 'fail', diff.length ? '和 PAGE_T 不同：' + diff.map((k) => `${k}＝${s.T && s.T[k]}（應為 ${PAGE_T[k]}）`).join('、') : `${Object.keys(PAGE_T).length} 個規則開關都對、衛兵腳步聲第 ${s.hear} 檔（應為 2 中）`);
   h.rec(T, '城門打開、過關', s.wonAt != null ? 'pass' : 'fail', s.wonAt != null ? `遊戲時間 ${s.wonAt} 秒，被抓 ${s.fails.length} 次${s.fails.length ? '（' + s.fails.map((f) => '第 ' + f.zone + ' 區 ' + f.code).join('、') + '）' : ''}` : where + `；被抓 ${s.fails.length} 次 ${JSON.stringify(s.fails.slice(-4))}`);
   h.rec(T, '過關後：終字卡 → 過關畫面 → 轉黑', s.winShown && s.winDark && s.cards.some((c) => c.startsWith('outro')) ? 'pass' : 'fail', where);
   await page.evaluate(() => window.__full.idle(120));

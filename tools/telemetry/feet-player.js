@@ -151,4 +151,10 @@ function makeFeetWorld(R, makeBot, level, BO) {
   }
   return makePlayer;
 }
-module.exports = { makeFeetWorld };
+
+// 正式整關的規則開關：index.html 開新局沒帶網址參數時的樣子。
+// 難度量測、規則測試（prototypes/troy-prologue/night-1223.test.js）都用這一份；
+// 整關流程檢查（tools/flow-full.mjs）會拿真頁面跑起來的值逐項對，頁面改了預設、這裡沒跟著改就會失敗。
+const PAGE_T = { COVER_MODE: true, GATE_MODE: 'hits', TERRAIN_MODE: 'open', STEP_MODE: 'manual', MANUAL_TRIGGER: 'light', HUNT_MODE: 'mgs', HOP_MODE: true, HOP_HUNT_ONLY: true,
+  HUNT_NO_RUN: true, MANUAL_MASH: true, HUNT_HOLD_WALK: true, CONTACT_MODE: 'mix', FEET_MODE: true, HORSE_MODE: true };
+module.exports = { makeFeetWorld, PAGE_T };
