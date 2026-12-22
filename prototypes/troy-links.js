@@ -85,5 +85,48 @@
       full: true, labs: [] },
   ];
 
-  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH };
+  // 12/22 待試清單（使用者：「各個測試部分直接到要測試的各個部分」）：等使用者試完選版本的題目，測試入口排在最上面「今晚待試」。
+  //   每題直接落在最快遇到那個情況的位置；同一題的版本並排、可以互相切換，rec 標推薦的那一版。
+  //   branch：還沒合進進度分支的版本，連到那條分支的公開預覽網址；PR 合併後把 branch 那行刪掉，就會改連同一站。
+  //   picks：版本在遊戲裡按鍵切換、只需要一個連結時，另外列出可以選的版本。
+  //   wait：還沒做好，只留位置不連；做好後換成 vers。試完定案的題目整筆刪掉。
+  var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
+  var RUN = FORMAL + '&gate=hits';
+  var TRIALS = [
+    { id: 'keys', name: '按鍵三套', test: '哪一套能一邊踩拍走路、一邊用滑鼠轉頭', what: '往前走幾步就到牆，轉頭再走；兩隻腳的鍵一起按是衝刺', look: '轉頭時腳步會不會亂、手會不會打結',
+      vers: [
+        { k: '甲 左手雙腳', q: RUN + '&startZone=3&keys=left', rec: true, note: '<kbd>D</kbd> 左腳、<kbd>F</kbd> 右腳，滑鼠轉頭' },
+        { k: '乙 滑鼠雙腳', q: RUN + '&startZone=3&keys=mouse', note: '滑鼠左鍵左腳、右鍵右腳' },
+        { k: '丙 純鍵盤', q: RUN + '&startZone=3&keys=kbd', note: '<kbd>F</kbd>、<kbd>J</kbd> 走，<kbd>D</kbd>、<kbd>K</kbd> 轉頭' },
+        { k: '現況', q: RUN + '&startZone=3', note: '<kbd>F</kbd> 左腳、<kbd>J</kbd> 右腳' },
+      ] },
+    { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>F</kbd>＋<kbd>J</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
+      vers: [
+        { k: '丙 正面被抓、背後被追', q: RUN + '&startZone=5&contact=mix', rec: true, note: '已選定' },
+        { k: '甲 當場被抓', q: RUN + '&startZone=5&contact=fail' },
+        { k: '乙 立刻被追', q: RUN + '&startZone=5&contact=hunt' },
+        { k: '舊版', q: RUN + '&startZone=5&contact=off', note: '撞到沒有特別反應' },
+      ] },
+    { id: 'chasefov', name: '被追時拉寬視野', test: '被追時畫面變寬，有沒有比較緊張、會不會暈', what: '一開始就在被追。先按住 <kbd>S</kbd> 倒退，再加 <kbd>Shift</kbd> 跑，就能一直看著他追過來；被抓按 <kbd>R</kbd> 再來一次', look: '開始約一秒內畫面往外拉開',
+      vers: [
+        { k: '88 度', q: FORMAL + '&lab=hunt&chasefov=88', rec: true },
+        { k: '85 度', q: FORMAL + '&lab=hunt&chasefov=85', note: '拉寬少一點' },
+        { k: '90 度', q: FORMAL + '&lab=hunt&chasefov=90', note: '拉寬多一點' },
+        { k: '現況 72 度', q: FORMAL + '&lab=hunt', note: '不拉寬' },
+      ] },
+    { id: 'report', name: '暫停時試看試聽', pr: 106, branch: 'claude/project-thread-j308r6', test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
+      vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
+    { id: 'steps', name: '衛兵腳步聲聽得出方向', pr: 111, branch: 'claude/project-thread-8t0esm', test: '閉著眼聽，說不說得出衛兵在哪一邊；哪一檔剛好', what: '戴耳機。站著聽，隨時按 <kbd>0</kbd>～<kbd>3</kbd> 換檔：<kbd>0</kbd> 現況、<kbd>1</kbd> 小、<kbd>2</kbd> 中（推薦）、<kbd>3</kbd> 大；按住 <kbd>空白鍵</kbd> 屏息再聽一次', look: '畫面上方寫著現在哪一檔；睜眼對照衛兵是不是在你說的那邊',
+      picks: ['0 現況', '1 小', '2 中', '3 大'],   // 遊戲裡按鍵就能換檔，所以只要一個連結，選哪一檔另外列
+      vers: [
+        { k: '整關第 2 區', q: RUN + '&startZone=2&hear=2', rec: true, note: '衛兵在附近來回走' },
+        { k: '屏息聽試驗場', q: FORMAL + '&lab=listen&hear=2', note: '面板寫衛兵在哪一邊，可以對答案' },
+      ] },
+  ];
+  function trialUrl(t, v) {
+    if (!t.branch) return game(v.q);
+    return PREVIEW(t.branch) + '?' + v.q + '&go=1';
+  }
+
+  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH, TRIALS: TRIALS, trialUrl: trialUrl };
 })(typeof window !== 'undefined' ? window : this);

@@ -308,6 +308,17 @@
     HUNT_LOSE_CYCLES: 3,  // 警報倒數：追兵失去你的位置後撐過幾圈轉搜索【暫定】
     SEARCH_CYCLES: 3,     // 搜索再撐幾圈回平常【暫定】
     SEARCH_WANDER_R: 6,   // 搜索階段：搜完影子後在最後位置附近幾公尺內隨機走看
+    // 12/22 貼身例外（使用者 12/22：走到衛兵旁邊、穿過他、大衝衝過他身邊都不會出事，應該跳出潛行流程、直接危險；docs/design/2026-12-22-貼身例外-靠太近或撞到衛兵.md）。
+    //   平常的察覺要走完「疑心滿 → 查看 → 追殺」，最快也要 3～5 秒；衛兵的身體又沒有碰撞，最響一擊時感知是 0，一次大衝 3 公尺可以直接穿過去。
+    //   'off'＝現行，逐幀照舊。其餘三種都會開兩個圈與「大衝穿不過人」：
+    //   碰到圈（CONTACT_R，任何角度；最響一擊、躲在影子裡、蹲著都照算，因為這是身體碰到、不是看到聽到）：
+    //     'fail'＝當場被抓｜'hunt'＝他立刻追（沒有補救拍；照舊先喊 HUNT_START_DELAY 秒，這段時間還沒抓，喊完還在 CATCH_R 內就被抓）｜'mix'＝正面半邊碰到當場被抓、背後半邊碰到立刻追。
+    //   貼臉圈（CONTACT_FACE_R，要他看得到你：視野 ±FOV 內、不在影子裡、沒被牆或矮掩體擋住、不是最響一擊）：跳過疑心與查看，直接追（補救拍照舊）。
+    //   大衝（含被追時的大衝）掃到碰到圈就停在那裡，不會穿過去；背後 TAKEDOWN_R 內的暗殺先結算，放倒了就不算碰到。
+    //   正在追你的衛兵照舊用 CATCH_R。規則預設關，整關由頁面用 ?contact=mix｜fail｜hunt 打開。數值都是暫定，要 Mac 實測。
+    CONTACT_MODE: 'off',
+    CONTACT_R: 0.75,      // 碰到圈：兩個身體（BODY_R × 2 ＝ 0.6）再多 0.15 公尺；比暗殺距離 TAKEDOWN_R 1.5 小，背後還留 0.75 公尺的出手空間【暫定】
+    CONTACT_FACE_R: 2,    // 貼臉圈：正面幾公尺內一眼認出（0＝不開）；比最小感知半徑 R_BASE 3 小【暫定】
     TRAPDOOR_R: 0.6,      // 木馬暗門觸發半徑
     BELLY_Y: 2.5,         // 木馬腹中離地高度
     DESYNC_P: 0.8,        // p > 0.8：畫面刻意延遲加雜訊
@@ -845,7 +856,9 @@
     calm_fast: '安撫時按得太急',
     calm_off: '安撫時沒對準那聲慢慢的低音',
     calm_slow: '安撫得太慢，衛兵喊了人',
-    seen: '衛兵發現了你'
+    seen: '衛兵發現了你',
+    bump: '你撞上了衛兵',          // 12/22 貼身例外
+    face: '你走到了衛兵面前'
     };
     // 第 13 節：開關開著時沒有安撫；查看中聽到你的腳步或呼吸也會直接追殺
     if (K.MOVES_MODE) {
@@ -861,7 +874,7 @@
    * 規則在 fail() 時寫進 g.failKind，聲音重來時讀它。
    */
   function failKindOf(cause) {
-    if (cause === 'seen' || cause === 'radius') return 'seen';
+    if (cause === 'seen' || cause === 'radius' || cause === 'bump' || cause === 'face') return 'seen';
     if (['step', 'move_high', 'breath', 'gasp', 'latch', 'loud', 'run', 'noise', 'fake'].includes(cause)) return 'heard';
     return null;   // takedown（出手太早，兩者都有）、calm_*（報告版安撫）不演
   }
@@ -886,7 +899,9 @@
       calm_fast: '安撫衛兵時，奧德修斯按得太急',
       calm_off: '安撫衛兵時，奧德修斯沒對準那聲慢慢的低音',
       calm_slow: '奧德修斯安撫得太慢，衛兵喊了人',
-      noise: '弓弦聲沒被鼓聲蓋住'
+      noise: '弓弦聲沒被鼓聲蓋住',
+      bump: '奧德修斯撞上了衛兵',
+      face: '奧德修斯走到了衛兵面前，被一眼認出'
     };
   }
   const FAIL_LINES = failLinesFor(T);
@@ -930,7 +945,9 @@
       calm_fast: { text: '跟著最低的那聲慢慢按，不要連按', keys: 'Q 最低的那聲每響一下按一次，不要連按' },
       calm_off: { text: '等最低的那聲響起再按', keys: 'Q 最低的那聲響起的那一下才按' },
       calm_slow: { text: '最低的那聲一響就按，別等', keys: 'Q 每響一聲按一下，' + num(K.CALM_TIMEOUT) + ' 秒內對準 ' + num(K.CALM_NEED) + ' 次' },
-      noise: { text: '等' + hit + '再拉弓弦', keys: 'V 在' + hit + '落下時才彈弓弦' }
+      noise: { text: '等' + hit + '再拉弓弦', keys: 'V 在' + hit + '落下時才彈弓弦' },
+      bump: { text: '和衛兵隔開一步，大衝也穿不過他', keys: 'W A S D 繞開衛兵至少一步，衝刺前先看他站在哪' },
+      face: { text: '別從正面走近衛兵，兩步以內他一眼就認得出來', keys: 'W A S D 從衛兵背後或陰影繞過去，別走到他面前' }
     };
   }
   /** 第二行那一句：level 1（或以下）＝沒有（null）；2＝text；3 起＝keys。沒有對應的原因退回 seen。 */
@@ -1266,6 +1283,9 @@
     let breathHintAt = null;  // 殘響掩護教學：第 3 區暗殺提示出現的時間；屏息提示至少隔 HINT_GAP 秒、等節奏快起來
     let huntCause = null;
     const mgs = () => K.HUNT_MODE === 'mgs';
+    const contactOn = () => K.CONTACT_MODE === 'fail' || K.CONTACT_MODE === 'hunt' || K.CONTACT_MODE === 'mix';
+    /** 12/22 貼身例外：玩家現在碰到哪一名醒著、沒在追他的衛兵（沒有＝null）。 */
+    const contactGuard = () => { const pl = g.player; if (pl.inBelly) return null; for (const q of g.guards) if (q.active && q.state !== 'down' && q.state !== 'hunted' && Math.hypot(q.x - pl.x, q.z - pl.z) <= K.CONTACT_R) return q; return null; };
     let reflexPrev = { dir: false, breath: false };
     let clockT = null;    // 循環時鐘上次推進到的音訊時間
     let lastStepT = -1e9; // 上一步的音訊時間（腳步跟著鼓走：下一步由 nextStepAt 決定）
@@ -1721,7 +1741,7 @@
       if (why === 'breath') C.breathAt = t;
     }
     /** cause：CAUSES 的代號；reason：當下的訊息。 */
-    function startHunt(q, cause, reason) {
+    function startHunt(q, cause, reason, o2) {
       cause = cause || 'seen';
       slip(cause);
       // 暗示階梯：亂動 → 驟降；安撫失敗 → 安撫；被背後的衛兵發現 → 聽聲辨位（大聲的喘氣、門閂在發聲的地方就算過了）
@@ -1752,7 +1772,7 @@
       g.cycle.nextFake = false;   // 追殺中不要假驟降（擺脫要靠真的盲區判斷時機）
       // 12/15 補救拍（mgs）：第一次被發現先不追——下一下低鼓（至少 REFLEX_LEAD 秒後）踩準就壓下騷動；這段時間追兵站著喊
       let reflexOpen = false;
-      if (mgs() && !wasHunted && g.reflexLeft > 0 && K.MOVES_MODE) {
+      if (mgs() && !wasHunted && g.reflexLeft > 0 && K.MOVES_MODE && !(o2 && o2.noReflex)) {
         const at = bassBeatNear(tNow + K.REFLEX_LEAD, g.bass.anchor, K.BASS_PERIOD, K.BASS_WIN).next;
         g.reflexLeft--; reflexOpen = true;
         g.reflex = { at, win: K.REFLEX_WIN, from: tNow, id: q ? q.id : null, reason: reason || null };
@@ -2204,7 +2224,10 @@
             if (l < 1e-6) { const f = forward(pl.yaw); dx = f.x; dz = f.z; } else { dx /= l; dz /= l; }
             const dashDist = g.hunted ? K.DASH_HUNT : K.DASH;
             const n = Math.ceil(dashDist / 0.1);
-            for (let k = 0; k < n; k++) moveBody(pl, dx * dashDist / n, dz * dashDist / n);
+            for (let k = 0; k < n; k++) {
+              moveBody(pl, dx * dashDist / n, dz * dashDist / n);
+              if (contactOn() && contactGuard()) break;   // 12/22 貼身例外：大衝穿不過人，掃到碰到圈就停在那裡（下面感知那段結算）
+            }
             emit('sfx', 'dash', { hunt: !!g.hunted }); hintOk('blind');
           } else if (!dashBlind) {
             hint('dash');
@@ -2470,6 +2493,15 @@
           emit('sfx', 'alert_over');
           continue;
         }
+        // 12/22 貼身例外的碰到圈：身體碰到不是感知，最響一擊也照算；正在追你的照舊用 CATCH_R
+        if (contactOn() && q.state !== 'hunted' && !pl.inBelly && dist2(q, pl) <= K.CONTACT_R) {
+          const back = inBackArc(q, pl.x, pl.z, K, Math.PI / 2);
+          q.yaw = yawTo(pl.x - q.x, pl.z - q.z);
+          if (K.CONTACT_MODE === 'fail' || (K.CONTACT_MODE === 'mix' && !back)) { slip('bump'); fail(CZ.bump + '，被他一把抓住。', 'caught_bump'); return g; }
+          g.contactGraceUntil = t + K.HUNT_START_DELAY;
+          startHunt(q, 'bump', back && K.CONTACT_MODE === 'mix' ? '你撞到他的背——衛兵猛地轉身！' : '你撞上了衛兵——他伸手就抓！', { noReflex: true });
+          continue;
+        }
         if (blind) continue; // 盲區：感知 = 0
         if (K.HORSE_MODE && pl.inBelly) continue;   // 木馬腹中練習：衛兵什麼都察覺不到（零失敗）
         const alert = q.state === 'suspicious' || q.state === 'hunted' || q.state === 'alerted' || q.state === 'checking';
@@ -2482,6 +2514,10 @@
         const inFov = d < 1e-6 || angDiff(toward, fa) <= K.FOV;
         const seen = !pl.hidden && d <= r && inFov && !(crouching && lowCover(q, pl))   // 蹲著時矮掩體擋視線
           && !(openTerrain() && wallBlocksSight(q, pl));   // 12/15 地形甲：高牆擋視線
+        // 12/22 貼身例外的貼臉圈：正面 CONTACT_FACE_R 內被看到，跳過疑心與查看直接追（補救拍照舊）
+        if (contactOn() && K.CONTACT_FACE_R > 0 && q.state !== 'hunted' && seen && dist2(q, pl) <= K.CONTACT_FACE_R) {
+          startHunt(q, 'face', '你走到衛兵面前——他一眼認出你！'); continue;
+        }
         const mv = (moved || !!strideStepNow) && !lead;   // 走法試驗場：落步那一幀還沒位移，也算在動   // 盲區前沿的寬限：移動照盲區規則，不算 move_high、不累積疑心
         // 4A 的 M7 只改 R_BASE／R_GAIN，不做感知分級：移動聲、呼吸聲仍以整個 r(p) 判定（分級是 4B 的事）
         // 殘響掩護（COVER_MODE）第 2 條（設計席 7.1：p > COVER_EAR_P，預設全程）：耳朵可以用鼓聲騙——
@@ -2694,7 +2730,8 @@
           const hs = mgs() && g.huntPhase === 'search' ? K.PATROL_SPEED : t < g.huntSlowUntil ? K.HUNT_SPEED * K.HUNT_SLOW_MUL : K.HUNT_SPEED;
           if (g.huntStartUntil != null && t < g.huntStartUntil - 1e-9) {   // 喊聲的空檔：站著不動、看著你（碰到 1 公尺內照樣算被抓）
             q.yaw = yawTo(pl.x - q.x, pl.z - q.z);
-            if (dist2(q, pl) < K.CATCH_R) { fail((CZ[slipChain[0]] || CZ[huntCause] || CZ.seen) + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
+            // 12/22 貼身例外：撞到才開始的追殺，喊聲空檔裡先不算被抓（不然 1 公尺內等於當場被抓，沒有最後一線機會）
+            if (!(g.contactGraceUntil != null && t < g.contactGraceUntil) && dist2(q, pl) < K.CATCH_R) { fail((CZ[slipChain[0]] || CZ[huntCause] || CZ.seen) + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
             continue;
           }
           const stuckCheck = (d0, tx, tz) => {
@@ -2850,7 +2887,7 @@
      */
     function resetRunState() {
       g.freeze = null;
-      g.huntKnownAt = null; g.huntStartUntil = null;
+      g.huntKnownAt = null; g.huntStartUntil = null; g.contactGraceUntil = null;
       g.hop = freshHop(); g.runBind = freshRunBind(); g.belly = freshBelly();
       fakeWatch = null; radiusOkT = 0;
     }

@@ -41,6 +41,25 @@ test('12/14 入口：每個試驗場開正式畫面、有「測」「看」、�
   assert.ok(TL.MECH.some((L) => L.full), '主關卡（整關、發表入口）要在測試入口');
 });
 
+test('12/22 待試清單：每題寫清楚、只推薦一版、直接開局，參數在遊戲裡認得', () => {
+  const html = fs.readFileSync(path.join(P, 'index.html'), 'utf8');
+  assert.equal(new Set(TL.TRIALS.map((t) => t.id)).size, TL.TRIALS.length, 'id 不能重複（結果用它存）');
+  for (const t of TL.TRIALS) {
+    assert.ok(t.name && t.test, `${t.id} 少了名稱或「測」`);
+    if (t.wait) { assert.ok(!t.vers, `${t.id} 有版本了就拿掉 wait`); continue; }
+    assert.ok(t.what && t.look && t.vers.length, `${t.id} 少了「按」「看」或版本`);
+    if (t.vers.length > 1) assert.equal(t.vers.filter((v) => v.rec).length, 1, `${t.id} 要剛好標一個推薦版`);
+    assert.equal(new Set(t.vers.map((v) => v.k)).size, t.vers.length, `${t.id} 版本名稱重複`);
+    for (const v of t.vers) {
+      const u = new URL(TL.trialUrl(t, v), 'http://local/');
+      assert.equal(u.searchParams.get('go'), '1', `${t.id} ${v.k} 要按了就開始`);
+      assert.ok(u.searchParams.get('startZone') || u.searchParams.get('lab'), `${t.id} ${v.k} 要直接落在某一區或試驗場`);
+      if (t.branch) assert.ok(/^trojan-horse-night-git-[a-z0-9-]+\.vercel\.app$/.test(u.hostname), `${t.id} 沒合併的要連預覽網址`);
+      else for (const k of u.searchParams.keys()) assert.ok(k === 'map' || html.includes(`get('${k}')`), `${t.id} 用的參數 ${k} 遊戲不認得（還沒合併就填 branch）`);
+    }
+  }
+});
+
 test('12/14 入口：遊戲首頁的試驗場連結涵蓋全部試驗場', () => {
   const html = fs.readFileSync(path.join(P, 'index.html'), 'utf8');
   const box = /<div class="dim" id="labLinks">([\s\S]*?)<\/div>/.exec(html); assert.ok(box);

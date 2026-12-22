@@ -1,11 +1,11 @@
 # 角色筆記：聲音
 
-## 12/22 讓衛兵腳步聽得出方向（`GUARD_HEAR`，預設 0＝現行）
+## 12/22 讓衛兵腳步聽得出方向（`GUARD_HEAR`，預設 2＝中，使用者 12/23 選定）
 
-- 使用者選「甲 先補聲音」（`docs/decisions/2026-12-22-判斷敵人位置先補聲音.md`）。`C.GUARD_HEAR` 0 現行、1 小、2 中（設計串試聽的數值）、3 大；數值在 `GUARD_HEAR_LEVELS`：`bright`（脛甲碰撞聲 1.8、2.3 kHz 乘幾倍）、`voice`（代替 `MOVES_VOICE_MUL`）、`duck`（代替 `LISTEN_DUCK_DB`）。每一步即時讀，遊戲中改常數馬上生效。
+- 使用者選「甲 先補聲音」（`docs/decisions/2026-12-22-判斷敵人位置先補聲音.md`）。`C.GUARD_HEAR` 0 以前的聲音、1 小、2 中（設計串試聽的數值）、3 大；數值在 `GUARD_HEAR_LEVELS`：`bright`（脛甲碰撞聲 1.8、2.3 kHz 乘幾倍）、`voice`（代替 `MOVES_VOICE_MUL`）、`duck`（代替 `LISTEN_DUCK_DB`）。每一步即時讀，遊戲中改常數馬上生效。
 - 1～3 檔屏息時 `guardPos` 只放大左右角度、距離拉回原本的；0 檔照舊會推遠。
 - 查看、追殺、搜索中的衛兵只多了加亮，整條音量仍是 `MOVES_VOICE_ALERT_MUL`（本來就大）。站著不走的衛兵沒有腳步，只有呼吸變大。
-- 試玩：`?hear=1～3`（`feat-hear.js`），遊戲中按 0～3 換檔。使用者選定後把 `GUARD_HEAR` 改成那一檔、拿掉 `feat-hear.js`。
+- 試玩：`?hear=1～3`（`feat-hear.js`），遊戲中按 0～3 換檔。`feat-hear.js` 留著給人按 0 對照；要改回就把 `GUARD_HEAR` 設成 0。
 - 離線量（`tools/listen/render-enemy-sense.mjs`，衛兵從正左 3 公尺走過；表格在 PR）：0 檔和改之前的 `audio.js` 比，差別和同一份重算兩次的差別一樣大（HRTF 算圖本身每次有極小誤差，屏息段最多 21／32768）。峰值各檔都停在限制器的 −1.3 dB；被限制器壓到的樣本最多 0.65%（大檔、屏息、衛兵貼身 0.8 公尺），現行 0.07%。
 - 算圖全部跑約 8 分鐘；用 `ONLY=正規式` 分批同時跑。
 

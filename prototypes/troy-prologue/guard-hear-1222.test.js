@@ -1,11 +1,11 @@
-// 12/22 讓衛兵腳步聽得出方向（GUARD_HEAR，?hear=1～3）：預設關、檔位遞增、屏息只放大角度不改距離、只在帶參數時開
+// 12/22 讓衛兵腳步聽得出方向（GUARD_HEAR，?hear=1～3）：預設中、檔位遞增、屏息只放大角度不改距離、只在帶參數時開
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const { CONST: C } = require('./audio.js');
 const src = fs.readFileSync(path.join(__dirname, 'audio.js'), 'utf8');
 
-test('預設是 0（現行），第 0 檔沒有任何改動', () => {
-  assert.equal(C.GUARD_HEAR, 0);
+test('預設是 2 中（使用者 12/23 選定），第 0 檔沒有任何改動', () => {
+  assert.equal(C.GUARD_HEAR, 2);
   assert.equal(C.GUARD_HEAR_LEVELS[0], null);
 });
 test('三檔一檔比一檔大，而且都比現行大；巡邏的整條聲音乘上腳步倍數仍小於查看、追殺', () => {
@@ -36,6 +36,6 @@ test('?hear 只認 1～3；沒帶就不開、不動常數', () => {
   globalThis.window = globalThis.window || {}; globalThis.window.RissetAudio = { CONST: C };
   const F = require('./feat-hear.js');
   for (const q of ['', '?hear=0', '?hear=9', '?hear=x']) assert.deepEqual(F.init({ query: new URLSearchParams(q) }), {});
-  assert.equal(C.GUARD_HEAR, 0);
+  assert.equal(C.GUARD_HEAR, 2);
   assert.ok(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').includes('<script src="feat-hear.js"></script>'));
 });
