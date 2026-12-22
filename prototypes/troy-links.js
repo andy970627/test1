@@ -114,6 +114,8 @@
         { k: '90 度', q: FORMAL + '&lab=hunt&chasefov=90', note: '拉寬多一點' },
         { k: '現況 72 度', q: FORMAL + '&lab=hunt', note: '不拉寬' },
       ] },
+    { id: 'caught', name: '被衛兵抓到的聲音', branch: 'thread/caught-sound-1223', test: '三個新版哪一個最像「完了」，又聽很多次也不煩', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」，選第 17 項', look: '切換版本會接著同一秒播；聽完按結論，再按「複製素材回饋」貼回聊天',
+      vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
     { id: 'report', name: '暫停時試看試聽', pr: 106, test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
   ];
