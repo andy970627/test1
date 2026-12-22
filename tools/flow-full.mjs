@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const { makeFeetWorld, PAGE_T } = require('./telemetry/feet-player.js');
 const { makeBot, forBotLevel } = require('../prototypes/troy-prologue/bot.js');
 
-const FPS = 60, CHUNK = 120, RENDER_EVERY = 12, MAX_FAILS = 25, MAX_GAME_S = 1500, STALL_S = 90;   // STALL_S：遊戲裡這麼久都沒有走到新的地方就當卡死，不用等到逾時
+const FPS = 60, CHUNK = 120, RENDER_EVERY = 12, MAX_FAILS = 8, MAX_GAME_S = 1500, STALL_S = 150;   // STALL_S：遊戲裡這麼久都沒進新的區、沒換畫面也沒被抓，就當卡死，不用等到逾時（正常一區不到 40 秒）
 
 /** 虛擬時鐘：在頁面任何程式之前執行。window.__vc.tick(秒) 往前一幀。 */
 function installClock() {
@@ -114,7 +114,7 @@ function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, page
 }
 
 /** flow-smoke 的 full 項。h＝flow-smoke 給的工具（open、rec、shot、close）。 */
-export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 240000 } = {}) {
+export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {}) {
   const T = 'full', t0 = Date.now();
   // 發表入口的參數，加 lobby=1（自動化瀏覽器預設不開大廳）、nolock=1（不鎖滑鼠）
   const page = await h.open(T, 'map=final&art=3&clean=1&aid=on&lobby=1&nolock=1', { init: installClock, viewport: { width: 640, height: 360 } });
@@ -126,7 +126,7 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 240000 } = {
   while (Date.now() - t0 < wallMs) {
     s = await page.evaluate((n) => window.__full.run(n), CHUNK);
     if (s.zone !== z0) { z0 = s.zone; await h.shot(page, 'full-第' + z0 + '區'); }
-    const at = [s.zones.length, s.fails.length, s.phase, s.story, Math.round(s.x / 2), Math.round(s.z / 2)].join();
+    const at = [s.zones.length, s.fails.length, s.phase, s.story].join();
     if (at !== far) { far = at; farAt = s.vt; }
     if (s.vt - farAt > STALL_S) break;
     if (s.winDark || s.fails.length >= MAX_FAILS || s.vt > MAX_GAME_S) break;
@@ -135,6 +135,7 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 240000 } = {
   h.rec(T, '大廳 Enter → 序字卡 → 腹中校準', torches === 4 && s.cards.some((c) => c.startsWith('prologue')) && s.calib ? 'pass' : 'fail', `看到的字卡：${s.cards.join('、')}`);
   h.rec(T, '按 D、F 走完七區', new Set(s.zones.filter((z) => z >= 1)).size === 7 ? 'pass' : 'fail', `走過 ${s.zones.join('→')}；D ${s.keys.KeyD || 0} 下、F ${s.keys.KeyF || 0} 下`);
   const diff = Object.keys(PAGE_T).filter((k) => !s.T || s.T[k] !== PAGE_T[k]);
+  h.rec(T, '左右腳沒有踩錯', s.steps >= 10 && s.stumble <= s.steps * 0.1 ? 'pass' : 'fail', `最後一命走 ${s.steps} 步、同一腳連踩 ${s.stumble} 次（一個腳鍵壞掉就會變多）`);
   h.rec(T, '整關跑的是定案的預設', !diff.length && s.hear === 2 ? 'pass' : 'fail', diff.length ? '和 PAGE_T 不同：' + diff.map((k) => `${k}＝${s.T && s.T[k]}（應為 ${PAGE_T[k]}）`).join('、') : `${Object.keys(PAGE_T).length} 個規則開關都對、衛兵腳步聲第 ${s.hear} 檔（應為 2 中）`);
   h.rec(T, '城門打開、過關', s.wonAt != null ? 'pass' : 'fail', s.wonAt != null ? `遊戲時間 ${s.wonAt} 秒，被抓 ${s.fails.length} 次${s.fails.length ? '（' + s.fails.map((f) => '第 ' + f.zone + ' 區 ' + f.code).join('、') + '）' : ''}` : where + `；被抓 ${s.fails.length} 次 ${JSON.stringify(s.fails.slice(-4))}`);
   h.rec(T, '過關後：終字卡 → 過關畫面 → 轉黑', s.winShown && s.winDark && s.cards.some((c) => c.startsWith('outro')) ? 'pass' : 'fail', where);

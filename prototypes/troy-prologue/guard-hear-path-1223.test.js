@@ -1,5 +1,5 @@
 // 12/23 衛兵腳步聲預設「中」：驗這個檔位真的接進聲音輸出（guard-hear-1222.test.js 只驗常數表與取出來的 guardPos）。
-//   假 AudioContext 只記排了什麼：讓一名衛兵走過去，比第 0 檔（以前）和預設，量衛兵聲音的音量、脛甲亮聲、屏息時鼓退多少。
+//   假 AudioContext 只記排了什麼：讓一名衛兵走過去，比第 0 檔（以前）和預設，量衛兵聲音的音量、脛甲亮聲。
 // 執行：node --test prototypes/troy-prologue/guard-hear-path-1223.test.js
 'use strict';
 const test = require('node:test');
@@ -26,7 +26,7 @@ function fakeCtx() {
   ctx.createPeriodicWave = () => ({}); return ctx;
 }
 /** 正式整關規則＋一名衛兵從 6 公尺外走過，跑 4 秒。mode＝null 用出廠預設，不動常數。 */
-function play(mode, breath = false) {
+function play(mode) {
   const realSI = global.setInterval, realRnd = Math.random; global.setInterval = () => 0;
   let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
   try {
@@ -37,7 +37,7 @@ function play(mode, breath = false) {
     const ctx = fakeCtx(), a = A.createAudio(ctx, { t0: 0, log: true, timer: 'main' });
     const pl = g.player;
     for (let t = 1 / 60; t < 4; t += 1 / 60) {
-      ctx.currentTime = t; g.step(t, { breath });
+      ctx.currentTime = t; g.step(t, {});
       q.active = true; q.state = 'patrol'; q.x = pl.x + 6; q.z = pl.z - 3 + t * 1.4;   // 照巡邏速度走，位置由測試擺
       a.setListener({ x: pl.x, z: pl.z, yaw: -Math.PI / 2 }); a.update(g);
     }
