@@ -1,0 +1,33 @@
+/* 遊戲外頁面的像素字（?pixelfont=1，見 pixel-font.js）。字體：俐方體 Cubic 11 的子集，改名 Troy Pixel 12，授權 OFL.txt。 */
+@font-face { font-family: 'Troy Pixel 12'; src: url(troy-pixel-12.woff2) format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+
+/* 一、總首頁、測試入口、作品集：換 ui-tokens.css 的字體與字級變數。片名與作品名留思源宋體。 */
+.pxf-page {
+  --font-serif-keep: "Noto Serif TC", "Songti TC", serif;
+  --font-title: 'Troy Pixel 12', "Noto Sans TC", "PingFang TC", sans-serif;
+  --font-body: 'Troy Pixel 12', "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --fs-12: var(--px-12); --fs-14: var(--px-14); --fs-16: var(--px-16); --fs-20: var(--px-20); --fs-28: var(--px-28); --fs-44: var(--px-44); --fs-64: var(--px-64);
+}
+.pxf-page body, .pxf-page .odnav, .pxf-page .odnav * { font-family: var(--font-body); }
+.pxf-page body { font-synthesis: none; -webkit-font-smoothing: none; }
+.pxf-page body * { letter-spacing: 0 !important; }
+.pxf-page kbd, .pxf-page .odnav, .pxf-page .odnav * { font-size: var(--px-12); }
+.pxf-page .ui-title.xl { font-size: var(--px-44); }
+.pxf-page .bigbtn b, .pxf-page .card > a b { font-family: var(--font-body); }
+.pxf-page .hero-in h1, .pxf-page .item h2, .pxf-page .work h2 { font-family: var(--font-serif-keep); -webkit-font-smoothing: auto; letter-spacing: .04em !important; }
+
+/* 二、火把大廳：只動 .feat-lobby 裡面，遊戲畫面、字卡、暫停頁都不受影響。片名留思源宋體。 */
+.pxf-lobby .feat-lobby, .pxf-lobby .feat-lobby :is(p, b, button, h2, dl, dt, dd, label, span, select, input, kbd, summary, legend, a, code, .tag) {
+  font-family: 'Troy Pixel 12', "Noto Sans TC", "PingFang TC", sans-serif; letter-spacing: 0; font-synthesis: none; -webkit-font-smoothing: none;
+}
+.pxf-lobby .feat-lobby { font-size: var(--px-16); }
+.pxf-lobby .feat-lobby .lbTitle p, .pxf-lobby .feat-lobby .lbFoot, .pxf-lobby .feat-lobby .lbSet > label, .pxf-lobby .feat-lobby .lbSet > .mrow,
+.pxf-lobby .feat-lobby .lbPanel :is(select, input, button) { font-size: var(--px-16); }
+.pxf-lobby .feat-lobby :is(.lbSkip, .lbPanel .sub, .lbPanel .note, .tag, kbd) { font-size: var(--px-12); }
+.pxf-lobby .feat-lobby .torch b { font-size: var(--px-20); }
+.pxf-lobby .feat-lobby .lbPanel h2 { font-size: var(--px-28); }
+/* 操作表字多，用小一級，整張表不用捲動就看得完 */
+.pxf-lobby .feat-lobby .lbPanel :is(dt, dd) { font-size: var(--px-14); }
+.pxf-lobby .feat-lobby .lbPanel select { max-width: 100%; min-width: 0; }
+/* 手機窄螢幕：最下面那行提示縮一級，留出左右邊距 */
+@media (max-width: 480px) { .pxf-lobby .feat-lobby .lbFoot, .pxf-lobby .feat-lobby .lbPanel select { font-size: var(--px-12); } }
