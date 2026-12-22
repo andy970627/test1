@@ -503,3 +503,8 @@
 - 玩家是 `tools/telemetry/feet-player.js`（從 zone-difficulty.mjs 抽出，兩邊共用）。整關規則開關的正本也在這裡：`PAGE_T`；頁面改了預設，`full` 項會報「和 PAGE_T 不同」，要一起改。
 - 被抓會自己按 R，最多 8 次；150 秒（牆上）或 150 秒（遊戲裡）沒進新的區就判失敗。改了關卡難度後如果是玩家過不去而不是流程壞掉，看說明欄的失敗原因與座標。
 - 兩個瀏覽器同時跑、又在跑 Node 測試時，開頁可能超過 30 秒逾時，不是遊戲壞掉，單獨重跑。
+
+### 12/23 離線版（發表備援，量測）
+- 定版後重跑：`node tools/build-offline.mjs --video <備援影片>`，輸出 `dist/trojan-offline.zip`。兩頁的範本在 `tools/offline/`，版本號、各區連結由腳本填；發表入口的網址參數寫在腳本的 `QUERY`，要和 `switch.html` 的「發表入口」一致。
+- 打包後一定跑：`node tools/flow-smoke.mjs --only lobby,belly,fail,full --site dist/trojan-offline/game`。`--site` 會用 `file://` 開、斷網，有對外連線或讀不到檔案就算失敗。
+- 遊戲若開始用 `fetch`、`import()` 或 `type="module"`，直接開檔案會被瀏覽器擋，離線版就要改成附伺服器；加這類寫法前先跑上面那行。
