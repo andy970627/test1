@@ -107,6 +107,12 @@
         { k: '乙 立刻被追', q: RUN + '&startZone=5&contact=hunt' },
         { k: '舊版', q: RUN + '&startZone=5&contact=off', note: '撞到沒有特別反應' },
       ] },
+    { id: 'contactview', name: '撞衛兵前的預警、被抓那一刻', branch: 'claude/project-thread-tuzmv6', test: '走近衛兵正面之前，看不看得出「再走就會被抓」；被抓那一下看不看得懂是誰抓的', what: '衛兵在左前方、背對你。繞到他面前慢慢靠近；遊戲中按 <kbd>7</kbd> 換預警、<kbd>8</kbd> 換被抓畫面', look: '地上的黃色扇形就是他看得到你的 2 公尺；紅圈是碰到就算的 0.75 公尺',
+      vers: [
+        { k: '地面扇形＋轉頭對上', q: RUN + '&startZone=5&cwarn=1&ccatch=1', rec: true },
+        { k: '畫面邊緣暖光＋伸手抓來', q: RUN + '&startZone=5&cwarn=2&ccatch=2' },
+        { k: '全部一起', q: RUN + '&startZone=5&cwarn=3&ccatch=3' },
+      ] },
     { id: 'chasefov', name: '被追時拉寬視野', test: '被追時畫面變寬，有沒有比較緊張、會不會暈', what: '一開始就在被追。先按住 <kbd>S</kbd> 倒退，再加 <kbd>Shift</kbd> 跑，就能一直看著他追過來；被抓按 <kbd>R</kbd> 再來一次', look: '開始約一秒內畫面往外拉開',
       vers: [
         { k: '88 度', q: FORMAL + '&lab=hunt&chasefov=88', rec: true },
