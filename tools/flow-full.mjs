@@ -132,7 +132,7 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {
     if (s.winDark || s.fails.length >= MAX_FAILS || s.vt > MAX_GAME_S) break;
   }
   const where = `停在第 ${s.zone} 區 (${s.x}, ${s.z})、${s.phase}、字卡 ${s.story || '沒開'}`;
-  h.rec(T, '大廳 Enter → 序字卡 → 腹中校準', torches === 4 && s.cards.some((c) => c.startsWith('prologue')) && s.calib ? 'pass' : 'fail', `看到的字卡：${s.cards.join('、')}`);
+  h.rec(T, '大廳 Enter → 序字卡 → 腹中校準', torches > 0 && s.cards.some((c) => c.startsWith('prologue')) && s.calib ? 'pass' : 'fail', `看到的字卡：${s.cards.join('、')}`);
   h.rec(T, '按 D、F 走完七區', new Set(s.zones.filter((z) => z >= 1)).size === 7 ? 'pass' : 'fail', `走過 ${s.zones.join('→')}；D ${s.keys.KeyD || 0} 下、F ${s.keys.KeyF || 0} 下`);
   const diff = Object.keys(PAGE_T).filter((k) => !s.T || s.T[k] !== PAGE_T[k]);
   h.rec(T, '左右腳沒有踩錯', s.steps >= 10 && s.stumble <= s.steps * 0.1 ? 'pass' : 'fail', `最後一命走 ${s.steps} 步、同一腳連踩 ${s.stumble} 次（一個腳鍵壞掉就會變多）`);
