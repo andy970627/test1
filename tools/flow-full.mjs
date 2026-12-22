@@ -1,0 +1,146 @@
+/* 整關流程檢查：從大廳按 Enter，真的按 D、F 走到過關畫面，再按「再玩一次」回到腹中。（12/23）
+ *
+ * 給 tools/flow-smoke.mjs 的 full 項用；也可以單獨跑：node tools/flow-smoke.mjs --only full
+ *
+ * 為什麼要有：規則測試直接餵 inp.foot，錄影工具直接按 W（左右腳預設開以後 W 不會走），
+ *   都抓不到「按鍵沒接上、字卡卡住、過關畫面沒出來」這類只在真頁面發生的壞法。
+ * 做法：
+ *   虛擬時鐘　頁面載入前換掉 performance.now、requestAnimationFrame、計時器、音訊時鐘，一幀固定 1/60 秒，不必等牆上時間；
+ *             音訊節點照真的建（參數錯會丟例外），只是不播放。畫面每 RENDER_EVERY 幀才真的算圖一次，其餘照跑更新、不送顯示卡。
+ *   玩家　　　tools/telemetry/feet-player.js（和難度量測同一位），輸出全部轉成 keydown／keyup：
+ *             D、F 腳步（一起按＝衝刺）、空白鍵屏息、E 下手與推門閂、Q 安撫、R 重來。轉頭直接設 V.yaw（滑鼠不在這裡測）。
+ * 被抓不算壞：按 R 重來，失敗次數寫進說明；MAX_FAILS 次還過不了、或 MAX_GAME_S 秒沒過關才算失敗。
+ */
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { makeFeetWorld } = require('./telemetry/feet-player.js');
+const { makeBot, forBotLevel } = require('../prototypes/troy-prologue/bot.js');
+
+const FPS = 60, CHUNK = 120, RENDER_EVERY = 12, MAX_FAILS = 25, MAX_GAME_S = 1500;
+
+/** 虛擬時鐘：在頁面任何程式之前執行。window.__vc.tick(秒) 往前一幀。 */
+function installClock() {
+  let now = 0, id = 1; const raf = new Map(), timers = new Map();
+  const EPOCH = Date.now();
+  performance.now = () => now;
+  Date.now = () => EPOCH + now;
+  window.requestAnimationFrame = (f) => { raf.set(id, f); return id++; };
+  window.cancelAnimationFrame = (i) => raf.delete(i);
+  const add = (every) => (f, ms, ...a) => { const w = Math.max(0, +ms || 0); timers.set(id, { f, a, at: now + w, every: every ? Math.max(1, w) : 0 }); return id++; };
+  window.setTimeout = add(false); window.setInterval = add(true);
+  window.clearTimeout = window.clearInterval = (i) => { timers.delete(i); };
+  // 固定亂數，讓每次跑的結果一樣
+  let s = 20261224; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // 音訊時鐘跟著虛擬時間走；真的 AudioContext 停著不播
+  const st = new WeakMap(), P = BaseAudioContext.prototype, of = (c) => { if (!st.has(c)) st.set(c, { run: true, base: 0, from: now }); return st.get(c); };
+  const cur = (o) => o.base + (o.run ? (now - o.from) / 1000 : 0);
+  Object.defineProperty(P, 'currentTime', { configurable: true, get() { return cur(of(this)); } });
+  Object.defineProperty(P, 'state', { configurable: true, get() { return of(this).run ? 'running' : 'suspended'; } });
+  const realSuspend = AudioContext.prototype.suspend;
+  AudioContext.prototype.suspend = function () { const o = of(this); o.base = cur(o); o.run = false; return Promise.resolve(); };
+  AudioContext.prototype.resume = function () { const o = of(this); if (!o.run) { o.from = now; o.run = true; } return Promise.resolve(); };
+  Object.defineProperty(AudioContext.prototype, 'outputLatency', { configurable: true, get() { return 0.01; } });
+  const AC = window.AudioContext;
+  window.AudioContext = class extends AC { constructor(o) { super(o); of(this); realSuspend.call(this).catch(() => {}); } };
+  window.__vc = {
+    get now() { return now; }, errors: [],
+    tick(dt) {
+      now += dt * 1000;
+      const run = (f, a) => { try { f(...a); } catch (e) { this.errors.push(String((e && e.stack) || e).split('\n').slice(0, 2).join(' ')); } };
+      for (const [i, t] of [...timers]) if (t.at <= now && timers.has(i)) { if (t.every) t.at += t.every; else timers.delete(i); if (typeof t.f === 'function') run(t.f, t.a); }
+      const q = [...raf.values()]; raf.clear(); for (const f of q) run(f, [now]);
+    }
+  };
+}
+
+/** 頁面裡的玩家與記錄：window.__full.run(幀數) 跑一段、回報狀態。 */
+function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery }) {
+  const R = window.RissetRules, D = window.TroyDebug, load = (s, ...n) => new Function(...n, 'return (' + s + ')');
+  const makeBot = load(botSrc, 'R')(R), level = R.resolveLevel(window.TroyLevelFinal), BO = load(blSrc)()(level);
+  const makePlayer = load(worldSrc)()(R, makeBot, level, BO);
+  const held = new Set();
+  const ev = (type, code) => document.body.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
+  const down = (c) => { if (!held.has(c)) { held.add(c); ev('keydown', c); S.keys[c] = (S.keys[c] || 0) + 1; } };
+  const up = (c) => { if (held.delete(c)) ev('keyup', c); };
+  const tap = (c) => { down(c); taps.push(c); };   // 下一幀放開
+  const FOOT = { L: 'KeyD', R: 'KeyF' }, seenCard = new Set();
+  const visible = (i) => { const el = document.getElementById(i); return !!el && !el.hidden; };
+  let taps = [], frames = 0, player = null, lives = 0, idle = 0, lastE = -9, rr = null, g0 = null, dashFoot = 'L';
+  const S = window.__full = { keys: {}, zones: [], cards: [], fails: [], steps: 0, stumble: 0, wonAt: null, gateHits: 0, winShown: false, winDark: false };
+  function act() {
+    for (const c of taps) up(c); taps = [];
+    const g = D.game;
+    if (D.story.kind) { const k = D.story.kind + (D.story.i + 1); if (!seenCard.has(k)) { seenCard.add(k); S.cards.push(k); } if (++idle % 60 === 0) tap('Space'); return; }
+    if (D.calib.open) { if (++idle % 60 === 0) { S.calib = true; tap('Escape'); } return; }
+    if (!g) return;
+    if (g !== g0) { g0 = g; player = null; }
+    if (g.phase === 'fail') {
+      for (const c of [...held]) up(c); player = null;
+      if (visible('fail') && ++idle % 40 === 0) { S.fails.push({ zone: g.zone, code: g.failCode, x: +g.player.x.toFixed(1), z: +g.player.z.toFixed(1) }); tap('KeyR'); }
+      return;
+    }
+    if (g.phase === 'win') {
+      for (const c of [...held]) up(c);
+      if (S.wonAt == null) S.wonAt = +g.time.toFixed(1);
+      if (visible('win')) { S.winShown = true; S.winDark = document.getElementById('win').classList.contains('dark'); }
+      return;
+    }
+    if (g.phase !== 'play' || g.time == null) return;
+    if (S.zones[S.zones.length - 1] !== g.zone) S.zones.push(g.zone);
+    if (!player) player = makePlayer(seed + lives++, { sigma, avoid: true, kill: true, waitP: 0.6 });
+    const inp = player(g) || {};
+    if (inp.mx || inp.mz) D.V.yaw = Math.atan2(-inp.mx, -inp.mz);
+    const t = g.time;
+    if (inp.dash) { tap('KeyD'); tap('KeyF'); }
+    else if (inp.foot) tap(FOOT[inp.foot]);
+    if (inp.calm) tap('KeyQ');
+    if (inp.takedown && t - lastE > 0.3) { lastE = t; if (g.zone === level.zones.length - 1) S.gateHits++; tap('KeyE'); }
+    if (inp.breath) down('Space'); else if (!taps.includes('Space')) up('Space');
+  }
+  S.run = (n) => {
+    for (let i = 0; i < n; i++) {
+      if (!rr && D.renderer) { rr = D.renderer.render; D.renderer.render = function () { if (frames % renderEvery === 0) return rr.apply(this, arguments); }; }
+      act(); window.__vc.tick(1 / 60); frames++;
+      if (S.winDark) break;
+    }
+    const g = D.game;
+    if (g && g.feet) { S.steps = g.feet.n; S.stumble = g.feet.stumble; }
+    return { ...S, run: undefined, t: g && g.time != null ? +g.time.toFixed(1) : null, vt: +(window.__vc.now / 1000).toFixed(1), zone: g ? g.zone : null, phase: g ? g.phase : null, x: g && +g.player.x.toFixed(1), z: g && +g.player.z.toFixed(1),
+      story: D.story.kind, contact: g && g.T.CONTACT_MODE, hear: window.RissetAudio.CONST.GUARD_HEAR, errors: window.__vc.errors.slice(0, 5) };
+  };
+  /** 不操作、只讓時間走（等畫面、按鈕） */
+  S.idle = (n) => { for (let i = 0; i < n; i++) window.__vc.tick(1 / 60); };
+}
+
+/** flow-smoke 的 full 項。h＝flow-smoke 給的工具（open、rec、shot、close）。 */
+export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 240000 } = {}) {
+  const T = 'full', t0 = Date.now();
+  // 發表入口的參數，加 lobby=1（自動化瀏覽器預設不開大廳）、nolock=1（不鎖滑鼠）
+  const page = await h.open(T, 'map=final&art=3&clean=1&aid=on&lobby=1&nolock=1', { init: installClock, viewport: { width: 640, height: 360 } });
+  await page.evaluate(installDriver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY });
+  await page.evaluate(() => window.__full.idle(60));
+  const torches = await page.evaluate(() => document.querySelectorAll('.lbTorches .torch').length);
+  await page.keyboard.press('Enter');
+  let s = null, z0 = -1;
+  while (Date.now() - t0 < wallMs) {
+    s = await page.evaluate((n) => window.__full.run(n), CHUNK);
+    if (s.zone !== z0) { z0 = s.zone; await h.shot(page, 'full-第' + z0 + '區'); }
+    if (s.winDark || s.fails.length >= MAX_FAILS || s.vt > MAX_GAME_S) break;
+  }
+  const where = `停在第 ${s.zone} 區 (${s.x}, ${s.z})、${s.phase}、字卡 ${s.story || '沒開'}`;
+  h.rec(T, '大廳 Enter → 序字卡 → 腹中校準', torches === 4 && s.cards.some((c) => c.startsWith('prologue')) && s.calib ? 'pass' : 'fail', `看到的字卡：${s.cards.join('、')}`);
+  h.rec(T, '按 D、F 走完七區', new Set(s.zones.filter((z) => z >= 1)).size === 7 ? 'pass' : 'fail', `走過 ${s.zones.join('→')}；D ${s.keys.KeyD || 0} 下、F ${s.keys.KeyF || 0} 下`);
+  h.rec(T, '整關跑的是定案的預設', s.contact === 'mix' && s.hear === 2 ? 'pass' : 'fail', `撞衛兵＝${s.contact}（應為 mix）、衛兵腳步聲＝第 ${s.hear} 檔（應為 2 中）`);
+  h.rec(T, '城門打開、過關', s.wonAt != null ? 'pass' : 'fail', s.wonAt != null ? `遊戲時間 ${s.wonAt} 秒，被抓 ${s.fails.length} 次${s.fails.length ? '（' + s.fails.map((f) => '第 ' + f.zone + ' 區 ' + f.code).join('、') + '）' : ''}` : where + `；被抓 ${s.fails.length} 次 ${JSON.stringify(s.fails.slice(-4))}`);
+  h.rec(T, '過關後：終字卡 → 過關畫面 → 轉黑', s.winShown && s.winDark && s.cards.some((c) => c.startsWith('outro')) ? 'pass' : 'fail', where);
+  await page.evaluate(() => window.__full.idle(120));
+  await h.shot(page, 'full-過關');
+  if (s.winDark) {
+    await page.evaluate(() => { document.getElementById('btnAgain').click(); window.__full.idle(30); });
+    const again = await page.evaluate(() => ({ win: !document.getElementById('win').hidden, belly: !!(window.TroyDebug.game && window.TroyDebug.game.phase !== 'win'), zone: window.TroyDebug.game && window.TroyDebug.game.zone }));
+    h.rec(T, '「再玩一次」重新開局', !again.win && again.belly && again.zone <= 1 ? 'pass' : 'fail', JSON.stringify(again));
+  }
+  page.__errors.push(...await page.evaluate(() => window.__vc.errors));
+  h.rec(T, '花的時間', 'info', `${((Date.now() - t0) / 1000).toFixed(0)} 秒跑完遊戲裡 ${s.vt} 秒`);
+  await h.close(T, page);
+}
