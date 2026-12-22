@@ -48,6 +48,10 @@ const JOBS = [
   // 被追時無限加速（12/16 定案＝試聽頁第 1 版組合）：舊＝衝到最快後停住、照打最響一擊；新＝6 層一直循環、不打最響一擊、催促 30 秒一路升到頂
   ['14-被追-舊-衝頂停住', { scene: 'hunt30', C: { HUNT_INF_MODE: 'old' } }],
   ['14-被追-新-6層不打最響一擊催促往上', { scene: 'hunt30', C: { HUNT_INF_MODE: 'six' } }],
+  ['15-警戒-舊-搜索照被追', { scene: 'alert64', C: { ALERT_SND_MODE: 'old' } }],
+  ['15-警戒-新-切斷喘氣搜索數三下', { scene: 'alert64', C: { ALERT_SND_MODE: 'mgs' } }],
+  ['16-平常靠近-舊-加速感一直在', { scene: 'calm20', C: { ALERT_SND_MODE: 'old' } }],
+  ['16-平常靠近-新-靠近才有加速感', { scene: 'calm20', C: { ALERT_SND_MODE: 'mgs' } }],
 ];
 
 // ---------- 頁面裡跑的一段（一次算一個場景片段） ----------
@@ -75,10 +79,15 @@ async function renderSeg(page, seg) {
       if (stepping && (g.phase === 'play' || g.phase === 'intro')) {
         const inp = inputAt(t);
         g.step(t, inp);
-        if (sc.pushGuard && t < (sc.pushUntil || 1e9)) for (const q of g.guards) {   // 追殺時把追兵擋在 4 公尺外，讓追殺一直持續
+        if (sc.pushGuard && t < (sc.pushUntil || 1e9)) for (const q of g.guards) {   // 追殺時把追兵擋在 4 公尺外，讓追殺一直持續；loseAt 之後搬到 30 公尺外（跟丟 → 搜索 → 解除）
           if (q.active === false) continue;
-          const dx = q.x - g.player.x, dz = q.z - g.player.z, d = Math.hypot(dx, dz) || 1;
-          if (d < 4) { q.x = g.player.x + dx / d * 4; q.z = g.player.z + dz / d * 4; }
+          const dx = q.x - g.player.x, dz = q.z - g.player.z, d = Math.hypot(dx, dz) || 1, R = sc.loseAt != null && t >= sc.loseAt ? 30 : 4;
+          if (d < R) { q.x = g.player.x + dx / d * R; q.z = g.player.z + dz / d * R; }
+        }
+        if (sc.approach) {   // 12/17 C1：只留一名衛兵、背對玩家，12 公尺 → 3～11 秒走近到 1.5 公尺 → 停 2 秒 → 13～18 秒退回 12 公尺
+          const qi = g.guards.findIndex((o) => o.active !== false), R = radarAt(t);
+          g.guards.forEach((q, i) => { if (q.active === false) return; if (i !== qi) { q.x = g.player.x + 60; q.z = g.player.z + 60; return; }
+            q.yaw = 0; const dx = q.x - g.player.x, dz = q.z - g.player.z, d = Math.hypot(dx, dz) || 1; q.x = g.player.x + dx / d * R; q.z = g.player.z + dz / d * R; });
         }
         if (seg.driveRamp && g.labDriveSet) g.labDriveSet(seg.driveRamp[0] + (seg.driveRamp[1] - seg.driveRamp[0]) * Math.min(1, t / seg.driveRamp[2]));
         const Pl = g.player; if (Pl) audio.setListener({ x: Pl.x, z: Pl.z, yaw: Pl.yaw });
@@ -91,7 +100,7 @@ async function renderSeg(page, seg) {
       for (const e of out) {
         if (!e) continue;
         if (e.type === 'freeze' && !seg.noFreeze) audio.killFreeze(e.dur != null ? e.dur : 0.6);
-        if (e.type === 'sfx') { audio.cue(e.a, e); if (/caught|takedown|hunt$/.test(String(e.a))) evLog.push([+t.toFixed(2), e.a]); }
+        if (e.type === 'sfx') { audio.cue(e.a, e); if (/caught|takedown|hunt$|hunt_search|hunt_resume|reflex|escape/.test(String(e.a))) evLog.push([+t.toFixed(2), e.a]); }
       }
       if (seg.radar && !seg.noRadar) audio.setRadar(radarAt(t));
       if (seg.huntMaster != null) audio.setMaster(g.hunted && g.phase === 'play' ? seg.huntMaster : 0.8);
@@ -100,7 +109,7 @@ async function renderSeg(page, seg) {
     function inputAt(t) {
       const sc = seg.script || {};
       if (!sc.input) return {};
-      if (sc.input === 'shuttle') { const dir = Math.floor(t / 5) % 2 ? 1 : -1; return { mx: dir, run: true }; }
+      if (sc.input === 'shuttle') { if (sc.loseAt != null && t >= sc.loseAt) return {}; const dir = Math.floor(t / 5) % 2 ? 1 : -1; return { mx: dir, run: true }; }
       if (sc.input === 'east') return { mx: 1 };
       if (sc.input === 'stand') return {};
       return {};
@@ -154,6 +163,10 @@ function segsFor(job) {
         S({ dur: 10.5, opts: { lab: 'hunt' }, script: { input: 'shuttle', pushGuard: true, at: [{ t: 5.5, do: 'stopPush' }] } })];
     case 'hunt':    // 追殺 20 秒：來回跑，追兵擋在 4 公尺外不讓他抓到
       return [S({ dur: 20, opts: { lab: 'hunt' }, script: { input: 'shuttle', pushGuard: true } })];
+    case 'alert64':  // 12/17 C1 A1 B1：補救拍沒踩準 → 被追 → 10 秒起追兵搬遠（跟丟）→ 30 秒轉搜索（一刀切斷）→ 60 秒解除
+      return [S({ dur: 64, opts: { lab: 'hunt', T: { HUNT_MODE: 'mgs' } }, script: { input: 'shuttle', pushGuard: true, loseAt: 10 } })];
+    case 'calm20':   // 12/17 C1：平常（沒被發現），一名衛兵背對著走近到 1.5 公尺再退開
+      return [S({ dur: 20, opts: { startZone: 2, T: { HUNT_MODE: 'mgs' } }, script: { approach: true } })];
     case 'hunt30':  // 一開始就被追，追殺 40 秒（追兵擋在 4 公尺外）：催促 30 秒升到頂、之後停在最急
       return [S({ dur: 40, opts: { lab: 'hunt' }, script: { input: 'shuttle', pushGuard: true } })];
     case 'outro':   // 期末地圖城門區，站 7 秒後城門開（win＋終章字卡）

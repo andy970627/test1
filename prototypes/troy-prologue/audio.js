@@ -189,6 +189,20 @@
     HUNT_URGE_FROM: 0,         // 催促從多少開始（試聽頁第 1 版從 0；被發現那一刻的 DRIVE 比這個高就從那裡開始，不往下掉）
     HUNT_URGE_RISE: 30,        // 幾秒升到 1（試聽頁第 1 版：30 秒內一路升到頂；一直被追就停在最急）
     HUNT_URGE_STEP: 0.05,      // 催促取整（DRIVE 音量快取；0.05 一階聽不出跳）
+    // 警戒與逃脫的聲音（使用者 12/16 定路線 C1 A1 B1，12/17 轉達）：'mgs'＝
+    //   C1 平常的加速感（DRIVE 疊上去的快層）只在靠近危險時升高：DRIVE × 危險度（衛兵距離或起疑程度取大）；
+    //   A1 追兵跟丟（hunt_search）那一刻一刀切斷：無限加速與催促馬上收掉，打最後一記最響一擊，接著喘氣；
+    //   B1 搜索期間聲音回到平常的層，最響一擊回來，一圈一下數三圈（倒數本身是規則的 SEARCH_CYCLES）；
+    //   被發現的瞬間（reflex_open、搜索中又被發現 hunt_resume）一聲提示音；變緊張時鼓聲換層等到下一下低鼓。
+    // 'old'＝12/17 以前（搜索期間照被追的聲音、平常 DRIVE 不看危險、這三個事件沒有聲音）。
+    ALERT_SND_MODE: 'mgs',
+    CALM_DANGER_ALARM: 0.4,    // C1：起疑程度（規則 alarm，平常＝0.4 × 最高起疑）到這個值，危險度＝1
+    CALM_DANGER_ATK: 0.3,      // C1：危險度升高的反應時間（秒）
+    CALM_DANGER_REL: 2,        // C1：危險度退回的反應時間（秒）
+    CALM_DANGER_STEP: 0.05,    // C1：危險度取整（DRIVE 音量快取）
+    SEARCH_ALARM: 0.4,         // B1：搜索期間（和補救拍判定中）混音用的警戒程度上限（平常起疑最高＝0.4）
+    SEARCH_CUT_PANT: 3,        // A1：切斷之後喘幾秒
+    SEARCH_CUT_GAIN: 1,        // A1：最後一記最響一擊的音量倍數（1＝跟平常的最響一擊一樣大，不加大）
     HUNT_ACCEL: 2,             // 逃：從喊聲起幾秒內鼓聲加速到最快（相位推到一圈的最尾端後停住）
     HUNT_VERB: 0.25,           // 逃：最響一擊的餘韻縮到幾秒
     HUNT_VERB_GAIN: 0.25,      // 逃：殘響輸出乘幾倍（−12 dB，長迴盪拿掉）
@@ -465,6 +479,7 @@
     latch: 'latch', bolt: 'latch', door: 'latch', push: 'latch', latchhit: 'latchHit',
     down: 'down', thud: 'down', fall: 'down', takedown: 'takedown', kill: 'down',
     bell: 'bell', alarm: 'bell', hunt: 'bell', hunted: 'bell',
+    reflexopen: 'found', huntresume: 'found', found: 'found', huntsearch: 'searchCut',   // 12/17 警戒與逃脫的聲音（ALERT_SND_MODE 'mgs'；'old' 時不出聲）
     alert: 'alert', suspicious: 'alert',
     alerted: 'alerted', alertover: 'alertOver',
     caught: 'caught', fail: 'caught',
@@ -1141,7 +1156,7 @@
     function minGain() { var K = RK(); return (K && isFinite(K.BEAT_MIN_GAIN)) ? +K.BEAT_MIN_GAIN : C.MIN_GAIN; }
     // 第 k 層在相位 p 的音量：以規則的 layerGain 為準（追殺時 5 層都走鐘形），沒有規則才用備援鐘形
     // ---------- 加速感試聽（聲音測試頁專用；ill 全為預設時，所有分支都不走，輸出和以前逐樣本相同） ----------
-    var ill = { timbre: false, bell: false, layers: 0, u: false, pitch: false, rise: false, roll: false, shep: false, v: false, fake: false, v3: false, v4: false, noHit: false, free: false, drive: null, huntInf: null };   // drive：試聽頁 setDrive 的值；null＝照遊戲 state.drive
+    var ill = { timbre: false, bell: false, layers: 0, u: false, pitch: false, rise: false, roll: false, shep: false, v: false, fake: false, v3: false, v4: false, noHit: false, free: false, drive: null, huntInf: null, alertSnd: null };   // drive：試聽頁 setDrive 的值；null＝照遊戲 state.drive
     function ownBell(k, p, nL) { var K = RK(), sig = (K && K.BELL_SIGMA) || C.BELL_SIGMA; return bell((k + p) / nL, sig * nLayers() / nL); }
     function asymBell(x) { var d = x - C.ILL_CENTER, sg = d > 0 ? C.ILL_SIG_FAST : C.ILL_SIG_SLOW; return Math.exp(-(d / sg) * (d / sg)); }
     // S2：鐘形改成左右不對稱（偏快），再把每個瞬間的四層總和縮放回現行的總和——形狀照新的走，整體音量的起伏和現行一樣
@@ -1170,6 +1185,39 @@
     // 試聽頁用 setDrive 蓋過（null 才照 state）。只在新鼓聲時有作用
     // 12/15 被追時無限加速：開關（試聽頁 setHuntInf 蓋過常數）、條數、催促
     function huntInf() { var m = ill.huntInf != null ? ill.huntInf : C.HUNT_INF_MODE; return m === 'six' && movesOn() && dnOn(); }
+    function alertMgs() { var m = ill.alertSnd != null ? ill.alertSnd : C.ALERT_SND_MODE; return m === 'mgs'; }
+    // 聲音上算不算「被追」：規則的 hunted；ALERT_SND_MODE 'mgs' 時搜索期間（huntPhase 'search'）不算，聲音回到平常的層（B1）
+    function heardHunted(s) { return !!(s && s.hunted) && !(alertMgs() && s.huntPhase === 'search'); }
+    // 'mgs' 變緊張的換層時機：被發現先只響提示音，鼓聲等到下一下低鼓才換成被追的層（補救拍判定中不換，踩準就不換了）。
+    // 回傳這一幀聲音上算不算被追；update 和 huntUpdate 都用它（同一幀結果一樣）
+    var hgate = { pend: null, refl: false, d0: null };
+    function nextBassAt(t) { var per = st.bassPeriod, an = st.bassAnchor; return per > 0 ? an + Math.ceil((t - an) / per - 1e-9) * per : t; }
+    function huntGate(s, now) {
+      var raw = heardHunted(s);
+      if (!raw || !alertMgs() || !movesOn()) { hgate.pend = null; hgate.d0 = null; return raw; }
+      if (hgate.d0 == null) hgate.d0 = st.hunted ? null : driveNow();   // 催促起點＝被發現那一刻聽到的 DRIVE（不是換層那刻：規則的 DRIVE 那時已經往上衝了）
+      if (st.hunted) { hgate.refl = false; return true; }
+      if (s.reflex) { hgate.pend = null; hgate.refl = true; return false; }
+      if (hgate.pend == null) hgate.pend = hgate.refl ? now : nextBassAt(now + 0.05);   // 補救拍沒踩準：那一下低鼓就是「下一下」，判完馬上換
+      hgate.refl = false;
+      return now >= hgate.pend - C.LOOKAHEAD;
+    }
+    // C1：危險度 0～1＝max（最近的衛兵距離換成的急度、起疑程度 / CALM_DANGER_ALARM），每幀在 update 裡平滑
+    var calm = { target: 0, u: 0, last: null, dist: null };
+    function calmStep(s, now) {
+      var d = null, pl = s && s.player;
+      if (pl && s.guards) for (var i = 0; i < s.guards.length; i++) {
+        var q = s.guards[i]; if (!q || q.active === false || !isFinite(q.x) || !isFinite(q.z)) continue;
+        var dd = Math.hypot(q.x - pl.x, q.z - pl.z); if (d == null || dd < d) d = dd;
+      }
+      calm.dist = d;
+      var a = C.CALM_DANGER_ALARM > 0 && !s.hunted ? clamp((+s.alarm || 0) / C.CALM_DANGER_ALARM, 0, 1) : 0;   // 搜索期間規則 alarm 釘在 1，只看衛兵距離
+      calm.target = Math.max(a, d == null ? 0 : radarUrge(d));
+      var dt = calm.last == null ? 0 : Math.max(0, now - calm.last); calm.last = now;
+      var tc = calm.target > calm.u ? C.CALM_DANGER_ATK : C.CALM_DANGER_REL;
+      calm.u += (calm.target - calm.u) * (tc > 0 ? 1 - Math.exp(-dt / tc) : 1);
+    }
+    function calmDanger() { var q = C.CALM_DANGER_STEP > 0 ? C.CALM_DANGER_STEP : 0, u = clamp(calm.u, 0, 1); return q ? Math.round(u / q) * q : u; }
     function dnLines(hunted) { return (hunted && huntInf()) ? Math.max(2, C.HUNT_INF_LINES | 0) : baseLayerCount(hunted) + 2; }
     function huntUrge() {               // 被發現起越來越急：urge0 → 1，HUNT_URGE_RISE 秒；取整給快取用
       if (hm.huntT0 == null) return null;
@@ -1180,6 +1228,8 @@
       var d = ill.drive != null ? ill.drive : (lastState && lastState.drive);
       d = (typeof d === 'number' && isFinite(d)) ? Math.max(0, Math.min(1, d)) : 0;
       if (ill.drive == null && st.hunted && huntInf()) { var hu = huntUrge(); if (hu != null) return hu; }   // 被追：催促照被追的時間走（試聽頁 setDrive 仍優先）
+      if (ill.drive == null && !st.hunted && alertMgs() && movesOn() && lastState && lastState.hunted && hgate.d0 != null) return hgate.d0;   // 被發現到換層之間（補救拍判定中）：停在被發現那一刻
+      if (ill.drive == null && !st.hunted && alertMgs() && movesOn()) d *= calmDanger();   // C1：平常只在靠近危險時才有加速感（離衛兵遠又沒人起疑＝0）
       return (radar && radar.u > 0) ? radarDrive(d, radar.u) : d;   // 衛兵越近鼓越急：沒傳距離時 radar.u 一直是 0
     }
     // 衛兵越近鼓越急：距離來源＝試驗場 setRadar(公尺)，沒有就讀 state.radarDist；都沒有＝關。每幀在 update 裡平滑
@@ -2157,7 +2207,7 @@
       distWet.gain.cancelScheduledValues(now); distWet.gain.setTargetAtTime(d, now, tc);
     }
     function huntUpdate(s, now) {       // 每幀：從規則狀態判斷是逃、躲還是平常（開關關著時什麼都不動）
-      var hu = !!s.hunted, pl = s.player, searching = false;
+      var hu = huntGate(s, now), pl = s.player, searching = false;   // ALERT_SND_MODE 'mgs'：搜索期間算甩掉（B1）
       (s.guards || []).forEach(function (q) { if (q && q.active !== false && q.search && !q.search.done) searching = true; });
       var want = !hu ? 'none' : (searching && pl && pl.hidden ? 'hide' : 'escape'), was = hm.mode;
       if (hm.back && now > hm.back.t0 + C.ESCAPED_BACK + 0.6) { hm.back = null; hm.pulse = null; }
@@ -2168,11 +2218,13 @@
       var inf = huntInf();
       if (was === 'none' && want !== 'none') {            // 催促起點：被發現那一刻（從那一刻的 DRIVE 開始，不往下掉）
         var d0 = lastState && typeof lastState.drive === 'number' && isFinite(lastState.drive) ? clamp(lastState.drive, 0, 1) : 0;
+        if (alertMgs() && hgate.d0 != null) d0 = hgate.d0;
         hm.huntT0 = now; hm.urge0 = Math.max(C.HUNT_URGE_FROM, d0);
       }
       if (want === 'none') hm.huntT0 = null;
       if (inf && want === 'escape') {                     // 被追時無限加速：不衝頂停住，照常循環（6 條＋催促）；換層時機照舊
         var callT2 = now - hm.callT < 1 ? hm.callT : now, t02 = Math.max(now + 0.02, callT2 + C.HUNT_ORDER_GAP);
+        if (alertMgs() && hgate.pend != null && was === 'none') t02 = Math.max(now + 0.02, hgate.pend - 0.01);   // 'mgs'：從那一下低鼓起換成被追的層
         if (was === 'hide') { hideFilter(false, now, C.FOUND_OPEN); CUES.huntCall(now + 0.01, { id: hm.callId, delay: 0.3 }); t02 = now + 0.02; }
         hm.back = null; hm.pulse = null; killBeatsAfter(t02, now, true);   // 還沒響的拍收掉，下一次預排照被追的 6 條重排
         huntVerbG.gain.setTargetAtTime(C.HUNT_VERB_GAIN, now, was === 'hide' ? 0.05 : 0.1); glideOn(now, was === 'hide');
@@ -2187,6 +2239,8 @@
       } else if (want === 'hide') {                       // 躲：鼓 0.5 秒內悶下去，回到照規則排拍（踩得上的拍要在），長音收掉
         hideFilter(true, now, C.HIDE_DUCK_TIME); killBeatsAfter(now + 0.02, now); hm.pulse = null;
         huntVerbG.gain.setTargetAtTime(1, now, 0.1); glideOff(now, 0.4);
+      } else if (want === 'none' && inf && alertMgs() && !hm.pulse) {   // A1 追兵跟丟（轉搜索）或補救後甩掉：一刀切斷，6 條與催促馬上收掉，鼓直接回平常的條數
+        hideFilter(false, now, 0.05); killBeatsAfter(now + 0.02, now, true); huntVerbG.gain.setTargetAtTime(1, now, 0.05); glideOff(now, 0.05);
       } else if (want === 'none') {                       // 甩掉：濾波打開，脈衝 2 秒淡出、循環的鼓 2 秒淡入（無限加速時沒有脈衝，鼓直接回巡邏的條數）
         hideFilter(false, now, 0.3); if (inf && !hm.pulse) killBeatsAfter(now + 0.02, now); huntVerbG.gain.setTargetAtTime(1, now, 0.3); glideOff(now, 1);
         if (hm.pulse) { hm.pulse.p0 = hm.pulse.p1 = 1 - 1e-3; hm.pulse.dur = 0; hm.back = { t0: now + 0.02 }; killBeatsAfter(now + 0.02, now); hm.pulse.t = now + 0.02; }
@@ -3000,6 +3054,17 @@
         }
         CUES.step(t + 0.05); CUES.step(t + 0.2);
       },
+      found: function (t) {               // 'mgs' 被發現的瞬間（reflex_open、搜索中又被發現 hunt_resume）：同起疑的青銅刮擦＋低鼓一擊；鼓聲換層等下一下低鼓
+        if (!alertMgs()) return;
+        CUES.alert(t);
+      },
+      searchCut: function (t) {           // A1 追兵跟丟、轉搜索：一刀切斷（鼓在 huntUpdate 收掉），補打最後一記最響一擊，接著喘氣
+        if (!alertMgs() || !movesOn()) return;
+        var g = ctx.createGain(); g.gain.value = C.SEARCH_CUT_GAIN; g.connect(rhythmBus);
+        coverHit(g, t + 0.02, false);
+        if (log) log.push({ type: 'searchCut', t: t + 0.02 });
+        CUES.pantStart(t + 0.35, { dur: C.SEARCH_CUT_PANT });
+      },
       escape: function (t) {              // 甩掉追兵：喘一口氣，節奏退去後的空
         stopAlertedDrone(t);
         var f = noise(cueBus, t, 'bandpass', 1200, 0.8, 0.3, 0.1, 0.8); f.frequency.exponentialRampToValueAtTime(450, t + 0.9);
@@ -3300,6 +3365,7 @@
       // 序：黑底一次一句、每句一段聲音（畫面呼叫；名稱 cart／gate／cheer／feast，見 STORY_CUES）
       storyCue: storyCue, storyCueStop: storyCueStop,
       // 催促 DRIVE：試聽頁用 setDrive(0～1) 蓋過 state.drive（可每幀呼叫，不重排已排好的拍，之後的拍照新值）；setDrive(null) 回到照 state。遊戲不呼叫，直接傳 state.drive
+      setAlertSnd: function (m) { ill.alertSnd = (m === 'mgs' || m === 'old') ? m : null; dCacheKey = ''; }, getAlertSnd: function () { return { mode: ill.alertSnd != null ? ill.alertSnd : C.ALERT_SND_MODE, danger: calm.u, dangerStep: calmDanger(), dist: calm.dist, pend: hgate.pend, drive: driveNow() }; },
       setHuntInf: function (m) { ill.huntInf = (m === 'six' || m === 'old') ? m : null; dCacheKey = ''; }, getHuntInf: function () { return { mode: ill.huntInf != null ? ill.huntInf : C.HUNT_INF_MODE, on: huntInf(), urge: st.hunted && huntInf() ? huntUrge() : null, lines: dnLines(st.hunted) }; },
       setDrive: function (v) { ill.drive = v == null ? null : Math.max(0, Math.min(1, +v || 0)); }, getDrive: function () { return driveNow(); },
       // 衛兵越近鼓越急：setRadar(公尺) 蓋過 state.radarDist；null 回到照 state。getRadar 給面板
@@ -3326,6 +3392,7 @@
         lastState = s;
         failUpdate(s, now);   // 被抓：遊戲各層退音；重來：回原音量
         radarStep(now);       // 衛兵越近鼓越急
+        calmStep(s, now);     // C1：危險度（平常的加速感只在靠近危險時升高）
         var tabK = (ill && ill.u ? 'u' : '') + (ill ? (ill.layers | 0) + (ill.v4 ? 'v4' : '') : '') + ',' + ruleM() + ',' + nLayers();   // 試聽模式、層數、每圈拍數也算進來（規則物件被就地改也看得到）
         if (!tabFromRules && getRules() && (getRules() !== tabTried || RK() !== tabTriedT || tabK !== tabTriedK)) { tabTried = getRules(); tabTriedT = RK(); tabTriedK = tabK; refreshTables(); }   // 規則、常數或上面這些狀態換了才重試
         else if (!(ill && ill.u) && tables[0] && tables[0].length !== ruleM()) refreshTables();   // 每圈拍數變了（第二步 7→6）就重建表
@@ -3402,7 +3469,8 @@
           var prog = s.gate.need ? clamp(s.gate.progress / s.gate.need, 0, 1) : 0.5;
           CUES._creak(now + 0.01, 0.12 + 0.18 * prog);
         }
-        var al = clamp(+s.alarm || 0, 0, 1), hu = !!s.hunted;
+        var al = clamp(+s.alarm || 0, 0, 1), hu = huntGate(s, now);   // 'mgs'：搜索期間聲音回到平常的層
+        if (s.hunted && !hu) al = Math.min(al, C.SEARCH_ALARM);   // 'mgs' 搜索、補救拍判定中：規則 alarm 釘在 1，混音照起疑的上限（不然整體比被追還大聲約 8 dB）
         if (Math.abs(al - st.alarm) > 1e-4 || hu !== st.hunted) {
           st.alarm = al; st.hunted = hu;
           if (hu) stopAlertedDrone(now);
