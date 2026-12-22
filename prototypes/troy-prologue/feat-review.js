@@ -8,7 +8,7 @@
   'use strict';
   const TF = window.TroyFeatures = window.TroyFeatures || {};
   const DIR = 'media/review/';
-  // id 不要重複用；vers 第一個是預設版本；cues 是可以直接跳過去的時間點（秒）；picks 是一鍵結論
+  // id 不要重複用；vers 第一個是預設版本；cues 是可以直接跳過去的時間點（秒）；picks 是一鍵結論；版本可加 why（一句設計理由，切到那版時顯示）
   const ITEMS = [
     { id: 'alert15', type: 'audio', name: '15 整段追殺的聲音', len: 64, ask: '追兵跟丟時，加速一刀切斷、喘氣、再數三下，這樣聽起來合理嗎？',
       vers: [{ k: '新版', f: 'alert15-new.mp3' }, { k: '舊版', f: 'alert15-old.mp3' }],
@@ -16,6 +16,12 @@
     { id: 'near16', type: 'audio', name: '16 平常有衛兵走近的聲音', len: 20, ask: '新版離衛兵遠時沒有加速感，走近才慢慢出現。比一直都有好嗎？',
       vers: [{ k: '新版', f: 'near16-new.mp3' }, { k: '舊版', f: 'near16-old.mp3' }],
       cues: [[0, '衛兵還遠'], [3, '開始走近'], [11, '最近'], [13, '被發現']], picks: ['用新版', '留舊版', '還要改'] },
+    { id: 'caught17', type: 'audio', name: '17 被衛兵抓到那一刻', len: 16, ask: '前半是迎面撞上衛兵，後半是被追上。哪一版最像「完了」，又聽很多次也不煩？',
+      vers: [{ k: '現行', f: 'caught17-bell.mp3', why: '重擊加警鐘：像系統宣布失敗，最清楚，也最重。' },
+        { k: 'A 一把抓住', f: 'caught17-grab.mp3', why: '抓你的是人：拉到布、手甲撞上、一口氣突然斷掉。最短、最貼身，和撞到衛兵最搭。' },
+        { k: 'B 鼓聲斷掉（推薦）', f: 'caught17-drumstop.mp3', why: '你一路靠鼓聲藏身，鼓慢下來、散掉，就是沒得躲了。和核心玩法直接相關，大約兩秒就收乾淨。' },
+        { k: 'C 號角傳開', f: 'caught17-horn.mp3', why: '你把城吵醒了：身邊先吹，遠處兩支接著回應。故事感最強，拖得比較長。' }],
+      cues: [[2.5, '撞上前'], [4, '撞上被抓'], [10.5, '被追上前'], [12, '被追上被抓']], picks: ['留現行', '用 A', '用 B', '用 C', '都不要'] },
     { id: 'promo1', type: 'video', name: '宣傳片粗剪（沒有字、沒有聲音）', len: 40, ask: '鏡頭順序和長短可以嗎？哪一秒要換，播到那裡停下來寫。',
       vers: [{ k: '粗剪', f: 'promo-v1.mp4' }],
       cues: [[0, '城外'], [13.5, '木馬腹中'], [22, '被發現'], [29.4, '快剪'], [34.6, '片名位置']], picks: ['可以用', '還要改'] },
@@ -103,7 +109,7 @@
           const vr = el('div', 'rpRow'), vbs = item.vers.map((v, i) => btn(v.k, () => swap(i))); if (vbs.length > 1) vr.append(el('span', 'rpDim', '版本（切換時接著同一秒播）'), ...vbs);
           const cr = el('div', 'rpRow'); cr.append(el('span', 'rpDim', '跳到'), ...item.cues.map(([s, t]) => btn(mmss(s) + ' ' + t, () => { seek(s); const m = M(); if (m.paused) start(m); })));
           const ta = el('textarea'); ta.placeholder = '寫回饋（會記下現在播到第幾秒、哪一版）'; ta.value = drafts[item.id] || ''; ta.oninput = () => { drafts[item.id] = ta.value; };
-          const old = el('div');
+          const why = el('div', 'rpDim'), old = el('div');
           const save = pick => {
             const text = ta.value.trim(); if (!pick && !text) { note.textContent = '先寫一句，或直接按一個結論。'; ta.focus(); return; }
             const m = M(), rec = noteOf(item, item.vers[st.v].k, m ? m.currentTime : 0, pick, text);
@@ -115,9 +121,10 @@
           function paint() {
             const m = M(), t = m ? m.currentTime : 0, d = m && m.duration || item.len;
             pp.textContent = m && !m.paused ? '暫停' : '播放'; bar.max = d; bar.value = t; time.textContent = mmss(t) + ' / ' + mmss(d);
+            why.textContent = item.vers[st.v].why || '';
             lp.classList.toggle('on', loop); lp.setAttribute('aria-pressed', loop); vbs.forEach((b, i) => { b.classList.toggle('on', i === st.v); b.setAttribute('aria-pressed', i === st.v); });
           }
-          main.append(el('div', null, item.ask), stage, err, row); if (vbs.length > 1) main.append(vr); main.append(cr, ta, pk, old);
+          main.append(el('div', null, item.ask), stage, err, row); if (vbs.length > 1) main.append(vr); if (item.vers.some(v => v.why)) main.append(why); main.append(cr, ta, pk, old);
           if (play) start(make(st.v)); paint(); past();
         }
         show(ITEMS.find(i => i.id === lastId) || ITEMS[0], false);

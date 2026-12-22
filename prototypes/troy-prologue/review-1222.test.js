@@ -16,7 +16,7 @@ test('素材回饋自成一段，不混進問題標記，也不寫遊戲時間',
   const t = summaryText([{ started: Date.UTC(2026, 11, 22), span: 60, zones: {}, log: [], marks: [m] }]);
   assert.match(t, /【問題標記】\n- （沒有）\n【素材回饋】\n1\. \[15 整段追殺的聲音\] 新版，播到 0:31：結論「用新版」，切斷那一下很清楚/);
   assert.strictEqual(assetText([{ note: '一般標記' }]), '');
-  assert.strictEqual(noteOf(ITEMS[2], '粗剪', 5, '', '').ver, '');
+  assert.strictEqual(noteOf(ITEMS.find(i => i.id === 'promo1'), '粗剪', 5, '', '').ver, '');
 });
 test('沒帶 ?report=1 時不開（回傳空的鉤子）；主檔有載入，排在 feat-report.js 後面', () => {
   assert.deepStrictEqual(V.init({ query: new URLSearchParams('') }), {});
