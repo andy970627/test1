@@ -1,5 +1,11 @@
 # 角色筆記：畫面
 
+## 12/23 左下角版面、提示換區（整關自動跑的小修，清單 `docs/process/auto-run-2026-12-23.md`）
+- 左下角由下往上：回總入口按鈕（`../nav.js`）、`#breath`、`#feetKeys`。`#feetKeys` 是 `#breath` 的子元素，跟 HUD 一起收；有按鈕的頁面 `#breath` 才往上移 30px。左下角再加東西請往上疊。
+- 提示：只在某個地方有用的提示，在 `HINT_VALID` 寫條件（例：`trapdoor` 只在腹中）。換區時正在顯示的那則停滿 `HINT_MIN` 就收，排隊中的不丟。
+- 規則的失敗提示寫預設的 `F J`、`F＋J`，`showOver()` 換成 `KL` 的鍵名。
+- 頁面第二行要有 `<meta charset="utf-8">`，第一行留給 `<title>`（打包工具要求）；`entries.test.js` 會檢查。
+
 ## 12/22 被追時拉寬視野（`?chasefov=88`，預設關，使用者選鏡頭 A1）
 - `index.html` 的 `CHASE`／`chaseFov()`，在 `sync()` 裡、`bsCamera()` 之前呼叫。拉寬 0.7 秒、收回 1.4 秒，數字在 `CHASE.IN`／`CHASE.OUT`。
 - **背刺定格也會改視野**：`BS.fov0` 記著定格前的值。定格中 `chaseFov` 只改這個值、不碰鏡頭，定格結束會接回正確的視野。之後再加會改視野的效果，也照這個順序接。
