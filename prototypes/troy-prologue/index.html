@@ -716,6 +716,7 @@ if (new URLSearchParams(location.search).get('map') === 'demo') document.write('
 <script src="feat-alertdir.js"></script>  <!-- 12/15 追殺脫身：起疑方向弧形、補救拍、警報倒數（規則串） -->
 <script src="feat-hop.js"></script>       <!-- 12/15 被追時小衝：踩準落腳處的回紋石板（規則串） -->
 <script src="feat-ground.js"></script>    <!-- 12/15 腳印、格子（一格一步、8 公尺粗縫）與聲圈（最響一擊、被追細波紋）（畫面串） -->
+<script src="feat-jump.js"></script>      <!-- 12/22 影子跳點：對準時影子裡的落點圈（越接近最響一擊越收），只在 ?jump= 開 -->
 <script src="feat-report.js"></script>    <!-- 12/22 試玩紀錄與問題標記：只在 ?report=1 開（B 標問題、自動數值、自動錄影、一鍵匯出 zip） -->
 <script>
 (() => {
@@ -790,6 +791,10 @@ const STEP_Q = ['glide', 'stride', 'manual'].includes(URLQ.get('step')) ? URLQ.g
 const FEET_Q = URLQ.get('ctl') === 'feet' || (URLQ.get('ctl') !== 'old' && !URLQ.get('lab') && URLQ.get('moves') !== '0');
 const FEET_KEYS = { KeyF: 'L', KeyJ: 'R' }, FEET_CHORD_MS = 70;
 let feetLast = null;                               // 上一下腳鍵 {code, at（performance.now）}
+// 12/22 操作方案 B「影子跳點」（Andy 12/22 開工；操作形式樹 B6＋C3＋D4＋E6）：?jump=1 滑鼠左鍵按住＝對準視線方向的影子，最響一擊落下時放開＝一口氣滑進去；
+//   ?jump=feet F、J 一起按住＝對準、放開＝跳（這時兩鍵一起不再是衝刺，衝刺用 Shift）。和 ?ctl=old 搭就是方向鍵走路＋跳點。規則 JUMP_MODE。
+const JUMP_Q = ['1', 'mouse', 'feet'].includes(URLQ.get('jump')) ? (URLQ.get('jump') === 'feet' && FEET_Q ? 'feet' : 'mouse') : null;
+let jumpHeld = false;                              // 對準中（左鍵或 F＋J 按住）
 // 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：12/18 起整關預設 hits（和地形、走法、追殺一樣由頁面打開）；?gate=hold 回到按住推門；試驗場沒帶就交給規則（規則預設 hold）
 const GATE_Q = ['hits', 'hold'].includes(URLQ.get('gate')) ? URLQ.get('gate') : null;
 // 試驗場的說明側欄內容（共用 ../nav.js 的 OdysseyNav.mount 畫）：這頁在試什麼、注意聽看什麼、面板數字、試玩題目、出處。
@@ -3510,6 +3515,13 @@ function newGame() {
     if (URLQ.get('mash') !== 'old') opts.T.MANUAL_MASH = true;   // ?mash=old：亂按不變慢也不變吵（12/18 手感提案，暫定，Mac 實測再確認）
     if (URLQ.get('huntwalk') !== 'old') opts.T.HUNT_HOLD_WALK = true;   // 12/21 支援：被追時按住方向鍵照拍子走（不然燈亮要一步一步踩、又不能跑，像定住）；?huntwalk=old 退回
   }
+  if (JUMP_Q) {   // 12/22 影子跳點；外部設定（給接路線的工作串）：&jumpwin=cover|bass|any、&jumpwhen=always|lit、&jumpspots=auto|shadows|level|both、&jumprange=公尺
+    opts.T.JUMP_MODE = true;
+    if (['cover', 'bass', 'any'].includes(URLQ.get('jumpwin'))) opts.T.JUMP_WINDOW = URLQ.get('jumpwin');
+    if (['always', 'lit'].includes(URLQ.get('jumpwhen'))) opts.T.JUMP_WHEN = URLQ.get('jumpwhen');
+    if (['auto', 'shadows', 'level', 'both'].includes(URLQ.get('jumpspots'))) opts.T.JUMP_SPOTS = URLQ.get('jumpspots');
+    if (+URLQ.get('jumprange') > 0) opts.T.JUMP_RANGE = Math.min(20, +URLQ.get('jumprange'));
+  }
   if (FEET_Q) { opts.T.FEET_MODE = true; if (opts.T.STEP_MODE !== 'manual') opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_MASH = true; }   // 12/21 左右腳
   if (LAB === 'walk' && STEP_Q && !FEET_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
@@ -4427,7 +4439,8 @@ function readInput() {
     //   beatTap 空白鍵剛按下（只有那一幀）、beatTapAt 按下時間（和 actAt 同算法）、beatUp 空白鍵剛放開、breathNow 右鍵按著（規則立刻屏息，不等 TAP_MAX）
     beatTap: !!pend.beatTap, beatTapAt: pend.beatTapAt, beatUp: !!pend.beatUp, breathNow: !!mouseBreath,
     bellyOpen: !!pend.bellyOpen,
-    foot: pend.foot || null, footAt: pend.footAt,   // 12/21 左右腳：這一幀按下的腳鍵與按下時間（規則 FEET_MODE 關著時不讀）                   // 12/20 教學 A：練習清單做完，同伴立刻開門
+    foot: pend.foot || null, footAt: pend.footAt,
+    jumpAim: jumpHeld, jumpRel: !!pend.jumpRel, jumpAt: pend.jumpAt,   // 12/22 影子跳點：按住對準、放開那一幀與時間   // 12/21 左右腳：這一幀按下的腳鍵與按下時間（規則 FEET_MODE 關著時不讀）                   // 12/20 教學 A：練習清單做完，同伴立刻開門
     interact: k('KeyE'),
     run: k('ShiftLeft') || k('ShiftRight'), crouch: k('AltLeft') || k('AltRight'),   // 搭配動作：按住的狀態（規則 MOVES_MODE 關著時不讀）
   };
@@ -6762,12 +6775,22 @@ let mouseBreath = false;   // 按住滑鼠右鍵＝屏息
 canvas.addEventListener('mousedown', e => {
   if (!active()) return;
   if (e.button === 2) { mouseBreath = true; telInput('Mouse2', true); return; }
+  if (e.button === 0 && locked && JUMP_Q === 'mouse') { jumpHeld = true; telInput('Mouse0', true); return; }   // 12/22 影子跳點：左鍵按住對準
   if (locked) return;
   drag = { x: e.clientX, y: e.clientY };
   lockPointer();
 });
-window.addEventListener('mouseup', e => { if (e.button === 2) { if (mouseBreath) telInput('Mouse2', false); mouseBreath = false; } drag = null; });
-window.addEventListener('blur', () => { mouseBreath = false; });
+window.addEventListener('mouseup', e => {
+  if (e.button === 2) { if (mouseBreath) telInput('Mouse2', false); mouseBreath = false; }
+  if (e.button === 0 && jumpHeld && JUMP_Q === 'mouse') jumpRelease();   // 12/22 影子跳點：放開＝跳
+  drag = null;
+});
+window.addEventListener('blur', () => { mouseBreath = false; jumpHeld = false; });
+function jumpRelease() {                            // 放開那一刻的音訊時間（扣輸出延遲，和衝刺同一套）
+  jumpHeld = false; telInput(JUMP_Q === 'mouse' ? 'Mouse0' : 'KeyF', false);
+  if (!game || paused) return;
+  pend.jumpRel = true; pend.jumpAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined;
+}
 // 滑鼠轉視角的跳值防護（11/11 使用者回報「看的方向突然自己轉掉」）：
 //   (1) 指標鎖定時 Windows 的 Chrome 偶爾送出一次幾百像素的 movementX/Y（滑鼠沒動那麼多），鎖定後頭一兩個事件也常是跳值：
 //       鎖定後丟掉前 MOUSE_SKIP 個事件；單次超過 MOUSE_SPIKE、或超過 MOUSE_JUMP 且是最近平均的 MOUSE_JUMP_X 倍的事件當跳值丟掉
@@ -6843,7 +6866,9 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space') { pend.beatTap = true; pend.beatTapAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }   // 12/2 節拍鍵：按下那一刻
   if (FEET_Q && FEET_KEYS[e.code]) {                  // 12/21 左右腳：F 左、J 右；另一腳差不到 FEET_CHORD_MS 跟著按＝衝刺
     const now = performance.now(), at = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined;
+    if (JUMP_Q === 'feet' && feetLast && feetLast.code !== e.code && now - feetLast.at < FEET_CHORD_MS) { feetLast = null; jumpHeld = true; return; }   // 12/22 雙腳跳：兩鍵一起按住＝對準，放開任一鍵＝跳
     if (feetLast && feetLast.code !== e.code && now - feetLast.at < FEET_CHORD_MS) { pend.dash = true; pend.actAt = feetLast.audioAt != null ? feetLast.audioAt : at; feetLast = null; return; }
+    if (JUMP_Q === 'feet' && jumpHeld) return;
     if (!pend.foot) { pend.foot = FEET_KEYS[e.code]; pend.footAt = at; }
     feetLast = { code: e.code, at: now, audioAt: at };
   }
@@ -6851,6 +6876,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => {
   if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();   // Windows 的 Chrome／Edge 是放開 Alt 時才把焦點移到選單，放開也要擋
   if (keys[e.code]) { telInput(e.code, false); if (e.code === 'Space' && game && !paused) pend.beatUp = true; } keys[e.code] = false;   // 12/2 節拍鍵：空白鍵放開那一幀
+  if (JUMP_Q === 'feet' && jumpHeld && FEET_KEYS[e.code]) jumpRelease();   // 12/22 雙腳跳：放開任一腳鍵＝跳
 });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 // 分頁切走：畫面停了但音訊時鐘照走，回來時規則時間會一次大跳；遊玩中就自動暫停（pause 會一併停音訊時鐘），回來停在暫停畫面
@@ -6925,10 +6951,12 @@ if (FEET_Q) {
   const kl = document.querySelector('#pause .keysLine');
   if (kl) kl.innerHTML = '<span><kbd>F</kbd><kbd>J</kbd> 輪流踩＝走</span><span><kbd>F</kbd>＋<kbd>J</kbd> 衝刺</span><span><kbd>空白鍵</kbd> 屏息</span><span><kbd>E</kbd> 暗殺、推門閂、上下馬</span>';
 }
-if (FEET_Q) {
+if (FEET_Q || JUMP_Q) {
   const d = document.createElement('div'); d.id = 'feetKeys';
   d.style.cssText = 'position:fixed;z-index:8000;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(44px + env(safe-area-inset-bottom,0px));pointer-events:none;font:13px/1.6 var(--text,system-ui);color:#efe4cf;background:rgba(20,16,16,.72);padding:4px 10px;border-radius:2px';
-  d.textContent = 'F J 輪流踩＝走・F＋J 一起＝衝刺・滑鼠管方向';
+  d.textContent = JUMP_Q === 'feet' ? 'F J 輪流踩＝走・F＋J 一起按住看影子，最響一擊放開＝跳過去・Shift 衝刺'
+    : JUMP_Q ? (FEET_Q ? 'F J 輪流踩＝走' : 'W A S D 走') + '・左鍵按住看影子，最響一擊放開＝跳過去'
+    : 'F J 輪流踩＝走・F＋J 一起＝衝刺・滑鼠管方向';
   document.body.appendChild(d);
 }
 // 回總首頁：共用的 ../nav.js；沒載到或沒有總首頁可去（claude.ai 試玩頁未設定網址）就隱藏按鈕

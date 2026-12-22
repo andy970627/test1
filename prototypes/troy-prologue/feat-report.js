@@ -30,7 +30,7 @@
   }
   const mmss = s => (Number.isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '—');
   const dur = s => (s >= 60 ? Math.floor(s / 60) + ' 分 ' + Math.round(s % 60) + ' 秒' : Math.round(s) + ' 秒');
-  const KIND = { zone: '進入', hunt: '被發現、開始追', caught: '被抓', fail: '失敗', win: '過關', stuck: '卡住（25 秒沒走開）', takedown: '暗殺', retry: '重來', mark: '標記' };
+  const KIND = { zone: '進入', hunt: '被發現、開始追', caught: '被抓', fail: '失敗', win: '過關', stuck: '卡住（25 秒沒走開）', takedown: '暗殺', retry: '重來', mark: '標記', jump: '影子跳點' };
   function whereOf(a) { return (a.zoneLabel || ('第 ' + a.zone + ' 區')) + '｜遊戲 ' + mmss(a.gt) + (a.vt != null ? '｜影片 ' + mmss(a.vt) : ''); }
   function summaryText(sessions) {
     const L = [];
@@ -43,6 +43,12 @@
       if (!zs.length) L.push('- （還沒進遊戲）');
       for (const k of zs) { const Z = S.zones[k]; L.push('- ' + (Z.label || '第 ' + k + ' 區') + '：' + dur(Z.sec) + '，進入 ' + Z.enters + ' 次，被發現 ' + Z.hunts + '，被抓 ' + Z.caught + '，失敗 ' + Z.fails + '，暗殺 ' + Z.takedowns + '，卡住 ' + Z.stuck); }
       if (S.tel) L.push('- 整局（試玩數據）：失敗 ' + S.tel.fails + '，重來 ' + S.tel.retries + (S.tel.steps && S.tel.steps.rate != null ? '，腳步踩在鼓聲裡的比例 ' + Math.round(S.tel.steps.rate * 100) + '%' : '') + (S.tel.fpsMedian ? '，幀率中位數 ' + Math.round(S.tel.fpsMedian) : ''));
+      const M = S.moves;   // 12/22 走法數字（左右腳、影子跳點）：遊戲裡自動記，不用手動數
+      if (M && (M.feet || M.jump)) {
+        L.push('【走法數字】');
+        if (M.feet && M.feet.n) L.push('- 左右腳：' + M.feet.n + ' 步，踩在鼓點上 ' + M.feet.ok + '（' + Math.round(M.feet.ok / M.feet.n * 100) + '%），同一腳連踩 ' + M.feet.stumble);
+        if (M.jump && M.jump.n) L.push('- 影子跳點：放開 ' + M.jump.n + ' 次，跳成功 ' + M.jump.ok + '，最響一擊外放開 ' + M.jump.miss + '，沒對到影子 ' + M.jump.none + (M.jump.errs && M.jump.errs.length ? '，放開離最響一擊中位 ' + Math.round(M.jump.errs.slice().sort((a, b) => a - b)[Math.floor(M.jump.errs.length / 2)] * 1000) + ' 毫秒' : ''));
+      }
       L.push('【問題標記】');
       if (!(S.marks || []).length) L.push('- （沒有）');
       (S.marks || []).forEach((m, i) => L.push((i + 1) + '. [' + (m.cat || '未分類') + '] ' + whereOf(m) + '：' + (m.note || '（沒寫備註）') + '｜' + [m.hunted ? '被追中' : '', m.hint ? '提示：' + m.hint : '', m.beat || '', m.pt ? '點在畫面 ' + Math.round(m.pt[0] * 100) + '%,' + Math.round(m.pt[1] * 100) + '%' : '沒點位置', m.img ? '截圖 ' + m.img : ''].filter(Boolean).join('｜')));
@@ -61,7 +67,7 @@
       const q = host.query;
       if (!q || q.get('report') !== '1' || typeof document === 'undefined') return {};
       const SID = 's' + Date.now().toString(36), T0 = performance.now(), CATS = ['畫面／美術', '提示文字', '操作手感', '機制', '聲音', '其他'];
-      const S = { sid: SID, started: Date.now(), span: 0, query: location.search, zones: {}, log: [], marks: [], video: null, tel: null };
+      const S = { sid: SID, started: Date.now(), span: 0, query: location.search, zones: {}, log: [], marks: [], video: null, tel: null, moves: { feet: null, jump: { n: 0, ok: 0, miss: 0, none: 0, errs: [] } } };
       const TD = () => window.TroyDebug || {};
       const txt = id => { const el = host.$(id); return el && !el.hidden && el.offsetParent !== null ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
       const zoneLabel = () => [txt('zoneNo'), txt('zoneName')].filter(Boolean).join(' ');
@@ -260,6 +266,10 @@ body.playing .rpChip{display:block}.rpChip b{color:#d9573a;font-weight:600}
         event(e) {
           const g = host.game(); if (!e || e.type !== 'sfx' || !g) return;
           if (e.a === 'hunt') log('hunt', g); else if (e.a === 'caught') log('caught', g); else if (e.a === 'takedown') log('takedown', g);
+          else if (e.a === 'jump') {   // 12/22 影子跳點：每一次放開都記（成功、最響一擊外、沒對到影子）
+            log('jump', g, { why: e.ok ? '跳進' + (e.shadow || '影子') : e.ok === false ? '最響一擊外放開' : '沒對到影子', err: Number.isFinite(e.err) ? +e.err.toFixed(3) : null });
+            const J = S.moves.jump; if (Number.isFinite(e.err) && e.ok !== null) { J.errs.push(+e.err.toFixed(3)); if (J.errs.length > 200) J.errs.shift(); }
+          }
         },
         frame(f) {
           const g = host.game(); if (!g) return;
@@ -268,6 +278,8 @@ body.playing .rpChip{display:block}.rpChip b{color:#d9573a;font-weight:600}
           if (g.zone !== lastZone && g.zone != null) { const Z = zoneOf(g.zone); Z.enters++; log('zone', g, { first: Z.enters === 1 }); lastZone = g.zone; }
           if (g.zone != null) { const Z = zoneOf(g.zone); if (!Z.label) Z.label = zoneLabel(); if (playing) Z.sec += Math.min(.1, (f.dt > 1 ? f.dt / 1000 : f.dt) || 0); }
           if (g.phase !== lastPhase) { if (g.phase === 'fail') log('fail', g, { code: g.failCode || null, why: g.failReason || null }); if (g.phase === 'win') log('win', g); lastPhase = g.phase; }
+          if (g.feet && g.feet.n) S.moves.feet = { n: g.feet.n, ok: g.feet.ok, stumble: g.feet.stumble };
+          if (g.jump && g.jump.n) Object.assign(S.moves.jump, { n: g.jump.n, ok: g.jump.ok, miss: g.jump.miss, none: g.jump.none });
           const P = g.player;
           if (playing && P) {
             const now = performance.now();
