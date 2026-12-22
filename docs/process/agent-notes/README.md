@@ -11,6 +11,8 @@
 | 畫面（有需要才開） | `view.md` | `prototypes/*/index.html`、`prototypes/nav.js`、`prototypes/telemetry.js` |
 | 量測與驗收（原「錄音與工具」） | `tools.md` | `tools/playtest-recorder/`、`tools/telemetry/`、`tools/build-itch.*`、`.github/workflows/` |
 
+要問使用者（決定卡、試聽、試玩）時照 `../asking-rules.md`；角色筆記不另寫提問規則。
+
 每份筆記的固定段落：
 1. 檔案結構與入口（哪個函式是主迴圈、常數表在哪）。
 2. 介面約定（和其他角色對接的欄位、事件名稱）。
