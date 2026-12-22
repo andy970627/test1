@@ -1,6 +1,7 @@
 /* 整關流程檢查：從大廳按 Enter，真的按 D、F 走到過關畫面，再按「再玩一次」回到腹中。（12/23）
  *
- * 給 tools/flow-smoke.mjs 的 full 項用；也可以單獨跑：node tools/flow-smoke.mjs --only full
+ * 給 tools/flow-smoke.mjs 的 full、keys 兩項用；也可以單獨跑：node tools/flow-smoke.mjs --only full
+ *   keys：沒帶參數、?keys=left｜mouse｜kbd｜fj、亂填，六種都在真頁面按一遍（見檔尾 runKeys）
  *
  * 為什麼要有：規則測試直接餵 inp.foot，錄影工具直接按 W（左右腳預設開以後 W 不會走），
  *   都抓不到「按鍵沒接上、字卡卡住、過關畫面沒出來」這類只在真頁面發生的壞法。
@@ -16,7 +17,7 @@ const require = createRequire(import.meta.url);
 const { makeFeetWorld } = require('./telemetry/feet-player.js');
 const { makeBot, forBotLevel } = require('../prototypes/troy-prologue/bot.js');
 
-const FPS = 60, CHUNK = 120, RENDER_EVERY = 12, MAX_FAILS = 25, MAX_GAME_S = 1500;
+const FPS = 60, CHUNK = 120, RENDER_EVERY = 12, MAX_FAILS = 25, MAX_GAME_S = 1500, STALL_S = 90;   // STALL_S：遊戲裡這麼久都沒有走到新的地方就當卡死，不用等到逾時
 
 /** 虛擬時鐘：在頁面任何程式之前執行。window.__vc.tick(秒) 往前一幀。 */
 function installClock() {
@@ -121,10 +122,13 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 240000 } = {
   await page.evaluate(() => window.__full.idle(60));
   const torches = await page.evaluate(() => document.querySelectorAll('.lbTorches .torch').length);
   await page.keyboard.press('Enter');
-  let s = null, z0 = -1;
+  let s = null, z0 = -1, far = '', farAt = 0;
   while (Date.now() - t0 < wallMs) {
     s = await page.evaluate((n) => window.__full.run(n), CHUNK);
     if (s.zone !== z0) { z0 = s.zone; await h.shot(page, 'full-第' + z0 + '區'); }
+    const at = [s.zones.length, s.fails.length, s.phase, s.story, Math.round(s.x / 2), Math.round(s.z / 2)].join();
+    if (at !== far) { far = at; farAt = s.vt; }
+    if (s.vt - farAt > STALL_S) break;
     if (s.winDark || s.fails.length >= MAX_FAILS || s.vt > MAX_GAME_S) break;
   }
   const where = `停在第 ${s.zone} 區 (${s.x}, ${s.z})、${s.phase}、字卡 ${s.story || '沒開'}`;
@@ -134,6 +138,7 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 240000 } = {
   h.rec(T, '城門打開、過關', s.wonAt != null ? 'pass' : 'fail', s.wonAt != null ? `遊戲時間 ${s.wonAt} 秒，被抓 ${s.fails.length} 次${s.fails.length ? '（' + s.fails.map((f) => '第 ' + f.zone + ' 區 ' + f.code).join('、') + '）' : ''}` : where + `；被抓 ${s.fails.length} 次 ${JSON.stringify(s.fails.slice(-4))}`);
   h.rec(T, '過關後：終字卡 → 過關畫面 → 轉黑', s.winShown && s.winDark && s.cards.some((c) => c.startsWith('outro')) ? 'pass' : 'fail', where);
   await page.evaluate(() => window.__full.idle(120));
+  await new Promise((r) => setTimeout(r, 2500));   // 轉黑是 CSS 動畫，走真的時間
   await h.shot(page, 'full-過關');
   if (s.winDark) {
     await page.evaluate(() => { document.getElementById('btnAgain').click(); window.__full.idle(30); });
@@ -143,4 +148,49 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 240000 } = {
   page.__errors.push(...await page.evaluate(() => window.__vc.errors));
   h.rec(T, '花的時間', 'info', `${((Date.now() - t0) / 1000).toFixed(0)} 秒跑完遊戲裡 ${s.vt} 秒`);
   await h.close(T, page);
+}
+
+/** flow-smoke 的 keys 項：每一套按鍵都在真頁面按一遍。衛兵先移走，只看按鍵有沒有接對。 */
+const LAYOUTS = [
+  { q: '', name: '沒帶參數（預設甲）', feet: ['KeyD', 'KeyF'], label: 'D F' },
+  { q: 'left', name: '甲 left', feet: ['KeyD', 'KeyF'], label: 'D F' },
+  { q: 'mouse', name: '乙 mouse', feet: ['Mouse0', 'Mouse2'], label: '左鍵 右鍵' },
+  { q: 'kbd', name: '丙 kbd', feet: ['KeyF', 'KeyJ'], label: 'F J', turn: true },
+  { q: 'fj', name: '舊 fj', feet: ['KeyF', 'KeyJ'], label: 'F J' },
+  { q: 'xyz', name: '亂填 xyz（要回到甲）', feet: ['KeyD', 'KeyF'], label: 'D F' },
+];
+export async function runKeys(h) {
+  const T = 'keys', ALLKEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyA', 'KeyK', 'Mouse0', 'Mouse2'];
+  for (const L of LAYOUTS) {
+    const page = await h.open(T, 'map=final&art=3&clean=1&story=0&horse=0&startZone=3&mute=1&nolock=1&go=1' + (L.q ? '&keys=' + L.q : ''), { init: installClock, viewport: { width: 640, height: 360 } });
+    const tick = (n) => page.evaluate((k) => { for (let i = 0; i < k; i++) window.__vc.tick(1 / 60); }, n);
+    const press = async (c, on) => { if (c.startsWith('Mouse')) await page.mouse[on ? 'down' : 'up']({ button: c === 'Mouse0' ? 'left' : 'right' }); else await page.keyboard[on ? 'down' : 'up'](c); };
+    const hit = async (c, wait = 30) => { await press(c, true); await tick(2); await press(c, false); await tick(wait); };
+    const st = () => page.evaluate(() => { const D = window.TroyDebug, g = D.game, P = g.player; return { phase: g.phase, n: g.feet.n, bad: g.feet.stumble, x: P.x, z: P.z, br: !!P.breathing, yaw: D.V.yaw, dash: window.__dash || 0, foot: g.feet.last }; });
+    await tick(60);
+    const ready = await page.evaluate(() => {
+      const D = window.TroyDebug, g = D.game; if (!g || g.phase !== 'play') return false;
+      D.renderer.render = () => {};                                         // 這項只看按鍵，不算圖
+      for (const q of g.guards) { q.state = 'down'; q.active = false; }
+      const cue = D.audio.cue; D.audio.cue = function (n) { if (n === 'dash' || n === 'dash_miss') window.__dash = (window.__dash || 0) + 1; return cue.apply(this, arguments); };
+      return true;
+    });
+    if (!ready) { h.rec(T, L.name + '：開局', 'fail'); await h.close(T, page); continue; }
+    await page.mouse.move(320, 180);
+    const bad = [], note = (ok, m) => { if (!ok) bad.push(m); };
+    let a = await st(), b;
+    for (let i = 0; i < 4; i++) { await hit(L.feet[i % 2]); b = await st(); note(b.foot === 'LR'[i % 2], `第 ${i + 1} 下應該是${i % 2 ? '右' : '左'}腳，規則收到 ${b.foot}`); }
+    note(b.n - a.n === 4 && b.bad === a.bad, `輪流踩 4 下，規則算 ${b.n - a.n} 步、踩錯腳 ${b.bad - a.bad} 次`);
+    const moved = Math.hypot(b.x - a.x, b.z - a.z); note(moved > 1.5, `踩 4 下只走 ${moved.toFixed(2)} 公尺`);
+    for (const c of ALLKEYS.filter((k) => !L.feet.includes(k))) { a = await st(); await hit(c, 40); b = await st(); note(b.n === a.n, `${c} 不是這套的腳鍵卻踩了一步`); note(Math.hypot(b.x - a.x, b.z - a.z) < 0.01, `按 ${c} 竟然移動了`); }
+    a = await st(); await page.keyboard.down('ArrowUp'); await tick(60); await page.keyboard.up('ArrowUp'); b = await st(); note(b.n === a.n && Math.hypot(b.x - a.x, b.z - a.z) < 0.01, '按住 ↑ 自己走了（左右腳時方向鍵只管方向）');
+    await page.keyboard.down('Space'); await tick(20); b = await st(); note(b.br, '空白鍵沒有屏息'); await page.keyboard.up('Space'); await tick(30);
+    await press('Mouse2', true); await tick(20); b = await st(); await press('Mouse2', false); await tick(30); note(b.br === (L.q !== 'mouse'), L.q === 'mouse' ? '右鍵是右腳，卻也屏息了' : '右鍵沒有屏息');
+    if (L.turn) for (const [c, s] of [['KeyD', 1], ['KeyK', -1]]) { a = await st(); await page.keyboard.down(c); await tick(30); await page.keyboard.up(c); b = await st(); note(Math.sign(b.yaw - a.yaw) === s && Math.abs(b.yaw - a.yaw) > 0.5, `${c} 沒有轉頭`); }
+    await tick(60); a = await st(); await press(L.feet[0], true); await press(L.feet[1], true); await tick(2); await press(L.feet[0], false); await press(L.feet[1], false); await tick(30); b = await st(); note(b.dash > a.dash, '兩腳一起按沒有變成衝刺');
+    const text = await page.evaluate(() => (document.getElementById('feetKeys') || {}).textContent || ''); note(text.startsWith(L.label + ' '), `左下角說明寫「${text}」`);
+    h.rec(T, L.name, bad.length ? 'fail' : 'pass', bad.length ? bad.join('；') : `${L.label} 輪流踩 4 下走 ${moved.toFixed(1)} 公尺；一起按＝衝刺；其他鍵不會走`);
+    page.__errors.push(...await page.evaluate(() => window.__vc.errors));
+    await h.close(T, page);
+  }
 }

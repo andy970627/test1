@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 木馬之夜流程冒煙測試（支援帳號 12月17日寫、12月18日放進 repo 並接到 CI）
  *
- *   node tools/flow-smoke.mjs                          # 在 repo 根目錄跑：全部 7 項，無頭
+ *   node tools/flow-smoke.mjs                          # 在 repo 根目錄跑：全部 8 項，無頭
  *   node tools/flow-smoke.mjs --headed                 # 開視窗看它跑
  *   node tools/flow-smoke.mjs --only lobby,fail
  *   node tools/flow-smoke.mjs --strict                 # 已知問題也算失敗（12/18 兩個舊 bug 與每人重校已修，CI 用這個）
@@ -16,6 +16,7 @@
  *   pause  腹中暫停（已知問題 3）：「聽。」那 4 秒內切走視窗暫停，等 6 秒看校準面板有沒有在暫停畫面底下打開
  *   fail   失敗畫面：?lab=hunt 站著不動讓追兵抓到 → 失敗畫面與原因文字 → 按 R 重來
  *   tap    踩拍／連按（量數字，不判對錯）：?lab=walk&step=manual，按住前進 1 秒 vs 1 秒內連按 10 下的位移
+ *   keys   四套按鍵（12/23）：預設、?keys=left｜mouse｜kbd｜fj、亂填，各自按一遍腳步、衝刺、屏息、轉頭，別套的鍵不能動
  *   full   整關（12/23，tools/flow-full.mjs）：大廳 → 序 → 腹中 → 真的按 D、F 走完七區 → 城門 → 過關畫面 → 再玩一次；用虛擬時鐘加速
  *   demo   短展示換人：第一位觀眾 → 暫停「從頭開始」換人 → 回到開場字卡 → 看第二位還有沒有校準（CAL.done 沒清）
  *
@@ -29,7 +30,7 @@ import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
 import { createRequire } from 'node:module';
-import { runFull } from './flow-full.mjs';
+import { runFull, runKeys } from './flow-full.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
@@ -38,7 +39,7 @@ const expand = (p) => (p && p.startsWith('~') ? path.join(os.homedir(), p.slice(
 const REPO = path.resolve(expand(opt('repo', '.')));
 const ROOT = path.join(REPO, 'prototypes');
 const GAME = 'troy-prologue/index.html';
-const ALL = ['lobby', 'belly', 'pause', 'fail', 'tap', 'demo', 'full'];
+const ALL = ['lobby', 'belly', 'pause', 'fail', 'tap', 'demo', 'keys', 'full'];
 const ONLY = (opt('only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
 const RUN = ONLY.length ? ALL.filter((k) => ONLY.includes(k)) : ALL;
 const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
@@ -271,6 +272,7 @@ for (const k of RUN) {
     else if (k === 'fail') await tFail();
     else if (k === 'tap') await tTap();
     else if (k === 'demo') await tDemo();
+    else if (k === 'keys') await runKeys({ open, rec, shot, close });
     else if (k === 'full') await runFull({ open, rec, shot, close });
   } catch (e) { rec(k, '腳本例外', 'fail', String(e && e.message || e).split('\n')[0]); }
 }
