@@ -88,6 +88,7 @@
   // 12/22 待試清單（使用者：「各個測試部分直接到要測試的各個部分」）：等使用者試完選版本的題目，測試入口排在最上面「今晚待試」。
   //   每題直接落在最快遇到那個情況的位置；同一題的版本並排、可以互相切換，rec 標推薦的那一版。
   //   branch：還沒合進進度分支的版本，連到那條分支的公開預覽網址；PR 合併後把 branch 那行刪掉，就會改連同一站。
+  //   picks：版本在遊戲裡按鍵切換、只需要一個連結時，另外列出可以選的版本。
   //   wait：還沒做好，只留位置不連；做好後換成 vers。試完定案的題目整筆刪掉。
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits';
@@ -115,7 +116,9 @@
       ] },
     { id: 'report', name: '暫停時試看試聽', pr: 106, branch: 'claude/project-thread-j308r6', test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
-    { id: 'steps', name: '衛兵腳步聲聽得出方向', test: '閉著眼聽，說不說得出衛兵在哪一邊', wait: '正在做，做好會接在這裡' },
+    { id: 'steps', name: '衛兵腳步聲聽得出方向', pr: 111, branch: 'claude/project-thread-8t0esm', test: '閉著眼聽，說不說得出衛兵在哪一邊；哪一檔剛好', what: '戴耳機。站著聽，隨時按 <kbd>0</kbd>～<kbd>3</kbd> 換檔：<kbd>0</kbd> 現況、<kbd>1</kbd> 小、<kbd>2</kbd> 中（推薦）、<kbd>3</kbd> 大；按住 <kbd>空白鍵</kbd> 屏息再聽一次', look: '畫面上方寫著現在哪一檔；睜眼對照衛兵是不是在你說的那邊',
+      picks: ['0 現況', '1 小', '2 中', '3 大'],   // 遊戲裡按鍵就能換檔，所以只要一個連結，選哪一檔另外列
+      vers: [{ k: '開啟（中檔）', q: RUN + '&startZone=2&hear=2' }] },
   ];
   function trialUrl(t, v) {
     if (!t.branch) return game(v.q);

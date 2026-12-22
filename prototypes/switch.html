@@ -259,8 +259,9 @@ $('trials').innerHTML = TL.TRIALS.map(t => {
   if (t.wait) return `<li class="card waiting"><h3>${esc(t.name)}</h3><dl><dt>測</dt><dd>${esc(t.test)}</dd></dl><p class="note" style="padding:0 12px">${esc(t.wait)}</p></li>`;
   const vs = t.vers.map(v => { const u = TL.trialUrl(t, v);
     return `<li><a${v.rec ? ' class="rec"' : ''} href="${esc(u)}"${isExt(u) ? ' target="_blank" rel="noopener"' : ''}>${esc(v.k)}</a><span>${v.rec ? '<span class="tagrec">推薦</span>　' : ''}${v.note || ''}</span></li>`; }).join('');
-  const pick = t.vers.length > 1
-    ? '<span class="q">選哪一版：</span>' + t.vers.map(v => `<button type="button" data-pick="1" data-v="${esc(v.k)}" aria-pressed="false">${esc(v.k.split(' ')[0])}</button>`).join('')
+  const opts = t.picks ? t.picks.map(k => [k, k]) : t.vers.length > 1 ? t.vers.map(v => [v.k, v.k.split(' ')[0]]) : null;
+  const pick = opts
+    ? '<span class="q">選哪一版：</span>' + opts.map(([k, s]) => `<button type="button" data-pick="1" data-v="${esc(k)}" aria-pressed="false">${esc(s)}</button>`).join('')
     : '<button type="button" data-v="ok" aria-pressed="false">沒問題</button><button type="button" data-v="bad" aria-pressed="false">有問題</button>';
   return `<li class="card" data-key="T:${t.id}"><h3>${esc(t.name)}</h3><dl><dt>測</dt><dd>${esc(t.test)}</dd><dt>按</dt><dd>${t.what}</dd><dt>看</dt><dd>${esc(t.look)}</dd></dl>` +
     `<ul class="vers">${vs}</ul><div class="res">${pick}<input type="text" placeholder="一句備註（選填）" aria-label="${esc(t.name)} 備註"></div></li>`;
