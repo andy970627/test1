@@ -1,0 +1,256 @@
+<title>木馬之夜｜畫面順不順</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  整關順暢度自動測試（12/23 量測角色）。正式遊戲 index.html 完全不改：這一頁把遊戲放在同源的框架裡，
+  從 window.TroyDebug 接手鏡頭和玩家位置，沿著關卡的 botRoute 走完腹中到城門，再被追一段，最後在最重的那一區做「改了會省多少」的對照。
+  網址參數：auto=1 不等人按（自動測試用）｜laps=2 走幾圈（看記憶體會不會一直長）｜speed=3 每秒走幾公尺｜ab=0 跳過對照
+           res=full｜low｜0.6 傳給遊戲的 a3res（無頭瀏覽器會自動降解析度，要量原尺寸就帶 full）｜mute=1 靜音
+  結果：畫面上一張表，window.PERF_RESULT 是同一份 JSON，「複製結果」可以貼回對話。
+  衛兵：走路時察覺不到你（那一步把玩家高度當成 50 公尺），被追那一段才放開，而且抓不到你。
+-->
+<link rel="stylesheet" href="../ui-tokens.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0E1322; color: #F2ECDD; font: 16px/1.7 "Noto Sans TC", "PingFang TC", system-ui, sans-serif; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  #hud { position: fixed; z-index: 5; top: 12px; right: 12px; padding: 8px 14px; background: rgba(14, 19, 34, .86); border: 1px solid rgba(242, 236, 221, .2); font-size: 14px; line-height: 1.5; pointer-events: none; font-variant-numeric: tabular-nums; }
+  #hud b { font-size: 22px; }
+  #panel { position: fixed; z-index: 6; inset: 0; overflow: auto; background: rgba(14, 19, 34, .96); }
+  #panel > div { max-width: 1000px; margin: 0 auto; padding: 40px 24px 60px; }
+  h1 { font-size: 28px; line-height: 1.35; margin: 0 0 12px; text-wrap: balance; }
+  h2 { font-size: 19px; margin: 32px 0 8px; }
+  p { margin: 0 0 12px; max-width: 42em; }
+  .dim { color: rgba(242, 236, 221, .7); font-size: 14px; }
+  button { font: inherit; padding: 10px 22px; background: #C9A55C; color: #0E1322; border: 0; border-radius: 2px; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.sub { background: transparent; color: #F2ECDD; border: 1px solid rgba(242, 236, 221, .35); }
+  button:focus-visible { outline: 2px solid #6FB3A6; outline-offset: 3px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; align-items: center; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid rgba(242, 236, 221, .14); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 500; color: rgba(242, 236, 221, .7); }
+  .good { color: #6FB3A6; } .mid { color: #E8B25A; } .bad { color: #FF8A73; }
+  [hidden] { display: none !important; }
+</style>
+<iframe id="game" title="木馬之夜"></iframe>
+<div id="hud" hidden></div>
+<div id="panel"><div id="body">
+  <h1>看你的電腦跑起來順不順</h1>
+  <p>按下開始後不用操作，畫面會自己從木馬腹中走到城門、被衛兵追一段，再試幾種省力的設定。全程約兩分半，結束會出現一張表。</p>
+  <p class="dim">請用發表當天的電腦和瀏覽器，接上電源，把視窗放到最大，跑的時候不要切到別的分頁。</p>
+  <div class="row"><button id="go" disabled>載入中…</button></div>
+</div></div>
+<script>
+(() => {
+  'use strict';
+  const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+  const AUTO = Q.get('auto') === '1', LAPS = Math.max(1, Math.min(50, parseInt(Q.get('laps'), 10) || 1));
+  const SPEED = Math.max(.5, Math.min(20, parseFloat(Q.get('speed')) || 3)), AB = Q.get('ab') !== '0', AB_N = AUTO ? 12 : 60;
+  const BELLY_S = 6, HUNT_S = 8, SETTLE_S = 1, SAMPLE_EVERY = 15;   // 腹中站幾秒、被追幾秒、開局後先不算的秒數、每幾幀量一次「做完一幀要多久」
+  const HITCH = 50;                                                 // 一格超過 50 毫秒（不到 20 fps）就算卡一下
+  const f = $('game');
+  // story、calib 關掉才能直接進腹中；startZone=1＝腹中
+  const gq = 'map=final&art=3&gate=hits&clean=1&aid=on&nolock=1&lobby=0&story=0&calib=0&teach=0&startZone=1' + (Q.get('mute') === '1' ? '&mute=1' : '') + (Q.get('res') ? '&a3res=' + encodeURIComponent(Q.get('res')) : '');
+  const R = window.PERF_RESULT = { v: 1, when: new Date().toISOString(), done: false, env: {}, load: {}, zones: [], hitches: [], laps: [], ab: null, errors: [] };
+  const t00 = performance.now();
+  let W = null, D = null, ren = null, gl = null, wrapped = null, st = null, running = false;
+
+  f.onload = () => { R.load.page = Math.round(performance.now() - t00); wait(); };
+  f.src = 'index.html?' + gq;
+  function wait() {
+    W = f.contentWindow; D = W && W.TroyDebug;
+    if (!D) { if (performance.now() - t00 > 60000) { $('go').textContent = '遊戲沒有載入成功，請重新整理'; R.errors.push('60 秒內沒有載入'); } else setTimeout(wait, 50); return; }
+    W.addEventListener('error', (e) => R.errors.push(String(e.message)));
+    ren = D.renderer; gl = ren.getContext();
+    const res = W.performance.getEntriesByType('resource');
+    R.load.files = res.length; R.load.mb = +(res.reduce((a, r) => a + (r.decodedBodySize || 0), 0) / 1048576).toFixed(1);
+    let gpu = ''; try { const x = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {}
+    R.env = { gpu, soft: /swiftshader|llvmpipe|software|basic render/i.test(gpu), ua: navigator.userAgent, dpr: W.devicePixelRatio, css: [W.innerWidth, W.innerHeight] };
+    $('go').disabled = false; $('go').textContent = '開始';
+    if (AUTO) start();
+  }
+  $('go').onclick = start;
+
+  // ---------- 接手遊戲 ----------
+  const parts = { step: 0, audio: 0, render: 0 };
+  const px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);   // 讀一個像素＝逼瀏覽器等顯示卡真的畫完
+  function start() {
+    if (running) return; running = true;
+    $('panel').hidden = true; $('hud').hidden = false;
+    const t0 = performance.now();
+    W.document.getElementById('btnStart').click();                  // 開局：建場景
+    R.load.build = Math.round(performance.now() - t0);
+    const g = D.game, level = g.level;
+    // 路線：各區的 botRoute 接起來（牆不擋，位置由這裡指定）
+    const segs = [{ kind: 'belly', zone: 1, name: level.zones[1].name, secs: BELLY_S }];
+    for (const Z of level.zones) if (Z.id >= 2) segs.push({ kind: 'walk', zone: Z.id, name: Z.name, pts: [{ x: Z.start.x, z: Z.start.z }].concat(Z.botRoute || []) });
+    segs.push({ kind: 'hunt', zone: 5, name: '被追（窄巷）', secs: HUNT_S });
+    st = { g, segs, i: 0, lap: 0, segT: 0, d: 0, x: g.player.x, z: g.player.z, yaw: g.player.yaw || 0, last: null, n: 0, warm: SETTLE_S, info: null, first: null, startAt: t0 };
+    for (const s of segs) s.rec = newRec();
+    hookGame(g); hookLoop(); hookRender();
+    if (D.actx && D.actx.state === 'suspended') D.actx.resume();
+  }
+  const newRec = () => ({ dt: [], cpu: [], step: [], audio: [], draw: [], work: [], calls: [], tris: [], lights: [] });
+  function hookGame(g) {
+    if (wrapped === g) return; wrapped = g;
+    g.T.CATCH_R = 0; g.T.CONTACT_MODE = null;                       // 抓不到你；這一局的常數副本，不影響別局
+    const step = g.step;
+    g.step = function (t, inp) {
+      if (!st) return;                                                // 量完了：規則停住
+      const s = st.segs[st.i], P = g.player, a = performance.now();
+      if (s && s.kind !== 'belly') {
+        P.inBelly = false; P.x = st.x; P.z = st.z;
+        const ghost = s.kind !== 'hunt'; P.y = ghost ? 50 : 0;      // 走路段：規則算距離時你在 50 公尺高，誰都察覺不到
+        const r = step.call(g, t, { yaw: st.yaw, mx: 0, mz: 0 });
+        P.y = 0; P.x = st.x; P.z = st.z; parts.step += performance.now() - a; return r;
+      }
+      const r = step.call(g, t, { yaw: st.yaw, mx: 0, mz: 0 }); parts.step += performance.now() - a; return r;
+    };
+    const A = D.audio, up = A.update; if (!A.__perf) { A.__perf = 1; A.update = function () { const a = performance.now(); const r = up.apply(A, arguments); parts.audio += performance.now() - a; return r; }; }
+  }
+  function hookRender() {
+    const r0 = ren.render;
+    ren.render = function (s, c) { const a = performance.now(); r0.call(ren, s, c); parts.render += performance.now() - a; if (st) st.info = { calls: ren.info.render.calls, tris: ren.info.render.triangles }; if (st && st.force) sync(); };
+  }
+  function hookLoop() {
+    const raf = W.requestAnimationFrame.bind(W);
+    W.requestAnimationFrame = (cb) => raf((ts) => {
+      if (R.done) return;                                              // 量完了：畫面迴圈停住，不再耗電
+      if (cb.name !== 'loop' || !st) return cb(ts);
+      before(); const a = performance.now(); cb(ts); after(a);
+    });
+  }
+  const lightsNow = () => { let n = 0; D.scene.traverseVisible((o) => { if (o.isLight && !o.isAmbientLight && !o.isHemisphereLight) n++; }); return n; };
+  function before() {
+    const now = performance.now(), dt = st.last == null ? 0 : now - st.last; st.dtMs = dt; st.last = now;
+    parts.step = parts.audio = parts.render = 0;
+    st.n++;
+    if (st.ab) { st.force = true; sync(); return; }
+    st.prevForce = st.force; st.force = st.n % SAMPLE_EVERY === 0; if (st.force) sync();
+    move(Math.min(.25, dt / 1000));
+  }
+  function move(dt) {
+    const s = st.segs[st.i]; if (!s) return;
+    st.segT += dt;
+    if (s.kind === 'walk') {
+      let left = SPEED * dt;
+      while (left > 0 && st.d < s.pts.length) {
+        const p = s.pts[st.d], dx = p.x - st.x, dz = p.z - st.z, L = Math.hypot(dx, dz);
+        if (L <= left) { st.x = p.x; st.z = p.z; st.d++; left -= L; } else { st.x += dx / L * left; st.z += dz / L * left; left = 0; st.face = Math.atan2(-dx, -dz); }
+      }
+      if (st.d >= s.pts.length) return next();
+    } else if (s.kind === 'hunt') {
+      const G = st.g.guards.find((q) => q.id === 'g5b') || st.g.guards.find((q) => q.zone === 5);
+      if (st.segT === dt) { st.hx = 62.2; st.hz = 24; }
+      st.x = st.hx; st.z = st.hz;                                    // 站在巷尾巡邏的衛兵路上，被看到、被追，一直看著他
+      if (G) st.face = Math.atan2(-(G.x - st.x), -(G.z - st.z));
+      if (st.g.hunted) s.hunted = true;
+      if ((s.hunted && (s.huntT = (s.huntT || 0) + dt) >= s.secs) || st.segT > 30) return next();
+    } else if (st.segT >= s.secs) return next();
+    // 鏡頭：朝行進方向，左右各慢慢擺 35 度，看得到兩邊
+    const want = (st.face == null ? st.yaw : st.face) + (s.kind === 'walk' ? Math.sin(st.segT * .9) * .6 : 0);
+    let d = want - st.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); st.yaw += d * Math.min(1, dt * 4);
+    D.V.yaw = st.yaw; D.V.pitch = -.1;
+  }
+  function next() {
+    st.i++; st.d = 0; st.segT = 0; st.force = false;
+    if (st.i < st.segs.length) return;
+    const m = W.performance.memory;
+    R.laps.push({ heapMB: m ? +(m.usedJSHeapSize / 1048576).toFixed(1) : null, geo: ren.info.memory.geometries, tex: ren.info.memory.textures, prog: ren.info.programs.length, objs: countObjs(), dom: W.document.getElementsByTagName('*').length });
+    if (++st.lap < LAPS) { st.i = 1; reset(); return; }             // 再走一圈（腹中不重來）
+    if (AB) startAB(); else finish();
+  }
+  const countObjs = () => { let n = 0; D.scene.traverse(() => n++); return n; };
+  function reset() {                                                // 走完一圈：衛兵退回巡邏，從木馬下再走一次
+    const s = st.segs[1]; st.x = s.pts[0].x; st.z = s.pts[0].z;
+    const h = st.segs[st.segs.length - 1]; h.hunted = false; h.huntT = 0;
+  }
+  function after(a) {
+    if (!st) return;
+    const now = performance.now(), cpu = now - a;
+    if (st.g !== D.game) { st.g = D.game; hookGame(st.g); }
+    if (st.first == null && st.info) { st.first = now; R.load.firstFrame = Math.round(now - st.startAt); R.load.total = Math.round(R.load.page + R.load.firstFrame); st.warmAt = now + SETTLE_S * 1000; }
+    if (st.ab) return abFrame(cpu);
+    const s = st.segs[st.i]; if (!s || !st.info) return;
+    const prog = ren.info.programs.length, tex = ren.info.memory.textures, geo = ren.info.memory.geometries, zone = st.g.zone;
+    // 卡一下：這一幀自己做了多久就記在這一幀（不等下一幀），順便記多了哪些東西
+    if (now > st.warmAt) {
+      if (!st.prevForce && st.dtMs > 0) s.rec.dt.push(st.dtMs);
+      if (!st.force) { s.rec.cpu.push(cpu); s.rec.step.push(parts.step); s.rec.audio.push(parts.audio); s.rec.draw.push(parts.render); }
+      else s.rec.work.push(cpu);
+      s.rec.calls.push(st.info.calls); s.rec.tris.push(st.info.tris); if (st.n % 10 === 0) s.rec.lights.push(lightsNow());
+      const long = st.prevForce ? 0 : st.dtMs;
+      if (long > HITCH && R.hitches.length < 400) R.hitches.push({ at: +((now - st.first) / 1000).toFixed(1), lap: st.lap, seg: s.name, ms: Math.round(long), prev: st.prev, zoneChanged: st.prev && st.prev.zone !== (st.prev2 || st.prev).zone, x: +st.x.toFixed(1), z: +st.z.toFixed(1) });
+    }
+    st.prev2 = st.prev; st.prev = { cpu: +cpu.toFixed(1), step: +parts.step.toFixed(1), audio: +parts.audio.toFixed(1), render: +parts.render.toFixed(1), prog, newProg: st.prev ? prog - st.prev.prog : 0, tex, newTex: st.prev ? tex - st.prev.tex : 0, geo, newGeo: st.prev ? geo - st.prev.geo : 0, zone, hunted: !!st.g.hunted };
+    if (st.n % 10 === 0) { const d = s.rec.dt.slice(-30), fps = d.length ? 1000 * d.length / d.reduce((x, y) => x + y, 0) : 0; $('hud').innerHTML = '<b>' + fps.toFixed(0) + '</b> 格／秒<br>' + s.name + (LAPS > 1 ? '・第 ' + (st.lap + 1) + ' 圈' : ''); }
+  }
+
+  // ---------- 改了會省多少：停在最重的那一區，換一種設定量一次 ----------
+  const med = (a) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+  const pct = (a, p) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * p))]; };
+  const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  function startAB() {
+    const walk = st.segs.filter((s) => s.kind === 'walk'), hv = walk.slice().sort((a, b) => (med(b.rec.work) || 0) - (med(a.rec.work) || 0))[0];
+    const mid = hv.pts[Math.floor(hv.pts.length / 2)], nx = hv.pts[Math.floor(hv.pts.length / 2) + 1] || hv.pts[0];
+    st.i = st.segs.indexOf(hv); st.x = mid.x; st.z = mid.z; st.yaw = Math.atan2(-(nx.x - mid.x), -(nx.z - mid.z)); D.V.yaw = st.yaw;
+    const base = ren.getPixelRatio(), A3 = D.a3, hulls = []; D.scene.traverse((o) => { if (o.userData && o.userData.a3hull) hulls.push(o); });
+    const spots = A3.gpool.map((q) => q.l), pts = A3.pool.map((q) => q.l), vis = (list, n) => list.forEach((l, i) => { l.visible = i < n; });
+    const V = [
+      { k: '現在的設定' },
+      { k: '解析度降到四分之三', on: () => ren.setPixelRatio(base * .75), off: () => ren.setPixelRatio(base) },
+      { k: '解析度降到一半', on: () => ren.setPixelRatio(base * .5), off: () => ren.setPixelRatio(base) },
+      { k: '同時亮的燈少兩盞', on: () => { vis(spots, spots.length - 1); vis(pts, pts.length - 1); }, off: () => { vis(spots, 99); vis(pts, 99); } },
+      { k: '同時亮的燈少四盞', on: () => { vis(spots, spots.length - 2); vis(pts, pts.length - 2); }, off: () => { vis(spots, 99); vis(pts, 99); } },
+      { k: '拿掉物件外圍的描邊', on: () => hulls.forEach((h) => { h.visible = false; }), off: () => hulls.forEach((h) => { h.visible = true; }) },
+      { k: '現在的設定（再量一次）' },
+    ];
+    st.ab = { V, i: 0, n: 0, a: [], zone: hv.name, hulls: hulls.length, base }; R.ab = { zone: hv.name, pixelRatio: base, rows: [] };
+    if (V[0].on) V[0].on();
+  }
+  function abFrame(cpu) {
+    const B = st.ab, v = B.V[B.i]; B.n++;
+    if (B.n > 6) B.a.push(cpu);                                      // 換設定後頭幾幀在重編著色器，不算
+    if (B.n % 5 === 0) $('hud').innerHTML = '試試看省多少<br>' + v.k;
+    if (B.a.length < AB_N) return;
+    R.ab.rows.push({ k: v.k, ms: +med(B.a).toFixed(2), calls: st.info.calls, lights: lightsNow() });
+    if (v.off) v.off();
+    B.i++; B.n = 0; B.a = [];
+    if (B.i >= B.V.length) { st.ab = null; return finish(); }
+    if (B.V[B.i].on) B.V[B.i].on();
+  }
+
+  // ---------- 結果 ----------
+  function finish() {
+    const r1 = (x) => x == null ? null : +x.toFixed(1);
+    R.env.buffer = [ren.domElement.width, ren.domElement.height]; R.env.pixelRatio = ren.getPixelRatio();
+    R.zones = st.segs.map((s) => { const q = s.rec; return { name: s.name, zone: s.zone, frames: q.dt.length, fps: q.dt.length ? r1(1000 / avg(q.dt)) : null, p99: r1(pct(q.dt, .99)), max: r1(q.dt.length ? Math.max(...q.dt) : null), hitch: q.dt.filter((x) => x > HITCH).length, work: r1(med(q.work)), cpu: r1(med(q.cpu)), step: r1(med(q.step)), audio: r1(med(q.audio)), render: r1(med(q.draw)), calls: Math.round(avg(q.calls) || 0), callsMax: q.calls.length ? Math.max(...q.calls) : 0, tris: Math.round(avg(q.tris) || 0), lights: q.lights.length ? Math.max(...q.lights) : null, hunted: s.kind === 'hunt' ? !!s.hunted : undefined }; });
+    R.done = true; st = null; window.__perfDone = true;
+    f.contentWindow.document.exitPointerLock && f.contentWindow.document.exitPointerLock();
+    try { D.actx.suspend(); } catch (e) {}
+    show();
+  }
+  const cls = (z) => z.fps >= 55 && z.hitch === 0 ? 'good' : z.fps >= 40 && z.hitch <= 2 ? 'mid' : 'bad';
+  function show() {
+    const Z = R.zones.filter((z) => z.frames), worst = Z.slice().sort((a, b) => a.fps - b.fps)[0], bad = Z.filter((z) => cls(z) === 'bad'), h = Z.reduce((a, z) => a + z.hitch, 0);
+    const head = !bad.length && Z.every((z) => cls(z) === 'good') ? '很順，發表可以放心用' : bad.length ? '有 ' + bad.length + ' 段不夠順，最慢的是「' + worst.name + '」' : '大致順，「' + worst.name + '」稍微慢一點';
+    const b0 = R.ab && R.ab.rows[0].ms;
+    $('body').innerHTML = '<h1>' + head + '</h1><p>最慢的一段平均每秒 ' + worst.fps + ' 格，全程卡一下（一格超過 0.05 秒）共 ' + h + ' 次。每秒 55 格以上算順，40 以下看得出不順。</p>'
+      + '<div class="row"><button id="cp">複製結果</button><button class="sub" id="again">再測一次</button><span class="dim" id="cpMsg">複製後貼回對話就好</span></div>'
+      + '<div class="scroll"><table><tr><th>段落</th><th>每秒幾格</th><th>最慢的 1%（毫秒）</th><th>卡幾次</th><th>畫一格要多久（毫秒）</th><th>繪製次數</th><th>燈</th></tr>'
+      + Z.map((z) => '<tr><td>' + z.name + '</td><td class="' + cls(z) + '">' + z.fps + '</td><td>' + z.p99 + '</td><td>' + z.hitch + '</td><td>' + (z.work == null ? '—' : z.work) + '</td><td>' + z.calls + '</td><td>' + (z.lights == null ? '—' : z.lights) + '</td></tr>').join('') + '</table></div>'
+      + (R.ab ? '<h2>改了會省多少（在「' + R.ab.zone + '」量）</h2><div class="scroll"><table><tr><th>設定</th><th>畫一格要多久（毫秒）</th><th>省多少</th></tr>' + R.ab.rows.map((r, i) => '<tr><td>' + r.k + '</td><td>' + r.ms + '</td><td>' + (i ? Math.round((1 - r.ms / b0) * 100) + '%' : '—') + '</td></tr>').join('') + '</table></div>' : '')
+      + '<p class="dim" style="margin-top:20px">載入 ' + (R.load.total / 1000).toFixed(1) + ' 秒・畫面 ' + R.env.buffer.join('×') + '・' + (R.env.gpu || '顯示卡名稱讀不到') + (R.env.soft ? '（這台沒有用到顯示卡，數字只能比各段輕重）' : '') + (R.errors.length ? '・錯誤 ' + R.errors.length + ' 個' : '') + '</p>';
+    $('panel').hidden = false; $('hud').hidden = true;
+    $('again').onclick = () => location.reload();
+    $('cp').onclick = () => {
+      const s = JSON.stringify(Object.assign({}, R, { hitches: R.hitches.slice(0, 60) }));
+      const ok = () => { $('cpMsg').textContent = '已複製，貼回對話就好'; };
+      const old = () => { const a = document.createElement('textarea'); a.value = s; document.body.appendChild(a); a.select(); const done = document.execCommand('copy'); a.remove(); if (done) ok(); else $('cpMsg').textContent = '複製失敗，請截圖這一頁'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(s).then(ok, old); else old();
+    };
+  }
+})();
+</script>
