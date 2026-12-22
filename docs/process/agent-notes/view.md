@@ -32,6 +32,12 @@
 - 看到的問題：衛兵身體也是米白，光暈疊在身上會融在一起（第 6 段對照圖最明顯），參考圖是黑剪影疊米白圓。這跟「衛兵黑剪影」那項是同一件事，等使用者決定。
 - 對照圖：`/mnt/project-files/torch-halo-1208/`（第 3、5、6 段左舊右新＋參考圖）。
 
+## 12/08 衝刺沒踩拍時上飾帶輕暗（分支 thread/dash-miss-dim-1208）
+- 規則 `sfx dash_miss`（規則串 thread/dash-miss-1208；放開 Shift 時還沒按滿 RUN_HOLD 才丟，報告版按下就丟）→ `drain()` 叫 `sigMissHit(SIG)`；`a3Bars` 每幀 `sigMissTick(SIG, dtB)`，只在上飾帶（`!flip`）蓋黑層。
+- 數字在 `SIG.MISS`：HOLD 0.45 秒、UP 8／秒、DOWN 3／秒、A 0.45（最暗黑層）。連按只延長；回亮後 `SIG.DWELL` 秒內再按不重來。一輪最快約 0.8 秒。`TroyDebug.sig.missV`／`stats.misses` 可讀。
+- 測試 `dash-miss-view.test.js`：從 index.html 抽函式，連按間隔 0.03～1.5 秒都 ≤ 每秒 3 次閃、兩次變暗相隔 ≥ 2×DWELL。合併順序：規則串那條先或同批（events.test.js 會查畫面比對的名稱規則有沒有丟）。
+- 對照圖 `/mnt/project-files/dash-miss-1208/`。
+
 ## 12/08 新功能檔接法＋試玩數據告知文字（分支 thread/newfile-consent-1208）
 - **新功能檔約定**（architecture.md 第 6 節，正本）：新功能寫 `troy-prologue/feat-<名稱>.js`，只登記 `TroyFeatures.<名稱> = { init(host) }`，回傳 `start`／`frame`／`event`／`menu` 鉤子。主檔的 `FEAT` 區塊（檔尾 `TroyDebug` 前）建 `host`、在 `newGame` 尾、`drain` 每個事件後、`loopFrame` 算圖前、`backToIntro` 叫鉤子；鉤子丟例外就停用那個功能、遊戲照跑。
 - 三個空殼已接好：`feat-lobby.js`（城牆火把大廳）、`feat-frieze.js`（介面飾帶）、`feat-stills.js`（開場六定格）。接手的串只改自己的檔，不動 `index.html`。開關：`?lobby=0`、`?feat=lobby`、`?feat=0`；`TroyDebug.feats()` 列出開著的。
