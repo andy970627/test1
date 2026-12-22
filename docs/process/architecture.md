@@ -126,7 +126,7 @@ flowchart LR
 | 項目 | 約定 |
 |---|---|
 | 放哪 | `prototypes/troy-prologue/`，和 `index.html` 同層（claude.ai 試玩頁載不到上一層的檔） |
-| 檔名 | `feat-<名稱>.js`，名稱全小寫英數、一個字：`lobby`（城牆火把大廳）、`frieze`（介面飾帶）、`stills`（開場六定格）。三個空殼檔已建好並接上 |
+| 檔名 | `feat-<名稱>.js`，名稱全小寫英數、一個字：`lobby`（城牆火把大廳）、`frieze`（介面飾帶）、`stills`（開場六定格）、`bellytalk`（12/18 腹中「按 E 聽同伴說」三句，`?bellytalk=0` 關）。三個空殼檔已建好並接上 |
 | 載入 | `index.html` 在 `risset.js` 之後、主程式之前用 `<script src="feat-….js">` 載入（已有三行）。之後要加第四個功能，才在那段加一行 |
 | 全域名稱 | 只准用 `window.TroyFeatures.<名稱>`；其餘變數包在檔內的 `(function(){ 'use strict'; … })()` |
 | 開關 | `?<名稱>=0` 只關這一個（對照用）；`?feat=lobby,stills` 只開這幾個；`?feat=0` 全關 |
@@ -175,6 +175,7 @@ flowchart LR
 - **新檔要的東西 host 沒有**：由畫面角色在主檔的 `FEAT` 區塊加一項，把 `host.version` 加 1，並更新 6.3 的表。一次只由一條串改主檔（同角色同時一條）。
 - **主檔面板接點登記**：要把元素放進主檔既有面板（例如開場選單）時，在這裡列出元素 id 與誰在用。
   - `feat-frieze`（`?frieze=1`）：只用樣式搬動 `#zone`、`#msgs`、`#gateBar`、`#breath`、`#shade`、`#hint`、`#whisper` 的位置與字級（`<html>` 上掛 `feat-frieze-on` 時），不改內容；節拍條 canvas 經 `host.bars()` 改 `top`／`bottom`。
+  - `feat-alertdir`（12/22）：兩側漸層的畫布用 `host.$('stage').after()` 插在 `#stage` 後面、介面文字前面，讓漸層在區名、屏息條底下；不改 `#stage` 內容。
 
 ### 6.6 範本
 

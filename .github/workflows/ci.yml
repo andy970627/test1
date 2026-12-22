@@ -72,7 +72,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15   # 12/18：多了流程冒煙（約 2～4 分鐘），10 → 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,6 +80,7 @@ jobs:
           node-version: '22'
       - run: node --test prototypes/*/*.test.js prototypes/odyssey-series/*.test.js tools/telemetry/*.test.js
       - name: 打包檢查（相對連結）
+        shell: bash   # 12/18：寫明 bash 才會開 pipefail，打包失敗不再被 tail 的成功蓋掉
         run: bash tools/build-itch.sh | tail -5
       # 11/17：整關冒煙——打包出的站台每一頁用無頭 Chromium 開 3 秒，主控台錯誤、例外、404 就失敗（約 1～2 分鐘）
       - name: 安裝 Playwright（冒煙用）
@@ -91,6 +92,14 @@ jobs:
       - name: 冒煙表寫進執行摘要
         if: always()
         run: cat smoke.md >> "$GITHUB_STEP_SUMMARY" || true
+      # 12/18：流程冒煙（tools/flow-smoke.mjs）——大廳、腹中、暫停、失敗畫面、踩拍量測、短展示換人；--strict 讓已修好的舊 bug 再出現就算失敗。
+      #   還沒在真的瀏覽器跑過，先設成失敗不擋（continue-on-error）；第一次結果確認合理後拿掉這行。
+      - name: 流程冒煙測試（先不擋）
+        continue-on-error: true
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tools/flow-smoke.mjs --strict --out flow-out
+      - name: 流程冒煙表寫進執行摘要
+        if: always()
+        run: cat flow-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
 
   core-tests:
     name: 規則測試（Odyssey.Core）

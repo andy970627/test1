@@ -161,3 +161,58 @@ test('程式玩家：新規則三件全開，完美 40 局至少過 34 局', () 
   }
   assert.ok(wins >= 34, '過了 ' + wins + ' 局');
 });
+
+test('小衝只在被追時（HOP_HUNT_ONLY）：沒被追點空白鍵不衝；被追時踩在低鼓上點一下滑出去', () => {
+  for (const hunted of [false, true]) {
+    const g = mk({ HOP_MODE: true, HOP_HUNT_ONLY: true, HUNT_MODE: 'mgs', REFLEX_MAX: 0, MOVES_MODE: true }, 3);
+    g.player.x = 20; g.player.z = 21; g.player.yaw = -Math.PI / 2;
+    if (hunted) g.forceHunt('g3b');
+    const b = g.bass.anchor, P = g.T.BASS_PERIOD;
+    let beat = b; while (beat < 2) beat += P;
+    let t = run(g, 0, beat - 0.02, { mx: 1, mz: 0 });
+    g.drain();
+    const x0 = g.player.x;
+    g.step(beat, { mx: 1, mz: 0, beatTap: true, beatTapAt: beat });
+    t = run(g, beat, 0.1, { mx: 1, mz: 0, beatUp: true });
+    const hops = g.drain().filter((e) => e.a === 'hop');
+    if (hunted) { assert.strictEqual(hops.length, 1, '被追時有小衝'); assert.ok(hops[0].ok && hops[0].to); }
+    else assert.strictEqual(hops.length, 0, '沒被追不衝');
+  }
+});
+
+test('地形甲：倒塌的屋子瓦礫能走、越往西北越高；殘牆照樣擋；關著時整塊擋', () => {
+  for (const [T, ok] of [[{ TERRAIN_MODE: 'open' }, true], [{}, false]]) {
+    const g = mk(T, 6); down(g, 6);
+    g.player.x = 75; g.player.z = 12.4;
+    let t = run(g, 0, 2.5, { mx: -1, mz: 0 });
+    if (!ok) { assert.ok(g.player.x > 73.5, '舊地形撞到屋子東牆 x ' + g.player.x); continue; }
+    assert.ok(g.player.x < 72.4, '從東邊走上瓦礫 x ' + g.player.x);
+    assert.ok(g.player.floorY >= 0.6 - 1e-9, '第二層 floorY ' + g.player.floorY);
+    t = run(g, t, 2.5, { mx: -0.7, mz: -0.7 });
+    assert.ok(Math.abs(g.player.floorY - 0.9) < 1e-9, '西北角最高 0.9 公尺');
+    assert.ok(g.player.x > 68.6 - 1e-6 && g.player.z > 9.6 - 1e-6, '被西、北殘牆擋住 ' + g.player.x.toFixed(2) + ',' + g.player.z.toFixed(2));
+  }
+});
+
+// 12/18 手感提案「踩拍最安靜、亂按最吵」：燈亮自己踩時，比 0.27 秒更密的亂按會變慢（步長減半）又變吵（6 公尺內都聽得到）。
+function mashRun(mash, hz) {
+  const g = mk({ STEP_MODE: 'manual', MANUAL_TRIGGER: 'light', MANUAL_MASH: mash }, 3);
+  const q = g.guards.find((o) => o.id === 'g3b');
+  g.player.x = 19; g.player.z = 28;
+  q.state = 'checking'; q.check = { target: { x: q.x, z: q.z }, walkTo: { x: q.x, z: q.z }, home: { x: q.x, z: q.z }, phase: 'listen', from: 0, until: 99, baseYaw: q.yaw, stuckT: 0, susp: 0 };
+  let t = run(g, 0, 0.2, {});
+  const x0 = g.player.x, z0 = g.player.z, ev = [];
+  const per = 1 / hz;
+  for (let i = 0; i < 120; i++) { t += 1 / 60; g.step(t, { mx: 0, mz: (t % per) / per < 0.5 ? -1 : 0 }); ev.push(...g.drain()); }
+  return { g, d: Math.hypot(g.player.x - x0, g.player.z - z0), mashEv: ev.filter((e) => e.mash).length };
+}
+
+test('亂按：規則預設關，開了以後連按 4 下／秒變慢、慢踩不受影響', () => {
+  assert.strictEqual(R.T.MANUAL_MASH, false, '規則預設照舊，整關由頁面打開');
+  const off4 = mashRun(false, 4), on4 = mashRun(true, 4), off2 = mashRun(false, 2), on2 = mashRun(true, 2);
+  assert.ok(on4.g.manual.on && off4.g.manual.on);
+  assert.ok(on4.d < off4.d * 0.75, `亂按要變慢：${on4.d.toFixed(2)} vs ${off4.d.toFixed(2)}`);
+  assert.ok(on4.d <= 2.6 * 2, '亂按 2 秒不超過 5.2 公尺');
+  assert.ok(Math.abs(on2.d - off2.d) < 1e-6, '一拍一下的慢踩完全不變');
+  assert.ok(on4.mashEv > 0 && off4.mashEv === 0 && on2.mashEv === 0, '只有亂按的腳步帶 mash 記號（給聲音放大）');
+});

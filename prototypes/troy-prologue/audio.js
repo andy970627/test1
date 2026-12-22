@@ -148,7 +148,9 @@
     LATCH_HIT_SPLIT: [3, 3, 2],// 每擊奏幾步；總數要等於 8，擊數和規則 GATE_HITS 不同時改成平均分
     LATCH_HIT_UNIT: 0.22,      // 句內音符 1 unit 的秒數（和主題里拉琴一致）
     STEP_MASKED_GAIN: 0.05,    // 被鼓聲蓋過的腳步
+    STEP_ANSWER_GAIN: 0.09,    // 12/20 手感 D（Andy 決定）：踩準時鼓「應一聲」的低音。腳步本身照樣 0.05；這一下要低、要短，免得被當成被聽到。畫面 ?feel=0 設成 0 關掉
     STEP_LOUD_GAIN: 0.55,      // 清楚的腳步
+    STEP_MASH_MUL: 1.3,        // 12/18 亂按（規則 MANUAL_MASH，腳步事件帶 mash: true）：腳步與碎石各 × 1.3（約 +2 dB），讓玩家聽出自己在亂按【暫定，耳機與展場喇叭各聽一次再定】
     ALERTED_DRONE_GAIN: 0.04,  // 高度警覺嗡鳴峰值（11/10 從草稿的 0.18 降下來：0.18 時整體比鼓聲還響約 10 dB）
     // 搭配動作（規則 T.MOVES_MODE 開時才用；docs/design/2026-11-11-companion-mechanics.md 第 7.3、7.4 節）
     LISTEN_DUCK_DB: 6,         // C1 屏息聽：鼓聲退後幾 dB、衛兵聲提高同樣的量（規則有 T.LISTEN_DUCK_DB 就用規則的）
@@ -458,6 +460,7 @@
     breath: 'breathIn', breathin: 'breathIn', hold: 'breathIn', inhale: 'breathIn',
     breathend: 'breathOut', breathout: 'breathOut', release: 'breathOut', exhale: 'breathOut',
     gasp: 'gasp', pant: 'gasp',
+    horsereturn: 'trapdoor',   // 12/20 教學 A：下馬後爬回木馬重走教學，借暗門的木頭吱呀聲
     step: 'step', footstep: 'step', move: 'step',
     latch: 'latch', bolt: 'latch', door: 'latch', push: 'latch', latchhit: 'latchHit',
     down: 'down', thud: 'down', fall: 'down', takedown: 'takedown', kill: 'down',
@@ -2659,6 +2662,8 @@
       stepMasked: function (t, d) {       // 合拍的腳步：被鼓聲蓋過，極小聲、更悶
         var ck = movesOn() && d && d.crouch === true;   // 蹲走（MOVES_MODE）：再輕一半、更悶
         noise(cueBus, t, 'lowpass', (ck ? 200 : 260) + Math.random() * 60, 0.8, C.STEP_MASKED_GAIN * (ck ? C.CROUCH_STEP_MUL : 1), 0.003, 0.06);
+        // 12/20 手感 D：踩準時鼓多應一記很低、很短的皮鼓音（80→55 Hz），聽得出「腳步被鼓蓋過了」；不在空間裡定位，不像衛兵聽到的聲音
+        if (C.STEP_ANSWER_GAIN > 0) tone(cueBus, t + 0.005, 'sine', 80, 55, 0.09, C.STEP_ANSWER_GAIN * (ck ? 0.6 : 1), 0.004, 0.14);
         // 木馬腹中練習（方向 A）：起步踩準亮一格（start: true、n＝第幾格），多一個往上的里拉琴音；續步不加
         if (horseOn() && d && d.start === true && isFinite(d.n) && d.n > 0) {
           var ns = C.BELLY_STEP_NOTES; lyre(cueBus, t + 0.01, ns[clamp(d.n | 0, 1, ns.length) - 1], C.BELLY_STEP_VEL);
@@ -2669,6 +2674,10 @@
         tone(cueBus, t, 'triangle', 420, 330, 0.06, 0.12, 0.002, 0.12);
         noise(cueBus, t, 'bandpass', 600, 1.4, 0.18, 0.002, 0.08);
         noise(cueBus, t + 0.12, 'bandpass', 2600, 0.9, 0.1, 0.03, 0.3);
+      },
+      companionKnock: function (t) {      // 12/20 教學 A 第二版：起步踩歪後，同伴在下一個最響的鼓點敲一下木板示範（只有「咚」，沒有「噓」）
+        tone(cueBus, t, 'sine', 150, 110, 0.12, 0.3, 0.003, 0.22);
+        tone(cueBus, t, 'triangle', 420, 330, 0.06, 0.1, 0.002, 0.1);
       },
       bellyReady: function (t) {          // 刻痕亮滿：四個音連成主題動機的開頭（里拉琴）
         for (var i = 0; i < 4; i++) lyre(cueBus, t + i * 0.2, THEME.notes[i].midi, C.LATCH_VEL);
@@ -2817,10 +2826,11 @@
           var p = selfPanner(); setPos(p, +d.x, 0.05, +d.z, ctx.currentTime, true);
           dest = ctx.createGain(); dest.gain.value = 1; dest.connect(p);
         }
-        stepSound(dest, t, C.STEP_LOUD_GAIN / 0.45);
+        var mm = d && d.mash === true ? C.STEP_MASH_MUL : 1;   // 12/18 亂按大聲一點
+        stepSound(dest, t, mm * C.STEP_LOUD_GAIN / 0.45);
         // 碎石被踩碎的「喀嚓」（11/08）：1～4 kHz 為主、要比鼓點亮，筆電喇叭也聽得清楚。
         // 腳就在自己腳下，不走 HRTF（會損失約 6 dB），直接進 cueBus；幾顆小石子互相碰的短促「叮」錯開 12 ms，加三段摩擦噪音
-        var cg = C.STEP_CRUNCH_GAIN;
+        var cg = C.STEP_CRUNCH_GAIN * mm;
         for (var i = 0; i < 5; i++) tone(cueBus, t + 0.004 + i * 0.012, 'sine', 1500 + Math.random() * 2000, 0, 0, cg * 0.5, 0.001, 0.03);
         noise(cueBus, t + 0.004, 'bandpass', 1800, 0.8, cg * 2.2, 0.001, 0.05);
         noise(cueBus, t + 0.012, 'bandpass', 2800, 1.0, cg * 1.8, 0.001, 0.07);
@@ -3299,6 +3309,16 @@
       cyclePhase: function (t) { return Pof(t == null ? ctx.currentTime : t); },   // 累計相位（測試用）
       timeAtPhase: function (P) { return tAt(P); },
       isBlind: function (t) { t = (t == null ? ctx.currentTime : t); return !!inWins(t, windowsBetween(t - 1, t + 1)) || gateR.forced; },
+      // 12/19 支援（交接總表第 7 項乙 (6)，待 Andy 勾，要聽）：重來時直接回到巡邏的聲音，不走「甩掉追兵」那段（脈衝 2 秒淡出、長音 1 秒收）。
+      //   清追殺模式、脈衝、長音、還沒響的拍；濾波和殘響 0.05 秒內回原位。畫面層 retryZone 在規則重來後呼叫。
+      resetHunt: function () {
+        if (dead) return;
+        var now = ctx.currentTime;
+        hideFilter(false, now, 0.05); killBeatsAfter(now + 0.02, now);
+        hm.mode = 'none'; hm.pulse = null; hm.back = null; hm.huntT0 = null;
+        glideOff(now, 0.05); huntVerbG.gain.cancelScheduledValues(now); huntVerbG.gain.setTargetAtTime(1, now, 0.02);
+        if (log) log.push({ type: 'huntMode', mode: 'none', from: 'retry', t: now });
+      },
       // 讀規則狀態：cycle（anchor、blind）、alarm、hunted、bass、panic、zone、guards（可以直接傳整個 game）
       update: function (s) {
         if (!s || dead) return;
@@ -3514,7 +3534,7 @@
                  'alert', 'alerted', 'alertOver', 'caught', 'takedown', 'takedownFail', 'calmOk', 'calmBad', 'calmDone', 'checkpoint', 'dash', 'escape', 'trapdoor',
                  'huntStep', 'huntSlip', 'bellyHush', 'bellyReady', 'trapdoorOpen', 'horseSignal', 'runStart', 'runStep', 'runStop', 'crouchOn', 'crouchOff',
                  'checkStart', 'checkArrive', 'checkOver', 'huntCall', 'searchStart', 'searchDone', 'huntHeard', 'pantStart', 'pantEnd', 'checkRetarget',
-                 'gravel', 'companionGasp', 'whisperNow', 'growl', 'latchClick'],
+                 'gravel', 'companionGasp', 'whisperNow', 'growl', 'latchClick', 'companionKnock'],
       // 開場跟拍校準：calibClicks(n = 8, opts) → n 個拍點時間（ctx 時間）；opts {at, bpm, interval, countIn, rules, calib} 試驗場覆寫用
       calibClicks: function (n, o) { return calibClicks(n, o); },
       calibStop: function () { calibStop(); },

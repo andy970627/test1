@@ -55,11 +55,13 @@
 | `search_start` | `searchStart` | 追兵進影子開始搜 |
 | `search_done` | `searchDone` | 搜完沒找到 |
 | `step_masked` | `stepMasked` | 踩在鼓點上的一步（被蓋住） |
+|（12/21）`step_masked`／`step_loud` 多帶 `foot`、`len` | 左右腳（`?ctl=feet`） | 這一步是哪隻腳（'L'／'R'）與步長公尺；只在 FEET_MODE 開時有 |
 | `step_loud` | `stepLoud` | 離拍的一步（被聽到） |
 | `takedown` | `takedown` | 暗殺成功 |
 | `takedown_fail` | `takedownFail` | 暗殺失敗 |
 | `trapdoor` | `trapdoor` | 暗門 |
-| `trapdoor_open` | `trapdoorOpen` | 同伴拉開暗門木栓 |
+| `trapdoor_open` | `trapdoorOpen` | 同伴拉開暗門木栓（12/20：Esc 略過改 Enter 直接開門時帶 `skip: true`） |
+| `horse_return` | `trapdoor` | 12/20 教學 A：下馬後在木馬底下按 E 爬回腹中重走教學 |
 
 ## 刻意沒有聲音的事件（只給試驗場畫面用）
 

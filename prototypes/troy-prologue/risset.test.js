@@ -773,6 +773,33 @@ test('城門：低頻（p ≤ 0.5）按住 interact 累積，高頻按住發出�
   assert.ok(near(g.gate.progress, 5, 0.05));
 });
 
+// 12/19 latch-regression-test（burn-queue；草稿出自 docs/process/burn/latch-phase-1207.md）：
+// 鎖住「按住 E 時只有按下那一幀帶 actAt，第 2 幀起用幀相位」。畫面層若改成每幀重送 keydown 的 actAt，
+// 按住期間相位會卡在按下那一刻（p≈0.45，一直算低頻）→ 高頻也一直安靜推門。下面第二段直接示範那種送法會讓同樣的判斷不過。
+test('門閂：按住期間只有按下當幀有 actAt，第 2 幀起用幀相位；高頻持續按住照樣出聲', () => {
+  const hold = (everyFrame) => {
+    const g = lvl({ startZone: 4 });
+    for (const q of g.guards) { q.state = 'down'; q.active = false; }
+    const L = g.level.gate.latch; place(g, L.x - 0.5, L.z);
+    g.step(0, {});
+    let t = 0; while (g.cycle.p < 0.45) { t += DT; g.step(t, {}); }
+    g.drain();
+    const keyAt = t; let noise = 0, first = true;
+    for (let i = 0; i < 180; i++) {   // 按住 3 秒，跨進 p > 0.5
+      t += DT;
+      g.step(t, first || everyFrame ? { interact: true, actAt: keyAt } : { interact: true });
+      first = false;
+      noise += sfx(g).filter((x) => x === 'latch').length;
+    }
+    return { progress: g.gate.progress, noise };
+  };
+  const ok = hold(false);   // 現行 index.html 的送法（readInput 每幀清 pend）
+  assert.ok(ok.progress < 1, `進度 ${ok.progress}：高頻不該一直推`);
+  assert.ok(ok.noise >= 3, `高頻要出聲，實際 ${ok.noise} 次`);
+  const bad = hold(true);   // 假設畫面層每幀都重送按下那一刻的 actAt
+  assert.ok(!(bad.progress < 1 && bad.noise >= 3), `每幀重送 actAt 時上面的判斷應該抓得到（進度 ${bad.progress}、門閂聲 ${bad.noise}）`);
+});
+
 test('11/09 4A 城門：高頻推門閂是大聲音，附近衛兵先高度警覺、再犯轉追殺', () => {
   const g = lvl({ startZone: 4 });
   const q = solo(g, 'g4b', 52, 15 - 3, 0);
@@ -844,6 +871,43 @@ test('retry：失敗後從這一區開頭重來，這一區衛兵復原，前一
   assert.equal(g.guards.find((q) => q.id === 'g2a').state, 'down', '前一區放倒的維持');
   assert.equal(g.retries, 1);
   assert.ok(g.drain().some((e) => e.type === 'msg' && /重新開始/.test(e.a)));
+});
+
+test('retry-reset：製造定格、連擊、跑的踩拍、腹中進度、追殺後重來，這些欄位都回到新局的值', () => {
+  const fresh = lvl({ startZone: 3 });
+  const g = lvl({ startZone: 3 });
+  g.step(0, {});
+  // 製造一局玩過的狀態（直接寫進欄位，模擬定格、連擊、跑的踩拍、腹中練習、追殺到一半時失敗）
+  g.freeze = { guardId: 'g3a', dur: 1.2, at: 0.5 };
+  g.hop.combo = 5; g.hop.lastErr = 0.04; g.hop.lastLen = 3;
+  Object.assign(g.runBind, { mode: 'bound', streak: 7, lastErr: 0.03, maskedUntil: 9, lastBeat: 4, missBeat: 2, runFrom: 1, wasRunning: true });
+  Object.assign(g.belly, { n: 3, ready: true, open: true });
+  g.huntKnownAt = 1.5; g.huntStartUntil = 2.5;
+  g.phase = 'fail';
+  g.retry();
+  assert.equal(g.phase, 'play');
+  assert.equal(g.freeze, null, '定格清掉');
+  assert.equal(g.huntKnownAt ?? null, null, '追殺知道位置的時間清掉');
+  assert.equal(g.huntStartUntil ?? null, null, '追殺起跑寬限清掉');
+  assert.deepEqual(g.hop, fresh.hop, '小衝連擊回新局');
+  assert.deepEqual(g.runBind, fresh.runBind, '跑的踩拍回新局');
+  assert.deepEqual(g.belly, fresh.belly, '腹中練習回新局');
+  // 重來後不和舊物件共用（改新局的不會動到重來前留下的參照）
+  assert.notEqual(g.hop, fresh.hop);
+});
+
+test('重來速度歸零（交接總表第 7 項，待 Andy 勾）：被追到節奏變快、快鼓層疊滿後重來，一圈回到 CYCLE_FAR、DRIVE 回 DRIVE_MIN', () => {
+  const g = R.createLevel({ startZone: 2 });
+  g.step(0, {});
+  const near = g.guards.find((q) => q.zone === 2 && q.active);
+  let t = 0;
+  for (let i = 0; i < 200 && g.phase === 'play'; i++) { t += 0.05; g.player.x = near.x + 1.5; g.player.z = near.z; g.step(t, {}); }
+  assert.ok(g.cycle.T < K.CYCLE_FAR - 1, `前提：被追時一圈變短（${g.cycle.T}）`);
+  g.phase = 'fail';
+  g.retry();
+  assert.equal(g.cycle.T, K.CYCLE_FAR);
+  assert.equal(g.cycle.targetT, K.CYCLE_FAR);
+  assert.equal(g.drive, K.DRIVE_MIN);
 });
 
 test('從區 3 走進區 4：玩家移到區 4 的起點（暗處），和重來時的起點一致', () => {
@@ -1146,6 +1210,36 @@ test('11/09 4A：blindWindows 與逐幀 cycle.blind 取樣一致（0.05 秒）',
     const byWin = ws.some((w) => t >= w.from - 1e-9 && t < w.to - 1e-9);
     assert.equal(g.cycle.blind, byWin, `t=${t.toFixed(2)}`);
   }
+});
+
+// 12/19 blindwindows-loop（burn-queue）：警戒分支 while(true)、一般分支 for 迴圈遇到壞輸入不能卡死整頁。
+// 迴圈卡住時同一條執行緒的計時器救不了，所以每個情境開子行程跑，2 秒內沒回來就算卡死。
+test('blindwindows-loop：period ≤ 0／Infinity、b = Infinity、循環長度 0 都在限時內回傳；正常輸入不變', () => {
+  const { spawnSync } = require('node:child_process');
+  const AL = (per) => `{ T: R.T, panic: { active: true }, hunted: false, bass: { anchor: 0, period: ${per} }, cycle: {} }`;
+  const cases = {
+    'alert period 0': [AL(0), '0', '8'],
+    'alert period −2.4': [AL(-2.4), '0', '8'],
+    'alert period Infinity': [AL('Infinity'), '0', '8'],
+    'alert period 1e-12': [AL(1e-12), '0', '8'],
+    'alert b Infinity': [AL(2.4), '0', 'Infinity'],
+    '一般 b Infinity': ['{ T: R.T, panic: { active: false }, hunted: false, time: 0, cycle: { p: 0, anchor: { t: 0, p: 0, T: 10, index: 0 } } }', '0', 'Infinity'],
+    '一般 循環長度 0': ['{ T: R.T, panic: { active: false }, hunted: false, time: 5, cycle: { p: 0, anchor: { t: 5, p: 0, T: 0, index: 0 } } }', '0', '8'],
+  };
+  for (const [name, [g, a, b]] of Object.entries(cases)) {
+    const code = `const R = require(${JSON.stringify(require.resolve('./risset.js'))});` +
+      `try { const w = R.blindWindows(${a}, ${b}, ${g}); if (!Array.isArray(w)) process.exit(3); } catch (e) { process.exit(2); }`;
+    const r = spawnSync(process.execPath, ['-e', code], { timeout: 2000 });
+    assert.ok(r.signal == null && (r.status === 0 || r.status === 2), `${name}：沒在 2 秒內回傳或丟錯（status ${r.status}、signal ${r.signal}）${r.stderr}`);
+  }
+  // 正常輸入：警戒與一般盲區照舊
+  const A = { T: K, panic: { active: true }, hunted: false, bass: { anchor: 0, period: 2.4 }, cycle: {} };
+  const wa = R.blindWindows(0, 8, A);
+  assert.equal(wa.length, 3);
+  for (let i = 0; i < 3; i++) { assert.ok(near(wa[i].from, (i + 0.5) * 2.4 - R.blindLen(K) / 2)); assert.equal(wa[i].kind, 'alert'); }
+  const G = { T: K, panic: { active: false }, hunted: false, time: 0, cycle: { p: 0, anchor: { t: 0, p: 0, T: 10, index: 0 } } };
+  const wg = R.blindWindows(0, 30, G);
+  assert.deepEqual(wg.map((w) => w.from), [0, 10, 20]);
 });
 
 test('8.4 beatsBetween：依 anchor 外推，回傳 [a, b) 內的拍點時間與層別', () => {
@@ -2325,7 +2419,7 @@ test('11/11 木馬：HORSE_MODE 預設關；開關關著時腹中、陰影都和
 });
 
 test('11/11 木馬 A：腹中零失敗——起步出聲發 belly_hush（扣格），不進高度警覺、不失敗；衛兵就在正下方也一樣', () => {
-  const g = hrs({ startZone: 1 });
+  const g = hrs({ startZone: 1, T: { BELLY_OPEN_AFTER: 0, BELLY_OPEN_MISSES: 0 } });   // 12/20 教學 A 的保底另外測（tutorial.test.js）；這裡照舊驗「沒亮滿就不開」
   const q = g.guards.find((x) => x.zone === 1);
   q.x = 8; q.z = 15; q.route = [{ x: 8, z: 15 }]; q.wp = 0;   // 衛兵就站在腹中正下方
   let t = 6.4; g.step(t, {}); g.drain();                      // p > HIGH_P：舊版這時在腹中出聲就會被發現
