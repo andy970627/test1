@@ -100,7 +100,7 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'shortdrum', name: '鼓聲新做法', pr: 0, branch: 'claude/project-thread-8t0esm', test: '新舊鼓聲聽起來一不一樣；新做法是為了修玩一分鐘後畫面停住', what: '走著走著按 <kbd>G</kbd> 切換新舊，畫面上方會寫現在是哪一種。被追那版先按住 <kbd>S</kbd> 倒退、再加 <kbd>Shift</kbd> 跑，比較不會馬上被抓', look: '鼓聲的厚度、清脆度、大小有沒有變；被追時鼓最密，最容易聽出差別',
+    { id: 'shortdrum', name: '鼓聲新做法', pr: 124, branch: 'claude/project-thread-8t0esm', test: '新舊鼓聲聽起來一不一樣；新做法是為了修玩一分鐘後畫面停住', what: '走著走著按 <kbd>G</kbd> 切換新舊，畫面上方會寫現在是哪一種。被追那版先按住 <kbd>S</kbd> 倒退、再加 <kbd>Shift</kbd> 跑，比較不會馬上被抓', look: '鼓聲的厚度、清脆度、大小有沒有變；被追時鼓最密，最容易聽出差別',
       vers: [
         { k: '平常走路', q: RUN + '&startZone=3&shortdrum=1' },
         { k: '被追', q: FORMAL + '&lab=hunt&shortdrum=1', rec: true, note: '鼓最密' },
