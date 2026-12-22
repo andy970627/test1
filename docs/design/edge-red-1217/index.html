@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>方向提示改兩側漸層｜原型 12月17日</title>
+<meta name="claude:search" content="木馬之夜方向提示的原型對照頁：把畫面上的方向弧換成畫面兩側的紅色漸層。並排比較現況與甲、乙、丙三版在三個遊戲畫面上的樣子，下方可以拖動衛兵方向、切換起疑與被追，看漸層怎麼變。深色底、陶瓶畫風格的遊戲截圖。">
+<style>
+:root{--night:#0E1322;--stone:#232838;--parchment:#F2ECDD;--bronze:#C9A55C;--blood:#B02A1E;--yellow:#E8C440}
+body{margin:0;background:var(--night);color:var(--parchment);font:16px/1.6 "Noto Serif TC","Noto Serif CJK TC",serif}
+main{max-width:1840px;margin:0 auto;padding:20px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:26px 0 8px;color:var(--bronze)}
+p{margin:4px 0;opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cell{position:relative;background:#000;aspect-ratio:16/9;overflow:hidden}
+.cell img,.cell canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:8px;top:8px;background:rgba(14,19,34,.85);padding:2px 10px;font-size:15px;border-left:3px solid var(--bronze)}
+.hd{font-size:18px;text-align:center;padding:4px 0}
+.rowlab{grid-column:1/-1;font-size:17px;margin-top:8px}
+.sw{display:inline-flex;align-items:center;gap:8px;margin-right:24px}.sw i{width:38px;height:22px;display:inline-block;border:1px solid #555}
+.ctl{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.ctl label{display:flex;gap:6px;align-items:center}
+#live{max-width:1100px}
+body.single main>*{display:none}body.single{background:#000}body.single #one{display:block;position:fixed;inset:0}
+#one{display:none}#one img,#one canvas{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}.scroll .grid{min-width:1000px}
+table{border-collapse:collapse;margin:6px 0}td,th{border:1px solid #3a4058;padding:5px 10px;vertical-align:top;font-size:15px}th{background:var(--stone)}
+</style></head><body>
+<main>
+<h1>方向提示：方向弧 改成 畫面兩側漸層（原型）</h1>
+<p>12月17日課堂回饋：方向弧太像別的潛行遊戲，會蓋掉「靠聽聲音」的特色；改成簡單的兩側紅色漸層。三版都不閃爍，出現與消失都是慢慢淡入淡出。</p>
+<p><span class="sw"><i style="background:var(--blood)"></i>血紅 #B02A1E（被追）</span><span class="sw"><i style="background:var(--yellow)"></i>火把亮黃 #E8C440（起疑，只有丙用）</span></p>
+<h2>並排對照</h2>
+<div class="scroll"><div class="grid" id="grid"></div></div>
+<h2>三版差在哪</h2>
+<table><tr><th></th><th>甲 分左右・全紅</th><th>乙 不分方向・只看強弱</th><th>丙 分左右・起疑黃、被追紅</th></tr>
+<tr><th>畫面告訴你</th><td>衛兵在左、在右，還是在背後（兩側一起亮）</td><td>只有「有危險」和多危險；方向全靠耳朵</td><td>同甲，再用顏色分起疑和被追</td></tr>
+<tr><th>起疑／被追</th><td>淡紅／濃紅</td><td>淡紅／濃紅</td><td>亮黃／濃紅</td></tr>
+<tr><th>聽聲音的特色</th><td>保留大半：只給左右，細方向還是要聽</td><td>保留最多</td><td>同甲</td></tr>
+<tr><th>快速轉頭時</th><td>左右會換邊，所以強度限速（0.45 秒才到滿）</td><td>完全不變</td><td>同甲</td></tr>
+<tr><th>要注意</th><td>起疑也用紅，和「紅＝被追」的用色有點重疊</td><td>沒戴耳機、用喇叭發表時，觀眾看不出衛兵在哪</td><td>黃色和火把照亮的牆顏色接近，亮處不好認</td></tr></table>
+<h2>自己轉轉看</h2>
+<div class="ctl">
+ <label>版本 <select id="v"><option value="a">甲 分左右・全紅</option><option value="b">乙 不分方向・只看強弱</option><option value="c">丙 分左右・起疑黃被追紅</option></select></label>
+ <label>狀態 <select id="lv"><option value="1">起疑</option><option value="2" selected>被追</option></select></label>
+ <label>衛兵方向 <input id="ang" type="range" min="-180" max="180" value="90" style="width:320px"> <span id="angv"></span></label>
+ <label>底圖 <select id="bg"><option value="susp-right">暗處</option><option value="hunt-back">亮牆</option><option value="hunt-left" selected>明暗各半</option></select></label>
+</div>
+<div class="cell" id="live"><img id="liveimg"><canvas id="livecv" width="1920" height="1080"></canvas></div>
+</main>
+<div id="one"><img id="oneimg"><canvas id="onecv" width="1920" height="1080"></canvas></div>
+<script src="edge.js"></script>
+<script>
+const SCENES = [
+  { id: 'susp-right', name: '起疑・衛兵在右前方（暗處）', dirs: [{ ang: 1.0, level: 1 }] },
+  { id: 'hunt-back', name: '被追・衛兵在正後方（亮牆前）', dirs: [{ ang: 3.0, level: 2 }] },
+  { id: 'hunt-left', name: '被追・衛兵在左邊（明暗各半）', dirs: [{ ang: -1.4, level: 2 }] },
+];
+const VARS = [['now', '現況：方向弧'], ['a', '甲：分左右・全紅'], ['b', '乙：不分方向・只看強弱'], ['c', '丙：分左右・起疑黃、被追紅']];
+function paint(cv, dirs, v) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); drawEdge(c, cv.width, cv.height, edgeTargets(dirs, v)); }
+const q = new URLSearchParams(location.search);
+if (q.get('scene')) {                       // 單張 1080p：?scene=hunt-back&v=a
+  document.body.classList.add('single');
+  const S = SCENES.find(s => s.id === q.get('scene')), v = q.get('v');
+  oneimg.src = 'img/' + S.id + (v === 'now' ? '-1' : '-0') + '.jpg';
+  if (v !== 'now') paint(onecv, S.dirs, v);
+} else {
+  const G = document.getElementById('grid');
+  for (const [, n] of VARS) G.insertAdjacentHTML('beforeend', `<div class="hd">${n}</div>`);
+  for (const S of SCENES) {
+    G.insertAdjacentHTML('beforeend', `<div class="rowlab">${S.name}</div>`);
+    for (const [v] of VARS) {
+      const d = document.createElement('div'); d.className = 'cell';
+      d.innerHTML = `<img src="img/${S.id}${v === 'now' ? '-1' : '-0'}.jpg">` + (v === 'now' ? '' : '<canvas width="1920" height="1080"></canvas>');
+      G.appendChild(d); if (v !== 'now') paint(d.querySelector('canvas'), S.dirs, v);
+    }
+  }
+  // 互動：強度用 SLEW 慢慢追目標（和之後進遊戲的做法一樣），不會瞬間跳
+  const cur = { L: 0, R: 0 }; let last = performance.now();
+  const loop = (now) => { const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    angv.textContent = ang.value + '°（右正左負）'; liveimg.src.endsWith(bg.value + '-0.jpg') || (liveimg.src = 'img/' + bg.value + '-0.jpg');
+    const t = edgeTargets([{ ang: ang.value * Math.PI / 180, level: +lv.value }], v.value);
+    for (const s of ['L', 'R']) { const d = t[s].a - cur[s], m = dt / EDGE.SLEW; cur[s] += Math.max(-m, Math.min(m, d)); t[s].a = cur[s]; }
+    const c = livecv.getContext('2d'); c.clearRect(0, 0, 1920, 1080); drawEdge(c, 1920, 1080, t);
+    requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+</script></body></html>

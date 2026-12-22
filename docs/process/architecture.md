@@ -175,6 +175,7 @@ flowchart LR
 - **新檔要的東西 host 沒有**：由畫面角色在主檔的 `FEAT` 區塊加一項，把 `host.version` 加 1，並更新 6.3 的表。一次只由一條串改主檔（同角色同時一條）。
 - **主檔面板接點登記**：要把元素放進主檔既有面板（例如開場選單）時，在這裡列出元素 id 與誰在用。
   - `feat-frieze`（`?frieze=1`）：只用樣式搬動 `#zone`、`#msgs`、`#gateBar`、`#breath`、`#shade`、`#hint`、`#whisper` 的位置與字級（`<html>` 上掛 `feat-frieze-on` 時），不改內容；節拍條 canvas 經 `host.bars()` 改 `top`／`bottom`。
+  - `feat-alertdir`（12/22）：兩側漸層的畫布用 `host.$('stage').after()` 插在 `#stage` 後面、介面文字前面，讓漸層在區名、屏息條底下；不改 `#stage` 內容。
 
 ### 6.6 範本
 
