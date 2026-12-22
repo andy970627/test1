@@ -2,7 +2,7 @@
 // 12/15 照原型做（artifact D7GmcXLXC3aqvnrqbErVq2 的 lobby 分頁；使用者 12/15 定案）：
 //   背景：首尾版運鏡影片（media/lobby/fly.mp4，城門→木馬、全程平視、1080p 固定時間步，tools/lobby-fly/fly.cjs 錄）播一次，
 //         停在最後一格，再換六張定格（media/lobby/still1～6.jpg）每 5 秒淡入輪播、慢慢推近。
-//   前景：四支火把，順序「開始、操作、設定、工坊」（使用者 12/15 21:45 定）。←→ 換、Enter／點一下確定，選到的火把燒旺。
+//   前景：火把，順序「開始、操作、設定、工坊」（使用者 12/15 21:45 定；12/23 起展示路線沒有工坊）。←→ 換、Enter／點一下確定，選到的火把燒旺。
 //     開始：火把由右到左一支支熄、畫面推近，接著按主檔原本的「開始」（#btnStart），之後的開場鏡頭、故事字卡照舊。
 //     操作：照抄主檔開場頁的按鍵表（#intro dl.keys），文字跟著主檔走，不另寫一份。
 //     設定：把主檔的播放裝置、音量、視覺輔助、減少動態、難度搬進來，關掉再搬回原位（跟暫停頁同一招）。
@@ -12,7 +12,8 @@
 (function () {
   'use strict';
   const TF = window.TroyFeatures = window.TroyFeatures || {};
-  const ITEMS = [{ k: 'start', n: '開始' }, { k: 'ops', n: '操作' }, { k: 'set', n: '設定' }, { k: 'dev', n: '工坊' }];
+  const ITEMS = [{ k: 'start', n: '開始' }, { k: 'ops', n: '操作' }, { k: 'set', n: '設定' }];
+  if (!window.ODY_SHOW) ITEMS.push({ k: 'dev', n: '工坊' });   // 12/23 展示路線（觀眾）只有前三支；工坊裡有試驗場連結，測試路線才放
   const SET_IDS = ['oSynthVol', 'oAid', 'oMotion', 'oT'];   // 設定頁搬進來的四項（主檔 label 的 id）
   const STILL_MS = 5000, OUT_MS = 260;
 
@@ -76,7 +77,7 @@
     init(host) {
       const q = host.query;
       const auto = !!(navigator && navigator.webdriver);
-      if (q.get('lobby') !== '1' && (auto || q.get('demo') === '1' || q.has('lab') || q.get('direct') === '1')) return {};   // 自動化、展示機、試驗場、直接進段落（?direct=1）不擋
+      if (q.get('lobby') !== '1' && (auto || q.get('demo') === '1' || q.has('lab') || q.get('direct') === '1' || q.get('from') === 'test')) return {};   // 自動化、展示機、試驗場、直接進段落（?direct=1）不擋
       const intro = host.$('intro'), btnStart = host.$('btnStart');
       if (!intro || !btnStart) { host.warn('找不到開場頁或開始鍵，大廳不開'); return {}; }
 

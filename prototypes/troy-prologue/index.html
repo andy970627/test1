@@ -15,6 +15,12 @@ window.TROY_Q = (function () { var q = new URLSearchParams(location.search), m =
   if (m === 'final' && a === null) q.set('art', '3');
   return q; })();
 </script>
+<script>   // 12/23 兩條路線（使用者：測試用和展示用的頁面分開導流）：網址帶 from=test（測試入口的連結都會帶）或本來就是測試用的參數＝測試路線，返回鈕回測試入口；
+// 其他（包含不帶參數、發表入口）＝展示路線：回測試入口、工坊、試驗場連結全部不出現，\ 鍵也沒作用。ODY_SHOW 給 ../nav.js 看。
+(function () { var q = new URLSearchParams(location.search);
+  window.ODY_SHOW = !(q.get('from') === 'test' || q.has('lab') || q.get('level') === 'local' || q.get('report') === '1' || q.get('direct') === '1');
+  if (window.ODY_SHOW) document.documentElement.classList.add('showRoute'); })();
+</script>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">   <!-- 11/27 離線：字體放在專案裡（只含本頁用到的字），來源與授權見 vendor/LICENSES.md -->
 <link rel="stylesheet" href="../ui-tokens.css">
 <script>   // 11/28 起預設：介面風格（ui2，思源黑＋霞鶩文楷）＋配色 A「陶土紅黑」（palA，選單換淺陶土底，遊戲中保留深色）。?ui=0 回到舊樣子對照；?ui=2 和預設相同
@@ -407,6 +413,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 .dkFold .tag { font-size: 12px; border: 1px solid var(--dk-torch); color: var(--dk-torch); border-radius: 3px; padding: 0 6px; margin-left: 6px; font-weight: 400; margin-right: auto; }
 .dkFold .in .row button { font-size: 14px; padding: 6px 12px; }
 .dkFold.sv:not(:has(#survey:not([hidden]))) { display: none; }   /* 這一局不問快問時整塊收起 */
+.showRoute .devFold, .showRoute #labLinks { display: none; }   /* 12/23 展示路線：觀眾看不到工坊和試驗場連結 */
 .dkFold #survey, .dkFold #opts { border: 0; padding: 0; background: none !important; }
 .dkFold #opts legend, .dkFold #survey legend { display: none; }
 #pauseSet { display: grid; gap: 0; } #pauseSet label { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: center; justify-items: start; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(242, 236, 221, .1); font-size: 15px; color: var(--dk-bronze, #C9A55C); }
@@ -510,7 +517,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
   <div class="card dkBox" id="startBox" hidden>
     <h2>木馬之夜</h2>
     <div class="labBrief" id="labBrief" hidden></div>
-    <div class="btns"><button class="primary" id="btnStart">點一下開始</button><button type="button" class="btnSwitch">回試玩切換台</button></div>
+    <div class="btns"><button class="primary" id="btnStart">點一下開始</button><button type="button" class="btnSwitch">回測試入口</button></div>
     <p class="note" style="margin-top:12px">戴上耳機：腳步聲和鼓點都要用聽的。開始後點一下畫面鎖住滑鼠，才能轉頭看（鎖不住時改用拖曳）。</p>
     <details class="dkFold"><summary>操作</summary><div class="in">
     <dl class="keys">
@@ -522,7 +529,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
       <dt class="revealOnly" hidden><kbd>[</kbd> <kbd>]</kbd></dt><dd class="revealOnly" hidden>調整暗度（照亮場景版：平常很暗，最響的一擊落下時照出衛兵）</dd>
       <dt><kbd>E</kbd></dt><dd>點一下：從背後暗殺；在城門按住：推開門閂</dd>
       <dt class="calmOnly"><kbd>Q</kbd></dt><dd class="calmOnly">衛兵起疑時，跟著底層的低音慢慢按，讓他平靜下來</dd>
-      <dt><kbd>Esc</kbd> 或 <kbd>P</kbd></dt><dd>暫停（可回開場或總首頁）</dd>
+      <dt><kbd>Esc</kbd> 或 <kbd>P</kbd></dt><dd>暫停（可回大廳）</dd>
     </dl>
     </div></details>
     <details class="dkFold"><summary>設定</summary><div class="in">
@@ -580,10 +587,10 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
     </div>
     <div class="keysLine"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走</span><span><kbd>空白鍵</kbd> 屏息</span><span><kbd>Shift</kbd> 衝刺</span><span><kbd>E</kbd> 暗殺、推門閂</span></div>
     <details class="dkFold"><summary>設定</summary><div class="in"><div id="pauseSet"></div><p class="note">音量、視覺輔助馬上生效；難度要「從頭開始」才會套用。</p></div></details>
-    <details class="dkFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in">
+    <details class="dkFold devFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in">
       <div id="optSlotPause"></div>
       <p class="dim">鼓聲模式要「從頭開始」才會套用；音樂層設定立即生效。</p>
-      <div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div>
+      <div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回測試入口</button></div>
     </div></details>
   </div>
 </div>
@@ -649,7 +656,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
       <div class="two"><button id="btnFromTop2">從頭開始</button><button type="button" class="btnIntro">回到大廳</button></div>
     </div>
     <div class="svOpen surveySlot"></div>
-    <details class="dkFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div></div></details>
+    <details class="dkFold devFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回測試入口</button></div></div></details>
   </div>
 </div>
 
@@ -663,7 +670,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
       <button type="button" class="btnIntro">回到大廳</button>
     </div>
     <details class="dkFold sv"><summary>快問三題（可略過）</summary><div class="in"><div class="surveySlot"></div></div></details>
-    <details class="dkFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div></div></details>
+    <details class="dkFold devFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回測試入口</button></div></div></details>
   </div>
 </div>
 
@@ -3570,7 +3577,7 @@ function newGame() {
   $('msgs').innerHTML = ''; clearHints(); lastHintAt = -1e9;
   if (MAP_DEMO_Q && !LEVEL_DEMO && !LEVEL_LOCAL) showMsg('短展示關卡載入失敗，先用原本的地圖。');
   if (MAP_FINAL_Q && !LEVEL_LOCAL && (!LEVEL_FINAL || !HINT_TRIM)) showMsg(LEVEL_FINAL ? '期末七段版地圖。' : '期末七段版的地圖檔還沒到，先用原本的地圖。');   // 12/2 提示精簡：載入成功不再說
-  if (LEVEL_LOCAL_Q) showMsg(LEVEL_LOCAL ? '這是關卡編輯器的關卡（存在這台電腦）。按瀏覽器的上一頁回編輯器。' : '找不到關卡編輯器存的關卡，先用原本的關卡。');
+  if (LEVEL_LOCAL_Q) showMsg(LEVEL_LOCAL ? '這是關卡編輯器的關卡（存在這台電腦）。按 \\ 回編輯器。' : '找不到關卡編輯器存的關卡，先用原本的關卡。');
   LABS.steps.length = 0; bellyLpI = 0; resetMovesFx(); HW.lastLadder = null;
   resetScreenState();                            // 跟重來共用：特效、腳印、震波、第 6 段閃光、手部、起疑聲、演出鏡頭
   $('fail').hidden = true; $('win').hidden = true; $('win').classList.remove('dark');
@@ -6986,19 +6993,23 @@ if (FEET_Q) {
   d.textContent = KL.pair + ' 輪流踩＝走・' + KL.chord + ' 一起＝衝刺・' + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : '');
   $('breath').appendChild(d);   // 12/23 掛進屏息欄：暫停、失敗、字卡、過關時跟著 HUD 收起來
 }
-// 回總首頁：共用的 ../nav.js；沒載到或沒有總首頁可去（claude.ai 試玩頁未設定網址）就隱藏按鈕
+// 返回鈕：從哪個入口進來就回哪個入口（../nav.js 決定去處，也負責換按鈕上的名稱）；沒載到或沒有入口可去就隱藏
 const NAV = window.OdysseyNav;
 const hasHub = !!(NAV && typeof NAV.hasHub === 'function' && NAV.hasHub());
-document.querySelectorAll('.btnIntro').forEach(b => { b.onclick = backToIntro; });
-document.querySelectorAll('.btnHub').forEach(b => {
-  b.hidden = !hasHub;
-  b.onclick = () => { try { NAV.goHub(); } catch (e) { console.warn('無法前往總首頁', e); } };
+const TEST_BACK = !window.ODY_SHOW && hasHub;      // 12/23 測試路線：「回到大廳」直接換成回測試入口，不經過大廳
+document.querySelectorAll('.btnIntro').forEach(b => {
+  b.onclick = TEST_BACK ? () => NAV.goHub() : backToIntro;
+  if (TEST_BACK) b.textContent = '回' + NAV.hubName();
 });
-// 回試玩切換台（本機的 ../switch.html；claude.ai 試玩頁沒有就隱藏）
+document.querySelectorAll('.btnHub').forEach(b => {
+  b.hidden = !hasHub || TEST_BACK;                 // 上面那顆已經是回入口，不重複放
+  b.onclick = () => { try { NAV.goHub(); } catch (e) { console.warn('無法回入口', e); } };
+});
+// 回測試入口（switch.html；claude.ai 試玩頁沒有就隱藏）。旁邊的返回鈕已經是去測試入口時不重複放
 const hasSwitch = !!(NAV && typeof NAV.hasSwitch === 'function' && NAV.hasSwitch());
 document.querySelectorAll('.btnSwitch').forEach(b => {
-  b.hidden = !hasSwitch || CLEAN_Q;
-  b.onclick = () => { try { NAV.goSwitch(); } catch (e) { console.warn('無法前往試玩切換台', e); } };
+  b.hidden = !hasSwitch || CLEAN_Q || (NAV.hubUrl() === NAV.switchUrl() && b.closest('#startBox') === null);
+  b.onclick = () => { try { NAV.goSwitch(); } catch (e) { console.warn('無法前往測試入口', e); } };
 });
 // 試驗場的說明側欄（預設收起；按 H 或右邊的「說明」開關）：內容在 LAB_HELP，整關（沒有 ?lab）不掛
 if (LAB && !CLEAN_Q && NAV && typeof NAV.mount === 'function' && LAB_HELP[LAB]) { try { NAV.mount({ switchLink: false, help: LAB_HELP[LAB], key: 'KeyH', id: 'troy-lab-' + LAB }); } catch (e) { console.warn('說明側欄掛不上', e); } }

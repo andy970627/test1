@@ -130,3 +130,17 @@ test('冷靜期不擋碰到圈：補救拍踩準後撞上去照樣被抓', () =>
   g.player.x = 58.5; run(g, t, 0.1, {});
   assert.strictEqual(g.failCode, 'caught_bump');
 });
+
+// 12/23 使用者在決定卡選「修 5 塊，雕像那塊先不動」：影子的邊緣不壓在巡邏線上
+test('整關影子都不在巡邏線的碰到圈裡（雕像的影子除外，等發表後跟畫面一起看）', () => {
+  const L = require('./level-troy-final.js'), need = R.T.CONTACT_R + 0.1, bad = [];
+  for (const q of L.guards) for (const s of L.shadows) {
+    if (s.name === '雕像的影子') continue;
+    const r = q.route.length > 1 ? q.route : [q.route[0], q.route[0]]; let m = 9;
+    for (let i = 0; i < r.length - 1; i++) { const n = Math.max(1, Math.ceil(Math.hypot(r[i + 1].x - r[i].x, r[i + 1].z - r[i].z) / 0.05));
+      for (let k = 0; k <= n; k++) { const x = r[i].x + (r[i + 1].x - r[i].x) * k / n, z = r[i].z + (r[i + 1].z - r[i].z) * k / n;
+        m = Math.min(m, Math.hypot(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.z0 - z, 0, z - s.z1))); } }
+    if (m < need) bad.push(q.id + ' ' + s.name + ' ' + m.toFixed(2));
+  }
+  assert.deepStrictEqual(bad, []);
+});

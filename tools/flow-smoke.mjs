@@ -12,7 +12,7 @@
  *   CI 先設成「失敗不擋」（continue-on-error），第一次在 Mac 或 CI 跑過、確認結果合理後再拿掉。
  *
  * 測的流程（每項一個新分頁，互不影響；lobby 與 belly 同一頁接著跑）：
- *   lobby  大廳：四支火把、←→ 換、Enter 開始後大廳收掉、序字卡出現（?lobby=1，自動化瀏覽器預設不開大廳）
+ *   lobby  大廳：三支火把（12/23 展示路線沒有工坊）、←→ 換、Enter 開始後大廳收掉、序字卡出現（?lobby=1，自動化瀏覽器預設不開大廳）
  *   belly  開場到腹中：略過序 → 腹中「聽。」→ 校準面板 → Esc 跳過校準 → 第 3 步「踩著它走到暗門」→ 按住前進有位移
  *   pause  腹中暫停（已知問題 3）：「聽。」那 4 秒內切走視窗暫停，等 6 秒看校準面板有沒有在暫停畫面底下打開
  *   fail   失敗畫面：?lab=hunt 站著不動讓追兵抓到 → 失敗畫面與原因文字 → 按 R 重來
@@ -118,8 +118,8 @@ const visible = (sel) => { const el = document.querySelector(sel); return !!el &
 async function tLobby() {
   const T = 'lobby';
   const page = await open(T, 'map=final&art=3&lobby=1&nolock=1');
-  const ok = await until(page, () => document.querySelectorAll('.lbTorches .torch').length === 4 && document.querySelector('.lbTorches').offsetParent !== null, null, 15000);
-  rec(T, '大廳出現四支火把', ok ? 'pass' : 'fail');
+  const ok = await until(page, () => document.querySelectorAll('.lbTorches .torch').length === 3 && document.querySelector('.lbTorches').offsetParent !== null, null, 15000);
+  rec(T, '大廳出現三支火把', ok ? 'pass' : 'fail');
   await shot(page, '01-大廳');
   if (!ok) return page;
   const onIdx = () => page.evaluate(() => [...document.querySelectorAll('.lbTorches .torch')].findIndex((t) => t.classList.contains('on')));
