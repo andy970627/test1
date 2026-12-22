@@ -13,8 +13,15 @@
   var bundle = !!g.ODY_BUNDLE;
   var GAME = bundle ? 'index.html' : 'troy-prologue/index.html';
 
+  // 12/23 兩條路線（使用者）：game() 是測試路線，帶 from=test，玩完或按返回回測試入口；show() 是展示路線，不帶 from，頁面上沒有任何測試連結。
+  //   遊戲頁看不到 from=test、lab、report 等測試參數就當展示（troy-prologue/index.html 開頭）。
   function game(q) {
     q = String(q || '').replace(/^\?/, '');
+    if (q && !/(^|&)from=/.test(q)) q += '&from=test';
+    return link(q);
+  }
+  function show(q) { return link(String(q || '').replace(/^\?/, '')); }
+  function link(q) {
     // 12/14：帶參數的連結（整關、試驗場）加 go=1＝載入完直接開局，不停在遊戲首頁；回遊戲首頁（沒參數）不加
     if (q && !/(^|&)go=/.test(q)) q += '&go=1';
     if (!q && bundle) q = FORMAL + '&gate=hits';   // 12/14 打包版沒參數會被導去測試入口，所以「回遊戲首頁」也帶正式設定
@@ -22,7 +29,7 @@
     return GAME + '?' + q + (bundle ? '#q=' + encodeURIComponent(q) : '');
   }
   // 整關用：正式畫面＋城門三擊（和 claude.ai 試玩頁的預設 build-troy.mjs DEFAULT_Q 一致）；試驗場只帶 FORMAL
-  function formal(extra) { return game(FORMAL + '&gate=hits' + (extra ? '&' + extra : '')); }
+  function formal(extra) { return game(FORMAL + '&gate=hits&keys=left' + (extra ? '&' + extra : '')); }
 
   // final：true＝配正式畫面；false＝場景綁舊地圖，只能舊美術開
   var LABS = {
@@ -91,16 +98,9 @@
   //   picks：版本在遊戲裡按鍵切換、只需要一個連結時，另外列出可以選的版本。
   //   wait：還沒做好，只留位置不連；做好後換成 vers。試完定案的題目整筆刪掉。
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
-  var RUN = FORMAL + '&gate=hits';
+  var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'keys', name: '按鍵三套', test: '哪一套能一邊踩拍走路、一邊用滑鼠轉頭', what: '往前走幾步就到牆，轉頭再走；兩隻腳的鍵一起按是衝刺', look: '轉頭時腳步會不會亂、手會不會打結',
-      vers: [
-        { k: '甲 左手雙腳', q: RUN + '&startZone=3&keys=left', rec: true, note: '<kbd>D</kbd> 左腳、<kbd>F</kbd> 右腳，滑鼠轉頭' },
-        { k: '乙 滑鼠雙腳', q: RUN + '&startZone=3&keys=mouse', note: '滑鼠左鍵左腳、右鍵右腳' },
-        { k: '丙 純鍵盤', q: RUN + '&startZone=3&keys=kbd', note: '<kbd>F</kbd>、<kbd>J</kbd> 走，<kbd>D</kbd>、<kbd>K</kbd> 轉頭' },
-        { k: '現況', q: RUN + '&startZone=3', note: '<kbd>F</kbd> 左腳、<kbd>J</kbd> 右腳' },
-      ] },
-    { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>F</kbd>＋<kbd>J</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
+    { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>D</kbd>＋<kbd>F</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
       vers: [
         { k: '丙 正面被抓、背後被追', q: RUN + '&startZone=5&contact=mix', rec: true, note: '已選定' },
         { k: '甲 當場被抓', q: RUN + '&startZone=5&contact=fail' },
@@ -116,17 +116,11 @@
       ] },
     { id: 'report', name: '暫停時試看試聽', pr: 106, branch: 'claude/project-thread-j308r6', test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
-    { id: 'steps', name: '衛兵腳步聲聽得出方向', pr: 111, branch: 'claude/project-thread-8t0esm', test: '閉著眼聽，說不說得出衛兵在哪一邊；哪一檔剛好', what: '戴耳機。站著聽，隨時按 <kbd>0</kbd>～<kbd>3</kbd> 換檔：<kbd>0</kbd> 現況、<kbd>1</kbd> 小、<kbd>2</kbd> 中（推薦）、<kbd>3</kbd> 大；按住 <kbd>空白鍵</kbd> 屏息再聽一次', look: '畫面上方寫著現在哪一檔；睜眼對照衛兵是不是在你說的那邊',
-      picks: ['0 現況', '1 小', '2 中', '3 大'],   // 遊戲裡按鍵就能換檔，所以只要一個連結，選哪一檔另外列
-      vers: [
-        { k: '整關第 2 區', q: RUN + '&startZone=2&hear=2', rec: true, note: '衛兵在附近來回走' },
-        { k: '屏息聽試驗場', q: FORMAL + '&lab=listen&hear=2', note: '面板寫衛兵在哪一邊，可以對答案' },
-      ] },
   ];
   function trialUrl(t, v) {
     if (!t.branch) return game(v.q);
-    return PREVIEW(t.branch) + '?' + v.q + '&go=1';
+    return PREVIEW(t.branch) + '?' + v.q + '&go=1&from=test';
   }
 
-  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH, TRIALS: TRIALS, trialUrl: trialUrl };
+  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, show: show, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH, TRIALS: TRIALS, trialUrl: trialUrl };
 })(typeof window !== 'undefined' ? window : this);
