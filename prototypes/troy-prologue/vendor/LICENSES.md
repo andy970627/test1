@@ -15,12 +15,12 @@
 用 Google Fonts 的 `text=` 子集服務切出，只含木馬之夜頁面用到的字：掃描 `index.html`、`risset.js`、`audio.js`、`calibration.js`、三個關卡檔、`../nav.js`、`../beatstrip.js`、`../telemetry.js`、`../ui-tokens.css` 裡的所有字，再加上 ASCII 可列印字元，共 1,395 字。每個字重切成 4 個檔（每檔約 450 字），`@font-face` 用 `unicode-range` 標出每個檔有哪些字。
 
 - `fonts.css`：一律載入。內含 Noto Serif TC 600、900，以及 Noto Sans TC 400、500。
-- `fonts-ui2.css`：網址加 `?ui=2` 才載入。內含 Noto Sans TC 700，以及 LXGW WenKai TC 400、700。
+- `fonts-ui2.css`：網址加 `?ui=2` 才載入。內含 Noto Sans TC 700、900（900 只給開場字卡，12/20 加），以及 LXGW WenKai TC 400、700。
 
 | 字體 | 字重 | 檔案 | 來源 | 版本 | 授權 |
 |---|---|---|---|---|---|
 | Noto Serif TC | 600、900 | `notoseriftc-{600,900}-{0..3}.woff2` | https://fonts.google.com/noto/specimen/Noto+Serif+TC（css2 API） | Google Fonts v37 | SIL Open Font License 1.1 |
-| Noto Sans TC | 400、500、700 | `notosanstc-{400,500,700}-{0..3}.woff2` | https://fonts.google.com/noto/specimen/Noto+Sans+TC（css2 API） | Google Fonts v40 | SIL Open Font License 1.1 |
+| Noto Sans TC | 400、500、700、900 | `notosanstc-{400,500,700,900}-{0..3}.woff2` | https://fonts.google.com/noto/specimen/Noto+Sans+TC（css2 API） | Google Fonts v40 | SIL Open Font License 1.1 |
 | LXGW WenKai TC（霞鶩文楷 TC） | 400、700 | `lxgwwenkaitc-{400,700}-{0..3}.woff2` | https://fonts.google.com/specimen/LXGW+WenKai+TC（css2 API） | Google Fonts v11 | SIL Open Font License 1.1 |
 
 OFL 全文：https://openfontlicense.org/open-font-license-official-text/ 。依 OFL，子集檔可以和程式一起散布，但不能單獨販售；保留原字體名稱，因為 Google Fonts 的子集本身就是原名發布。

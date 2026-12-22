@@ -1,5 +1,11 @@
 # 角色筆記：畫面
 
+## 12/10 開場六定格＋回紋帶字（分支 thread/stills-frieze-1210）
+- **六定格**（`feat-stills.js`，`?intro=cam&stills=1`）：在主檔的開場鏡頭動畫（CAMI）上面覆寫鏡頭，`view` 鉤子每幀蓋掉沿街飛的位置；20 秒到了叫 `host.cam.end()`。六格（3/3/3/3.5/3.5/4 秒）鏡位在 `shotPose()`：木馬前低角度、g2 火把衛兵（切進去那刻對準他當下位置）、廣場上空看慶宴的街、g5a 背後、後街入口、城門門閂前 4.6 公尺（再遠會被石墩擋）。每格推 7%，減少動態不推。旁白在自己的上下黑邊（64/84 比例）。`window.TroyStills.cuts` 記切點。
+- **沒做的**：切點沒對鼓點；衛兵沒放到定點（真的在巡，② 有可能剛好在畫面邊）；⑤後街在陶瓶畫下其實不算全黑。
+- **回紋帶**（`feat-frieze.js`，`?frieze=1`）：`<html>.feat-frieze-on` 時用樣式把 HUD 搬進上下黑帶（上：區名／旁白／門閂；下：屏息／提示／低語），`.hud` 提到 z-index 6 蓋過 featLayer；節拍條 canvas 經 `host.bars()` 移到帶子內緣。旁白只顯示最新一則，太長自動縮字（`TroyFrieze.stats.shrunk`）。窄於 840 藏低語。
+- 主檔 FEAT 第 2 版：`view` 鉤子、`host.cam`、`host.bars`（architecture.md 6.3／6.4 已更新）。
+
 ## 12/08 城門三擊落閂的畫面（分支 thread/gate-view-1208，基於規則 PR 43）
 - 只在 `game.gate.mode === 'hits'` 執行（`gateHits()`），hold 預設畫面不變（刻痕建了但隱藏）。程式在 index.html `gateProg` 下方的「城門三擊落閂的畫面」區塊：`GV`、`gateHitsFrame`、`gateEvent`、`gateLabLines`、`gateRingLow`。
 - 門閂：`latch_hit` 一次滑一格（progress÷need 先快後慢約 0.25 秒）、往下一沉、門板往外一頂；窗外推響（sfx `latch`）門閂在托架裡晃一下不滑。減少動態只滑不沉不震。中間鐵托架上方三個刻痕亮到第幾下（暗鐵→米白），門開就收掉。
@@ -441,3 +447,21 @@ ode_modules`，再設 FFMPEG、FFPROBE。
 ## 12/09 claude.ai 試玩頁打包工具＋預設最新設定
 - `node tools/claude-artifact/build-troy.mjs <輸出資料夾>`：包 doctype 外殼、`../` 檔改同層、帶 feat-*.js／關卡檔／字體。發布時把輸出資料夾每個檔照相對路徑傳 publish_files，capabilities 省略。
 - 使用者 12/09：試玩頁預設用最新進度的設定。claude.ai 網址傳不進參數，所以網址沒帶參數時自動補 `?map=final&art=3&gate=hits`（腳本開頭 `DEFAULT_Q`，最新設定變了就改這裡再發布）；帶了參數（試驗場）照原樣。沙盒 iframe 裡也實測有效。
+
+## 12/15 深色介面五頁＋12/10 字級＋屏息六格（分支 claude/project-thread-cp6tt1，PR 63，基於 PR 54）
+- 字級：區名 26／第 N 區 16／敘述 #msgs 24／提示 24／鍵帽 22，寫成 `max(原像素, X/1080×100vh)`；屏息 `#breathCells` 六格（格數＝規則 BREATH_MAX，剩幾秒亮幾格），`breathCells()` 在 hud() 前。
+- 深色五頁：暫停、失敗、過關、腹中校準、快問三題從 palA 淺陶土清單拿掉，改 `.dkBox` 面板＋`.dkFold` 折疊（設定／工坊／快問）。暫停的「設定」四項由 `pauseSetMove()` 在暫停時搬進 `#pauseSet`、回開場時用註解錨點搬回 #opts 原位。快問那塊沒有 #survey 時用 `:has()` 整塊收起。
+- 陷阱：`#win .card` 只有 `#win.dark` 才看得到（opacity 0），截圖要加 dark 並等 5 秒；`.palA #win button.primary` 有 id 權重，要用 `:root.palA #win .dkBox …` 蓋過。
+- 開場頁 #intro 還是羊皮紙，等火把大廳定案再改；按鈕文字已先寫「回到大廳」。
+
+## 12/15 城牆火把大廳（feat-lobby.js）
+- 照原型 artifact D7GmcXLXC3aqvnrqbErVq2 的 lobby 分頁做。火把順序：開始、操作、設定、工坊（使用者 12/15 定）。
+- 背景素材在 `prototypes/troy-prologue/media/lobby/`：fly.mp4（H.264）＋fly.webm（VP9，給沒有 H.264 的 Chromium）、fly-last.jpg、still1～6.jpg。重錄運鏡用 `tools/lobby-fly/fly.cjs`，定格用 `tools/stills-shots/shoot.cjs`。
+- 設定、工坊是把主檔元素（四個 label、播放裝置那一列、#opts）搬進面板，關掉再用註解錨點搬回原位；改主檔的這些元素時記得大廳也會借用。
+- 自動化瀏覽器（navigator.webdriver）、?demo=1、?lab= 預設不開大廳，免得擋住既有測試按 #btnStart；測大廳加 ?lobby=1，關掉對照 ?lobby=0。
+
+## 12/15 腳印、格子與聲圈（feat-ground.js）
+- 使用者 12/15 21:45 定案：步子跟著低鼓、留淡腳印；燈亮（game.manual.on）後腳印半透明；地面格子（一格＝STRIDE_LEN 0.9 公尺、每 RUN_R 8 公尺粗縫，地面波形甲）；最響一擊（cycle.blind 由關轉開）大聲圈擴到 8 公尺；被追（hunted）腳下每 0.45 秒一圈細波紋。每一下低鼓（bass，2.4 秒）格子與腳印微亮再退。?ground=0 關；motion=reduce 時不畫細波紋、低鼓不亮。
+- 只讀規則：腳印吃 step_masked／step_loud 事件；步子落在哪一拍是規則決定（走法 P1 本來就落在可聽拍上），畫面沒改規則。
+- 格子是跟著玩家移動的一塊 ShaderMaterial 板（世界座標畫線，線本身不動），fwidth 太大處不畫細格以免遠處糊成一片閃。
+- 陷阱：無頭截圖時 nolock=1 而滑鼠停在 (0,0) 會觸發「貼邊慢慢轉」，鏡頭會自己低頭轉向；開局後先 mouse.move 到畫面中央、截圖前再設 V.pitch／V.yaw。startZone=3 開局後玩家會被帶到「木馬下」。截圖腳本 /mnt/project-files/ground-1215/shot.cjs。

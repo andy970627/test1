@@ -186,6 +186,29 @@ test('催促 DRIVE：追殺時（規則 5 層）也照樣疊，踩得上的拍�
   }
 });
 
+// 12/15 被追時無限加速（HUNT_INF_MODE 'six'）：鼓聲 6 條＋催促的三條快層
+test('被追時無限加速：6 條一直循環（每條在 p→1 的音量＝上一條在 p→0）、兩端淡到 −40 dB 以下、踩得上的拍不動且 ≥ 最大聲 0.4 倍', () => {
+  const R = require('./risset.js'), K = Object.assign({}, R.T, { RISSET_M: 7 }), nL = R.layerCount(true, K), rg = (k, pp) => R.layerGain(k, pp, true, K), nS = C.HUNT_INF_LINES;
+  assert.strictEqual(C.HUNT_INF_MODE, 'six');
+  assert.strictEqual(nS, 6);
+  for (const d of [0.3, 0.6, 1]) {
+    const a = A.driveDrumGains(1 - 1e-9, nL, rg, d, K.MASK_GAIN, nS).g, b = A.driveDrumGains(0, nL, rg, d, K.MASK_GAIN, nS).g;
+    assert.strictEqual(a.length, nS + 3);
+    for (let j = 0; j + 1 < a.length; j++) assert.ok(Math.abs(a[j] - b[j + 1]) < 0.02 * Math.max(...b), `d=${d} 第 ${j} 條接不上：${a[j]} vs ${b[j + 1]}`);
+    const base0 = A.newDrumGains(0, nL, rg, nS), mx0 = Math.max(...base0);
+    assert.ok(base0[0] < 0.01 * mx0, `最下面那條進場 ${base0[0]}`);
+    for (let i = 0; i < 500; i++) {
+      const p = i / 500, g = A.driveDrumGains(p, nL, rg, d, K.MASK_GAIN, nS).g, base = A.newDrumGains(p, nL, rg, nS), mx = Math.max(...g);
+      for (let k = 0; k < nL; k++) {
+        if (rg(k, p) < K.MASK_GAIN) continue;
+        assert.ok(Math.abs(g[k + 1] - base[k + 1]) < 1e-12 && g[k + 1] >= 0.4 * mx, `d=${d} p=${p} 第 ${k} 層`);
+      }
+    }
+  }
+  // 沒給條數＝和以前一樣 nL + 2 條
+  assert.deepStrictEqual(A.newDrumGains(0.3, nL, rg), A.newDrumGains(0.3, nL, rg, nL + 2));
+});
+
 // 區數改由關卡資料決定（規則 e31150e）：聲音的「區號 → 混音組、風、城門、教最響的一擊」改看關卡資料
 test('區的聲音：現有關卡每一區和以前寫死區號的對應完全相同（混音組＝區號、風、城門＝第 4 區、第 2 區教最響的一擊）', () => {
   const R = require('./risset.js'), L = R.buildLevel();

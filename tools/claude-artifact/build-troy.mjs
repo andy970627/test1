@@ -23,6 +23,7 @@ for (const f of same) fs.copyFileSync(path.join(P, f), path.join(out, f));
 fs.copyFileSync(path.join(P, 'vendor/three.min.js'), path.join(out, 'vendor/three.min.js'));
 for (const f of fs.readdirSync(path.join(P, 'vendor/fonts')).filter((f) => /\.(css|woff2)$/.test(f)))
   fs.copyFileSync(path.join(P, 'vendor/fonts', f), path.join(out, 'vendor/fonts', f));
+if (fs.existsSync(path.join(P, 'media'))) fs.cpSync(path.join(P, 'media'), path.join(out, 'media'), { recursive: true });   // 大廳運鏡影片與六定格（feat-lobby.js 讀 media/lobby/）
 for (const f of ['telemetry.js', 'ui-tokens.css', 'beatstrip.js', 'nav.js'])
   fs.copyFileSync(path.join(repo, 'prototypes', f), path.join(out, f));
 
