@@ -167,6 +167,12 @@
     MOVES_GUARD_STEP_ALERT_MUL: 2,   // 查看、追殺、搜索中的衛兵腳步加大幾倍（他走過來、走進影子，你要聽得出在哪）
     MOVES_VOICE_MUL: 1.8,            // 開關開著時，巡邏衛兵整條聲音（腳步、呼吸）再乘幾倍（11/11 量：3 公尺外腳步峰值 −33 dB、鼓 −9 dB，聽不清楚）
     MOVES_VOICE_ALERT_MUL: 4,        // 查看、追殺、搜索中的衛兵整條聲音乘幾倍（合腳步加大，3 公尺外腳步峰值約 −16 dB）
+    // 讓衛兵腳步聽得出方向（使用者 12/22 選「甲 先補聲音」，PR 108 的設計文件）：0＝現行（預設，輸出和以前相同）、1 小、2 中、3 大。
+    // 試玩網址 ?hear=1～3（feat-hear.js）直接改這個常數，遊戲中即時生效；使用者聽過選定後才改預設。
+    GUARD_HEAR: 0,
+    // bright：腳步裡脛甲碰撞那兩聲（1.8、2.3 kHz）乘幾倍；voice：代替 MOVES_VOICE_MUL；duck：代替 LISTEN_DUCK_DB（鼓退、衛兵加同樣 dB）；
+    // 1～3 檔屏息時只把左右角度拉開、不改距離（現行會把旁邊的衛兵推遠，加的音量幾乎被吃掉）【數值都待試聽】
+    GUARD_HEAR_LEVELS: [null, { bright: 2.5, voice: 2.6, duck: 9 }, { bright: 4, voice: 3.6, duck: 12 }, { bright: 6, voice: 5, duck: 13 }],
     CHECK_BASS_R: 12,                // 查看中的衛兵在這個距離內，慢低音隨距離加重（只是氣氛，不對拍）
     CHECK_BASS_MAX: 1,               // 貼近時低音音量（平時 BASS_BASE）
     PANT_GAP: 0.42,                  // 跑完喘氣（pant_start）：每口間隔
@@ -1929,12 +1935,14 @@
     var hideLP2 = ctx.createBiquadFilter(); hideLP2.type = 'lowpass'; hideLP2.frequency.value = C.BELLY_LOWPASS_HZ; hideLP2.Q.value = 0.7;
     var hideWet = ctx.createGain(); hideWet.gain.value = 0; hideSplit.connect(hideLP1); hideLP1.connect(hideLP2); hideLP2.connect(hideWet); hideWet.connect(rhythmBus);
     var guardListen = ctx.createGain(); guardListen.gain.value = 1; guardListen.connect(guardOut);
-    var listen = { on: false, amt: 0 };   // amt：側向放大用（0 或 1，panner 自己有 0.03 秒平滑）
-    function listenDb() { var K = RK(); return (K && isFinite(K.LISTEN_DUCK_DB)) ? +K.LISTEN_DUCK_DB : C.LISTEN_DUCK_DB; }
+    var listen = { on: false, amt: 0, db: 0 };   // amt：側向放大用（0 或 1，panner 自己有 0.03 秒平滑）
+    function guardHear() { return C.GUARD_HEAR_LEVELS[C.GUARD_HEAR | 0] || null; }   // 沒開（0 或不在表上）＝null，照現行
+    function listenDb() { var gh = guardHear(); if (gh) return gh.duck; var K = RK(); return (K && isFinite(K.LISTEN_DUCK_DB)) ? +K.LISTEN_DUCK_DB : C.LISTEN_DUCK_DB; }
     function setListen(on, now) {
-      if (on === listen.on) return;
-      listen.on = on; listen.amt = on ? 1 : 0;
-      var k = Math.pow(10, listenDb() / 20), tc = on ? C.LISTEN_ATTACK : C.LISTEN_RELEASE;
+      var db = listenDb();
+      if (on === listen.on && (!on || db === listen.db)) return;   // 屏息中換檔（?hear=）也要立刻換音量
+      listen.on = on; listen.amt = on ? 1 : 0; listen.db = db;
+      var k = Math.pow(10, db / 20), tc = on ? C.LISTEN_ATTACK : C.LISTEN_RELEASE;
       beatBus.gain.cancelScheduledValues(now); beatBus.gain.setTargetAtTime(on ? 1 / k : 1, now, tc);
       guardListen.gain.cancelScheduledValues(now); guardListen.gain.setTargetAtTime(on ? k : 1, now, tc);
       if (log) log.push({ type: 'listen', on: on, t: now });
@@ -2389,10 +2397,10 @@
       return v;
     }
     function guardStep(v, t, heavy, mk) {   // 衛兵的皮靴踩石板＋青銅脛甲輕碰（mk：MOVES_MODE 的加大倍數，沒給＝1）
-      var k = (heavy ? 1.4 : 1) * (mk || 1);
+      var k = (heavy ? 1.4 : 1) * (mk || 1), gh = guardHear(), br = gh ? gh.bright : 1;   // br：脛甲碰撞聲加亮（GUARD_HEAR）
       noise(v.input, t, 'lowpass', 320 + Math.random() * 120, 1, 0.5 * k, 0.003, 0.09);
-      noise(v.input, t + 0.006, 'bandpass', 1800, 1.5, 0.08 * k, 0.002, 0.04);
-      if (Math.random() < 0.6) tone(v.input, t + 0.01, 'sine', 2350 + Math.random() * 300, 0, 0, 0.018 * k, 0.001, 0.12);
+      noise(v.input, t + 0.006, 'bandpass', 1800, 1.5, 0.08 * k * br, 0.002, 0.04);
+      if (Math.random() < 0.6) tone(v.input, t + 0.01, 'sine', 2350 + Math.random() * 300, 0, 0, 0.018 * k * br, 0.001, 0.12);
     }
     function guardBreath(v, t, fast) {      // 低沉的呼吸：吸（帶通上滑）→ 吐（低通下滑）＋一絲喉音
       var inh = fast ? 0.45 : 0.8, k = fast ? 1.3 : 1;
@@ -2406,7 +2414,12 @@
     function guardPos(x, z) {               // C1 屏息聽：把衛兵相對你的側向距離放大 LISTEN_WIDEN 倍（右方向＝(cos yaw, −sin yaw)）
       if (!listen.amt) return [x, z];
       var rx = Math.cos(lis.yaw), rz = -Math.sin(lis.yaw), lat = (x - lis.x) * rx + (z - lis.z) * rz, w = (C.LISTEN_WIDEN - 1) * listen.amt;
-      return [x + w * lat * rx, z + w * lat * rz];
+      var nx = x + w * lat * rx, nz = z + w * lat * rz;
+      if (guardHear()) {                    // GUARD_HEAR：方向照放大後的角度，距離拉回原本的（不然旁邊的衛兵變遠、變小聲）
+        var d0 = Math.sqrt((x - lis.x) * (x - lis.x) + (z - lis.z) * (z - lis.z)), d1 = Math.sqrt((nx - lis.x) * (nx - lis.x) + (nz - lis.z) * (nz - lis.z));
+        if (d1 > 1e-6) { nx = lis.x + (nx - lis.x) * d0 / d1; nz = lis.z + (nz - lis.z) * d0 / d1; }
+      }
+      return [nx, nz];
     }
     function updateGuards(list, now) {
       var cand = [], i;
@@ -2444,7 +2457,7 @@
         // 越快越近，衛兵的呼吸與腳步越清楚；背對你、可暗殺的衛兵在盲區前呼吸特別清楚（2.1 節）
         var kill = hintSig && hintSig.kill && hintSig.kill[c.id];
         var gk = (1 - C.GUARD_P_GAIN / 2 + C.GUARD_P_GAIN * guardP) * (kill ? C.KILL_BREATH_MUL : 1);
-        var vm = movesOn() ? ((c.q.state === 'hunted' || c.q.state === 'checking' || c.q.search) ? C.MOVES_VOICE_ALERT_MUL : C.MOVES_VOICE_MUL) : 1;   // 開關關著＝1，照舊
+        var vm = movesOn() ? ((c.q.state === 'hunted' || c.q.state === 'checking' || c.q.search) ? C.MOVES_VOICE_ALERT_MUL : (guardHear() ? guardHear().voice : C.MOVES_VOICE_MUL)) : 1;   // 開關關著＝1，照舊
         if (movesOn() && hm.mode === 'hide' && c.q.search) vm *= C.HIDE_GUARD_MUL;   // 第 18 節「躲」：追兵的腳步是主角
         v.input.gain.setTargetAtTime(clamp((C.GUARD_FAR - c.d) / 8, 0, 1) * gk * vm, now, 0.2);
         var alert = c.q.state === 'hunted' || c.q.state === 'suspicious';

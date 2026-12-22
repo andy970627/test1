@@ -13,22 +13,21 @@ const P = path.resolve(here, '../../prototypes/troy-prologue');
 const OUT = path.resolve(process.argv[2] || 'enemy-sense-out');
 fs.mkdirSync(OUT, { recursive: true });
 const DUR = 14;
-// breath：[開始, 結束] 秒按住屏息；C：改的聲音常數；guardOff：衛兵靜音（只剩鼓，拿來相減）
-const JOBS = [
-  ['1-現行-站著聽', { C: {} }],
-  ['2-現行-中間屏息', { C: {}, breath: [4, 9.5] }],
-  ['3-提案-衛兵聲音加6dB', { C: { MOVES_VOICE_MUL: 3.6 } }],
-  ['4-提案-屏息時鼓退12dB', { C: { LISTEN_DUCK_DB: 12 }, breath: [4, 9.5] }],
-  ['5-提案-兩個都做', { C: { MOVES_VOICE_MUL: 3.6, LISTEN_DUCK_DB: 12 }, breath: [4, 9.5] }],
-  ['6-提案-腳步加亮再加6dB', { C: { MOVES_VOICE_MUL: 3.6, GUARD_STEP_BRIGHT: 4 } }],
-  ['x-只有鼓', { C: { MOVES_VOICE_MUL: 0 }, hidden: true }],
-  ['x-只有鼓-屏息', { C: { MOVES_VOICE_MUL: 0 }, breath: [4, 9.5], hidden: true }],
-  ['x-只有鼓-屏息12', { C: { MOVES_VOICE_MUL: 0, LISTEN_DUCK_DB: 12 }, breath: [4, 9.5], hidden: true }],
-];
+// 12/22 晚改版：聲音已正式加上 GUARD_HEAR 0～3 檔（audio.js），改成直接比四檔；設計串的六版原稿在 git 歷史（PR 108）。
+// breath：[開始, 結束] 秒按住屏息；C：改的聲音常數；lat：走的直線離你幾公尺（預設 3）；state：衛兵狀態；最近那一段同時量會不會破音
+const B = [4, 9.5], OFF = { GUARD_HEAR: 0, MOVES_VOICE_MUL: 0 }, NM = ['現行', '小', '中', '大'];
+const LV = [0, 1, 2, 3], JOBS = [];
+for (const n of LV) JOBS.push([`站著-${n}${NM[n]}`, { C: { GUARD_HEAR: n } }], [`屏息-${n}${NM[n]}`, { C: { GUARD_HEAR: n }, breath: B }]);
+JOBS.push(['x-只有鼓', { C: OFF, hidden: true }]);
+// 屏息時鼓退的量跟檔位走，所以每檔要有自己的「只有鼓」：voice 設 0（GUARD_HEAR_LEVELS 由頁面內改）
+for (const n of LV) JOBS.push([`x-只有鼓-屏息${n}`, { C: n ? { GUARD_HEAR: n } : OFF, mute: n, breath: B, hidden: true }]);
+// 破音檢查：衛兵貼著你走過去（0.8 公尺）、屏息；和追殺中貼身
+for (const n of LV) JOBS.push([`y-貼身屏息-${n}`, { C: { GUARD_HEAR: n }, breath: B, lat: 0.8, hidden: true }], [`y-貼身追殺-${n}`, { C: { GUARD_HEAR: n }, lat: 0.8, state: 'hunted', hidden: true }]);
 async function render(page, job) {
   return page.evaluate(async ({ job, DUR }) => {
     let s = 12345; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };   // 固定亂數：各版可以相減
     const SR = 48000, DT = 1 / 60, Rules = window.RissetRules, A = window.RissetAudio;
+    const lv = job.mute ? A.CONST.GUARD_HEAR_LEVELS[job.mute] : null, v0 = lv && lv.voice; if (lv) lv.voice = 0;
     const C0 = {}; for (const k in job.C) { C0[k] = A.CONST[k]; A.CONST[k] = job.C[k]; }
     const ctx = new OfflineAudioContext(2, Math.ceil(SR * DUR), SR), t0 = 0.1;
     const g = Rules.createLevel({ t0, lab: 'listen', level: Rules.resolveLevel(window.TroyLevelFinal) });
@@ -40,9 +39,9 @@ async function render(page, job) {
     const log = [];
     function pin(t) {
       const u = Math.min(1, t / DUR);
-      const gx = px - 3, gz = pz - 9.5 + 17 * u;   // 左邊 3 公尺外一直線：左前 → 正左（最近 3 公尺）→ 左後
+      const gx = px - (job.lat || 3), gz = pz - 9.5 + 17 * u;   // 左邊 3 公尺外一直線：左前 → 正左（最近 3 公尺）→ 左後
       for (const q of g.guards) {
-        if (q === first) { q.x = gx; q.z = gz; q.state = 'patrol'; q.susp = 0; q.search = null; q.check = null; }
+        if (q === first) { q.x = gx; q.z = gz; q.state = job.state || 'patrol'; q.susp = 0; q.search = null; q.check = null; }
         else q.active = false;
       }
       g.hunted = false; pl.x = px; pl.z = pz; pl.yaw = 0;
@@ -62,6 +61,7 @@ async function render(page, job) {
     frame(0);
     const buf = await ctx.startRendering();
     for (const k in C0) A.CONST[k] = C0[k];
+    if (lv) lv.voice = v0;
     try { audio.dispose(); } catch (e) {}
     return { L: Array.from(buf.getChannelData(0)), R: Array.from(buf.getChannelData(1)), log };
   }, { job, DUR });
@@ -84,17 +84,20 @@ const page = await b.newPage();
 page.on('pageerror', (e) => console.log('頁面錯誤', String(e)));
 await page.goto('about:blank');
 for (const f of ['level-troy.js', 'level-troy-final.js', 'risset.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(P, f), 'utf8') });
-// 試聽用：只在記憶體裡把衛兵腳步的亮聲（脛甲輕碰 1.8 kHz、2.3 kHz）改成可調倍數 C.GUARD_STEP_BRIGHT（沒設＝1，和遊戲相同）
-let audioSrc = fs.readFileSync(path.join(P, 'audio.js'), 'utf8');
-const pats = [["'bandpass', 1800, 1.5, 0.08 * k,", "'bandpass', 1800, 1.5, 0.08 * k * (C.GUARD_STEP_BRIGHT || 1),"], ['0, 0, 0.018 * k, 0.001, 0.12);', '0, 0, 0.018 * k * (C.GUARD_STEP_BRIGHT || 1), 0.001, 0.12);']];
-for (const [a, b2] of pats) { if (!audioSrc.includes(a)) throw new Error('audio.js 找不到衛兵腳步那一行，腳本要跟著改'); audioSrc = audioSrc.replace(a, b2); }
-await page.addScriptTag({ content: audioSrc });
+await page.addScriptTag({ content: fs.readFileSync(process.env.AUDIO_JS || path.join(P, 'audio.js'), 'utf8') });   // AUDIO_JS：換另一份 audio.js 來比（例如改之前的）
+// ONLY＝正規式：只算名字符合的那幾段、印破音數字就結束（全部算完約 8 分鐘，分批可同時跑）
+const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const R = {};
-for (const [name, job] of JOBS) { R[name] = await render(page, job); if (!job.hidden) fs.writeFileSync(path.join(OUT, name + '.wav'), wav(R[name].L, R[name].R)); }
+for (const [name, job] of JOBS) {
+  if (ONLY && !ONLY.test(name)) continue;
+  R[name] = await render(page, job); if (!job.hidden) fs.writeFileSync(path.join(OUT, name + '.wav'), wav(R[name].L, R[name].R)); }
 await b.close();
+// 破音：輸出限制器膝點 0.6 以內是線性的，超過的樣本才會被壓；和現行比多了多少
+const clip = Object.fromEntries(Object.entries(R).map(([k, v]) => { let m = 0, o = 0; for (const a of [v.L, v.R]) for (const x of a) { const y = Math.abs(x); if (y > m) m = y; if (y > 0.6) o++; } return [k, { 峰值dB: dB(m), 被壓樣本百分比: +(100 * o / (2 * v.L.length)).toFixed(3) }]; }));
+if (ONLY) { console.log(JSON.stringify(clip)); process.exit(0); }
 // 每 2 秒一窗：鼓（只有鼓那版）對衛兵（整體減掉鼓）的峰值與 RMS、衛兵聲的左右差
-const pairs = [['1-現行-站著聽', 'x-只有鼓'], ['2-現行-中間屏息', 'x-只有鼓-屏息'], ['3-提案-衛兵聲音加6dB', 'x-只有鼓'], ['4-提案-屏息時鼓退12dB', 'x-只有鼓-屏息12'], ['5-提案-兩個都做', 'x-只有鼓-屏息12'], ['6-提案-腳步加亮再加6dB', 'x-只有鼓']];
-const numbers = { 說明: '每 2 秒一窗。鼓＝衛兵靜音那版；衛兵＝整體減鼓。單位 dBFS；左右差＝衛兵聲左聲道減右聲道（正＝偏左）。', 路線: R['1-現行-站著聽'].log.filter((x) => String(x[1]).startsWith('d=')), 各版: {} };
+const pairs = LV.flatMap((n) => [[`站著-${n}${NM[n]}`, 'x-只有鼓'], [`屏息-${n}${NM[n]}`, `x-只有鼓-屏息${n}`]]);
+const numbers = { 說明: '每 2 秒一窗。鼓＝衛兵靜音那版；衛兵＝整體減鼓。單位 dBFS；左右差＝衛兵聲左聲道減右聲道（正＝偏左）。', 路線: R['站著-0現行'].log.filter((x) => String(x[1]).startsWith('d=')), 各版: {} };
 for (const [full, drums] of pairs) {
   const F = R[full], D = R[drums], rows = [];
   for (let w = 0; w < DUR / 2; w++) {
@@ -106,6 +109,8 @@ for (const [full, drums] of pairs) {
   }
   numbers.各版[full] = rows;
 }
+numbers.破音 = clip;
 numbers.事件 = Object.fromEntries(Object.entries(R).map(([k, v]) => [k, v.log.filter((x) => !String(x[1]).startsWith('d='))]));
 fs.writeFileSync(path.join(OUT, 'numbers.json'), JSON.stringify(numbers, null, 1));
-console.log(JSON.stringify(numbers, null, 0).slice(0, 6000));
+for (const [k, rows] of Object.entries(numbers.各版)) console.log(k, rows.map((x) => x.衛兵比鼓峰值 + '（左右' + x.左右差 + '）').join(' '));
+console.log(JSON.stringify(numbers.破音, null, 1));
