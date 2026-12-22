@@ -2694,7 +2694,7 @@
           const hs = mgs() && g.huntPhase === 'search' ? K.PATROL_SPEED : t < g.huntSlowUntil ? K.HUNT_SPEED * K.HUNT_SLOW_MUL : K.HUNT_SPEED;
           if (g.huntStartUntil != null && t < g.huntStartUntil - 1e-9) {   // 喊聲的空檔：站著不動、看著你（碰到 1 公尺內照樣算被抓）
             q.yaw = yawTo(pl.x - q.x, pl.z - q.z);
-            if (dist2(q, pl) < K.CATCH_R) { fail(CZ[huntCause || 'seen'] + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
+            if (dist2(q, pl) < K.CATCH_R) { fail((CZ[slipChain[0]] || CZ[huntCause] || CZ.seen) + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
             continue;
           }
           const stuckCheck = (d0, tx, tz) => {
@@ -2735,13 +2735,13 @@
             }
             q.yaw += K.SEARCH_TURN * dt;
           } else q.yaw += K.SEARCH_TURN * dt;
-          if (dist2(q, pl) < K.CATCH_R) { fail(CZ[huntCause || 'seen'] + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
+          if (dist2(q, pl) < K.CATCH_R) { fail((CZ[slipChain[0]] || CZ[huntCause] || CZ.seen) + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
         } else if (q.state === 'hunted') {
           const L = q.lastKnown || { x: pl.x, z: pl.z };
           const hs = t < g.huntSlowUntil ? K.HUNT_SPEED * K.HUNT_SLOW_MUL : K.HUNT_SPEED;
           if (Math.hypot(L.x - q.x, L.z - q.z) > 0.3) moveNav(q, L.x, L.z, hs, dt);
           else q.yaw += K.SEARCH_TURN * dt;
-          if (dist2(q, pl) < K.CATCH_R) { fail(CZ[huntCause || 'seen'] + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
+          if (dist2(q, pl) < K.CATCH_R) { fail((CZ[slipChain[0]] || CZ[huntCause] || CZ.seen) + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
         }
       }
 
