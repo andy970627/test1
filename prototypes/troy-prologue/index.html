@@ -6,6 +6,14 @@
   document.documentElement.classList.add('odDirect');
   document.write('<style>html.odDirect #intro,html.odDirect .feat-lobby{display:none!important}html.odDirect body:not(.playing)::before{content:"";position:fixed;inset:0;background:#000;z-index:9000}</style>'); })();
 </script>
+<script>   // 12/22 沒帶參數也是正式畫面（完整地圖＋陶瓶畫）：網址參數常被別的頁吃掉（從總首頁點進來、審查工具轉載），以前會退回舊地圖舊美術。
+// 舊版對照：?map=old（舊地圖）、?art=0（舊美術）；試驗場（?lab=）照網址自己帶的。之後讀參數一律用 TROY_Q，不要直接讀 location.search 的 map／art。
+window.TROY_Q = (function () { var q = new URLSearchParams(location.search), m = q.get('map'), a = q.get('art');
+  if (q.has('lab')) return q;
+  if (m === null && (a === null || a === '3')) q.set('map', m = 'final');
+  if (m === 'final' && a === null) q.set('art', '3');
+  return q; })();
+</script>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">   <!-- 11/27 離線：字體放在專案裡（只含本頁用到的字），來源與授權見 vendor/LICENSES.md -->
 <link rel="stylesheet" href="../ui-tokens.css">
 <script>   // 11/28 起預設：介面風格（ui2，思源黑＋霞鶩文楷）＋配色 A「陶土紅黑」（palA，選單換淺陶土底，遊戲中保留深色）。?ui=0 回到舊樣子對照；?ui=2 和預設相同
@@ -141,27 +149,10 @@ button.primary { background: var(--bronze); color: var(--night); }
 button:hover { background: var(--bronze-wash); }
 button.primary:hover { background: var(--parchment); border-color: var(--parchment); }
 :focus-visible { outline: 2px solid var(--parchment); outline-offset: 2px; }   /* 鍵盤焦點：羊皮紙框 */
-/* 開場字卡：寬螢幕分兩欄（故事｜操作與開關）壓低高度；開始按鈕黏在畫面底部，任何尺寸都不必捲動就看得到 */
-#intro .card .col { display: grid; gap: 14px; align-content: start; min-width: 0; }
-#intro .row.start { position: sticky; bottom: calc(-24px - var(--sb)); margin: 0 -16px calc(-24px - var(--sb)); padding: 18px 16px calc(20px + var(--sb));
-  background: linear-gradient(to bottom, rgba(14, 19, 34, 0), rgba(14, 19, 34, .97) 16%); z-index: 1; }   /* 11/28：上面多了耳機與滑鼠那行，漸層提早變不透明，免得疊到後面的字 */
-/* 開場題字＋拍帶：寬螢幕跨兩欄（設計系統：只有開場題字與拍帶可以滿版） */
-#intro .introHead { display: grid; gap: 14px; min-width: 0; }
-#introStrip:empty, #introStrip:empty + .stripNote { display: none; }
-.stripNote { margin: -6px 0 0; font-size: 12px; color: var(--dim); }
-.stripNote i { display: inline-block; vertical-align: 1px; margin: 0 4px 0 10px; }
-.stripNote i:first-child { margin-left: 0; }
-@media (min-width: 900px) {
-  #intro .card { max-width: 1200px; grid-template-columns: 1fr 1fr; gap: 14px 48px; align-items: start; }
-  #intro .card .row.start { grid-column: 1 / -1; justify-content: flex-start; }
-  #intro .introHead { grid-column: 1 / -1; }
-  #intro .card p { line-height: 1.7; }
-}
-@media (min-width: 900px) and (max-height: 760px) {
-  #intro .card { gap: 10px 36px; } #intro .card .col { gap: 10px; }
-  #intro .card h1 { font-size: 40px; } #intro .card p { line-height: 1.6; } #intro .card .lead { font-size: 16px; }
-  #intro.screen { padding-top: calc(16px + var(--st)); }
-}
+/* 開場底板：載入時一片黑，超過 1 秒還沒好才淡淡出現「載入中」；火把大廳蓋在上面 */
+#intro { background: #090D17; }
+#intro:has(#startBox[hidden])::after { content: "載入中"; position: fixed; left: 0; right: 0; bottom: 12vh; text-align: center; font-size: 15px; letter-spacing: .3em; color: rgba(242, 236, 221, .55); opacity: 0; animation: introWait .6s 1s forwards; }
+@keyframes introWait { to { opacity: 1 } }
 #fail h2 { color: var(--parchment); border-left: 4px solid var(--blood); padding-left: 14px; font-size: clamp(20px, 3.6vw, 28px); line-height: 1.5; }   /* 血紅當字對比不夠：血紅色條＋羊皮紙字 */
 #failHint { border-left: 2px solid var(--torch); padding: 4px 0 4px 12px; color: var(--ash); }
 /* 序與終的字卡：黑底、插圖框 16:9（給電繪同學的規格）、旁白靠左 */
@@ -207,8 +198,6 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
 @media (prefers-reduced-motion: reduce) { #recDot { animation: none; } }
 #lockHint { position: fixed; left: 50%; top: 58%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; padding: 10px 18px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: var(--ash); font-size: 18px; letter-spacing: .06em; }   /* 11/28 滑鼠沒鎖住：點一下畫面就鎖回來 */
 #camSkip { position: fixed; right: calc(20px + var(--sr)); bottom: calc(20px + var(--sb)); z-index: 7; background: rgba(0, 0, 0, .35); border-color: var(--rule); color: var(--ash); }
-#intro .row.start .preflight { max-width: none; width: 100%; background: rgb(14, 19, 34); box-shadow: 0 -14px 14px rgb(14, 19, 34); }   /* 開場說明段落有寬度上限，這行要獨佔一列、按鈕排在下面 */
-.preflight { flex-basis: 100%; margin: 0 0 6px; font-size: 15px; line-height: 1.6; color: var(--parchment); }
 /* 短展示關卡的開場校準（競品分析 3.1）：字卡同款，看得到後面的場景；8 個圓點跟著敲擊亮起 */
 #calib { background: rgba(14, 19, 34, .92); z-index: 8; }
 #calib .storyCard { width: min(620px, 100%); }
@@ -311,14 +300,11 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
 .ui2 legend { color: var(--torch); }
 .ui2 fieldset, .ui2 #telBox, .ui2 #survey { border-color: var(--ember-line); background: rgba(35, 40, 56, .35); }
 /* 故事句：霞鶩文楷（開場三段敘事、序與終字卡、成功與失敗的那一句） */
-.ui2 #intro .col > p.lead, .ui2 #intro .col > p.lead ~ p:not(.dim):not(.modeCover):not(.modeGap),
 .ui2 #storyText p, .ui2 #storyTitle, .ui2 #win h2, .ui2 #win .later, .ui2 #fail h2 { font-family: var(--font-story); font-weight: 700; letter-spacing: .02em; }
-.ui2 #intro .col > p.lead ~ p:not(.dim):not(.modeCover):not(.modeGap) { font-weight: 400; font-size: 17px; }
 .ui2 #storyText p { font-weight: 400; font-size: 22px; line-height: 1.75; }
 .ui2 #storyTitle, .ui2 #win h2 { font-size: clamp(30px, 4.2vw, 46px); }
 .ui2 .storyArt { border: 1px solid var(--ember-line); background: radial-gradient(80% 80% at 50% 100%, rgba(var(--torch-rgb), .07), transparent 70%); }
 .ui2 #storyPage { color: var(--torch); letter-spacing: .08em; }
-.ui2 #intro .col > p b { color: var(--torch); font-weight: 700; }   /* 敘事裡的重點句（今晚，由你打開城門）改用火光色標出 */
 /* 按鍵：鍵帽加深、底邊火把橘，像被火光照到的石塊 */
 .ui2 kbd, .ui2 #hint .k, .ui2 #failHint .k { background: linear-gradient(#2c3142, #1b1f2b); border-color: rgba(201, 165, 92, .7); border-bottom: 2px solid var(--torch); font-weight: 700; box-shadow: 0 0 8px rgba(var(--torch-rgb), .18); }
 .ui2 .keys dt { font-weight: 700; }
@@ -356,7 +342,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
    疊在 3D 夜景上的（抬頭顯示、遊戲中提示、#lockHint、腹中面板、序的黑底字句、鏡頭動畫跳過鈕）底照舊深色，只把火把橘換成深底上看得清楚的紅褐色 #E0865A（對夜空墨 6.8:1）。
    對比（文字／底）：#1E1611／#EFDDC3 13.4、／#FAF1E2 15.9；次要字 #5B4636／#EFDDC3 6.7；紅褐 #9A3412／#EFDDC3 5.5；按鈕字 #FAF1E2／#9A3412 6.5；警告 #8A4510／#EFDDC3 5.4；海青改 #1F5566／#EFDDC3 6.2 */
 .palA { --torch: #E0865A; --torch-rgb: 224, 134, 90; --warn: var(--torch); }
-.palA :is(#intro, #win, #story.demoCard) {
+.palA :is(#win, #story.demoCard) {
   --night: #EFDDC3; --stone: #FAF1E2; --parchment: #1E1611; --ash: #1E1611; --muted: #5B4636; --dim: #5B4636;
   --bronze: #9A3412; --fire: #9A3412; --torch: #8A4510; --torch-rgb: 154, 52, 18; --beat: #1F5566; --moon: #1F5566;
   --rule: rgba(30, 22, 17, .2); --line: rgba(30, 22, 17, .2); --bronze-wash: rgba(154, 52, 18, .1); --panel: #FAF1E2;
@@ -364,7 +350,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
   --band: repeating-linear-gradient(90deg, #1E1611 0 14px, transparent 14px 18px, #9A3412 18px 22px, transparent 22px 26px);
   color: var(--ash); color-scheme: light;
 }
-.palA :is(#intro, #win.dark, #story.demoCard) { background: var(--band) top left / 100% 8px no-repeat local, #EFDDC3; }   /* local：飾帶跟著內容捲走，不壓在捲動中的字上 */
+.palA :is(#win.dark, #story.demoCard) { background: var(--band) top left / 100% 8px no-repeat local, #EFDDC3; }   /* local：飾帶跟著內容捲走，不壓在捲動中的字上 */
 .palA #win:not(.dark) { background: transparent; }
 /* 12/13 過關字卡回到黑底故事字卡：上面選單樣式把 #win 轉成米白底、字靠左又小；這裡把顏色換回深底版，字置中放大（玩法不動） */
 :root.palA #win { --night: #000; --stone: #1b1712; --parchment: #F2ECDD; --ash: #F2ECDD; --muted: rgba(242, 236, 221, .68); --dim: rgba(242, 236, 221, .68);
@@ -380,19 +366,15 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 #win .card .later { font-size: clamp(28px, 4vw, 52px); margin-top: .4em; }
 #win .card .row { justify-content: center; }
 #win #survey { text-align: left; }
-.palA :is(#intro, #win, #story.demoCard) :is(.card h1, .card h2, #storyTitle, #calibTitle, #storyText p) { text-shadow: none; }
-.palA :is(#intro, #win) .card h1::after { width: 6em; height: 6px; margin-top: .3em; background: repeating-linear-gradient(90deg, #1E1611 0 12px, #9A3412 12px 24px); }
-.palA :is(#intro, #win, #story.demoCard) :is(.card h3.sect, legend) { color: var(--bronze); }
-.palA :is(#intro, #win) .col > p b { color: var(--bronze); }
-.palA :is(#intro, #win, #story.demoCard) :is(fieldset, #telBox, #survey) { background: rgba(30, 22, 17, .04); border-color: var(--rule); }
-.palA :is(#intro, #win, #story.demoCard) :is(kbd, #failHint .k) { background: var(--stone); color: var(--parchment); border-color: rgba(30, 22, 17, .45); border-bottom: 2px solid var(--bronze); box-shadow: none; }
-.palA :is(#intro, #win, #story.demoCard) button.primary { background: var(--bronze); border-color: var(--bronze); color: #FAF1E2; box-shadow: none; }
-.palA :is(#intro, #win, #story.demoCard) button.primary:hover { background: #1E1611; border-color: #1E1611; color: #FAF1E2; }
-.palA :is(#intro, #win, #story.demoCard) button:not(.primary) { color: var(--parchment); border-color: rgba(30, 22, 17, .4); }
-.palA :is(#intro, #win, #story.demoCard) button:not(.primary):hover { border-color: var(--bronze); background: var(--bronze-wash); }
-.palA #intro .row.start { background: linear-gradient(to bottom, rgba(239, 221, 195, 0), #EFDDC3 16%); }
-.palA #intro .row.start .preflight { background: #EFDDC3; box-shadow: 0 -14px 14px #EFDDC3; }
-.palA #introStrip { border-radius: var(--r-panel); background: #1E1611; }   /* 拍帶照舊深色（讀頁面的夜色變數），墊一條黑色底，像陶器上的黑帶 */
+.palA :is(#win, #story.demoCard) :is(.card h1, .card h2, #storyTitle, #calibTitle, #storyText p) { text-shadow: none; }
+.palA #win .card h1::after { width: 6em; height: 6px; margin-top: .3em; background: repeating-linear-gradient(90deg, #1E1611 0 12px, #9A3412 12px 24px); }
+.palA :is(#win, #story.demoCard) :is(.card h3.sect, legend) { color: var(--bronze); }
+.palA :is(#win, #story.demoCard) :is(fieldset, #telBox, #survey) { background: rgba(30, 22, 17, .04); border-color: var(--rule); }
+.palA :is(#win, #story.demoCard) :is(kbd, #failHint .k) { background: var(--stone); color: var(--parchment); border-color: rgba(30, 22, 17, .45); border-bottom: 2px solid var(--bronze); box-shadow: none; }
+.palA :is(#win, #story.demoCard) button.primary { background: var(--bronze); border-color: var(--bronze); color: #FAF1E2; box-shadow: none; }
+.palA :is(#win, #story.demoCard) button.primary:hover { background: #1E1611; border-color: #1E1611; color: #FAF1E2; }
+.palA :is(#win, #story.demoCard) button:not(.primary) { color: var(--parchment); border-color: rgba(30, 22, 17, .4); }
+.palA :is(#win, #story.demoCard) button:not(.primary):hover { border-color: var(--bronze); background: var(--bronze-wash); }
 .palA #failHint { background: rgba(154, 52, 18, .07); }
 
 /* ---------- 12/15 深色、按鈕少的介面頁（使用者 12/15 定案；原型 claude.ai 新介面原型「暫停頁」）----------
@@ -518,25 +500,15 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
   <div class="track" style="height:4px;background:transparent"><div class="bass" id="phaseBass"></div></div>
 </div>
 
-<!-- 開場字卡 -->
+<!-- 開場底板（12/22）：舊的米色開場頁已拿掉，開場只有火把大廳（feat-lobby.js）。這裡載入時是一片黑；
+     大廳不開的時候（試驗場、?lobby=0、自動測試、載入失敗）才露出 #startBox 這塊小面板。大廳的「操作」「設定」「工坊」也從這裡借元件 -->
 <div class="screen" id="intro">
-  <div class="card">
-   <header class="introHead">
-    <h1>木馬之夜</h1>
-    <div id="introStrip"></div>
-    <p class="stripNote"><i class="ui-dot" style="width:8px;height:8px;border-radius:50%;background:var(--beat)"></i>踩得上的拍<i style="width:3px;height:12px;background:var(--parchment)"></i>最響的一擊：碰到直線那一刻就是一拍</p>
-   </header>
-   <div class="col">
+  <div class="card dkBox" id="startBox" hidden>
+    <h2>木馬之夜</h2>
     <div class="labBrief" id="labBrief" hidden></div>
-    <p class="lead">十年了。希臘大軍圍攻特洛伊城整整十年，始終攻不進那道城牆。</p>
-    <p>今天，希臘人假裝撤退，在海灘上留下一匹巨大的木馬。特洛伊人以為那是戰利品，把它拖進城裡，喝酒慶祝到深夜。</p>
-    <p>木馬是空的。你和幾名同伴就藏在它的肚子裡；城外，希臘大軍正趁著夜色折返。<b>今晚，由你打開城門。</b></p>
-    <!-- 兩種鼓聲模式各一段說明，依「鼓聲」選單切換（coverText） -->
-    <p class="modeCover">這一夜，聲音比火光更危險：衛兵靠耳朵找人。踩著城裡的鼓點走，腳步聲會被蓋過；所有的鼓同時落下、最響的那一擊，就是你衝出去的時候。</p>
-    <p class="dim modeCover">這座城在你耳裡響著一段永遠在加速、從不停下的節奏。節奏越急，衛兵越敏銳；每一輪最重的那一擊和它的餘韻，蓋得住你的腳步和刀聲。需要鍵盤和滑鼠。</p>
-    <p class="modeGap" hidden>這一夜，聲音比火光更危險：衛兵靠耳朵找人。聽城裡的鼓聲，鼓點一斷，就是你移動的時候。</p>
-    <p class="dim modeGap" hidden>這座城在你耳裡響著一段永遠在加速的節奏。節奏越急，衛兵越敏銳；節奏「斷掉、從頭再來」的那一瞬，他們什麼也察覺不到。需要鍵盤和滑鼠。</p>
-    <h3 class="sect">操作</h3>
+    <div class="btns"><button class="primary" id="btnStart">點一下開始</button><button type="button" class="btnSwitch">回試玩切換台</button></div>
+    <p class="note" style="margin-top:12px">戴上耳機：腳步聲和鼓點都要用聽的。開始後點一下畫面鎖住滑鼠，才能轉頭看（鎖不住時改用拖曳）。</p>
+    <details class="dkFold"><summary>操作</summary><div class="in">
     <dl class="keys">
       <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>・滑鼠</dt><dd>走、看</dd>
       <dt><kbd>空白鍵</kbd>／滑鼠右鍵 按住</dt><dd>屏息：不出聲，但不能動。太久會喘出聲</dd>
@@ -548,9 +520,8 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
       <dt class="calmOnly"><kbd>Q</kbd></dt><dd class="calmOnly">衛兵起疑時，跟著底層的低音慢慢按，讓他平靜下來</dd>
       <dt><kbd>Esc</kbd> 或 <kbd>P</kbd></dt><dd>暫停（可回開場或總首頁）</dd>
     </dl>
-   </div>
-   <div class="col">
-    <h3 class="sect">設定</h3>
+    </div></details>
+    <details class="dkFold"><summary>設定</summary><div class="in">
     <div id="telBox" role="group" aria-label="試玩數據">
       <div class="mrow">
         <span class="mlabel">播放裝置</span>
@@ -562,9 +533,8 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
       <div class="mrow"><button type="button" class="btnExport">匯出數據</button><span class="telNote telCount"></span></div>
     </div>
     <div id="optSlotIntro"></div>
-   </div>
-    <div class="surveySlot" id="surveySlotIntro" style="grid-column:1 / -1"></div>
-    <div class="row start"><p class="preflight" id="preflight"><b>戴上耳機</b>：腳步聲和鼓點都要用聽的。開始後<b>點一下畫面</b>鎖住滑鼠，才能轉頭看（鎖不住時改用拖曳）。</p><button class="primary" id="btnStart">點一下開始</button> <button type="button" class="btnSwitch">回試玩切換台</button></div>
+    </div></details>
+    <div class="surveySlot" id="surveySlotIntro"></div>
   </div>
 </div>
 
@@ -704,8 +674,8 @@ document.write('<script src="' + (/claude\.ai$|claudeusercontent\.com$/.test(loc
 <script src="calibration.js"></script>   <!-- 開場跟拍校準 window.RissetCalib（規則角色）；沒載到時短展示直接開局 -->
 <script src="level-troy.js"></script>
 <script>   // ?map=final：期末七段版地圖（規則角色的 level-troy-final.js，window.TroyLevelFinal）；沒帶參數完全不載
-if (new URLSearchParams(location.search).get('map') === 'final') document.write('<script src="level-troy-final.js"><\/script>');
-if (new URLSearchParams(location.search).get('map') === 'demo') document.write('<script src="level-troy-demo.js"><\/script>');   // 12/24 短展示關卡
+if (TROY_Q.get('map') === 'final') document.write('<script src="level-troy-final.js"><\/script>');
+if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.js"><\/script>');   // 12/24 短展示關卡
 </script>
 <script src="risset.js"></script>
 <!-- 新功能檔（12/08 約定，docs/process/architecture.md 第 6 節）：一個功能一個檔，各串只改自己的檔。新增功能才在這裡加一行；字體工具 make-fonts.py 會自動掃 feat-*.js -->
@@ -734,6 +704,7 @@ function zoneNameOf(L, z) { const Z = lvZones(L); if (Z && Z[z] && Z[z].name) re
 
 const Rules = window.RissetRules, AudioMod = window.RissetAudio;
 if (!Rules || !AudioMod) {
+  $('startBox').hidden = false;                    // 大廳不會開了，把訊息露出來
   $('btnStart').disabled = true;
   $('btnStart').textContent = '載入失敗：找不到 ' + (!Rules ? 'risset.js' : 'audio.js');
   return;
@@ -744,7 +715,7 @@ const num = (...v) => v.find(x => Number.isFinite(x));
 //   ?mute=1   完全不出聲：所有接到喇叭（destination）的聲音改接一個音量 0 的總閘。
 //             音訊環境照常建立，因為規則用音訊時鐘推進，關掉它遊戲就不會動
 //   ?nolock=1 不呼叫 requestPointerLock，不鎖使用者的滑鼠
-const URLQ = new URLSearchParams(location.search);
+const URLQ = window.TROY_Q;
 const DIRECT_Q = URLQ.get('direct') === '1';                         // 12/22 ?direct=1：跳過開始頁與火把大廳，載入完直接開局
 const DIRECT_SKIP_PROLOGUE = DIRECT_Q && URLQ.get('prologue') !== '1';   // ?direct=1 時序（開場字卡）也略過；要看字卡加 &prologue=1
 const MUTE = URLQ.get('mute') === '1', NOLOCK = URLQ.get('nolock') === '1';
@@ -3391,10 +3362,6 @@ function withBrief(lines) {                       // 面板：標題下面插開
   const b = LAB_BRIEF[LAB]; if (!b || !lines.length) return lines;
   return [lines[0], ...b.map(r => r[0] + '：' + r[1]), '────────────', ...lines.slice(1)];
 }
-(function introStrip() {                         // 開場題字下方的拍帶（設計系統第 4 節）：照這一關規則的拍滑動；共用 ../beatstrip.js，沒載到（claude.ai 試玩頁）就不放
-  const el = $('introStrip'); if (!el || !window.OdysseyBeat || !Rules) return;
-  OdysseyBeat.mount(el, { rules: Rules, label: '拍帶：照這一關規則的拍點，碰到直線就是一拍' });
-})();
 // 試驗場面板：第一行是試驗場名（題字），分隔線，狀態字上色（海青＝準／蓋住、火把橘＝歪／沒蓋住／查看、血紅底＝追殺）
 const PANEL_ST = [['st-beat', ['拍上蓋住', '掩護窗內蓋住', '踩準', '敲準', '通過']], ['st-torch', ['沒蓋住', '太早', '太晚', '踩歪', '出聲', '引來查看', '查看中']], ['st-blood', ['轉追殺', '追殺中', '被發現']]];
 const PANEL_CLS = {}; PANEL_ST.forEach(([c, ws]) => ws.forEach(w => { PANEL_CLS[w] = c; }));
@@ -6898,6 +6865,7 @@ $('btnAgain').onclick = startFromTop;
 // 回到開場：頁內重設（停掉聲音、清提示、收起所有畫面、回開場字卡）。
 // 實驗開關（相位條、視覺輔助、難度、音樂層與已載入的音檔）都留在頁面上，所以自然保留；
 // 音訊環境 actx 沿用，下次「開始」由 makeAudio 重建聲音，不會兩套疊在一起。
+function introBase() { const L = document.querySelector('.feat-lobby'); $('startBox').hidden = !!(L && !L.hidden && L.childElementCount); }   // 大廳有開就只留黑底，沒開才露出起始面板
 function backToIntro() {
   recStop('回開場');
   if (TEL && TEL.active()) { try { TEL.endRun({ outcome: 'quit', zone: game ? game.zone : null }); } catch (e) {} }
@@ -6914,7 +6882,7 @@ function backToIntro() {
   pauseSetMove(false); $('optSlotIntro').appendChild($('opts'));
   FEAT.call('menu');                             // 新功能檔：回到開場
   if (DEMO_ON) { TRIM.seen = {}; HINT_KEY.clear(); CAL.done = false; CAL.offsetMs = null; CAL.spreadMs = null; demoCard(); return; }   // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理；提示「第一次長句＋旁白」重新給下一位（12/17 外部審查第 4 題）   // 12/18：每位觀眾重新校準（換人可能換耳機）
-  $('intro').hidden = false; $('intro').scrollTop = 0;
+  $('intro').hidden = false; $('intro').scrollTop = 0; introBase();
   telSurveyShow('intro'); telCount();               // 回開場＝一局結束：還沒問過就在開場畫面問
 }
 // 12/21 左右腳：左下角常駐一行按鍵說明；12/22 改預設後，大廳、暫停頁的按鍵表一起換成左右腳
@@ -7027,6 +6995,7 @@ const FEAT = (() => {
   };
   return { list, call, names: () => list.filter(F => F.on).map(F => F.name) };
 })();
+introBase();
 window.TroyDebug = { backToIntro, trim: TRIM, feats: () => FEAT.names(), get game() { return game; }, get audio() { return audio; }, get actx() { return actx; }, hintState, V, keys, scene, vis: VIS, hw: HW, collectBeats, telemetry: TEL, cin: CIN, calib: CAL, intro: INTRO, story: STORY, cam: CAMI, rec: REC, bs: BS, bk: BK, a3: A3, a3glow: a3Glow, renderer, halo: A3HALO, sig: SIG, sg: () => S && S.guards, a3u: A3U, fd: FD, fans: () => (S && S.guards ? [...S.guards].map(([id, F]) => ({ id, lv: F.fanLv, op: F.fanOp, vis: F.fan.visible })) : []), lock: LOCK, pace: PACE_LOG, paceConst: INTRO_PACE, lockState: () => ({ locked, lockFailed, hint: !$('lockHint').hidden, paused }) };   // intro／story：11/28 新開場的步驟、時間點與序的聲音事件（自動驗證讀）   // calib：短展示開場校準的狀態（自動驗證讀）   // collectBeats 給自動驗證用
 requestAnimationFrame(loop);
 // 12/14 使用者「整关试玩等各个开关能都直接按了即开始，而不需再多一个中继页面」：測試入口的連結帶 ?go=1，載入完直接開局（跳過「點一下開始」）。

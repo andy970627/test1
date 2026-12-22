@@ -9,7 +9,7 @@
 
 ## 1. 先記住這三件事
 
-1. **正式畫面＝`?map=final&art=3`**。沒帶 `art=3` 是舊美術，使用者看到會說「還不是陶瓶畫美術版」。
+1. **正式畫面＝`?map=final&art=3`**。12/22 起整關沒帶參數也直接是正式畫面（`index.html` 開頭的 `TROY_Q`），因為網址參數常被別的頁弄丟；試驗場（`lab=`）仍要自己帶。要看舊版對照：`?map=old`（舊地圖）、`?map=final&art=0`（舊美術）。
 2. **自動開頁一律加 `mute=1&nolock=1`**（不出聲、不鎖滑鼠），無頭 Chromium 另加 `--mute-audio`。
 3. **改了遊戲裡任何文字（含註解）就重跑字體**：`python -I prototypes/troy-prologue/vendor/make-fonts.py`，不然「字體涵蓋」測試會紅。
 
@@ -36,9 +36,9 @@
 
 | 參數 | 作用 | 預設 |
 |---|---|---|
-| `map=final` | 期末七段版地圖（載 `level-troy-final.js`）；也會預設開序與終的字卡 | 不帶＝舊的短地圖 |
+| `map=final` | 期末七段版地圖（載 `level-troy-final.js`）；也會預設開序與終的字卡 | 12/22 起整關不帶＝`final`；`map=old`＝舊的短地圖 |
 | `map=demo` | 12/24 短展示關卡（載 `level-troy-demo.js`）；自動等同 `clean=1`，不走腹中 | — |
-| `art=3` | 陶瓶畫美術（A3）。**要搭配 `map=final`**，別的地圖會跳一行訊息、不套用 | 不帶＝舊美術 |
+| `art=3` | 陶瓶畫美術（A3）。**要搭配 `map=final`**，別的地圖會跳一行訊息、不套用 | 12/22 起 `map=final` 不帶＝`3`；`art=0`＝舊美術 |
 | `art=2` | 舊的「美術效果」組合；`fx=mat,fire,fog,shadow,key` 點名要開哪幾項 | — |
 | `a3=…` | 陶瓶畫細項，逗號分隔：`nostone` 關牆面石縫、`nohull`／`noedge` 量效能時拿掉外殼／稜線、`nl<數字>` 燈數 | 全開 |
 | `a3z6=a` | 第 6 段看甲版光帶（使用者 12/3 定預設乙） | 乙 |

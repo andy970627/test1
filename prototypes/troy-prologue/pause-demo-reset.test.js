@@ -41,7 +41,7 @@ function harness({ demo = false } = {}) {
     clearTimeout: (id) => { timers.delete(id); },
     $: () => stub, document: stub, recStop: stub, resetActionFx: stub, cinReset: stub, unlockPointer: stub, lockPointer: stub,
     pauseSetMove: stub, lockHintSync: stub, clearHints: stub, showHint: stub, nextHint: stub, introMark: stub, paceOff: stub,
-    telSurveyShow: stub, telCount: stub, demoCard: stub, calibClose: stub, FEAT: stub, recWanted: () => false,
+    telSurveyShow: stub, telCount: stub, demoCard: stub, calibClose: stub, FEAT: stub, introBase: stub, recWanted: () => false,
     hintFadeOut: (cb) => cb(), calibShowBelly: () => { log.calib++; },
     calibEstimator: () => ({}), calibClickFn: () => () => {}, bellyZoneOf: () => 0,
     lag: (f) => f(), showMsg: (m) => log.msgs.push(m),
