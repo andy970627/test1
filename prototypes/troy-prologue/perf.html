@@ -157,8 +157,9 @@
   function next() {
     st.i++; st.d = 0; st.segT = 0; st.force = false;
     if (st.i < st.segs.length) return;
+    if (window.gc) window.gc();                                      // 自動測試開了 --expose-gc 才有：先回收再讀，才看得出真的有沒有一直長
     const m = W.performance.memory;
-    R.laps.push({ heapMB: m ? +(m.usedJSHeapSize / 1048576).toFixed(1) : null, geo: ren.info.memory.geometries, tex: ren.info.memory.textures, prog: ren.info.programs.length, objs: countObjs(), dom: W.document.getElementsByTagName('*').length });
+    R.laps.push({ sec: Math.round((performance.now() - st.first) / 1000), heapMB: m ? +(m.usedJSHeapSize / 1048576).toFixed(1) : null, geo: ren.info.memory.geometries, tex: ren.info.memory.textures, prog: ren.info.programs.length, objs: countObjs(), dom: W.document.getElementsByTagName('*').length });
     if (++st.lap < LAPS) { st.i = 1; reset(); return; }             // 再走一圈（腹中不重來）
     if (AB) startAB(); else finish();
   }
@@ -182,7 +183,7 @@
       else s.rec.work.push(cpu);
       s.rec.calls.push(st.info.calls); s.rec.tris.push(st.info.tris); if (st.n % 10 === 0) s.rec.lights.push(lightsNow());
       const long = st.prevForce ? 0 : st.dtMs;
-      if (long > HITCH && R.hitches.length < 400) R.hitches.push({ at: +((now - st.first) / 1000).toFixed(1), lap: st.lap, seg: s.name, ms: Math.round(long), prev: st.prev, zoneChanged: st.prev && st.prev.zone !== (st.prev2 || st.prev).zone, x: +st.x.toFixed(1), z: +st.z.toFixed(1) });
+      if (long > Math.max(HITCH, 1.8 * (med(s.rec.dt.slice(-30)) || 0)) && R.hitches.length < 400) R.hitches.push({ at: +((now - st.first) / 1000).toFixed(1), lap: st.lap, seg: s.name, ms: Math.round(long), prev: st.prev, zoneChanged: st.prev && st.prev.zone !== (st.prev2 || st.prev).zone, x: +st.x.toFixed(1), z: +st.z.toFixed(1) });
     }
     st.prev2 = st.prev; st.prev = { cpu: +cpu.toFixed(1), step: +parts.step.toFixed(1), audio: +parts.audio.toFixed(1), render: +parts.render.toFixed(1), prog, newProg: st.prev ? prog - st.prev.prog : 0, tex, newTex: st.prev ? tex - st.prev.tex : 0, geo, newGeo: st.prev ? geo - st.prev.geo : 0, zone, hunted: !!st.g.hunted };
     if (st.n % 10 === 0) { const d = s.rec.dt.slice(-30), fps = d.length ? 1000 * d.length / d.reduce((x, y) => x + y, 0) : 0; $('hud').innerHTML = '<b>' + fps.toFixed(0) + '</b> 格／秒<br>' + s.name + (LAPS > 1 ? '・第 ' + (st.lap + 1) + ' 圈' : ''); }
@@ -235,7 +236,7 @@
   const cls = (z) => z.fps >= 55 && z.hitch === 0 ? 'good' : z.fps >= 40 && z.hitch <= 2 ? 'mid' : 'bad';
   function show() {
     const Z = R.zones.filter((z) => z.frames), worst = Z.slice().sort((a, b) => a.fps - b.fps)[0], bad = Z.filter((z) => cls(z) === 'bad'), h = Z.reduce((a, z) => a + z.hitch, 0);
-    const head = !bad.length && Z.every((z) => cls(z) === 'good') ? '很順，發表可以放心用' : bad.length ? '有 ' + bad.length + ' 段不夠順，最慢的是「' + worst.name + '」' : '大致順，「' + worst.name + '」稍微慢一點';
+    const head = R.env.soft ? '這台電腦沒有用到顯示卡，只能看各段輕重' : !bad.length && Z.every((z) => cls(z) === 'good') ? '很順，發表可以放心用' : bad.length ? '有 ' + bad.length + ' 段不夠順，最慢的是「' + worst.name + '」' : '大致順，「' + worst.name + '」稍微慢一點';
     const b0 = R.ab && R.ab.rows[0].ms;
     $('body').innerHTML = '<h1>' + head + '</h1><p>最慢的一段平均每秒 ' + worst.fps + ' 格，全程卡一下（一格超過 0.05 秒）共 ' + h + ' 次。每秒 55 格以上算順，40 以下看得出不順。</p>'
       + '<div class="row"><button id="cp">複製結果</button><button class="sub" id="again">再測一次</button><span class="dim" id="cpMsg">複製後貼回對話就好</span></div>'
