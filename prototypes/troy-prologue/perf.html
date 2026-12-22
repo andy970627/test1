@@ -53,7 +53,7 @@
   const HITCH = 50;                                                 // 一格超過 50 毫秒（不到 20 fps）就算卡一下
   const f = $('game');
   // story、calib 關掉才能直接進腹中；startZone=1＝腹中
-  const gq = 'map=final&art=3&gate=hits&clean=1&aid=on&nolock=1&lobby=0&story=0&calib=0&teach=0&startZone=1' + (Q.get('mute') === '1' ? '&mute=1' : '') + (Q.get('res') ? '&a3res=' + encodeURIComponent(Q.get('res')) : '');
+  const gq = 'map=final&art=3&gate=hits&clean=1&aid=on&nolock=1&lobby=0&story=0&calib=0&teach=0&startZone=1' + (Q.get('mute') === '1' ? '&mute=1' : '') + (Q.get('perf') === '0' ? '&perf=0' : '') + (Q.get('res') ? '&a3res=' + encodeURIComponent(Q.get('res')) : '');
   const R = window.PERF_RESULT = { v: 1, when: new Date().toISOString(), done: false, env: {}, load: {}, zones: [], hitches: [], laps: [], ab: null, errors: [] };
   const t00 = performance.now();
   let W = null, D = null, ren = null, gl = null, wrapped = null, st = null, running = false;
