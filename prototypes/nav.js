@@ -1,7 +1,7 @@
-// 各原型共用的導覽：「回總首頁」「回試玩切換台」，以及試驗場與試聽頁旁邊的「說明」側欄。
+// 各原型共用的導覽：「回測試入口／回總首頁」，以及試驗場與試聽頁旁邊的「說明」側欄。
 // 用法：頁面用相對路徑載入本檔（例如 ../nav.js），再呼叫 OdysseyNav.goHub()／OdysseyNav.mount({...})。
-// 總首頁＝和本檔同一層的 index.html；試玩切換台＝同一層的 switch.html（本機用），所以 repo、本機伺服器都通。
-// 在 claude.ai 試玩頁（沙盒裡沒有相鄰檔案）時，總首頁改去 HUB_ARTIFACT；試玩切換台只有打包進去（window.ODY_BUNDLE，12/11 起）才顯示。
+// 返回去哪由 entry() 決定（從哪個入口進來就回哪個入口），全部頁面共用；總首頁＝和本檔同一層的 index.html，測試入口＝同一層的 switch.html。
+// 在 claude.ai 試玩頁（沙盒裡沒有相鄰檔案）時，總首頁改去 HUB_ARTIFACT；測試入口只有打包進去（window.ODY_BUNDLE，12/11 起）才顯示。
 // 說明側欄只用到本檔，不需要其他檔案；顏色與字體照設計系統「Odyssey 音樂系列」的 tokens。
 (function (g) {
   'use strict';
@@ -16,17 +16,43 @@
     return /claude\.ai$|claudeusercontent\.com$/.test(h) || location.protocol === 'about:' || location.protocol === 'blob:';
   }
 
-  function hubUrl() {
-    // 12/21：打包進試玩總入口時，postprocess 會設 window.ODY_HUB（例如 '../index.html'，同一個 Artifact 裡的總入口頁）
-    if (g.ODY_HUB) { try { return new URL(g.ODY_HUB, location.href).href; } catch (e) {} }
-    if (sandboxed()) return HUB_ARTIFACT || '';
-    try { return new URL('index.html', base || location.href).href; } catch (e) { return ''; }
+  // ---------- 12/23 從哪個入口進來就回哪個入口（使用者 12/23：返回鍵指到錯的地方） ----------
+  // 入口頁載入本檔時寫 data-entry="名稱"，nav.js 就把「這個分頁是從這裡進來的」記在 sessionStorage；其他頁的返回鈕與 \ 鍵照它回去。
+  //   data-up="switch"：這頁自己也是入口（例如試玩清單），但它的返回鈕往上一層回測試入口。
+  // 沒有紀錄（直接開網址、開新分頁）：木馬之夜的頁回測試入口 switch.html，其他原型回總首頁 index.html；
+  //   還沒合併的分支預覽回固定的測試入口 HOME，不留在那條分支上。
+  var HOME = 'https://trojan-horse-night-git-claude-gracious-bardeen-vwo4rr-andy-30c0.vercel.app/switch.html';
+  var ENTRY_KEY = 'ody.entry', NAME = { 'switch.html': '測試入口', 'index.html': '總首頁' };
+  var ENTRY = me && me.getAttribute ? me.getAttribute('data-entry') : null, UP = me && me.getAttribute ? me.getAttribute('data-up') : null;
+
+  function rel(f, from) { try { return new URL(f, from || base || location.href).href; } catch (e) { return ''; } }
+  function branchPreview() { return /^trojan-horse-night-.+-andy-30c0\.vercel\.app$/.test(location.hostname || '') && location.hostname !== new URL(HOME).hostname; }
+  function came() {   // 這個分頁記著的入口；只認同一個站台（和本檔同一層以下）的頁
+    try { var e = JSON.parse(sessionStorage.getItem(ENTRY_KEY) || 'null'); return e && e.url && e.name && String(e.url).indexOf(rel('.')) === 0 ? e : null; } catch (x) { return null; }
   }
+  function markEntry() { try { sessionStorage.setItem(ENTRY_KEY, JSON.stringify({ url: location.href.split('#')[0], name: ENTRY })); } catch (e) {} }
+
   function switchUrl() {
-    // 12/11：claude.ai 試玩頁也打包了切換台（build-troy.mjs 設 window.ODY_BUNDLE），和遊戲同一層
-    if (sandboxed()) return g.ODY_BUNDLE ? new URL('switch.html', location.href).href : '';
-    try { return new URL('switch.html', base || location.href).href; } catch (e) { return ''; }
+    if (g.ODY_SHOW) return '';                      // 展示路線：頁面自己設（木馬之夜 index.html 開頭），一條測試連結都不給
+    // 12/11：claude.ai 試玩頁也打包了測試入口（build-troy.mjs 設 window.ODY_BUNDLE），和遊戲同一層
+    if (sandboxed()) return g.ODY_BUNDLE ? rel('switch.html', location.href) : '';
+    var c = came(); if (c && /\/switch\.html(\?|$)/.test(c.url)) return c.url;
+    return branchPreview() ? HOME : rel('switch.html');
   }
+  function entry() {   // 這一頁的返回鈕要去哪：{ url, name }，沒有就 null
+    if (g.ODY_SHOW) return null;
+    if (UP === 'switch') { var u = switchUrl(); return u ? { url: u, name: NAME['switch.html'] } : null; }
+    // 12/21：打包進試玩總入口時，postprocess 會設 window.ODY_HUB（例如 '../index.html'，同一個 Artifact 裡的總入口頁）
+    if (g.ODY_HUB) { try { return { url: new URL(g.ODY_HUB, location.href).href, name: '總入口' }; } catch (e) {} }
+    if (ENTRY) return null;                        // 入口自己沒有上一層
+    var c = came(); if (c) return c;
+    var troy = !!g.ODY_BUNDLE || /\/(troy-prologue|layer-ride)\//.test(location.pathname) || branchPreview(), s = troy ? switchUrl() : '';
+    if (s) return { url: s, name: NAME['switch.html'] };
+    var h = sandboxed() ? HUB_ARTIFACT : rel('index.html');
+    return h ? { url: h, name: NAME['index.html'] } : null;
+  }
+  function hubUrl() { var e = entry(); return e ? e.url : ''; }
+  function hubName() { var e = entry(); return e ? e.name : ''; }
 
   function go(url) {
     if (!url) return false;
@@ -100,12 +126,12 @@
 
   /**
    * 在頁面上掛導覽：
-   *   opts.switchLink：右上角固定一個「回試玩切換台」小連結（預設 true；遊戲頁畫面上已有按鈕的傳 false）
+   *   opts.switchLink：右上角固定一個返回入口的小連結（預設 true；遊戲頁畫面上已有按鈕的傳 false）
    *   opts.help：說明側欄內容 { title, brief: [[標籤, 內容]], what: [], watch: [], panel: [[字, 意思]], questions: [], src: [] }；沒有就不掛側欄
    *     brief 是開頭三行（測什麼／怎麼操作／看哪個數字，操作那行按鍵寫最前面），放在側欄最上面
    *   opts.open：側欄一開始打開（預設收起；使用者開關過就記住這一頁的選擇）
    *   opts.key：切換側欄的按鍵 code（例如 'KeyH'），在輸入框裡打字時不理
-   *   opts.switchInto：把「回試玩切換台」放進這個元素的最前面（不浮在畫面上）；有它就不放右上角那個
+   *   opts.switchInto：把返回入口的連結放進這個元素的最前面（不浮在畫面上）；有它就不放右上角那個
    *   opts.mobileBottom：手機版（寬 700 以下）說明鈕與抽屜往上讓開幾像素（例如底部有觸控按鈕列）
    *   opts.id：記住開關狀態用的名字（預設用網址路徑＋?lab）
    * 回傳 { open(), close(), toggle(), isOpen() }。
@@ -114,13 +140,13 @@
     opts = opts || {};
     style();
     var api = { open: function () {}, close: function () {}, toggle: function () {}, isOpen: function () { return false; } };
-    var sw = switchUrl();
+    var en = entry(), sw = en ? en.url : '', back = en ? '← 回' + en.name : '';
     if (opts.mobileBottom) document.documentElement.style.setProperty('--odnav-bottom', (+opts.mobileBottom || 0) + 'px');
     if (opts.switchInto && sw) {
-      var ai = el('a', 'odnav odnav-switch-inline', '← 試玩切換台'); ai.href = sw;
+      var ai = el('a', 'odnav odnav-switch-inline', back); ai.href = sw;
       opts.switchInto.insertBefore(ai, opts.switchInto.firstChild);
     } else if (opts.switchLink !== false && sw) {
-      var a = el('a', 'odnav odnav-switch', '← 試玩切換台'); a.href = sw; a.title = '回到本機的試玩切換台（switch.html）';
+      var a = el('a', 'odnav odnav-switch', back); a.href = sw;
       document.body.appendChild(a);
     }
     var H = opts.help;
@@ -133,8 +159,8 @@
     var close = el('button', 'odnav-close', '收起'); close.type = 'button'; head.appendChild(close);
     side.appendChild(head);
     var links = el('div', 'odnav-links');
-    if (sw) { var l1 = el('a', null, '← 試玩切換台'); l1.href = sw; links.appendChild(l1); }
-    var hu = hubUrl(); if (hu) { var l2 = el('a', null, '總首頁'); l2.href = hu; links.appendChild(l2); }
+    if (sw) { var l1 = el('a', null, back); l1.href = sw; links.appendChild(l1); }
+    var tu = switchUrl(); if (sw && tu && !samePage(tu, sw)) { var l2 = el('a', null, NAME['switch.html']); l2.href = tu; links.appendChild(l2); }   // 從別的入口進來的，也留一條到測試入口
     if (opts.key) links.appendChild(el('span', 'odnav-key', '按 ' + opts.key.replace(/^Key/, '') + ' 開關這一欄'));
     if (links.childNodes.length) side.appendChild(links);
     function list(title, arr, ordered) {
@@ -183,7 +209,7 @@
   }
 
   // ---------- 12/21 隨時回總入口（Andy：任何時候都要能回去，按鍵和按鈕都要有） ----------
-  // 有總入口可去的頁面（不是總入口自己）自動加：左下角小按鈕「回總入口」＋反斜線鍵（\）。按鍵在事件最前面先收，遊戲、字卡、校準、暫停都擋不到。
+  // 有入口可去的頁面（不是入口自己）自動加：左下角小按鈕「回測試入口」等＋反斜線鍵（\）。按鍵在事件最前面先收，遊戲、字卡、校準、暫停都擋不到。
   // 頁面可設 window.ODY_NO_QUICKHUB = 1 不要這兩樣。
   var QUICK_KEY = 'Backslash';
   function samePage(a, b) { try { var x = new URL(a), y = new URL(b); return x.origin + x.pathname === y.origin + y.pathname; } catch (e) { return false; } }
@@ -193,24 +219,38 @@
     if (!hub || samePage(hub, location.href)) return;
     g.ODY_QUICKHUB_ON = 1;
     style();
-    var b = el('button', 'odnav odnav-hub', '回總入口（\\）'); b.type = 'button'; b.title = '回試玩總入口（任何時候按反斜線鍵 \\ 也可以）';
+    var b = el('button', 'odnav odnav-hub', '回' + hubName() + '（\\）'); b.type = 'button'; b.title = '回到你進來的入口（任何時候按反斜線鍵 \\ 也可以）';
     ['mousedown', 'pointerdown', 'click'].forEach(function (t) { b.addEventListener(t, function (e) { e.stopPropagation(); if (t === 'click') go(hubUrl()); }); });
     document.body.appendChild(b);
-    g.addEventListener('keydown', function (e) {
-      if (e.code !== QUICK_KEY || e.repeat) return;
-      var t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      try { if (document.pointerLockElement) document.exitPointerLock(); } catch (x) {}
-      go(hubUrl());
-    }, true);
   }
+  // 載入本檔時就掛上（比頁面自己的程式早）：序的字卡等會先收按鍵的畫面才擋不住
+  if (g.addEventListener) g.addEventListener('keydown', function (e) {
+    if (e.code !== QUICK_KEY || e.repeat || g.ODY_NO_QUICKHUB) return;
+    var t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    var hub = hubUrl(); if (!hub || samePage(hub, location.href)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (x) {}
+    go(hub);
+  }, true);
+  // 各頁自己畫的返回鈕（文字寫死「回總首頁」）換成實際要去的入口名稱，字和去處才對得上
+  function relabel() {
+    var n = hubName(); if (!n) return;
+    document.querySelectorAll('.btnHub, .hubBtn, .hubLink, #btnHub').forEach(function (b) { b.textContent = '回' + n; });
+  }
+  if (ENTRY) { markEntry(); g.addEventListener('pageshow', markEntry); }   // pageshow：按上一頁回到入口時也重新記
+  // 測試清單頁（data-up）裡手寫的遊戲連結：點下去時補 from=test，玩完才會回測試入口（troy-links.js 產生的連結已經帶了）
+  if (UP) document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
+    try { var u = new URL(a.href); if (u.origin === location.origin && /\/troy-prologue\/(index\.html)?$/.test(u.pathname) && !u.searchParams.has('from')) { u.searchParams.set('from', 'test'); a.href = u.href; } } catch (x) {}
+  }, true);
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', quickHub); else setTimeout(quickHub, 0);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { relabel(); quickHub(); }); else setTimeout(function () { relabel(); quickHub(); }, 0);
   }
 
   g.OdysseyNav = {
     quickHub: quickHub,
     hubUrl: hubUrl,
+    hubName: hubName,
     hasHub: function () { return !!hubUrl(); },
     goHub: function () { return go(hubUrl()); },
     switchUrl: switchUrl,
