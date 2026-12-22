@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出問題看這裡</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:900px;padding:22px 26px;background:#fffdf7;color:#221c14;font:16px/1.6 "PingFang TC","Noto Sans TC",sans-serif}
+h1{font-size:24px;margin:0 0 2px}h2{font-size:19px;margin:20px 0 6px;border-bottom:2px solid #b5562b;padding-bottom:3px}
+p{margin:4px 0}li{overflow-wrap:anywhere}.dim{color:#6b6152;font-size:14px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #d8cdb8;padding:7px 9px;vertical-align:top;text-align:left}
+th{background:#f3ead6;white-space:nowrap}ol{margin:0;padding-left:1.3em}li{margin:1px 0}
+kbd{border:1px solid #a99;border-radius:4px;padding:0 5px;background:#fff;font:inherit;font-size:14px}
+a.go{display:inline-block;margin:3px 4px 3px 0;padding:6px 11px;border-radius:6px;background:#b5562b;color:#fff;text-decoration:none}
+a.go.alt{background:#5a4a35}ul.chk{list-style:none;padding:0;margin:4px 0}ul.chk input{width:17px;height:17px;vertical-align:-3px;margin-right:7px}
+@media print{body{font-size:12px;padding:0;max-width:none}h1{font-size:17px}h2{font-size:14px;margin:9px 0 3px}td,th{padding:3px 6px}a.go{padding:1px 6px;margin:1px;background:none;color:#000;border:1px solid #888}.dim{font-size:11px}ul.chk input{width:12px;height:12px}@page{size:A4;margin:11mm}}
+</style>
+</head>
+<body>
+<h1>木馬之夜：出問題看這裡</h1>
+<p class="dim">版本 {{COMMIT}}，{{DATE}} 打包。這一頁和下面的連結都不需要網路。</p>
+
+<h2>出問題時，照順序做</h2>
+<table>
+<tr><th>網路斷了</th><td><ol>
+<li>用離線版：沒有影響，繼續玩。</li>
+<li>用網址版而且已經打開：可以繼續玩，只是有些字會換成別的字體。<b>不要重新整理。</b></li>
+<li>網址版打不開或不小心關掉：按 <a class="go" href="{{PLAY}}">離線版從大廳開始</a></li></ol></td></tr>
+<tr><th>畫面卡</th><td><ol>
+<li>按 <kbd>P</kbd> 暫停，關掉其他分頁和程式，確認插著電源，再按「繼續」。</li>
+<li>還是卡：把瀏覽器視窗縮小一點，畫面越小越順。</li>
+<li>再不行：從下面「直接到某一區」重開，網頁會重新載入。</li></ol></td></tr>
+<tr><th>沒聲音</th><td><ol>
+<li>看 Mac 的音量和輸出裝置（選單列「控制中心」→「聲音」），再看分頁上有沒有靜音圖示。</li>
+<li>按 <kbd>P</kbd> 暫停，再按「繼續」。</li>
+<li>剛換過喇叭或耳機：從大廳重開，讓它重新校準拍子。</li></ol></td></tr>
+<tr><th>滑鼠抓不住</th><td><ol>
+<li>等兩秒，在遊戲畫面上點一下。</li>
+<li>還是不行：按 <kbd>P</kbd>，再用滑鼠按「繼續」。</li>
+<li>再不行：按住滑鼠左鍵拖曳，一樣能轉頭，可以先這樣玩完。</li></ol></td></tr>
+<tr><th>玩到一半失敗</th><td><ol>
+<li>按 <kbd>R</kbd>，從這一區重來。</li>
+<li>同一區失敗兩次：不要硬拚，用下面的連結跳到下一區。</li>
+<li>時間不夠：跳到第 7 區，只示範開城門。</li></ol></td></tr>
+<tr><th>完全開不起來</th><td><ol><li>{{VIDEO}}</li></ol></td></tr>
+</table>
+
+<h2>直接到某一區</h2>
+<p>{{ZONES}}</p>
+<p class="dim">開了之後先在大廳按 <kbd>Enter</kbd>，字卡和校準可以按 <kbd>Esc</kbd> 跳過。</p>
+
+<h2>發表前檢查</h2>
+<ul class="chk">
+<li><label><input type="checkbox">現場用離線版：<a class="go" href="{{PLAY}}">離線版大廳</a>（和資料夾裡的「開始玩」相同）。網址留作備用：trojan-horse-night.vercel.app/troy-prologue/index.html?{{QUERY}}</label></li>
+<li><label><input type="checkbox">用 <b>Chrome</b> 開。這台預設不是 Chrome 時，在檔案上按右鍵，選「打開檔案的應用程式」→ Chrome。</label></li>
+<li><label><input type="checkbox">接上電源，關掉「低耗電模式」。</label></li>
+<li><label><input type="checkbox">關掉其他分頁和用不到的程式，打開「勿擾模式」。</label></li>
+<li><label><input type="checkbox">先接好投影和喇叭，<b>再</b>開遊戲。盡量用有線喇叭，藍牙聲音會慢，踩拍會對不準。</label></li>
+<li><label><input type="checkbox">Mac 音量先開到一半，開場鼓聲出來後，請最後一排的人確認聽得到。</label></li>
+<li><label><input type="checkbox">瀏覽器縮放調回 100%（<kbd>⌘</kbd><kbd>0</kbd>），視窗放到最大。卡的話再縮小。</label></li>
+<li><label><input type="checkbox">輸入法切到英文。</label></li>
+<li><label><input type="checkbox">開好兩個分頁：遊戲（停在大廳）和這一頁。</label></li>
+<li><label><input type="checkbox">關掉 Wi-Fi，從大廳走到第 2 區試一次，再重新整理，讓遊戲回到大廳。</label></li>
+</ul>
+
+<h2>按鍵</h2>
+<p><kbd>D</kbd> 左腳、<kbd>F</kbd> 右腳輪流踩，兩個一起按是衝刺；滑鼠轉頭；<kbd>空白鍵</kbd> 屏息；<kbd>E</kbd> 從背後下手、推門閂；<kbd>P</kbd> 暫停。</p>
+</body>
+</html>
