@@ -80,3 +80,11 @@ test('12/14 入口：claude.ai 試玩頁剛打開先到測試入口，入口頁�
   assert.ok(/^index\.html\?map=final&art=3/.test(global.window.TroyLinks.game('')), '打包版「回遊戲首頁」要帶正式設定，否則會被導回入口');
   fs.rmSync(out, { recursive: true, force: true });
 });
+
+test('12/23 每一頁開頭 1024 位元組內都標明 UTF-8（本機簡易伺服器不送編碼時，中文才不會變亂碼）', () => {
+  const pages = [];
+  for (const d of [ROOT, ...fs.readdirSync(ROOT, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(ROOT, e.name))])
+    for (const n of fs.readdirSync(d)) if (n.endsWith('.html')) pages.push(path.join(d, n));
+  assert.ok(pages.length > 10);
+  for (const p of pages) assert.match(fs.readFileSync(p).subarray(0, 1024).toString('latin1'), /<meta charset="?utf-8"?>/i, path.relative(ROOT, p));
+});

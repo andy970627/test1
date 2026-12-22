@@ -154,9 +154,9 @@ async function tBelly(page) {
   rec(T, 'Esc 跳過校準 → 第 3 步「踩著它走到暗門」', walk ? 'pass' : 'fail');
   await sleep(600);
   const p0 = await pos(page);
-  await page.keyboard.down('ArrowUp'); await sleep(2000); await page.keyboard.up('ArrowUp');
+  for (let i = 0; i < 6; i++) { await page.keyboard.press(i % 2 ? 'KeyJ' : 'KeyF', { delay: 60 }); await sleep(340); }   // 12/22 起預設左右腳：F、J 輪流按才會走，按住方向鍵不走
   const p1 = await pos(page), d = dist(p0, p1);
-  rec(T, '腹中按住前進 2 秒有位移', d > 0.3 ? 'pass' : 'fail', `位移 ${d.toFixed(2)} 公尺`);
+  rec(T, '腹中 F、J 輪流踩 6 下有位移', d > 0.3 ? 'pass' : 'fail', `位移 ${d.toFixed(2)} 公尺`);
   await shot(page, '05-腹中-走');
   await close(T, page);
 }

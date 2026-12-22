@@ -926,28 +926,30 @@
     K = K || T;
     const cover = !!K.COVER_MODE;
     const hit = cover ? '最響的那一擊' : '鼓聲斷掉的那一下';
+    // 12/23 左右腳（FEET_MODE）：W A S D 只管方向、按住不會走，第 3 階改寫腳鍵。這裡寫預設的 F J，換了按鍵由畫面代換
+    const feet = !!K.FEET_MODE, go = feet ? 'F J 踩步' : 'W A S D ';
     return {
-      seen: { text: '別停在衛兵面前，從陰影或他背後繞過去', keys: 'W A S D 繞到衛兵背後或走進陰影，別停在他面前' },
-      radius: { text: '火光照得到的地方要踩著鼓點走，被照到就停下', keys: 'W A S D 在火光圈裡踩著鼓點走，被照到就停下' },
-      step: { text: '先站定，等鼓點落下再起步', keys: 'W A S D 在鼓點落下時起步，之後按住不放' },
-      move_high: cover ? { text: '鼓聲最急的時候先停下，等最響的那一擊再走', keys: 'W A S D 鼓聲最急時放開，最響的那一擊落下再按' }
-        : { text: '鼓聲最急的時候站著別動，等鼓聲斷掉再走', keys: 'W A S D 鼓聲最急時放開，鼓聲斷掉再按' },
+      seen: { text: '別停在衛兵面前，從陰影或他背後繞過去', keys: go + '繞到衛兵背後或走進陰影，別停在他面前' },
+      radius: { text: '火光照得到的地方要踩著鼓點走，被照到就停下', keys: (feet ? 'F J ' : 'W A S D ') + '在火光圈裡踩著鼓點走，被照到就停下' },
+      step: { text: '先站定，等鼓點落下再起步', keys: feet ? 'F J 輪流踩，每一下都落在鼓點上' : 'W A S D 在鼓點落下時起步，之後按住不放' },
+      move_high: cover ? { text: '鼓聲最急的時候先停下，等最響的那一擊再走', keys: feet ? 'F J 鼓聲最急時先別踩，最響的那一擊落下再踩' : 'W A S D 鼓聲最急時放開，最響的那一擊落下再按' }
+        : { text: '鼓聲最急的時候站著別動，等鼓聲斷掉再走', keys: feet ? 'F J 鼓聲最急時先別踩，鼓聲斷掉再踩' : 'W A S D 鼓聲最急時放開，鼓聲斷掉再按' },
       breath: { text: '衛兵靠近時屏住呼吸，站著別動', keys: '空白鍵 衛兵靠近時按住屏息，他走遠再放開' },
       gasp: cover ? { text: '憋氣有上限，' + hit + '落下就換氣', keys: '空白鍵 ' + hit + '落下就放開換氣，一次最多撐約 ' + num(K.BREATH_MAX) + ' 秒' }
         : { text: '憋氣有上限，鼓聲慢下來就換氣', keys: '空白鍵 鼓聲慢下來就放開換氣，一次最多撐約 ' + num(K.BREATH_MAX) + ' 秒' },
       latch: K.GATE_MODE === 'hits' ? { text: '等最響的那一擊落下，再推門閂', keys: 'E 在最響的那一擊落下時按一下，其他時候別碰' }
         : cover ? { text: '最響的那一擊落下後才推門閂，鼓聲變密就放手', keys: 'E 最響的那一擊落下後按住，鼓聲變密就放開' }
         : { text: '鼓聲慢的時候才推門閂，快起來就放手', keys: 'E 鼓聲慢時按住推門閂，一快就放開' },
-      loud: { text: '大的聲響要等' + hit + '才蓋得住', keys: 'Shift、E 這類大動作，等' + hit + '落下再按' },
+      loud: { text: '大的聲響要等' + hit + '才蓋得住', keys: (feet ? 'F＋J' : 'Shift') + '、E 這類大動作，等' + hit + '落下再按' },
       run: { text: K.HUNT_NO_RUN ? '平常用走的，' + hit + '時才跑；被追時跑不了' : '平常用走的，' + hit + '或被追的時候才跑', keys: 'Shift 只在' + hit + '落下時點一下，平常放開' },
       takedown: { text: '等' + hit + '落下，再從背後出手', keys: 'E 在' + hit + '落下時按，人要在他背後 ' + num(K.TAKEDOWN_R) + ' 公尺內' },
-      fake: { text: '沒聽到那聲預告的輕響，就不要動', keys: 'W A S D 先放開，聽到預告的輕響、鼓聲真的斷掉再按' },
+      fake: { text: '沒聽到那聲預告的輕響，就不要動', keys: feet ? 'F J 先別踩，聽到預告的輕響、鼓聲真的斷掉再踩' : 'W A S D 先放開，聽到預告的輕響、鼓聲真的斷掉再按' },
       calm_fast: { text: '跟著最低的那聲慢慢按，不要連按', keys: 'Q 最低的那聲每響一下按一次，不要連按' },
       calm_off: { text: '等最低的那聲響起再按', keys: 'Q 最低的那聲響起的那一下才按' },
       calm_slow: { text: '最低的那聲一響就按，別等', keys: 'Q 每響一聲按一下，' + num(K.CALM_TIMEOUT) + ' 秒內對準 ' + num(K.CALM_NEED) + ' 次' },
       noise: { text: '等' + hit + '再拉弓弦', keys: 'V 在' + hit + '落下時才彈弓弦' },
-      bump: { text: '和衛兵隔開一步，大衝也穿不過他', keys: 'W A S D 繞開衛兵至少一步，衝刺前先看他站在哪' },
-      face: { text: '別從正面走近衛兵，兩步以內他一眼就認得出來', keys: 'W A S D 從衛兵背後或陰影繞過去，別走到他面前' }
+      bump: { text: '和衛兵隔開一步，大衝也穿不過他', keys: go + '繞開衛兵至少一步，衝刺前先看他站在哪' },
+      face: { text: '別從正面走近衛兵，兩步以內他一眼就認得出來', keys: go + '從衛兵背後或陰影繞過去，別走到他面前' }
     };
   }
   /** 第二行那一句：level 1（或以下）＝沒有（null）；2＝text；3 起＝keys。沒有對應的原因退回 seen。 */
@@ -2110,7 +2112,9 @@
       const RB = g.runBind;
       RB.mode = K.MOVES_MODE && K.RUN_BIND_MODE ? K.RUN_BIND_MODE : 'off';
       if (beatKey) {
-        const dirLen = Math.hypot(inp.mx || 0, inp.mz || 0);
+        let hx = inp.mx || 0, hz = inp.mz || 0;
+        if (K.FEET_MODE && Math.hypot(hx, hz) < 1e-6) { const yw = inp.yaw != null ? inp.yaw : pl.yaw || 0; hx = -Math.sin(yw); hz = -Math.cos(yw); }   // 12/23 左右腳沒按方向：小衝朝鏡頭正前方，和踩步、大衝一致（以前按了不動）
+        const dirLen = Math.hypot(hx, hz);
         if (running && !RB.wasRunning) RB.runFrom = t;
         RB.wasRunning = running;
         for (const [tp, press] of [[tapPress, true], [tapRelease, false]]) {
@@ -2133,7 +2137,7 @@
           const ok = J.ok, len = (ok ? K.HOP_LEN : K.HOP_LEN_MISS) * (crouching ? K.CROUCH_SPEED_MUL : 1);
           if (ok) pl.hopBeat = J.beatT; else hopLoud = true;
           const H = g.hop; H.combo = ok ? H.combo + 1 : 0; H.lastErr = J.err; H.lastLen = len;
-          pl.hopSlide = { dx: (inp.mx || 0) / dirLen * len, dz: (inp.mz || 0) / dirLen * len, t0: t, k: 0 };
+          pl.hopSlide = { dx: hx / dirLen * len, dz: hz / dirLen * len, t0: t, k: 0 };
           emit('sfx', 'hop', { x: pl.x, z: pl.z, ok, beatT: J.beatT, err: J.err, len, combo: H.combo, to: { x: pl.x + pl.hopSlide.dx, z: pl.z + pl.hopSlide.dz }, hunt: !!g.hunted });
         }
         // 'need'：跑的時候一個拍點窗過完都沒踩準，發 run_miss（每拍一次；只算開始跑之後的拍）

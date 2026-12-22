@@ -30,6 +30,11 @@ test('按鍵試玩版：三套各有左右兩隻腳，而且不撞到其他動�
   for (const k of turn) assert.ok(!RESERVED.includes(k) && !(k in dflt), '轉頭鍵 ' + k + ' 撞鍵');
 });
 
+test('12/23 腳步說明掛在屏息欄裡（跟 HUD 一起收），滑鼠雙腳時屏息欄不寫右鍵', () => {
+  assert.match(html, /\$\('breath'\)\.appendChild\(d\)/);
+  assert.match(html, /BREATH_KEYS = KEYS_Q === 'mouse' \? '空白鍵' : '空白鍵／右鍵'/);
+  assert.match(html, /trapdoor: g => !!\(g\.player && g\.player\.inBelly\)/);
+});
 test('按鍵試玩版：D 當腳或轉頭時，W A S D 不再管方向；滑鼠雙腳時右鍵不再屏息', () => {
   assert.match(html, /const WASD_DIR = KEYS_Q !== 'left' && KEYS_Q !== 'kbd';/);
   assert.match(html, /\(WASD_DIR && k\('KeyD'\)\) \|\| k\('ArrowRight'\)/);

@@ -4779,6 +4779,10 @@ test('11/28 做法乙：做法對照表（每個原因都有、寫法照 game-te
     }
     for (const [c, o] of Object.entries(H)) assert.ok(/^(W A S D|空白鍵|Shift|E|Q|V)( |、)/.test(o.keys), c + ' 第 3 階按鍵放最前面：' + o.keys);
   }
+  // 12/23 左右腳：W A S D 按住不會走，第 3 階一律改寫腳鍵；一行長度照同一個上限
+  const F = R.failHowFor(Object.assign({}, K, { FEET_MODE: true }));
+  for (const [c, o] of Object.entries(F)) assert.ok(!/W A S D|按住不放/.test(o.keys) && o.keys.length <= 30, c + ' 左右腳的按鍵：' + o.keys);
+  for (const c of ['seen', 'radius', 'step', 'move_high', 'fake', 'bump', 'face']) assert.match(F[c].keys, /^F J /);
   assert.deepEqual([0, 1, 2, 3, 7].map((n) => R.failHowLevelFor(n)), [1, 1, 2, 3, 3]);
   assert.equal(R.failHowLineFor('step', 1), null);
   assert.equal(R.failHowLineFor('沒有這種', 2), R.failHowFor(K).seen.text);
@@ -5020,6 +5024,26 @@ test('12/2 節拍鍵 1：常數照約定、兩個開關預設關；開關關著�
   };
   const a = run(false), b = run(true);
   for (let i = 0; i < a.length; i++) assert.equal(b[i], a[i], '第 ' + i + ' 幀');
+});
+test('12/23 左右腳被追時沒按方向點空白鍵：小衝朝鏡頭正前方；有方向照方向；不是左右腳時照舊不動', () => {
+  const run = (feet, inp, yaw) => {
+    const g = R.createLevel({ lab: 'run', seed: 3, T: { FEET_MODE: feet, STEP_MODE: feet ? 'manual' : 'glide', HOP_MODE: true, HOP_HUNT_ONLY: true } });
+    let t = 1; g.step(t, {}); g.drain(); g.forceHunt(g.guards.find((q) => q.active).id); g.drain();
+    const at = g.bass.anchor + Math.ceil((t + 0.1 - g.bass.anchor) / K.BASS_PERIOD) * K.BASS_PERIOD;
+    while (t < at - DT) g.step(t += DT, { yaw });
+    g.drain(); const x = g.player.x, z = g.player.z;
+    g.step(t = at, Object.assign({ yaw, breath: true, beatTap: true, beatTapAt: at }, inp)); const ev = hops(g.drain());
+    g.step(t += DT, { yaw, beatUp: true });
+    return { ev, x, z };
+  };
+  for (const yaw of [0, Math.PI / 2, -2]) {
+    const { ev, x, z } = run(true, {}, yaw);
+    assert.equal(ev.length, 1, '有小衝');
+    assert.ok(Math.abs(ev[0].to.x - x + Math.sin(yaw) * ev[0].len) < 1e-6 && Math.abs(ev[0].to.z - z + Math.cos(yaw) * ev[0].len) < 1e-6, '朝鏡頭正前方，yaw=' + yaw);
+  }
+  const d = run(true, { mx: 1, mz: 0 }, 0);
+  assert.ok(Math.abs(d.ev[0].to.x - d.x - d.ev[0].len) < 1e-6 && Math.abs(d.ev[0].to.z - d.z) < 1e-6, '有按方向照方向');
+  assert.equal(run(false, {}, 0).ev.length, 0, '舊操作不變');
 });
 test('12/2 節拍鍵 2：空白鍵按住 0.17 秒放開算點、按住 0.19 秒進屏息；右鍵（breathNow）第一幀就屏息', () => {
   // 窗外按下（離拍 0.5 秒），按住 0.17 秒放開 → 算點（踩歪的小衝），沒有屏息
