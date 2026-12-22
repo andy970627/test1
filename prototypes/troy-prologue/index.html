@@ -1963,7 +1963,7 @@ function a3Apply(L) {
   const sz0 = L.size || { w: 60, h: 30 };
   // 12/3 使用者定：整關都套（開場鏡頭動畫演完接腹中、第 1～7 段都是陶瓶畫）；?a3=z56 回到只套後街和窄巷（第二輪對照用）
   A3.region = !A3.opt.includes('z56') ? {
-    x0: -1, x1: sz0.w + 1, z0: -1, z1: sz0.h + 1, full: true, zones: zs.map(z => z && z.id) }
+    x0: -1 - CITY_WALL_TH, x1: sz0.w + 1 + CITY_WALL_TH, z0: -1 - CITY_WALL_TH, z1: sz0.h + 1 + CITY_WALL_TH, full: true, zones: zs.map(z => z && z.id) }
     : dark ? { x0: Math.min(dark.area.x0, prev ? prev.area.x0 : dark.area.x0), x1: dark.area.x1 + 1, zones: [dark.id].concat(prev ? [prev.id] : []) } : null;
   A3.stats = { meshes: 0, hulls: 0, guards: 0, litFlips: 0 }; A3.lightsIn = null;
   if (!A3.region) { if (!A3.msgShown && !MAP_FINAL_Q) { A3.msgShown = true; setTimeout(() => showMsg('陶瓶畫試做要搭配期末地圖（?map=final），這張地圖不套用。'), 1200); } return; }
