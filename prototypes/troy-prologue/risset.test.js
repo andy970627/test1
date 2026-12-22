@@ -4704,7 +4704,7 @@ test('11/28 只講一件事（g.failCause、g.failLine）：取這串事件最�
 
 test('12/08 重來時聲音演一次：failKindOf 把每種失敗原因分成被聽到／被看到／不演，對照表的每個原因都有分到', () => {
   const L = R.failLinesFor(K);
-  const want = { seen: 'seen', radius: 'seen', step: 'heard', move_high: 'heard', breath: 'heard', gasp: 'heard', latch: 'heard', loud: 'heard', run: 'heard', noise: 'heard', fake: 'heard', takedown: null, calm_fast: null, calm_off: null, calm_slow: null };
+  const want = { seen: 'seen', radius: 'seen', step: 'heard', move_high: 'heard', breath: 'heard', gasp: 'heard', latch: 'heard', loud: 'heard', run: 'heard', noise: 'heard', fake: 'heard', takedown: null, calm_fast: null, calm_off: null, calm_slow: null, bump: 'seen', face: 'seen' };   // 12/22 貼身例外：撞上、走到面前都演「被看到」
   for (const c of Object.keys(L)) assert.ok(c in want, '新的失敗原因 ' + c + ' 要決定演哪一種（failKindOf 與本測試）');
   for (const [c, k] of Object.entries(want)) assert.equal(R.failKindOf(c), k, c);
   assert.equal(R.failKindOf(null), null);
