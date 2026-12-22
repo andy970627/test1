@@ -13,8 +13,15 @@
   var bundle = !!g.ODY_BUNDLE;
   var GAME = bundle ? 'index.html' : 'troy-prologue/index.html';
 
+  // 12/23 兩條路線（使用者）：game() 是測試路線，帶 from=test，玩完或按返回回測試入口；show() 是展示路線，不帶 from，頁面上沒有任何測試連結。
+  //   遊戲頁看不到 from=test、lab、report 等測試參數就當展示（troy-prologue/index.html 開頭）。
   function game(q) {
     q = String(q || '').replace(/^\?/, '');
+    if (q && !/(^|&)from=/.test(q)) q += '&from=test';
+    return link(q);
+  }
+  function show(q) { return link(String(q || '').replace(/^\?/, '')); }
+  function link(q) {
     // 12/14：帶參數的連結（整關、試驗場）加 go=1＝載入完直接開局，不停在遊戲首頁；回遊戲首頁（沒參數）不加
     if (q && !/(^|&)go=/.test(q)) q += '&go=1';
     if (!q && bundle) q = FORMAL + '&gate=hits';   // 12/14 打包版沒參數會被導去測試入口，所以「回遊戲首頁」也帶正式設定
@@ -22,7 +29,7 @@
     return GAME + '?' + q + (bundle ? '#q=' + encodeURIComponent(q) : '');
   }
   // 整關用：正式畫面＋城門三擊（和 claude.ai 試玩頁的預設 build-troy.mjs DEFAULT_Q 一致）；試驗場只帶 FORMAL
-  function formal(extra) { return game(FORMAL + '&gate=hits' + (extra ? '&' + extra : '')); }
+  function formal(extra) { return game(FORMAL + '&gate=hits&keys=left' + (extra ? '&' + extra : '')); }
 
   // final：true＝配正式畫面；false＝場景綁舊地圖，只能舊美術開
   var LABS = {
@@ -85,5 +92,35 @@
       full: true, labs: [] },
   ];
 
-  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH };
+  // 12/22 待試清單（使用者：「各個測試部分直接到要測試的各個部分」）：等使用者試完選版本的題目，測試入口排在最上面「今晚待試」。
+  //   每題直接落在最快遇到那個情況的位置；同一題的版本並排、可以互相切換，rec 標推薦的那一版。
+  //   branch：還沒合進進度分支的版本，連到那條分支的公開預覽網址；PR 合併後把 branch 那行刪掉，就會改連同一站。
+  //   picks：版本在遊戲裡按鍵切換、只需要一個連結時，另外列出可以選的版本。
+  //   wait：還沒做好，只留位置不連；做好後換成 vers。試完定案的題目整筆刪掉。
+  var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
+  var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
+  var TRIALS = [
+    { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>D</kbd>＋<kbd>F</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
+      vers: [
+        { k: '丙 正面被抓、背後被追', q: RUN + '&startZone=5&contact=mix', rec: true, note: '已選定' },
+        { k: '甲 當場被抓', q: RUN + '&startZone=5&contact=fail' },
+        { k: '乙 立刻被追', q: RUN + '&startZone=5&contact=hunt' },
+        { k: '舊版', q: RUN + '&startZone=5&contact=off', note: '撞到沒有特別反應' },
+      ] },
+    { id: 'chasefov', name: '被追時拉寬視野', test: '被追時畫面變寬，有沒有比較緊張、會不會暈', what: '一開始就在被追。先按住 <kbd>S</kbd> 倒退，再加 <kbd>Shift</kbd> 跑，就能一直看著他追過來；被抓按 <kbd>R</kbd> 再來一次', look: '開始約一秒內畫面往外拉開',
+      vers: [
+        { k: '88 度', q: FORMAL + '&lab=hunt&chasefov=88', rec: true },
+        { k: '85 度', q: FORMAL + '&lab=hunt&chasefov=85', note: '拉寬少一點' },
+        { k: '90 度', q: FORMAL + '&lab=hunt&chasefov=90', note: '拉寬多一點' },
+        { k: '現況 72 度', q: FORMAL + '&lab=hunt', note: '不拉寬' },
+      ] },
+    { id: 'report', name: '暫停時試看試聽', pr: 106, branch: 'claude/project-thread-j308r6', test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
+      vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
+  ];
+  function trialUrl(t, v) {
+    if (!t.branch) return game(v.q);
+    return PREVIEW(t.branch) + '?' + v.q + '&go=1&from=test';
+  }
+
+  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, show: show, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH, TRIALS: TRIALS, trialUrl: trialUrl };
 })(typeof window !== 'undefined' ? window : this);

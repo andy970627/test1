@@ -46,6 +46,7 @@
 | `sig=old` | 回舊燈號（燈號重做 SIG：火把三態、披風掀角、上下飾帶） | `art=3` 時自動開新燈號 |
 | `sig=new` | 在非陶瓶畫美術也開新燈號 | — |
 | `chasefov=88` | 被追時視野從 72 度平滑拉寬到這個數字（約 0.7 秒），甩掉後約 1.4 秒收回（使用者 12/22 選鏡頭 A1，試玩用；可試 85～90，上限 100）。減少動態開著不拉寬 | 關（`0` 或不帶） |
+| `contact=off` | 關掉貼身例外，回到衛兵可以穿過去的舊版。整關預設是 `mix`（使用者 12/22 選丙）：碰到衛兵 0.75 公尺內正面被抓、背後被追，走到他正面 2 公尺內直接被追，大衝撞到人就停。`fail` 一律被抓、`hunt` 一律被追；`contactr=`、`facer=` 調兩個圈的公尺數。 | 開（`mix`） |
 | `alertdir=arc` | 方向提示用舊的方向弧（12/22 起預設是畫面兩側紅色漸層）；`alertdir=0` 整個關掉 | 不帶＝兩側漸層 |
 | `motion=reduce` | 減少動態：邊緣不跟拍、紅暈不呼吸、火光不抖、刀刃不閃 | 跟系統設定 |
 | `motion=full` | 強制完整動態（網址優先於設定頁） | — |
@@ -81,6 +82,7 @@
 | `clean=1` | 不讀也不寫首頁存檔、相位條與數據摘要關、不掛說明欄 |
 | `lab=…` | 試驗場：`belly`（腹中）、`horse`、`run`、`crouch`、`listen`、`hunt`、`check`、`walk`（配 `step=glide｜stride｜manual`）、`drive`、`flash`、`backstab`、`beatkey`、`gate`（12/08 城門三擊落閂，配 `map=final&art=3`）。12/14 起全部試驗場都配 `map=final&art=3`：`hunt`、`check`、`walk`、`backstab`、`beatkey` 在正式地圖搬到第 3 區神殿廣場（主角衛兵 g3b），舊地圖照舊 |
 | `gate=hits`／`gate=hold` | 城門玩法：`hits` 三擊落閂（整關都換）；`?lab=gate` 預設 hits，加 `gate=hold` 對照現行按住推（12/08） |
+| `hear=1～3` | 衛兵腳步聲加亮加大（1 小、2 中、3 大），遊戲中按 0～3 換檔；0 是 12/22 以前的聲音；沒帶＝中（使用者 12/23 選定，`feat-hear.js`） |
 | `startZone=N` | 從第 N 段開始 |
 | `level=local` | 玩關卡編輯器存在本機的關卡 |
 | `moves=0` | 退回報告版（關搭配動作）；`drums=old` 用舊鼓聲；`drive=0` 關越來越急的層 |

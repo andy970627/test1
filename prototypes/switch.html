@@ -91,11 +91,34 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
 .res button[data-v="ok"][aria-pressed="true"] { background: var(--beat); border-color: var(--beat); color: var(--night); }
 .res button[data-v="bad"][aria-pressed="true"] { background: var(--blood); border-color: var(--blood); color: #F2ECDD; }
 .res input { flex: 1 1 100%; font: var(--fs-14) var(--font-body); padding: 6px 8px; border: 1px solid var(--rule); border-radius: var(--r-btn); background: transparent; color: var(--parchment); }
+/* 今晚待試：同一題的版本並排，推薦的那版實心 */
+.trials { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.trials .card { background: var(--stone); grid-template-rows: auto auto 1fr auto; }
+.trials h3 { margin: 0; padding: 12px 12px 6px; font: 900 var(--fs-20)/1.3 var(--font-title); letter-spacing: .04em; }
+.trials .card dl { font-size: var(--fs-14); padding: 0 12px 10px; }
+.vers { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 6px; align-content: start; }
+.vers li { display: grid; grid-template-columns: minmax(0, 11.5em) minmax(0, 1fr); gap: 2px 10px; align-items: center; font-size: var(--fs-12); color: var(--muted); }
+.vers a { display: flex; align-items: center; min-height: 36px; padding: 4px 10px; box-sizing: border-box; border: 1px solid var(--bronze); border-radius: var(--r-btn); color: var(--bronze); text-decoration: none; font: 500 var(--fs-14)/1.3 var(--font-body); }
+.vers a.rec { background: var(--bronze); color: var(--night); }
+.vers a:hover { text-decoration: underline; }
+.vers .tagrec { color: var(--bronze); font-weight: 500; }
+.trials .res { padding: 8px 12px 12px; }
+.trials .res .q { font-size: var(--fs-12); color: var(--muted); }
+.trials .waiting { border: 1px dashed var(--rule); background: transparent; }
+.res button[data-pick][aria-pressed="true"] { background: var(--beat); border-color: var(--beat); color: var(--night); }
 .todo { padding: 8px 10px; border: 1px dashed var(--rule); border-radius: var(--r-panel); font-size: var(--fs-12); color: var(--muted); line-height: 1.55; }
 .todo b { display: block; color: var(--muted); font-weight: 500; }
 .zones { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 6px; }
 .zones a { white-space: nowrap; font-size: var(--fs-12); padding: 3px 7px; border: 1px solid var(--bronze); border-radius: var(--r-btn); text-decoration: none; color: var(--bronze); }
 .only-left .card.is-ok { display: none; }
+
+/* 12/23 目前用不到的整塊收合（使用者），開過就記住 */
+.fold { margin-top: 20px; border-top: 1px solid var(--rule); }
+.fold > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 0; color: var(--muted); font-size: var(--fs-14); }
+.fold > summary::before { content: "＋"; color: var(--bronze); font-size: var(--fs-20); }
+.fold[open] > summary::before { content: "－"; }
+.fold > summary h2 { margin: 0; color: var(--parchment); }
+.fold > summary:focus-visible { outline: 2px solid var(--bronze); outline-offset: 2px; }
 
 /* 其他 */
 .more { display: grid; gap: 12px; margin-top: 24px; }
@@ -111,12 +134,12 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
   <div class="hero-in">
     <div>
       <h1>木馬之夜</h1>
-      <p>測試入口：主關卡、發表入口和各試驗場都從這裡開。試完按上一頁回來，在下面標結果，最後一鍵複製貼回對話。</p>
-      <p>整關操作（左右腳）：<kbd>F</kbd> 左腳、<kbd>J</kbd> 右腳，輪流按一下就是一步，每一下踩在鼓點上；方向鍵或滑鼠管方向；<kbd>F</kbd>＋<kbd>J</kbd> 一起按是衝刺。試驗場照各自的按鍵。</p>
+      <p>測試入口：主關卡和各試驗場都從這裡開。試完按 <kbd>\</kbd> 或左下角「回測試入口」回來，在下面標結果，最後一鍵複製貼回對話。</p>
+      <p>整關操作（左右腳）：<kbd>D</kbd> 左腳、<kbd>F</kbd> 右腳，輪流按一下就是一步，每一下踩在鼓點上；滑鼠管方向，側走、倒退用方向鍵；<kbd>D</kbd>＋<kbd>F</kbd> 一起按是衝刺。試驗場照各自的按鍵。</p>
       <div class="go">
         <a class="bigbtn primary" id="play"><b>開始玩整關</b><span>正式畫面・從序玩到終</span></a>
-        <a class="bigbtn" id="present"><b>發表入口</b><span>12/24 用：錄影模式＋視覺輔助全開</span></a>
       </div>
+      <div class="zrow"><span>展示路線（觀眾看的，開新分頁，裡面沒有測試連結）：</span><a id="present" target="_blank" rel="noopener">發表入口</a><a id="backGame" target="_blank" rel="noopener">大廳</a><a id="demo" target="_blank" rel="noopener">短展示關卡</a></div>
       <div class="zrow"><span>從某一區開始：</span><span id="heroZones"></span></div>
       <details>
         <summary>整關選項與其他模式</summary>
@@ -136,7 +159,6 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
           <label><input type="checkbox" id="nodrive"> 關掉越來越急</label>
           <label><input type="checkbox" id="gatehold"> 城門用舊的按住推</label>
         </div>
-        <div class="opts"><a class="bigbtn" id="demo" style="min-height:36px"><b style="font-size:16px">短展示關卡</b><span>開場→木馬下→神殿廣場→城門（舊美術）</span></a></div>
         <code id="url"></code>
       </details>
     </div>
@@ -159,12 +181,20 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
   </div>
   <textarea id="copyBox" readonly aria-label="測試結果，全選後複製"></textarea>
 
-  <section aria-labelledby="hLadder">
-    <h2 class="sect" id="hLadder">照八層測（越上面越優先）</h2>
-    <p class="note">越底層會牽動越多上層，所以先測上面的。每張卡寫「測」這題在看什麼、「按」怎麼操作、「看」畫面上盯哪裡；試完回來按「沒問題」或「有問題」，有話就打一句備註。虛線框是這層還缺、還沒做的試驗場。</p>
-    <ol class="ladder" id="ladder"></ol>
+  <section aria-labelledby="hTrials" id="trialSec">
+    <h2 class="sect" id="hTrials">今晚待試</h2>
+    <p class="note">每個版本按了就直接開始，落在最快遇到那個情況的地方。實心的是推薦版；試完回來換下一版，再按你選哪一版。</p>
+    <ul class="trials" id="trials"></ul>
   </section>
 
+  <section aria-labelledby="hLadder">
+    <details class="fold" id="foldLadder"><summary><h2 class="sect" id="hLadder">照八層測</h2><span id="ladSum"></span></summary>
+    <p class="note">越上面越優先：越底層會牽動越多上層，所以先測上面的。每張卡寫「測」這題在看什麼、「按」怎麼操作、「看」畫面上盯哪裡；試完回來按「沒問題」或「有問題」，有話就打一句備註。虛線框是這層還缺、還沒做的試驗場。</p>
+    <ol class="ladder" id="ladder"></ol>
+    </details>
+  </section>
+
+  <details class="fold" id="foldMore"><summary><h2 class="sect">其他工具</h2><span>加速感試聽、換層試驗場、關卡編輯器、舊清單</span></summary>
   <div class="more">
     <section class="ui-panel">
       <h2>加速感試聽</h2>
@@ -191,11 +221,12 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
         <a class="ui-btn local" href="level-editor.html">關卡編輯器</a>
         <a class="ui-btn local" href="playtest-today.html">舊的今日試玩清單</a>
         <a class="ui-btn local" href="index.html">原本的總首頁</a>
-        <a class="ui-btn" id="backGame">回遊戲首頁</a>
       </div>
     </section>
   </div>
+  </details>
 </main>
+<script src="nav.js" data-entry="測試入口"></script>
 <script src="troy-links.js"></script>
 <script>
 {
@@ -212,6 +243,9 @@ const SHEET_NAME = { L0: 'L0 Mac 操作', L1: 'L1 移動與碰撞', L2: 'L2 光�
 const FULL = { full: { name: '整關，從序玩到終', test: '七段一路玩到城門：哪裡卡住、哪裡看不懂、哪裡太難', what: '照上面「整關選項」的設定', look: '卡關的區號、被抓幾次、一局多久' },
   present: { name: '發表入口', test: '12/24 要給大家看的版本，開頭到結尾順不順', what: '錄影模式＋視覺輔助全開', look: '提示字夠不夠、有沒有閃爍或卡頓' } };
 const ITEMS = [];   // { key, layer, name, href, test, what, look }
+// 12/22 待試清單排最前面，「下一個要測」先帶到這裡；還沒做好的（wait）只留位置、不算進度
+const isExt = u => /^https?:/.test(u);   // 還沒合併的版本在別的預覽網址：開新分頁，試完關掉就回到這頁
+TL.TRIALS.filter(t => !t.wait).forEach(t => ITEMS.push({ key: 'T:' + t.id, layer: 'T', name: t.name, href: TL.trialUrl(t, t.vers.find(v => v.rec) || t.vers[0]) }));
 TL.MECH.forEach(L => {
   L.labs.forEach(it => {
     const id = Array.isArray(it) ? it[0] : it, note = Array.isArray(it) && it[1] ? it[1] : '', B = TL.LABS[id];
@@ -225,12 +259,24 @@ try { R = JSON.parse(localStorage.getItem(RKEY) || '{}') || {}; } catch (e) { R 
 const save = () => { try { localStorage.setItem(RKEY, JSON.stringify(R)); } catch (e) {} };
 
 function cardHtml(it) {
-  return `<li class="card" data-key="${it.key}"><a href="${it.href}"${it.fullKind ? ` data-${it.fullKind === 'full' ? 'full' : 'present'}="1"` : ''}><b>${esc(it.name)}</b></a>` +
+  return `<li class="card" data-key="${it.key}"><a href="${it.href}"${it.fullKind ? ` data-${it.fullKind === 'full' ? 'full' : 'present'}="1"${it.fullKind === 'present' ? ' target="_blank" rel="noopener"' : ''}` : ''}><b>${esc(it.name)}</b></a>` +
     `<dl><dt>測</dt><dd>${esc(it.test)}</dd><dt>按</dt><dd>${it.what}</dd>${it.look ? `<dt>看</dt><dd>${esc(it.look)}</dd>` : ''}</dl>` +
     `<div class="res"><button type="button" data-v="ok" aria-pressed="false">沒問題</button><button type="button" data-v="bad" aria-pressed="false">有問題</button>` +
     `<input type="text" placeholder="一句備註（選填）" aria-label="${esc(it.name)} 備註"></div></li>`;
 }
-const lad = $('ladder');
+$('trialSec').hidden = !TL.TRIALS.length;
+$('trials').innerHTML = TL.TRIALS.map(t => {
+  if (t.wait) return `<li class="card waiting"><h3>${esc(t.name)}</h3><dl><dt>測</dt><dd>${esc(t.test)}</dd></dl><p class="note" style="padding:0 12px">${esc(t.wait)}</p></li>`;
+  const vs = t.vers.map(v => { const u = TL.trialUrl(t, v);
+    return `<li><a${v.rec ? ' class="rec"' : ''} href="${esc(u)}"${isExt(u) ? ' target="_blank" rel="noopener"' : ''}>${esc(v.k)}</a><span>${v.rec ? '<span class="tagrec">推薦</span>　' : ''}${v.note || ''}</span></li>`; }).join('');
+  const opts = t.picks ? t.picks.map(k => [k, k]) : t.vers.length > 1 ? t.vers.map(v => [v.k, v.k.split(' ')[0]]) : null;
+  const pick = opts
+    ? '<span class="q">選哪一版：</span>' + opts.map(([k, s]) => `<button type="button" data-pick="1" data-v="${esc(k)}" aria-pressed="false">${esc(s)}</button>`).join('')
+    : '<button type="button" data-v="ok" aria-pressed="false">沒問題</button><button type="button" data-v="bad" aria-pressed="false">有問題</button>';
+  return `<li class="card" data-key="T:${t.id}"><h3>${esc(t.name)}</h3><dl><dt>測</dt><dd>${esc(t.test)}</dd><dt>按</dt><dd>${t.what}</dd><dt>看</dt><dd>${esc(t.look)}</dd></dl>` +
+    `<ul class="vers">${vs}</ul><div class="res">${pick}<input type="text" placeholder="一句備註（選填）" aria-label="${esc(t.name)} 備註"></div></li>`;
+}).join('');
+const lad = $('ladder'), cardOf = k => document.querySelector(`.card[data-key="${k}"]`);
 TL.MECH.forEach((L, idx) => {
   const li = document.createElement('li'); li.className = 'lv' + (idx < 3 ? ' hot' : ''); li.dataset.layer = L.no;
   let h = `<div><span class="no"><b>優先 ${idx + 1}</b>・第 ${L.no} 層</span><h3>${L.name}</h3><p class="what">${L.what}</p>`;
@@ -252,33 +298,35 @@ TL.MECH.forEach((L, idx) => {
 function paint() {
   let done = 0, next = null;
   ITEMS.forEach(it => {
-    const r = R[it.key] || {}, c = lad.querySelector(`[data-key="${it.key}"]`);
-    c.classList.toggle('is-ok', r.v === 'ok'); c.classList.toggle('is-bad', r.v === 'bad');
+    const r = R[it.key] || {}, c = cardOf(it.key);
+    c.classList.toggle('is-ok', !!r.v && r.v !== 'bad'); c.classList.toggle('is-bad', r.v === 'bad');
     c.querySelectorAll('.res button').forEach(b => b.setAttribute('aria-pressed', String(r.v === b.dataset.v)));
     const inp = c.querySelector('input'); if (document.activeElement !== inp) inp.value = r.note || '';
     if (r.v) done++; else if (!next) next = it;
   });
-  lad.querySelectorAll('.card.is-next').forEach(c => c.classList.remove('is-next'));
+  document.querySelectorAll('.card.is-next').forEach(c => c.classList.remove('is-next'));
   TL.MECH.forEach(L => {
     const its = ITEMS.filter(it => it.layer === L.no), n = its.filter(it => (R[it.key] || {}).v).length;
     const bad = its.filter(it => (R[it.key] || {}).v === 'bad').length;
     lad.querySelector(`[data-done="${L.no}"]`).textContent = its.length ? `已測 ${n} / ${its.length}` + (bad ? `・${bad} 項有問題` : '') : '';
   });
+  { const l = ITEMS.filter(it => it.layer !== 'T'); $('ladSum').textContent = `各機制的試驗場，已測 ${l.filter(it => (R[it.key] || {}).v).length} / ${l.length}`; }
   $('progTxt').textContent = `已測 ${done} / ${ITEMS.length}`;
   $('progBar').style.width = (ITEMS.length ? done / ITEMS.length * 100 : 0) + '%';
   if (next) {
-    const c = lad.querySelector(`[data-key="${next.key}"]`); c.classList.add('is-next');
-    $('nextName').textContent = `第 ${next.layer} 層・${next.name}`;
-    $('nextGo').href = c.querySelector('a').href; $('nextGo').hidden = false;
+    const c = cardOf(next.key), trial = next.layer === 'T'; c.classList.add('is-next');
+    $('nextName').textContent = (trial ? '今晚待試' : `第 ${next.layer} 層`) + `・${next.name}`;
+    $('nextGo').href = trial ? next.href : c.querySelector('a').href; $('nextGo').hidden = false;
+    if (isExt(next.href)) { $('nextGo').target = '_blank'; $('nextGo').rel = 'noopener'; } else $('nextGo').removeAttribute('target');
   } else { $('nextName').textContent = '全部測完了，按「複製結果」貼回對話'; $('nextGo').hidden = true; }
 }
-lad.addEventListener('click', e => {
+document.querySelector('main').addEventListener('click', e => {   // 待試卡和八層卡共用
   const b = e.target.closest('.res button'); if (!b) return;
   const k = b.closest('.card').dataset.key, r = R[k] || (R[k] = {});
   r.v = r.v === b.dataset.v ? '' : b.dataset.v; r.at = new Date().toLocaleString('zh-TW', { hour12: false });
   save(); paint();
 });
-lad.addEventListener('input', e => {
+document.querySelector('main').addEventListener('input', e => {
   if (!e.target.matches('.res input')) return;
   const k = e.target.closest('.card').dataset.key, r = R[k] || (R[k] = {});
   r.note = e.target.value; save();
@@ -290,7 +338,10 @@ $('clearBtn').addEventListener('click', () => {
   R = {}; save(); $('clearBtn').dataset.sure = ''; $('clearBtn').textContent = '清掉全部結果'; paint();
 });
 function resultText() {
-  const d = new Date(), L = ['木馬之夜測試結果 ' + (d.getMonth() + 1) + '/' + d.getDate() + (TL.bundle ? '（claude.ai 試玩頁）' : '（本機）')];
+  const d = new Date(), L = ['木馬之夜測試結果 ' + (d.getMonth() + 1) + '/' + d.getDate() + (TL.bundle ? '（claude.ai 試玩頁）' : /vercel\.app$/.test(location.hostname) ? '（網頁版）' : '（本機）')];
+  const tr = ITEMS.filter(it => it.layer === 'T' && ((R[it.key] || {}).v || (R[it.key] || {}).note));
+  if (tr.length) L.push('今晚待試');
+  tr.forEach(it => { const r = R[it.key]; L.push(`- ${it.name}：${r.v === 'ok' ? '沒問題' : r.v === 'bad' ? '有問題' : r.v ? '選 ' + r.v : '沒標'}${r.note ? '｜' + r.note : ''}`); });
   TL.MECH.forEach(M => {
     const its = ITEMS.filter(it => it.layer === M.no && ((R[it.key] || {}).v || (R[it.key] || {}).note));
     if (!its.length) return;
@@ -321,14 +372,16 @@ function gameQ(zone) {
   if ($('drums').checked) q.set('drums', 'old');
   if ($('reveal').checked) q.set('reveal', '1');
   if ($('nodrive').checked) q.set('drive', '0');
-  if ($('gatehold').checked) q.set('gate', 'hold'); else if ($('formal').checked) q.set('gate', 'hits');   // 和 claude.ai 試玩頁預設一致
+  if ($('gatehold').checked) q.set('gate', 'hold'); else if ($('formal').checked) q.set('gate', 'hits');
+  if (!$('moves').value) q.set('keys', 'left');   // 12/23 定案的按鍵；改成預設的 PR 合併後可拿掉
+    // 和 claude.ai 試玩頁預設一致
   return q.toString();
 }
 function refresh() {
-  const u = TL.game(gameQ()), pres = TL.game(TL.FORMAL + '&clean=1&aid=on');   // 發表入口照 12/08 決定，不另加參數
+  const u = TL.game(gameQ()), pres = TL.show(TL.FORMAL + '&clean=1&aid=on&keys=left');   // 發表入口照 12/08 決定，不另加參數
   $('play').href = u; $('url').textContent = u; $('present').href = pres;
-  $('demo').href = TL.game('map=demo');
-  $('backGame').href = TL.game('');
+  $('demo').href = TL.show('map=demo');
+  $('backGame').href = TL.show('');
   $('listen').href = (TL.bundle ? 'audio-test.html' : 'troy-prologue/audio-test.html') + '?ill=' + $('ill').value + '&cycle=' + $('cyc').value;
   document.querySelectorAll('a[data-zone]').forEach(a => { a.href = TL.game(gameQ(a.dataset.zone)); });
   document.querySelectorAll('a[data-full]').forEach(a => { a.href = u; });
@@ -343,6 +396,11 @@ KEYS.forEach(k => $(k).addEventListener('change', () => {
   try { const s = {}; KEYS.forEach(k => { const el = $(k); s[k] = el.type === 'checkbox' ? el.checked : el.value; }); localStorage.setItem('switch-board-1211', JSON.stringify(s)); } catch (e) {}
 }));
 refresh();
+for (const id of ['foldLadder', 'foldMore']) {   // 預設收合；自己打開過就記住
+  const d = $(id), k = 'test-hub-' + id;
+  try { d.open = localStorage.getItem(k) === '1'; } catch (e) {}
+  d.addEventListener('toggle', () => { try { localStorage.setItem(k, d.open ? '1' : '0'); } catch (e) {} });
+}
 }
 </script>
 </body>

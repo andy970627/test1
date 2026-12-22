@@ -1,5 +1,11 @@
 # 角色筆記：畫面
 
+## 12/23 左下角版面、提示換區（整關自動跑的小修，清單 `docs/process/auto-run-2026-12-23.md`）
+- 左下角由下往上：回總入口按鈕（`../nav.js`）、`#breath`、`#feetKeys`。`#feetKeys` 是 `#breath` 的子元素，跟 HUD 一起收；有按鈕的頁面 `#breath` 才往上移 30px。左下角再加東西請往上疊。
+- 提示：只在某個地方有用的提示，在 `HINT_VALID` 寫條件（例：`trapdoor` 只在腹中）。換區時正在顯示的那則停滿 `HINT_MIN` 就收，排隊中的不丟。
+- 規則的失敗提示寫預設的 `F J`、`F＋J`，`showOver()` 換成 `KL` 的鍵名。
+- 頁面第二行要有 `<meta charset="utf-8">`，第一行留給 `<title>`（打包工具要求）；`entries.test.js` 會檢查。
+
 ## 12/22 被追時拉寬視野（`?chasefov=88`，預設關，使用者選鏡頭 A1）
 - `index.html` 的 `CHASE`／`chaseFov()`，在 `sync()` 裡、`bsCamera()` 之前呼叫。拉寬 0.7 秒、收回 1.4 秒，數字在 `CHASE.IN`／`CHASE.OUT`。
 - **背刺定格也會改視野**：`BS.fov0` 記著定格前的值。定格中 `chaseFov` 只改這個值、不碰鏡頭，定格結束會接回正確的視野。之後再加會改視野的效果，也照這個順序接。
@@ -31,6 +37,12 @@
 - 不動任何光源、規則與數值；不動畫、不閃。量閃爍（第 6 段走路、減少動態）：四分之一畫面每秒 1.5 次，關光暈 2.5 次，沒變多。462 項測試全過。
 - 看到的問題：衛兵身體也是米白，光暈疊在身上會融在一起（第 6 段對照圖最明顯），參考圖是黑剪影疊米白圓。這跟「衛兵黑剪影」那項是同一件事，等使用者決定。
 - 對照圖：`/mnt/project-files/torch-halo-1208/`（第 3、5、6 段左舊右新＋參考圖）。
+
+## 12/08 衝刺沒踩拍時上飾帶輕暗（分支 thread/dash-miss-dim-1208）
+- 規則 `sfx dash_miss`（規則串 thread/dash-miss-1208；放開 Shift 時還沒按滿 RUN_HOLD 才丟，報告版按下就丟）→ `drain()` 叫 `sigMissHit(SIG)`；`a3Bars` 每幀 `sigMissTick(SIG, dtB)`，只在上飾帶（`!flip`）蓋黑層。
+- 數字在 `SIG.MISS`：HOLD 0.45 秒、UP 8／秒、DOWN 3／秒、A 0.45（最暗黑層）。連按只延長；回亮後 `SIG.DWELL` 秒內再按不重來。一輪最快約 0.8 秒。`TroyDebug.sig.missV`／`stats.misses` 可讀。
+- 測試 `dash-miss-view.test.js`：從 index.html 抽函式，連按間隔 0.03～1.5 秒都 ≤ 每秒 3 次閃、兩次變暗相隔 ≥ 2×DWELL。合併順序：規則串那條先或同批（events.test.js 會查畫面比對的名稱規則有沒有丟）。
+- 對照圖 `/mnt/project-files/dash-miss-1208/`。
 
 ## 12/08 新功能檔接法＋試玩數據告知文字（分支 thread/newfile-consent-1208）
 - **新功能檔約定**（architecture.md 第 6 節，正本）：新功能寫 `troy-prologue/feat-<名稱>.js`，只登記 `TroyFeatures.<名稱> = { init(host) }`，回傳 `start`／`frame`／`event`／`menu` 鉤子。主檔的 `FEAT` 區塊（檔尾 `TroyDebug` 前）建 `host`、在 `newGame` 尾、`drain` 每個事件後、`loopFrame` 算圖前、`backToIntro` 叫鉤子；鉤子丟例外就停用那個功能、遊戲照跑。
