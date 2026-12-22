@@ -153,6 +153,7 @@ flowchart LR
 | `host.warn(…)` | console 警告，前面自動標 `[feat:名稱]` | — |
 | `host.cam` | 開場鏡頭動畫（`?intro=cam`）：`active()` 在演嗎、`elapsed()` 演了幾秒、`end()` 提早收掉（等於按略過）。第 2 版加，六定格用 | 鏡頭要覆寫請在 `view` 鉤子做 |
 | `host.bars()` | 陶瓶畫上下回紋節拍條的兩張 canvas `{ top, bot }`（沒開陶瓶畫時 `null`）。第 2 版加，回紋帶用 | 只改位置，不改畫法 |
+| `host.lens` | 鏡頭調整接點：`get()` 讀、`set({turnlag, chasefov, peek})` 寫。只有網址帶 `?camtune=1` 時有，平常是 `null` | 只給鏡頭調整面板用 |
 
 ### 6.4 主檔什麼時候叫鉤子
 

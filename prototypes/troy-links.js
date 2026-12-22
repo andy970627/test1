@@ -114,6 +114,12 @@
         { k: '90 度', q: FORMAL + '&lab=hunt&chasefov=90', note: '拉寬多一點' },
         { k: '現況 72 度', q: FORMAL + '&lab=hunt', note: '不拉寬' },
       ] },
+    { id: 'camtune', name: '鏡頭調整拉桿', test: '轉頭要不要慢一點、被追時要不要拉寬到幾度，一次調到順手', what: '玩的時候按 <kbd>1</kbd> <kbd>2</kbd> 調轉頭、<kbd>3</kbd> <kbd>4</kbd> 調視野、<kbd>5</kbd> 先看拉寬的樣子；或按 <kbd>P</kbd> 暫停後用滑鼠拉', look: '找到順手的，按 P 再按「複製數值」貼回來',
+      vers: [
+        { k: '一開始就被追', q: FORMAL + '&lab=hunt&camtune=1', rec: true, note: '看視野最快' },
+        { k: '第 3 區', q: RUN + '&startZone=3&camtune=1', note: '平常走路轉頭' },
+        { k: '第 5 區', q: RUN + '&startZone=5&camtune=1', note: '窄巷轉頭' },
+      ] },
     { id: 'report', name: '暫停時試看試聽', pr: 106, test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
   ];

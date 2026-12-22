@@ -6,6 +6,12 @@
 - 規則的失敗提示寫預設的 `F J`、`F＋J`，`showOver()` 換成 `KL` 的鍵名。
 - 頁面第二行要有 `<meta charset="utf-8">`，第一行留給 `<title>`（打包工具要求）；`entries.test.js` 會檢查。
 
+## 12/23 鏡頭調整面板（`?camtune=1`，預設關）
+- 主檔的 `TURN`／`turnLag()`（轉頭跟隨，只在 `camera.rotation` 上加差值，`V.yaw` 不動）和 `LENS`（面板讀寫的接點，`host.lens`，沒開面板時是 null）；面板在 `feat-camtune.js`。
+- 順序：`sync()` 擺好鏡頭 → `turnLag` → `chaseFov` → `bsCamera`。
+- 調的值不存檔。定案後把數值寫成預設，並讓 `turnlag=0`、`chasefov=0` 可以退回。
+- 測試：`camtune-1223.test.js`。
+
 ## 12/22 被追時拉寬視野（`?chasefov=88`，預設關，使用者選鏡頭 A1）
 - `index.html` 的 `CHASE`／`chaseFov()`，在 `sync()` 裡、`bsCamera()` 之前呼叫。拉寬 0.7 秒、收回 1.4 秒，數字在 `CHASE.IN`／`CHASE.OUT`。
 - **背刺定格也會改視野**：`BS.fov0` 記著定格前的值。定格中 `chaseFov` 只改這個值、不碰鏡頭，定格結束會接回正確的視野。之後再加會改視野的效果，也照這個順序接。
