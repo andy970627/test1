@@ -314,6 +314,7 @@
     //   碰到圈（CONTACT_R，任何角度；最響一擊、躲在影子裡、蹲著都照算，因為這是身體碰到、不是看到聽到）：
     //     'fail'＝當場被抓｜'hunt'＝他立刻追（沒有補救拍；照舊先喊 HUNT_START_DELAY 秒，這段時間還沒抓，喊完還在 CATCH_R 內就被抓）｜'mix'＝正面半邊碰到當場被抓、背後半邊碰到立刻追。
     //   貼臉圈（CONTACT_FACE_R，要他看得到你：視野 ±FOV 內、不在影子裡、沒被牆或矮掩體擋住、不是最響一擊）：跳過疑心與查看，直接追（補救拍照舊）。
+    //     補救拍踩準或剛被安撫後的 CALM_GRACE 秒內貼臉圈不認（12/23 修），碰到圈照算。
     //   大衝（含被追時的大衝）掃到碰到圈就停在那裡，不會穿過去；背後 TAKEDOWN_R 內的暗殺先結算，放倒了就不算碰到。
     //   正在追你的衛兵照舊用 CATCH_R。規則預設關，整關由頁面用 ?contact=mix｜fail｜hunt 打開。數值都是暫定，要 Mac 實測。
     CONTACT_MODE: 'off',
@@ -2515,7 +2516,8 @@
         const seen = !pl.hidden && d <= r && inFov && !(crouching && lowCover(q, pl))   // 蹲著時矮掩體擋視線
           && !(openTerrain() && wallBlocksSight(q, pl));   // 12/15 地形甲：高牆擋視線
         // 12/22 貼身例外的貼臉圈：正面 CONTACT_FACE_R 內被看到，跳過疑心與查看直接追（補救拍照舊）
-        if (contactOn() && K.CONTACT_FACE_R > 0 && q.state !== 'hunted' && seen && dist2(q, pl) <= K.CONTACT_FACE_R) {
+        // 12/23 修：補救拍踩準或剛被安撫的 CALM_GRACE 秒內不再認（否則踩準下一幀又被追，補救拍等於沒用）；碰到圈不受影響
+        if (contactOn() && K.CONTACT_FACE_R > 0 && q.state !== 'hunted' && q.grace <= 0 && seen && dist2(q, pl) <= K.CONTACT_FACE_R) {
           startHunt(q, 'face', '你走到衛兵面前——他一眼認出你！'); continue;
         }
         const mv = (moved || !!strideStepNow) && !lead;   // 走法試驗場：落步那一幀還沒位移，也算在動   // 盲區前沿的寬限：移動照盲區規則，不算 move_high、不累積疑心

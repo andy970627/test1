@@ -102,3 +102,31 @@ test('mix：躲在巷尾的暗角、衛兵靠近就屏息，g5b 巡過 60 秒都
   assert.notStrictEqual(g.failCode, 'caught_bump', '沒有被撞到');
   assert.ok(near < 1.2 && near > R.T.CONTACT_R, '衛兵從旁邊走過但沒碰到（最近 ' + near.toFixed(2) + ' 公尺）');
 });
+
+// 12/23 審查串找到：貼臉圈不看冷靜期，補救拍踩準後下一幀又被追（這時已經沒有補救拍，等於直接追殺）
+test('貼臉圈＋補救拍：正面 1.8 公尺被認出後踩準，有 CALM_GRACE 秒可以走開；賴著不走才會再被追', () => {
+  const g = mk({ CONTACT_MODE: 'mix' }); g.player.x = 59.8; g.player.z = 23;
+  let t = 0; for (let i = 0; i < 180 && !g.reflex; i++) { t += 1 / 60; g.step(t, { breath: true }); }
+  assert.ok(g.reflex && G(g).state === 'hunted', '被認出、補救拍開著');
+  const at = g.reflex.at;
+  while (t + 1 / 60 < at) { t += 1 / 60; g.step(t, {}); }
+  g.step(at, { mx: 1, mz: 0, moveAt: at }); t = at;
+  assert.ok(!g.hunted && !g.reflex && G(g).state === 'patrol', '踩準：不追');
+  t = run(g, t, R.T.CALM_GRACE - 0.5, {});
+  assert.ok(!g.hunted && G(g).state !== 'hunted', '冷靜期內站在他面前也不會馬上又被追');
+  assert.strictEqual(g.phase, 'play');
+  g.player.x = 59.8; g.player.z = 23;   // 踩那一步會往前走，放回他面前
+  run(g, t, 3, {});
+  assert.ok(g.hunted || g.phase === 'fail', '冷靜期過了還賴在面前，照樣被追');
+});
+
+test('冷靜期不擋碰到圈：補救拍踩準後撞上去照樣被抓', () => {
+  const g = mk({ CONTACT_MODE: 'mix' }); g.player.x = 59.8; g.player.z = 23;
+  let t = 0; for (let i = 0; i < 180 && !g.reflex; i++) { t += 1 / 60; g.step(t, { breath: true }); }
+  const at = g.reflex.at;
+  while (t + 1 / 60 < at) { t += 1 / 60; g.step(t, {}); }
+  g.step(at, { mx: 1, mz: 0, moveAt: at }); t = at;
+  assert.ok(!g.hunted);
+  g.player.x = 58.5; run(g, t, 0.1, {});
+  assert.strictEqual(g.failCode, 'caught_bump');
+});
