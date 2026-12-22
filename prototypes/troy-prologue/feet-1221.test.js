@@ -94,7 +94,7 @@ test('左右腳：規則預設關、頁面整關預設開（12/22，?ctl=old 退
 test('回總入口：nav.js 有總入口就加左下角按鈕和反斜線鍵（最先收，遊戲擋不到）；總入口自己不加', () => {
   assert.match(nav, /var QUICK_KEY = 'Backslash';/);
   assert.match(nav, /if \(!hub \|\| samePage\(hub, location\.href\)\) return;/);
-  assert.match(nav, /\}, true\);\n  \}/, '事件最前面先收');
-  assert.match(nav, /if \(g\.ODY_HUB\) \{ try \{ return new URL\(g\.ODY_HUB, location\.href\)\.href; \} catch \(e\) \{\} \}/, '打包進總入口時用 ODY_HUB');
+  assert.match(nav, /\n  if \(g\.addEventListener\) g\.addEventListener\('keydown'[\s\S]*?go\(hub\);\n  \}, true\);/, '載入時就掛、事件最前面先收');
+  assert.match(nav, /if \(g\.ODY_HUB\) \{ try \{ return \{ url: new URL\(g\.ODY_HUB, location\.href\)\.href,/, '打包進總入口時用 ODY_HUB');
   assert.match(html, /body\.demoMode \.odnav-hub/, '展示模式藏起來');
 });
