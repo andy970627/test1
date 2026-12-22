@@ -100,12 +100,12 @@
         { k: '丙 純鍵盤', q: RUN + '&startZone=3&keys=kbd', note: '<kbd>F</kbd>、<kbd>J</kbd> 走，<kbd>D</kbd>、<kbd>K</kbd> 轉頭' },
         { k: '現況', q: RUN + '&startZone=3', note: '<kbd>F</kbd> 左腳、<kbd>J</kbd> 右腳' },
       ] },
-    { id: 'contact', name: '撞到衛兵', pr: 109, branch: 'claude/project-thread-tuzmv6', test: '撞到衛兵的後果，哪一版最合理', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>F</kbd>＋<kbd>J</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
+    { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>F</kbd>＋<kbd>J</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
       vers: [
-        { k: '丙 正面被抓、背後被追', q: RUN + '&startZone=5&contact=mix', rec: true },
+        { k: '丙 正面被抓、背後被追', q: RUN + '&startZone=5&contact=mix', rec: true, note: '已選定' },
         { k: '甲 當場被抓', q: RUN + '&startZone=5&contact=fail' },
         { k: '乙 立刻被追', q: RUN + '&startZone=5&contact=hunt' },
-        { k: '現況', q: RUN + '&startZone=5', note: '撞到沒有特別反應' },
+        { k: '舊版', q: RUN + '&startZone=5&contact=off', note: '撞到沒有特別反應' },
       ] },
     { id: 'chasefov', name: '被追時拉寬視野', test: '被追時畫面變寬，有沒有比較緊張、會不會暈', what: '一開始就在被追。先按住 <kbd>S</kbd> 倒退，再加 <kbd>Shift</kbd> 跑，就能一直看著他追過來；被抓按 <kbd>R</kbd> 再來一次', look: '開始約一秒內畫面往外拉開',
       vers: [
@@ -118,7 +118,10 @@
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
     { id: 'steps', name: '衛兵腳步聲聽得出方向', pr: 111, branch: 'claude/project-thread-8t0esm', test: '閉著眼聽，說不說得出衛兵在哪一邊；哪一檔剛好', what: '戴耳機。站著聽，隨時按 <kbd>0</kbd>～<kbd>3</kbd> 換檔：<kbd>0</kbd> 現況、<kbd>1</kbd> 小、<kbd>2</kbd> 中（推薦）、<kbd>3</kbd> 大；按住 <kbd>空白鍵</kbd> 屏息再聽一次', look: '畫面上方寫著現在哪一檔；睜眼對照衛兵是不是在你說的那邊',
       picks: ['0 現況', '1 小', '2 中', '3 大'],   // 遊戲裡按鍵就能換檔，所以只要一個連結，選哪一檔另外列
-      vers: [{ k: '開啟（中檔）', q: RUN + '&startZone=2&hear=2' }] },
+      vers: [
+        { k: '整關第 2 區', q: RUN + '&startZone=2&hear=2', rec: true, note: '衛兵在附近來回走' },
+        { k: '屏息聽試驗場', q: FORMAL + '&lab=listen&hear=2', note: '面板寫衛兵在哪一邊，可以對答案' },
+      ] },
   ];
   function trialUrl(t, v) {
     if (!t.branch) return game(v.q);
