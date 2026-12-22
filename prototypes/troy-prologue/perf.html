@@ -32,6 +32,7 @@
   th:first-child, td:first-child { text-align: left; }
   th { font-weight: 500; color: rgba(242, 236, 221, .7); }
   .good { color: #6FB3A6; } .mid { color: #E8B25A; } .bad { color: #FF8A73; }
+  a { color: #C9A55C; }
   [hidden] { display: none !important; }
 </style>
 <iframe id="game" title="木馬之夜"></iframe>
@@ -40,7 +41,7 @@
   <h1>看你的電腦跑起來順不順</h1>
   <p>按下開始後不用操作，畫面會自己從木馬腹中走到城門、被衛兵追一段，再試幾種省力的設定。全程約兩分半，結束會出現一張表。</p>
   <p class="dim">請用發表當天的電腦和瀏覽器，接上電源，把視窗放到最大，跑的時候不要切到別的分頁。</p>
-  <div class="row"><button id="go" disabled>載入中…</button></div>
+  <div class="row"><button id="go" disabled>載入中…</button><a href="../switch.html">回測試入口</a></div>
 </div></div>
 <script>
 (() => {
@@ -239,7 +240,7 @@
     const head = R.env.soft ? '這台電腦沒有用到顯示卡，只能看各段輕重' : !bad.length && Z.every((z) => cls(z) === 'good') ? '很順，發表可以放心用' : bad.length ? '有 ' + bad.length + ' 段不夠順，最慢的是「' + worst.name + '」' : '大致順，「' + worst.name + '」稍微慢一點';
     const b0 = R.ab && R.ab.rows[0].ms;
     $('body').innerHTML = '<h1>' + head + '</h1><p>最慢的一段平均每秒 ' + worst.fps + ' 格，全程卡一下（一格超過 0.05 秒）共 ' + h + ' 次。每秒 55 格以上算順，40 以下看得出不順。</p>'
-      + '<div class="row"><button id="cp">複製結果</button><button class="sub" id="again">再測一次</button><span class="dim" id="cpMsg">複製後貼回對話就好</span></div>'
+      + '<div class="row"><button id="cp">複製結果</button><button class="sub" id="again">再測一次</button><a href="../switch.html">回測試入口</a><span class="dim" id="cpMsg">複製後貼回對話就好</span></div>'
       + '<div class="scroll"><table><tr><th>段落</th><th>每秒幾格</th><th>最慢的 1%（毫秒）</th><th>卡幾次</th><th>畫一格要多久（毫秒）</th><th>繪製次數</th><th>燈</th></tr>'
       + Z.map((z) => '<tr><td>' + z.name + '</td><td class="' + cls(z) + '">' + z.fps + '</td><td>' + z.p99 + '</td><td>' + z.hitch + '</td><td>' + (z.work == null ? '—' : z.work) + '</td><td>' + z.calls + '</td><td>' + (z.lights == null ? '—' : z.lights) + '</td></tr>').join('') + '</table></div>'
       + (R.ab ? '<h2>改了會省多少（在「' + R.ab.zone + '」量）</h2><div class="scroll"><table><tr><th>設定</th><th>畫一格要多久（毫秒）</th><th>省多少</th></tr>' + R.ab.rows.map((r, i) => '<tr><td>' + r.k + '</td><td>' + r.ms + '</td><td>' + (i ? Math.round((1 - r.ms / b0) * 100) + '%' : '—') + '</td></tr>').join('') + '</table></div>' : '')
