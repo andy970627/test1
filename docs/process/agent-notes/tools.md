@@ -496,3 +496,15 @@
 - 遊戲首頁的試驗場連結一律帶 map=final&art=3（網址自己帶 map 就照它）。
 - 自由看（試玩頁）：游標從左右邊衝出框架時照那一邊全速持續轉，回到框架、失焦或暫停才停。無頭實測：框架外 1 秒轉 1.81 弧度、回來後 0。
 - 切換台照 docs/design/2026-12-13-mechanism-layers.md 八層排（troy-links.js `MECH`），越底層越上面；層裡試驗場照急迫度排，缺的試驗場用虛線框列出；整關設定移到八層下面。
+
+### 12/23 整關流程檢查與新規則測試（量測）
+- `node tools/flow-smoke.mjs --only full`：真頁面、真按鍵（D、F、空白鍵、E、Q、R），從大廳走到過關再按「再玩一次」。`--only keys`：六種 `?keys=` 各按一遍。改按鍵、字卡、大廳、過關畫面、關卡之後先跑這兩項。
+- 虛擬時鐘（`installClock`）：換掉 performance.now、rAF、計時器、音訊時鐘與亂數，一幀固定 1/60 秒；同一版跑幾次數字都一樣（D 93 下、F 92 下、113 秒）。CSS 動畫仍走真的時間，截圖前要另外等。不驗手感、聲音好不好聽、幀率、滑鼠鎖定；轉頭是直接設 `V.yaw`。
+- 玩家是 `tools/telemetry/feet-player.js`（從 zone-difficulty.mjs 抽出，兩邊共用）。整關規則開關的正本也在這裡：`PAGE_T`；頁面改了預設，`full` 項會報「和 PAGE_T 不同」，要一起改。
+- 被抓會自己按 R，最多 8 次；150 秒（牆上）或 150 秒（遊戲裡）沒進新的區就判失敗。改了關卡難度後如果是玩家過不去而不是流程壞掉，看說明欄的失敗原因與座標。
+- 兩個瀏覽器同時跑、又在跑 Node 測試時，開頁可能超過 30 秒逾時，不是遊戲壞掉，單獨重跑。
+
+### 12/23 離線版（發表備援，量測）
+- 定版後重跑：`node tools/build-offline.mjs --video <備援影片>`，輸出 `dist/trojan-offline.zip`。兩頁的範本在 `tools/offline/`，版本號、各區連結由腳本填；發表入口的網址參數寫在腳本的 `QUERY`，要和 `switch.html` 的「發表入口」一致。
+- 打包後一定跑：`node tools/flow-smoke.mjs --only lobby,belly,fail,full --site dist/trojan-offline/game`。`--site` 會用 `file://` 開、斷網，有對外連線或讀不到檔案就算失敗。
+- 遊戲若開始用 `fetch`、`import()` 或 `type="module"`，直接開檔案會被瀏覽器擋，離線版就要改成附伺服器；加這類寫法前先跑上面那行。

@@ -1269,6 +1269,32 @@ moon.renderOrder = 2;   // 畫在星星之後（蓋住月面後方的星），�
 scene.add(moon);
 moon.position.copy(MOON_DIR).multiplyScalar(MOON_DIST);
 
+// 12/23 效能（docs/process/perf-2026-12-23.md）：兩項都只改「什麼時候算、先畫誰」，畫面逐點相同。?perf=0 兩項都退回
+const PERF_ON = URLQ.get('perf') !== '0';
+//   暗區（第 6 段）第一次多亮一盞腳邊冷光（RV.feet）時，所有打光材質要重新編譯，畫面會頓一下。
+//   這一局的第一格先帶著一盞強度 0 的燈畫一次，讓瀏覽器把那一組編好；只畫 1 個像素，接著的正式畫面會整個蓋掉
+function perfWarm() {
+  if (!PERF_ON || !S || S.perfWarm || RV.feet) return;
+  S.perfWarm = true;
+  if (!game || !game.level || !arr(game.level.zones).some(z => z && z.dark)) return;
+  const L = new THREE.PointLight(0x000000, 0, .01, 2), culled = [], size = renderer.getSize(new THREE.Vector2());
+  scene.add(L);
+  scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });   // 鏡頭外的也要編到
+  renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
+  try { renderer.render(scene, camera); } finally {
+    renderer.setScissor(0, 0, size.x, size.y); renderer.setScissorTest(false);
+    scene.remove(L); for (const o of culled) o.frustumCulled = true;
+  }
+}
+//   人在木馬裡：木馬的實心板子先畫，被板子擋住的城就不必一點一點打光（木板縫看得到外面，所以外面不能藏起來）。
+//   看鏡頭在不在腹中，不看規則：爬出、爬回、過場鏡頭離開木馬就照原本的順序
+function perfBelly() {
+  const G = S && S.bellyGeom; if (!PERF_ON || !G) return;
+  const c = camera.position, on = c.y > G.fy && c.y < G.top && c.x > G.bx0 && c.x < G.bx1 && c.z > G.bz0 && c.z < G.bz1;
+  if (on === !!S.perfFirst) return;
+  S.perfFirst = on;
+  S.horseGroup.traverse(o => { if (o.isMesh && o.material && !o.material.transparent && o.renderOrder === (on ? 0 : -1)) o.renderOrder = on ? -1 : 0; });
+}
 let S = null;          // 目前場景的物件
 let builtFor = null;   // 已經建好場景的 level 物件
 const TORCH_COL_WARM = new THREE.Color(0xffbb44); // 衛兵火把 0: 暖黃
@@ -4536,7 +4562,7 @@ function loopFrame() {
   }
   failDuckFrame();
   FEAT.call('frame', { dt, nowMs, playing });   // 新功能檔：每幀（開場選單沒開局時也叫），在算圖前
-  if (game && S) { sync(dt, nowMs / 1000); FEAT.call('view', { dt, nowMs, playing }); renderer.render(scene, camera); ghostFrame(dt); renderDashFx(dt); if (playing) hud(dt); }
+  if (game && S) { sync(dt, nowMs / 1000); FEAT.call('view', { dt, nowMs, playing }); perfWarm(); perfBelly(); renderer.render(scene, camera); ghostFrame(dt); renderDashFx(dt); if (playing) hud(dt); }
   telHud(nowMs);
 }
 
