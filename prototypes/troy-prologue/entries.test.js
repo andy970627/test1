@@ -46,9 +46,11 @@ test('12/22 待試清單：每題寫清楚、只推薦一版、直接開局，�
   assert.equal(new Set(TL.TRIALS.map((t) => t.id)).size, TL.TRIALS.length, 'id 不能重複（結果用它存）');
   for (const t of TL.TRIALS) {
     assert.ok(t.name && t.test, `${t.id} 少了名稱或「測」`);
+    assert.ok(TL.TRIAL_GROUPS[t.group], `${t.id} 沒寫歸在哪一組（group）`);
     if (t.wait) { assert.ok(!t.vers, `${t.id} 有版本了就拿掉 wait`); continue; }
-    assert.ok(t.what && t.look && t.vers.length, `${t.id} 少了「按」「看」或版本`);
+    assert.ok(t.what && t.look && t.vers.length, `${t.id} 少了「怎麼按」「要回答」或版本`);
     if (t.vers.length > 1) assert.equal(t.vers.filter((v) => v.rec).length, 1, `${t.id} 要剛好標一個推薦版`);
+    if (t.vers.length > 1) assert.equal(t.vers.filter((v) => v.base).length, 1, `${t.id} 要剛好標一個對照版（base），測試入口才能一鍵切換`);
     assert.equal(new Set(t.vers.map((v) => v.k)).size, t.vers.length, `${t.id} 版本名稱重複`);
     for (const v of t.vers) {
       const u = new URL(TL.trialUrl(t, v), 'http://local/');

@@ -92,54 +92,96 @@
       full: true, labs: [] },
   ];
 
-  // 12/22 待試清單（使用者：「各個測試部分直接到要測試的各個部分」）：等使用者試完選版本的題目，測試入口排在最上面「今晚待試」。
-  //   每題直接落在最快遇到那個情況的位置；同一題的版本並排、可以互相切換，rec 標推薦的那一版。
+  // 12/22 待試清單，12/23 擴成「正在試的版本」（使用者：正在實作的各部分要能切換試玩）：還沒定案的試玩版都在這裡，測試入口排在最上面。
+  //   group：歸在哪一組（TRIAL_GROUPS）。test 試什麼、what 怎麼按、look 試完要回答的問題（寫成問句）。
+  //   每題直接落在最快遇到那個情況的位置；同一題的版本並排，rec 標推薦的那一版，base 標對照版（測試入口按 Enter 就在兩版間切換），各剛好一個。
   //   branch：還沒合進進度分支的版本，連到那條分支的公開預覽網址；PR 合併後把 branch 那行刪掉，就會改連同一站。
   //   picks：版本在遊戲裡按鍵切換、只需要一個連結時，另外列出可以選的版本。
   //   wait：還沒做好，只留位置不連；做好後換成 vers。試完定案的題目整筆刪掉。
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
+  var TRIAL_GROUPS = ['走法與操作', '衛兵與關卡', '畫面與聲音'];
   var TRIALS = [
-    { id: 'etipkill', name: '背後放倒的 E 鍵', test: 'E 鍵要不要幫你提示「現在按」的時機', what: '衛兵背對你站著。走到他背後，等最響的一擊落下按 <kbd>E</kbd>', look: '鍵一直亮著會不會害你太早按；只在那一下才亮，來不來得及反應',
+    { id: 'gear', group: 0, branch: 'claude/project-thread-0zkht3', pr: 142, name: '一鍵換檔', test: '一根手指打拍就能換兩種速度', what: '按住 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 決定往哪邊，<kbd>空白鍵</kbd> 打拍。先只踩慢的鼓，再在兩下中間多補一下就會變快；變快後踩中最響一擊＝衝刺。按住滑鼠右鍵屏息', look: '換快換慢順不順手？慢速時還會不會覺得空？比正式版好玩嗎？',
       vers: [
-        { k: '平常半透明，最響一擊變亮', q: FORMAL + '&lab=backstab&etipkill=glow', rec: true },
-        { k: '一直亮著', q: FORMAL + '&lab=backstab', note: '現在的預設' },
-        { k: '只在最響一擊出現', q: FORMAL + '&lab=backstab&etipkill=beat', note: '只亮約 0.6 秒' },
+        { k: 'A2 拍子密一倍', q: FORMAL + '&gate=hits&startZone=2&keys=gear&gear=up', rec: true, note: '慢速時約 0.6～1.2 秒一下' },
+        { k: 'A 原速', q: FORMAL + '&gate=hits&startZone=2&keys=gear', note: '慢速時約 1.3～2.3 秒一下' },
+        { k: '兩指 各踩一條鼓', q: FORMAL + '&gate=hits&startZone=2&keys=layer', note: '空白鍵跟慢的鼓，W A S D 跟快的鼓' },
+        { k: '正式版 左手雙腳', q: RUN + '&startZone=2', base: true, note: 'D F 輪流走，D＋F 一起按衝刺' },
+      ] },
+    { id: 'chasewalk', group: 0, branch: 'claude/project-thread-0zkht3', pr: 142, name: '被追時拍子管什麼', test: '被追時走路不看拍，只有小衝要對拍', what: '開場 2 秒後衛兵會來追你。按住 <kbd>D</kbd> 往右逃（換方向用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd>），每 2.4 秒一下低鼓，踩準按 <kbd>空白鍵</kbd> 往前衝；踩歪會頓住', look: '等下一下低鼓會不會太空？踩準甩開他爽不爽快？要不要再試「每步踩準才跑得動」的乙？',
+      vers: [
+        { k: '丙 只有小衝看拍', q: FORMAL + '&gate=hits&startZone=2&keys=gear&gear=up&chase=1', rec: true, note: '亂按會停在原地' },
+        { k: '前一版 每步都要踩', q: FORMAL + '&gate=hits&startZone=2&keys=gear&gear=up&chase=1&layerhunt=single', base: true, note: '亂按跑得比追兵快，是已知漏洞' },
+      ] },
+    { id: 'jump', group: 0, branch: 'support/1222-shadow-jump', pr: 92, name: '影子跳點', test: '對準影子，在最響一擊放開，一口氣滑進去', what: '按住滑鼠左鍵，看向影子，落點會出現一個圈；圈縮到最小、最響一擊落下時放開。這版比較舊，走路還是 <kbd>F</kbd><kbd>J</kbd>，回來請按瀏覽器的上一頁', look: '按住、對準、放開的節奏順不順手？看不看得懂圈在縮？一次跳 7 公尺會不會太遠？',
+      vers: [
+        { k: '左鍵 按住跳', q: RUN + '&startZone=3&jump=1', rec: true },
+        { k: 'F＋J 按住跳', q: RUN + '&startZone=3&jump=feet', note: '放開就跳，衝刺改用 Shift' },
+        { k: '關掉 沒有跳點', q: RUN + '&startZone=3', base: true, note: '同一份舊版，關掉跳點' },
+      ] },
+    { id: 'ps5', group: 0, name: 'PS5 手把版', test: '用 PS5 手把玩木馬之夜', wait: '還在設計，等走法定案後才做。做好會放在這一格。' },
+    { id: 'blockguard', group: 1, branch: 'claude/project-thread-243ed1', pr: 135, name: '擋路衛兵', test: '第 3、4、6 區各有一名衛兵移到必經的路上', what: '從神殿廣場一路走到城門。先只踩拍直衝一次，再看著衛兵、躲影子走一次', look: '直衝會不會被攔下？要等、要繞的地方合不合理？會不會太難？',
+      vers: [
+        { k: '新 衛兵在路上', q: RUN + '&startZone=3', rec: true },
+        { k: '舊 原本的位置', q: RUN + '&startZone=3&guards=old', base: true, note: '和正式版相同' },
+      ] },
+    { id: 'solid', group: 1, branch: 'claude/project-thread-r5qfhi', pr: 143, name: '柱子、火盆會不會擋路', test: '帳篷柱、火盆、木馬的腿改成走不過去', what: '從窄巷開始，貼著布篷的柱子走，再正對柱子走一次', look: '碰到柱子是滑過去，還是整個人頂住？會不會礙事？',
+      vers: [
+        { k: '會擋路 窄巷', q: RUN + '&startZone=5&solid=1', rec: true, note: '柱子最多的一區' },
+        { k: '廣場 也會擋路', q: RUN + '&startZone=3&solid=1', note: '看火盆；那名衛兵改走火盆北邊' },
+        { k: '現況 穿得過', q: RUN + '&startZone=5', base: true },
+      ] },
+    { id: 'huntnav', group: 1, name: '追你的衛兵會不會繞路', pr: 116, test: '躲到建築另一側時，他被擋住還是繞過來', what: '故意踩錯拍讓衛兵追你，再繞著酒館或車子跑', look: '他頂在牆邊你會覺得笨，還是剛好有機會甩掉？會繞的那版是不是太難？',
+      vers: [
+        { k: '現況 不會繞', q: RUN + '&startZone=4', rec: true, base: true, note: '躲到建築後面常能甩掉他' },
+        { k: '會繞', q: RUN + '&startZone=4&nav=hunt', note: '難很多，幾乎都追得到' },
+      ] },
+    { id: 'contactview', group: 1, branch: 'claude/project-thread-tuzmv6', pr: 132, name: '撞衛兵前的預警', test: '再走就會被抓之前先提醒你，被抓那一下看得懂是誰抓的', what: '衛兵在左前方、背對你。繞到他面前慢慢靠近；遊戲中按 <kbd>7</kbd> 換預警、<kbd>8</kbd> 換被抓畫面', look: '看不看得出「再走就會被抓」？哪一種最清楚又不礙眼？',
+      vers: [
+        { k: '扇形 地面扇形＋轉頭', q: RUN + '&startZone=5&cwarn=1&ccatch=1', rec: true },
+        { k: '暖光 畫面邊緣＋伸手', q: RUN + '&startZone=5&cwarn=2&ccatch=2' },
+        { k: '全部 一起開', q: RUN + '&startZone=5&cwarn=3&ccatch=3' },
+        { k: '現況 沒有預警', q: RUN + '&startZone=5', base: true },
+      ] },
+    { id: 'breathedge', group: 1, branch: 'claude/project-thread-0799w8', pr: 133, name: '屏息標出畫面外的衛兵', test: '停下來屏息時，畫面邊緣標出看不到的衛兵在哪一邊', what: '走到衛兵在側面或背後時，按住 <kbd>空白鍵</kbd> 屏息，看畫面邊緣的米白色波紋：越大越近，在底部＝背後', look: '看得懂他在哪一邊、有多近嗎？會不會幫太多？',
+      vers: [
+        { k: '有標 邊緣波紋', q: RUN + '&startZone=3&breathedge=1', rec: true },
+        { k: '現況 不標', q: RUN + '&startZone=3', base: true, note: '只能靠聽' },
+      ] },
+    { id: 'etipkill', group: 2, name: '背後放倒的 E 鍵', test: 'E 鍵要不要提示「現在按」的時機', what: '衛兵背對你站著。走到他背後，等最響的一擊落下按 <kbd>E</kbd>', look: '一直亮著會不會害你太早按？只在那一下才亮，來不來得及反應？',
+      vers: [
+        { k: '變亮 最響一擊時', q: FORMAL + '&lab=backstab&etipkill=glow', rec: true, note: '平常半透明' },
+        { k: '現況 一直亮著', q: FORMAL + '&lab=backstab', base: true },
+        { k: '只出現 最響一擊時', q: FORMAL + '&lab=backstab&etipkill=beat', note: '只亮約 0.6 秒' },
         { k: '舊版 沒有鍵', q: FORMAL + '&lab=backstab&etip=old' },
       ] },
-    { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '直接從第 2 區開始，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
-      vers: [
-        { k: '丁 雙手輪流', q: FORMAL + '&gate=hits&startZone=2&keys=duo', rec: true, note: 'F 左腳、滑鼠左鍵右腳' },
-        { k: '己 右手打重拍', q: FORMAL + '&gate=hits&startZone=2&keys=hit', note: 'D F 走路，最響一擊時點滑鼠左鍵衝刺' },
-        { k: '戊 空白鍵＋F', q: FORMAL + '&gate=hits&startZone=2&keys=thumb', note: '左手空白鍵左腳、F 右腳；屏息改按住右鍵' },
-        { k: '甲 現在的預設', q: RUN + '&startZone=2', note: 'D F 走路，D＋F 一起按衝刺' },
-      ] },
-    { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>D</kbd>＋<kbd>F</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
-      vers: [
-        { k: '丙 正面被抓、背後被追', q: RUN + '&startZone=5&contact=mix', rec: true, note: '已選定' },
-        { k: '甲 當場被抓', q: RUN + '&startZone=5&contact=fail' },
-        { k: '乙 立刻被追', q: RUN + '&startZone=5&contact=hunt' },
-        { k: '舊版', q: RUN + '&startZone=5&contact=off', note: '撞到沒有特別反應' },
-      ] },
-    { id: 'chasefov', name: '被追時拉寬視野', test: '被追時畫面變寬，有沒有比較緊張、會不會暈', what: '一開始就在被追。先按住 <kbd>S</kbd> 倒退，再加 <kbd>Shift</kbd> 跑，就能一直看著他追過來；被抓按 <kbd>R</kbd> 再來一次', look: '開始約一秒內畫面往外拉開',
+    { id: 'chasefov', group: 2, name: '被追時拉寬視野', test: '被追時畫面變寬', what: '一開始就在被追。先按住 <kbd>S</kbd> 倒退，再加 <kbd>Shift</kbd> 跑，就能一直看著他追過來；被抓按 <kbd>R</kbd> 再來一次', look: '有沒有比較緊張？會不會暈？哪個寬度剛好？',
       vers: [
         { k: '88 度', q: FORMAL + '&lab=hunt&chasefov=88', rec: true },
         { k: '85 度', q: FORMAL + '&lab=hunt&chasefov=85', note: '拉寬少一點' },
         { k: '90 度', q: FORMAL + '&lab=hunt&chasefov=90', note: '拉寬多一點' },
-        { k: '現況 72 度', q: FORMAL + '&lab=hunt', note: '不拉寬' },
+        { k: '現況 72 度', q: FORMAL + '&lab=hunt', base: true, note: '不拉寬' },
       ] },
-    { id: 'report', name: '暫停時試看試聽', pr: 106, test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
-      vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
-    { id: 'huntnav', name: '追你的衛兵會不會繞路', pr: 116, test: '躲到建築另一側時，追你的衛兵該被擋住，還是繞過來', what: '故意踩錯拍讓衛兵追你，再繞著酒館或車子跑', look: '他頂在牆邊，還是從旁邊繞過來',
+    { id: 'camtune', group: 2, branch: 'thread/camera-panel-1223', pr: 131, name: '鏡頭調整拉桿', test: '轉頭跟得多快、被追時拉多寬，一次調到順手', what: '玩的時候按 <kbd>1</kbd> <kbd>2</kbd> 調轉頭、<kbd>3</kbd> <kbd>4</kbd> 調視野、<kbd>5</kbd> 先看拉寬的樣子；或按 <kbd>P</kbd> 暫停後用滑鼠拉', look: '順手的數值是多少？按 P 再按「複製數值」貼回聊天',
       vers: [
-        { k: '現況 不會繞', q: RUN + '&startZone=4', rec: true, note: '躲到建築後面常能甩掉他' },
-        { k: '會繞', q: RUN + '&startZone=4&nav=hunt', note: '難很多，幾乎都追得到' },
+        { k: '拉桿 一開始就被追', q: FORMAL + '&lab=hunt&camtune=1', rec: true, note: '看視野最快' },
+        { k: '窄巷 平常走路', q: RUN + '&startZone=5&camtune=1', note: '看轉頭' },
+        { k: '現況 沒有拉桿', q: FORMAL + '&lab=hunt', base: true },
       ] },
+    { id: 'shortdrum', group: 2, branch: 'claude/project-thread-8t0esm', pr: 124, name: '鼓聲新做法', test: '修「玩一分鐘後畫面停住」的新鼓聲，聽起來一不一樣', what: '遊戲中按 <kbd>G</kbd> 直接切換新舊，畫面上方會寫現在是哪一種。被追時先按住 <kbd>S</kbd> 倒退、再加 <kbd>Shift</kbd> 跑，比較不會馬上被抓', look: '厚度、清脆度、大小聽得出差別嗎？可以換成新的嗎？',
+      vers: [
+        { k: '新 被追', q: FORMAL + '&lab=hunt&shortdrum=1', rec: true, note: '鼓最密，最容易聽出差別' },
+        { k: '平常 也是新鼓聲', q: RUN + '&startZone=3&shortdrum=1' },
+        { k: '舊 被追', q: FORMAL + '&lab=hunt', base: true, note: '現在的鼓聲' },
+      ] },
+    { id: 'caught', group: 2, branch: 'thread/caught-sound-1223', pr: 129, name: '被衛兵抓到的聲音', test: '三個新版選一個', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」，選第 17 項。切換版本會接著同一秒播，現在的聲音也在裡面', look: '哪一個最像「完了」，聽很多次也不煩？按結論後按「複製素材回饋」貼回聊天',
+      vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
   ];
   function trialUrl(t, v) {
     if (!t.branch) return game(v.q);
     return PREVIEW(t.branch) + '?' + v.q + '&go=1&from=test';
   }
 
-  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, show: show, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH, TRIALS: TRIALS, trialUrl: trialUrl };
+  g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, show: show, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH, TRIALS: TRIALS, TRIAL_GROUPS: TRIAL_GROUPS, trialUrl: trialUrl };
 })(typeof window !== 'undefined' ? window : this);
