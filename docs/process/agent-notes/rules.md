@@ -4,6 +4,14 @@
 三個檔都是**純邏輯**：不碰 DOM、three.js、Web Audio，數字進、數字出，之後要一對一翻成 C#（Unity 用 dspTime 推進）。
 最後更新：2026-12-08（程式玩家合併、事件約定測試）。
 
+## 12/23 雙指雙層節拍「子」試玩版（`TWO_LAYER_MODE`，預設關，`?keys=layer`）
+
+- 規格與數字：`docs/design/2026-12-22-按鍵重新分配.md` 第 12 節。測試 `two-layer.test.js`，畫面 `feat-layer.js`。
+- 輸入 `inp.slow／slowAt`（空白鍵）、`inp.fast {mx, mz}／fastAt`（方向鍵）；狀態 `g.fingers`；目標層一律問 `fingerLayer(g, 'slow'｜'fast')`，做「丑」只改這裡。`normInput` 會濾掉沒登記的輸入欄位，加新輸入要一起加。
+- 仍要開著 `FEET_MODE`（按住方向不會自己走、站著的判斷都靠它），只是不送 `foot`。
+- 被追時三種對應 `TWO_LAYER_HUNT_MODE` 待使用者選；`TWO_LAYER_HUNT_MUL` 保證踩得全準也跑不贏追兵，改步長要重跑那條測試。
+- 注意：`risset.js`、`index.html`、`feat-*.js` 裡連註解的字都要在字體子集內（「拇、丑、棒」不在），所以程式裡寫「慢指」。
+
 ## 12/23 衛兵會繞路（`GUARD_NAV`，規則預設關、整關與試驗場由 `newGame()` 打開，`?nav=old` 退回）
 
 - 走不通直線時才算繞路：`navGraph`（牆角可視圖）、`findPath`、`detour()`，接在 `moveNav`。查看的目標先過 `clipWalk`，要繞太遠就停在擋住處。

@@ -100,6 +100,14 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'layer', branch: 'claude/project-thread-0zkht3', name: '兩指各踩一條鼓', test: '拇指跟慢的鼓、手指跟快的鼓，會不會太難、有沒有比較好玩', what: '拇指按<kbd>空白鍵</kbd>＝往前一大步；<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 點一下＝往那邊一小步；同一下一起按＝小衝，最響一擊時一起按＝衝刺；屏息改按住滑鼠右鍵。先只用拇指走一段，再加手指', look: '下方兩條拍子條，拍點碰到豎線就按；右邊寫你早或晚幾毫秒',
+      vers: [{ k: '開啟', q: FORMAL + '&gate=hits&startZone=2&keys=layer' }] },
+    { id: 'layerhunt', branch: 'claude/project-thread-0zkht3', name: '兩指踩鼓：被追時怎麼分', test: '被追時鼓快一倍多，兩根手指怎麼分才逃得順', what: '從第 4 區開始。先故意踩歪幾下讓衛兵追你，再照下方拍子條踩著逃去暗處；被抓按 <kbd>R</kbd> 再來一次。三版各試兩三次', look: '慌的時候手跟不跟得上、逃不逃得掉',
+      vers: [
+        { k: '拇指打拍、手指按住方向', q: FORMAL + '&gate=hits&startZone=4&keys=layer&layerhunt=single', rec: true, note: '試玩版暫定用這個，還沒決定' },
+        { k: '兩指都跟慢一倍的鼓', q: FORMAL + '&gate=hits&startZone=4&keys=layer&layerhunt=shift' },
+        { k: '和平常一樣', q: FORMAL + '&gate=hits&startZone=4&keys=layer&layerhunt=same', note: '手指要按很快' },
+      ] },
     { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '直接從第 2 區開始，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
       vers: [
         { k: '丁 雙手輪流', q: FORMAL + '&gate=hits&startZone=2&keys=duo', rec: true, note: 'F 左腳、滑鼠左鍵右腳' },

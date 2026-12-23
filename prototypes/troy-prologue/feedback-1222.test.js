@@ -15,10 +15,10 @@ test('左右腳當預設：整關、短展示開；試驗場不開（?ctl=feet �
 
 test('按鍵說明跟著換成 F J：大廳、暫停頁、短展示字卡、提示短句', () => {
   assert.match(html, /\{ L: 'F', R: 'J', pair: 'F J', chord: 'F＋J' \};/, '預設鍵名表（12/22 按鍵試玩版：字都讀 KL）');
-  assert.match(html, /dt0\.innerHTML = KL_KBD\(KL\.pair\) \+ ' 輪流按・'/);
-  assert.match(html, /kl\.innerHTML = '<span>' \+ KL_KBD\(KL\.pair\) \+ ' 輪流踩＝走/);
-  assert.match(html, /FEET_Q \? \[KL\.pair, '輪流按＝走/);
-  assert.match(html, /step: \(\) => FEET_Q \? \[KL\.pair \+ ' 輪流按，每一下踩在鼓點上'/);
+  assert.match(html, /dt0\.innerHTML = KL_KBD\(KL\.pair\) \+ ' ' \+ \(KL\.how \|\| '輪流按'\) \+ '・'/);
+  assert.match(html, /kl\.innerHTML = '<span>' \+ KL_KBD\(KL\.pair\) \+ ' ' \+ \(KL\.how \|\| '輪流踩'\) \+ '＝走/);
+  assert.match(html, /FEET_Q \? \[KL\.pair, \(KL\.how \|\| '輪流按'\) \+ '＝走/);
+  assert.match(html, /step: \(\) => FEET_Q \? \[KL\.pair \+ ' ' \+ \(KL\.how \|\| '輪流按'\) \+ '，每一下踩在鼓點上'/);
   assert.match(html, /const KEY_RE = new RegExp\('\(' \+ KL\.chord \+ '\|' \+ KL\.pair \+ '\|/, 'F J 也框成鍵帽');
 });
 
