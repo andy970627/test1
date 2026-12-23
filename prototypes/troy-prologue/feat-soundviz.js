@@ -1,6 +1,7 @@
-// 新功能檔（試做，預設關）：讓聲音與衛兵狀態看得見（12/23 設計串）。約定：docs/process/architecture.md 第 6 節。
+// 新功能檔：讓聲音與衛兵狀態看得見（12/23 設計串）。約定：docs/process/architecture.md 第 6 節。
 //   只讀規則狀態與事件，不改規則、不叫聲音。設計與比較：docs/design/2026-12-23-讓聲音與衛兵狀態看得見.md
-//   網址 ?sv=abcde 任選幾個字母打開（沒帶 sv＝全關，和現行一模一樣）；執行中換：TroyFeatures.soundviz.api.set('bde')
+//   b 格子傳聲預設開（使用者 12/24：先用目前版本做）；其餘四個是試做，要加網址才開。
+//   網址 ?sv=abcde 任選幾個字母（帶了就照網址）；?sv=0 全關＝改之前的畫面；沒帶 sv＝只開 b。執行中換：TroyFeatures.soundviz.api.set('bde')
 //   a 聲線：衛兵聽到聲音的那一刻，地上一條線從聲音的位置連到他腳下，他腳下一圈往裡收（「這個聲音被他聽到了」）
 //   b 格子傳聲（地面波形丙）：聲音經過的地方格線亮起、一格一格往外傳；踩歪＝橘、踩準與最響一擊＝米白、喊人＝紅
 //   c 格線往衛兵靠（地面波形丁）：格線往衛兵腳下靠，越警覺聚得越緊（只在你身邊 13 公尺內看得到，不會透過遠處的牆）
@@ -9,15 +10,40 @@
 //   光敏：都不閃。線與圈一次亮起、慢慢淡掉；格線亮帶往外走一次不來回；格線往衛兵靠強度每秒最多變 1.2。
 (function () {
   'use strict';
-  const TF = window.TroyFeatures = window.TroyFeatures || {};
+  const ROOT = typeof window !== 'undefined' ? window : globalThis;
+  const TF = ROOT.TroyFeatures = ROOT.TroyFeatures || {};
   const C = { cream: [0.902, 0.863, 0.769], orange: [0.94, 0.54, 0.29], red: [0.69, 0.165, 0.118], yellow: [0.91, 0.77, 0.25] };
   const HEX = { cream: 0xe6dcc4, orange: 0xf08a4a, red: 0xb02a1e, yellow: 0xe8c440 };
   const NW = 8, NG = 4, PLANE = 30, WAVE_V = 6;          // 同時幾個波、幾個靠近點、板子邊長（公尺）、格線上的波每秒走幾公尺
   const api = { on: '', set(s) { api.on = String(s || '').replace(/[^a-e]/g, ''); }, has: k => api.on.indexOf(k) >= 0, fake: null, state: null };
+  const DEFAULT_ON = 'b';
+  /** 網址的 sv 參數 → 要開哪幾個：沒帶＝預設（只開格子傳聲）；0 或沒有合法字母＝全關 */
+  function parseOn(v) { return v == null ? DEFAULT_ON : String(v).replace(/[^a-e]/g, ''); }
+  /**
+   * 規則事件 → 格線上的一個波 {r 傳到幾公尺, col, k 亮度, width 亮帶寬}；不是聲音事件回 null。
+   * 半徑照規則真的傳得到的距離（和主檔 walkEvent 的橘圈同一套算法）：自己踩的走法用 MANUAL_STEP_R、亂按取 MANUAL_MASH_R 較遠者、蹲著等比例縮。
+   * reduced（減少動態）：踩準的小波不畫，只留會被聽到的。
+   */
+  function waveSpec(e, T, reduced) {
+    if (!e || e.type !== 'sfx') return null;
+    const n = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+    T = T || {};
+    if (e.a === 'step_loud') {
+      const ck = e.crouch ? n(T.CROUCH_R, 1.5) / n(T.MOVES_STEP_R, 2.5) : 1;
+      const base = String(T.STEP_MODE || 'glide') === 'manual' ? n(T.MANUAL_STEP_R, 4) * ck : e.crouch ? n(T.CROUCH_R, 1.5) : n(T.STEP_R, 2.5);
+      return { r: e.mash ? Math.max(base, n(T.MANUAL_MASH_R, base) * ck) : base, col: C.orange, k: 0.85, width: 0.55 };
+    }
+    if (e.a === 'step_masked') return reduced ? null : { r: 1.3, col: C.cream, k: 0.35, width: 0.4 };
+    if (e.a === 'run_step' && !e.masked) return { r: n(T.RUN_R, 8), col: C.orange, k: 0.85, width: 0.55 };
+    if (e.a === 'noise' && !e.masked) return { r: n(T.NOISE_R, 8), col: C.orange, k: 0.85, width: 0.55 };
+    if (e.a === 'hunt_call') return { r: n(T.HUNT_CALL_R, 12), col: C.red, k: 0.9, width: 0.7 };
+    if (e.a === 'latch_hit') return { r: 6, col: C.cream, k: 0.7, width: 0.55 };
+    return null;
+  }
   TF.soundviz = {
-    api,
+    api, _t: { parseOn, waveSpec, DEFAULT_ON, WAVE_V, NW },   // 純函式（Node 測試用）
     init(host) {
-      api.set(host.query.get('sv') || '');
+      api.on = parseOn(host.query.get('sv'));
       let THREE = null, built = false, plane = null, U = null;
       const waves = [], lines = [], pulls = [], arcs = new Map(), marks = [], wellK = new Map();
       const K = () => { const g = host.game(); return (g && g.T) || host.rules.T || {}; };
@@ -79,14 +105,7 @@
         if (!e || e.type !== 'sfx' || !api.on) return;
         const g = host.game(); if (!playing(g) || !build()) return;
         const P = g.player, T = K(), x = num(e.x, P.x), z = num(e.z, P.z);
-        if (api.has('b')) {
-          if (e.a === 'step_loud') addWave(x, z, e.mash ? num(T.MANUAL_MASH_R, 6) : num(T.MANUAL_STEP_R, 4), C.orange, 0.85);
-          else if (e.a === 'step_masked') addWave(x, z, 1.3, C.cream, 0.35, 0.4);
-          else if (e.a === 'run_step' && !e.masked) addWave(x, z, num(T.RUN_R, 8), C.orange, 0.85);
-          else if (e.a === 'noise' && !e.masked) addWave(x, z, num(T.NOISE_R, 8), C.orange, 0.85);
-          else if (e.a === 'hunt_call') addWave(x, z, num(T.HUNT_CALL_R, 12), C.red, 0.9, 0.7);
-          else if (e.a === 'latch_hit') addWave(x, z, 6, C.cream, 0.7);
-        }
+        if (api.has('b')) { const w = waveSpec(e, T, host.reduced()); if (w) addWave(x, z, w.r, w.col, w.k, w.width); }
         if (api.has('a')) {
           const q = e.id != null ? guardOf(e.id) : null;
           if (q && (e.a === 'check_start' || e.a === 'check_retarget')) addLine(num(e.x, P.x), num(e.z, P.z), q.x, q.z, HEX.orange);
@@ -140,7 +159,7 @@
           }
           U.uBase.value = api.has('c') ? 1 : 0;
           if (groundGrid && api.has('c')) groundGrid.visible = false;     // 格線往衛兵靠自己畫格子，原本那張不動的格子先收起來（本檔排在 feat-ground 後面）
-          plane.visible = api.has('b') || api.has('c');
+          plane.visible = (api.has('b') && waves.length > 0) || api.has('c');   // 沒有聲音在傳時整張板子不畫，不佔效能
           plane.position.set(P.x, y + 0.04, P.z); U.uC.value.set(P.x, P.z);
           // a：聲線與衛兵腳下往裡收的圈
           for (let i = lines.length - 1; i >= 0; i--) { const L = lines[i]; L.life -= dt / L.dur; L.m.material.opacity = 0.75 * Math.max(0, L.life); if (L.life <= 0) { host.group.remove(L.m); lines.splice(i, 1); } }
@@ -187,3 +206,4 @@
     },
   };
 })();
+if (typeof module === 'object' && module.exports) module.exports = (typeof window !== 'undefined' ? window : globalThis).TroyFeatures.soundviz;
