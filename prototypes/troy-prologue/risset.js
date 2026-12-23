@@ -93,9 +93,11 @@
     OPEN_ALL_ACTIVE: true,
     // 12/23 衛兵繞路：直線被牆或東西擋住時，沿著牆角繞過去，不再頂著牆走。
     //   GUARD_NAV 管巡邏、查看、走回崗位（規則檔預設關、逐幀照舊；遊戲頁面一律打開，?nav=old 退回）；
-    //   HUNT_NAV 管追殺與搜索，會讓追兵更難甩，預設關（?nav=hunt 試）
+    //   HUNT_NAV 管追殺與搜索，會讓追兵更難甩，預設關（?nav=soft 會繞、繞路時慢四分之一；?nav=hunt 會繞、全速）
     GUARD_NAV: false,
     HUNT_NAV: false,
+    HUNT_NAV_MUL: 1,      // 追殺中繞路時的速度倍率（直線走得到時照原速）；1＝繞路也全速
+    HUNT_NAV_STALE: 0.5,  // 你移動不到幾公尺，追兵就沿用原本那條繞路，不重找
     // 12/20 支援（跑贏衛兵修正）：true＝被追時不能跑（Shift 按住只當走），被追時的移動只有走、踩低鼓小衝（HOP）、最響一擊衝刺（DASH_HUNT）。
     //   規則預設 false（舊測試照舊）；整關頁面打開（?huntrun=old 退回）
     HUNT_NO_RUN: false,
@@ -1582,7 +1584,8 @@
     /** 12/15 地形甲：衛兵走向 (tx, tz)，跨區時經過缺口（navPoint）；回傳離最終目標還剩多遠。'zones' 模式等於 moveToward。 */
     function moveNav(q, tx, tz, speed, dt) {
       let n = navPoint(q, tx, tz);
-      if (q.state === 'hunted' ? K.HUNT_NAV : K.GUARD_NAV) n = detour(q, n);
+      if (q.state === 'hunted') { if (K.HUNT_NAV) { const o = huntDetour(q, n, dt); n = o.to; speed *= o.mul; } }
+      else if (K.GUARD_NAV) n = detour(q, n);
       if (n.x === tx && n.z === tz) return moveToward(q, tx, tz, speed, dt);
       moveToward(q, n.x, n.z, speed, dt);
       return Math.hypot(tx - q.x, tz - q.z);
@@ -1634,6 +1637,14 @@
       if (last < 0) return null;
       const pts = [b]; for (let i = last; i >= 0; i = prev[i]) pts.unshift({ x: nodes[i].x, z: nodes[i].z });
       return { pts, len: best };
+    }
+    /** 12/23 追殺與搜索的繞路：直線走得到就直走；走不到就繞，追殺中繞路可以放慢（HUNT_NAV_MUL）。 */
+    function huntDetour(q, n, dt) {
+      if (sweepClear(q.x, q.z, n.x, n.z, navGraph().rects)) { q.nav = null; return { to: n, mul: 1 }; }
+      const chase = !q.search;
+      const N = q.nav;
+      if (N && N.pts.length > 1 && (N.x !== n.x || N.z !== n.z) && Math.hypot(N.x - n.x, N.z - n.z) < K.HUNT_NAV_STALE) n = { x: N.x, z: N.z };
+      return { to: detour(q, n), mul: chase ? K.HUNT_NAV_MUL : 1 };
     }
     /** 衛兵走向 n 時，這一刻該朝哪一點走（沒被擋＝n 本身）。路徑記在 q.nav，目標沒變就沿用。 */
     function detour(q, n) {
@@ -1938,7 +1949,8 @@
         sMax = Math.max(0, sMax);
         far = { x: c.x + dx * sMax, z: c.z + dz * sMax };
       }
-      return [{ x: v.x, z: v.z }, c, far];
+      const rt = [{ x: v.x, z: v.z }, c, far];
+      return K.HUNT_NAV ? rt.filter((w, i) => !i || !blocked(w.x, w.z, K.BODY_R)) : rt;   // 會繞路時，落在牆裡、走不到的點不去
     }
 
     // ----- 每幀 -----
@@ -2832,9 +2844,11 @@
             if (!(g.contactGraceUntil != null && t < g.contactGraceUntil) && dist2(q, pl) < K.CATCH_R) { fail((CZ[slipChain[0]] || CZ[huntCause] || CZ.seen) + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
             continue;
           }
+          const sx = q.x, sz = q.z;
           const stuckCheck = (d0, tx, tz) => {
             const d1 = Math.hypot(tx - q.x, tz - q.z);
-            q.stuckT = d0 - d1 < 0.005 ? (q.stuckT || 0) + dt : 0;
+            // 繞路時離目標可能先變遠，所以改看有沒有真的在動（和查看同一條）
+            q.stuckT = (K.HUNT_NAV ? Math.hypot(q.x - sx, q.z - sz) < 0.2 * K.PATROL_SPEED * dt : d0 - d1 < 0.005) ? (q.stuckT || 0) + dt : 0;
             return q.stuckT > 1.5;
           };
           if (!q.search) {
@@ -2866,7 +2880,9 @@
             for (let k = 0; k < 8; k++) {
               const a = rng() * Math.PI * 2, rr = 1.5 + rng() * (K.SEARCH_WANDER_R - 1.5);
               const w = { x: q.lastKnown.x + Math.cos(a) * rr, z: q.lastKnown.z + Math.sin(a) * rr };
-              if (!blocked(w.x, w.z, K.BODY_R + 0.1)) { q.search = { route: [w], i: 0, pause: K.SEARCH_PAUSE, done: false }; break; }
+              // 會繞路時多查一次走不走得到：牆後、地圖外、要繞很遠的點不去，不然會頂著牆走
+              const P = !blocked(w.x, w.z, K.BODY_R + 0.1) && (!K.HUNT_NAV || findPath(q, w));
+              if (P && !(P.len > 2 * K.SEARCH_WANDER_R)) { q.search = { route: [w], i: 0, pause: K.SEARCH_PAUSE, done: false }; break; }
             }
             q.yaw += K.SEARCH_TURN * dt;
           } else q.yaw += K.SEARCH_TURN * dt;
