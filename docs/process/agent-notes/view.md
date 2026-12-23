@@ -1,5 +1,9 @@
 # 角色筆記：畫面
 
+## 12/24 大廳火把對齊遊戲造型
+- `feat-lobby.js` 的 `FLAME`、`CUP`（SVG）和 `.t3` 樣式：照主檔 `flame()` 三個錐體的側影與 `A3HALO` 圓盤。之後改遊戲火焰的形狀或顏色，大廳要一起改。`?ltorch=old` 看舊造型。
+- 近拍遊戲火把：改玩家位置與視角，不要包住 `renderer.render` 換鏡頭，否則米白圓盤會對錯鏡頭、位置偏掉。
+
 ## 12/23 黑窗黑門只開在屋子上
 - `a3Details()` 以前只看牆的尺寸，連神殿、長桌、翻倒的車都開黑窗。現在只開在 `userData.house` 的牆（`buildHouses` 的屋子、酒館）。新增屋子要記得標。
 - 畫面自己加的東西（棚柱、火盆、木馬腿）沒有碰撞。加會擋人的東西時，`level-troy-final.js` 的 `walls` 要一起加；`tools/playtest-scan/ghost-scan.mjs` 會抓出漏掉的。
