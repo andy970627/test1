@@ -9,7 +9,9 @@ const path = require('path');
 const R = require('./risset.js');
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const nav = fs.readFileSync(path.join(__dirname, '..', 'nav.js'), 'utf8');
-const LV = require('./level-troy-final.js');
+// 12/23 擋路衛兵：這份測試的場景照衛兵原本的位置寫（g4a 在北邊 (38～46, 6)），所以套回關卡檔的 guardsOld
+const LV = JSON.parse(JSON.stringify(require('./level-troy-final.js')));
+for (const q of LV.guards) if (LV.guardsOld && LV.guardsOld[q.id]) { delete q.yaw; Object.assign(q, LV.guardsOld[q.id]); }
 const NEW = { TERRAIN_MODE: 'open', STEP_MODE: 'manual', MANUAL_TRIGGER: 'light', HUNT_MODE: 'mgs', HOP_MODE: true, HOP_HUNT_ONLY: true, MANUAL_MASH: true, GATE_MODE: 'hits', HUNT_NO_RUN: true };
 const lone = (T, keep) => {
   const g = R.createLevel({ seed: 1, level: R.resolveLevel(LV), startZone: 4, T: Object.assign({}, NEW, { REFLEX_MAX: 0 }, T) }); g.step(0, {});

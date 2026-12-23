@@ -100,6 +100,11 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'blockguard', branch: 'claude/project-thread-243ed1', name: '擋路衛兵', test: '第 3、4、6 區各有一名衛兵移到必經的路上；跟著節奏直衝還過不過得去、會躲的話會不會太難', what: '從神殿廣場開始一路走到城門。先試一次只踩拍直衝，再試一次看衛兵、躲影子', look: '直衝時會不會被攔下；要等、要繞的地方合不合理',
+      vers: [
+        { k: '新 衛兵在路上', q: RUN + '&startZone=3', rec: true },
+        { k: '舊 原本的位置', q: RUN + '&startZone=3&guards=old' },
+      ] },
     { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>D</kbd>＋<kbd>F</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
       vers: [
         { k: '丙 正面被抓、背後被追', q: RUN + '&startZone=5&contact=mix', rec: true, note: '已選定' },

@@ -1099,7 +1099,10 @@ const LEVEL_LOCAL_Q = URLQ.get('level') === 'local';
 const MAP_FINAL_Q = URLQ.get('map') === 'final';
 const LEVEL_FINAL = (() => {
   if (!MAP_FINAL_Q || !window.TroyLevelFinal) return null;
-  try { return typeof Rules.resolveLevel === 'function' ? Rules.resolveLevel(window.TroyLevelFinal) : null; } catch (e) { return null; }
+  // 12/23 擋路衛兵（第 3、4、6 區各一名改到必經的路上）：?guards=old 換回原本的位置（關卡檔的 guardsOld）
+  let src = window.TroyLevelFinal;
+  if (URLQ.get('guards') === 'old' && src.guardsOld) { src = JSON.parse(JSON.stringify(src)); for (const q of src.guards) if (src.guardsOld[q.id]) { delete q.yaw; Object.assign(q, src.guardsOld[q.id]); } }
+  try { return typeof Rules.resolveLevel === 'function' ? Rules.resolveLevel(src) : null; } catch (e) { return null; }
 })();
 // ?map=demo：12/24 短展示關卡（開場→木馬下→神殿廣場→城門）。讀不到檔案就顯示一行訊息、用原本的地圖
 const MAP_DEMO_Q = URLQ.get('map') === 'demo';
