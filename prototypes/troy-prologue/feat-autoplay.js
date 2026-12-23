@@ -56,12 +56,13 @@
       out.mx = dir.mx; out.mz = dir.mz;
       const kS = R.fingerLayer(g, 'slow'), kF = one ? (g.hunted ? null : K.TWO_LAYER.fast) : R.fingerLayer(g, 'fast');
       if (R.huntWalking(g)) { if (next == null || next > t + 3) { const G = R.beatGrid(t, g, K.HOP_DIV); next = G.next > last + 0.3 ? G.next : G.next + G.period; } }   // 被追、走路不看拍：空白鍵只跟低鼓小衝
-      else if (next == null) next = beat(g, t, kS, last + 0.15);
+      else if (next == null || next > t + 0.06) next = beat(g, t, kS, last + 0.15);
       if (next != null && t >= next) { out.slow = true; out.slowAt = next; last = next; next = null; if (!a.hold) out.breath = out.breathNow = false; }
+      // 鼓會越來越急：還沒到的拍每一幀重算
       // 快的那條：附近沒有衛兵才補拍（和人一樣，危險時放慢）
       const near = Math.min(99, ...g.guards.filter((q) => q.active && q.state !== 'down').map((q) => Math.hypot(q.x - g.player.x, q.z - g.player.z)));
       if (kF != null && (near > 6 || g.hunted)) {
-        if (nextF == null || nextF < t - 0.1) nextF = beat(g, t, kF, last + 0.12);
+        if (nextF == null || nextF < t - 0.1 || nextF > t + 0.06) nextF = beat(g, t, kF, last + 0.12);
         if (one && nextF != null && next != null && Math.abs(nextF - next) < 0.05) nextF = null;   // 和慢的那條同一下：交給上面按，不要一拍按兩次
         if (nextF != null && t >= nextF && !out.slow) { if (one) { out.slow = true; out.slowAt = nextF; } else { out.fast = { mx: dir.mx, mz: dir.mz }; out.fastAt = nextF; } last = nextF; nextF = null; }
       } else nextF = null;
@@ -93,12 +94,14 @@
     /** 被追時逃跑：挑一個離追兵遠、前面走得通的方向，跑一段再重新決定（真人不會每一瞬間換方向）。 */
     function flee(g, s) {
       const pl = g.player, t = g.time, hs = act(g).filter((q) => q.state === 'hunted'), far = (x, z) => Math.min(99, ...hs.map((q) => Math.hypot(q.x - x, q.z - z)));
-      const free = (a) => { let k = 0; while (k < 6 && open(pl.x, pl.z, pl.x + Math.sin(a) * (k + 0.8), pl.z + Math.cos(a) * (k + 0.8))) k += 0.8; return k; };
-      if (s.dir == null || t > s.redo || free(s.dir) < 0.8) {
+      const free = (x, z, a) => { let k = 0; while (k < 5 && open(x + Math.sin(a) * k, z + Math.cos(a) * k, x + Math.sin(a) * (k + 0.8), z + Math.cos(a) * (k + 0.8))) k += 0.8; return k; };
+      if (s.dir == null || t > s.redo || free(pl.x, pl.z, s.dir) < 0.8) {
         let best = s.dir || 0, bs = -1e9;
-        for (let i = 0; i < 16; i++) {
-          const a = i * Math.PI / 8, f = free(a), L = Math.min(f, 4); if (f < 0.8) continue;
-          const v = far(pl.x + Math.sin(a) * L, pl.z + Math.cos(a) * L) + 0.5 * far(pl.x + Math.sin(a), pl.z + Math.cos(a)) + f * 0.6 + (s.dir == null ? 0 : Math.cos(a - s.dir) * 1.2);
+        for (let i = 0; i < 16; i++) {   // 多想一步：跑到那裡以後還有沒有路，才不會躲進死角
+          const a = i * Math.PI / 8, f = free(pl.x, pl.z, a); if (f < 0.8) continue;
+          const x = pl.x + Math.sin(a) * f, z = pl.z + Math.cos(a) * f; let on = 0;
+          for (let j = 0; j < 16; j++) { const c = j * Math.PI / 8, k = free(x, z, c); if (k >= 0.8 && Math.cos(c - a) > -0.8) on = Math.max(on, far(x + Math.sin(c) * k, z + Math.cos(c) * k)); }
+          const v = Math.min(far(pl.x + Math.sin(a) * 0.8, pl.z + Math.cos(a) * 0.8), 2.5) * 2 + far(x, z) + on * 1.5 + (s.dir == null ? 0 : Math.cos(a - s.dir) * 1.5);
           if (v > bs) { bs = v; best = a; }
         }
         s.dir = best; s.redo = t + 1.6;
@@ -126,6 +129,17 @@
         if (!s.done || (g.hunted && g.time - s.done < 9 && Math.hypot(look.mx, look.mz) > 2)) return { look };
         return g.hunted && g.huntPhase !== 'search' ? flee(g, s) : base(g);
       },
+      /** 故意踩歪給衛兵聽：面向最近的衛兵，每 1.5 秒前後踩一下不在鼓點上的步；被看見就跑。 */
+      noisy(g, base, s) {
+        const n = nearest(g), pl = g.player;
+        if (g.hunted) return g.huntPhase !== 'search' ? flee(g, s) : base(g);
+        if (!n || n.d > 9 || !open(pl.x, pl.z, n.q.x, n.q.z)) return base(g);
+        const look = { mx: n.q.x - pl.x, mz: n.q.z - pl.z };
+        if (g.time - (s.step || 0) < 1.5 || g.cycle.blind || R.stepMasked(g.time, g)) return { look };
+        s.back = !s.back && n.d > 5; const k = (s.back ? 1 : -1) / (n.d || 1);
+        s.step = g.time; s.foot = s.foot === 'L' ? 'R' : 'L';
+        return { mx: look.mx * k, mz: look.mz * k, foot: s.foot, footAt: g.time, look };
+      },
       bump(g, base, s) {
         const n = nearest(g); if (!n) return base(g);
         if (g.hunted) return base(g);
@@ -150,7 +164,7 @@
         s.seen = s.seen || new Set();
         if (g.hunted) return base(g);
         if (!s.to) {
-          const c = posts.map((q, i) => ({ i, q, d: Math.hypot(q[0] - g.player.x, q[1] - g.player.z) })).filter((o) => !s.seen.has(o.i) && o.d > 0.8 && o.d < 6 && open(g.player.x, g.player.z, o.q[0], o.q[1])).sort((a, b) => a.d - b.d)[0];
+          const c = posts.map((q, i) => ({ i, q, d: Math.hypot(q[0] - g.player.x, q[1] - g.player.z) })).filter((o) => !s.seen.has(o.i) && o.d > 1.6 && o.d < 6 && open(g.player.x, g.player.z, o.q[0] - (o.q[0] - g.player.x) * 1.1 / o.d, o.q[1] - (o.q[1] - g.player.z) * 1.1 / o.d)).sort((a, b) => a.d - b.d)[0];   // 只看柱子前面那段：柱子本身會不會擋正是要看的
           if (c) { s.seen.add(c.i); const k = (c.d + 1.6) / c.d; s.to = { x: g.player.x + (c.q[0] - g.player.x) * k, z: g.player.z + (c.q[1] - g.player.z) * k, end: g.time + c.d / 1.5 + 3 }; }
         }
         if (s.to) { if (g.time > s.to.end || Math.hypot(s.to.x - g.player.x, s.to.z - g.player.z) < 0.5) s.to = null; else return walkTo(g, s, s.to.x, s.to.z); }
@@ -266,7 +280,7 @@ body.autoOn #lockHint { display: none !important; }
       const tap = (code) => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { code, key: code, bubbles: true, cancelable: true })); };
       let nudge = 0;
 
-      const api = { get on() { return on; }, set, get design() { return design.id; }, get err() { return err; }, get lib() { return !!lib; } };
+      const api = { get on() { return on; }, set, get design() { return design.id; }, get err() { return err; }, get note() { return note; }, get lib() { return !!lib; } };
       window.TroyAuto = api;
       draw(); start();
 

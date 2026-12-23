@@ -12,9 +12,11 @@
     { id: 'walk', kind: 'pick', name: '平常走路的按法', act: 'walk', need: 'layer', see: '看每一套多久要按一下、走多快；順不順手還是要自己按', vers: [
       { k: '左右腳', q: Z(2, 'keys=left'), base: 1 }, { k: '換檔密一倍', q: Z(2, GEAR), rec: 1 }, { k: '換檔原速', q: Z(2, 'keys=gear') }, { k: '兩指兩條鼓', q: Z(2, 'keys=layer') }] },
     { id: 'chase', kind: 'pick', name: '被追時拍子管什麼', act: 'chase', need: 'layer', see: '開場 2 秒後被追，示範時追兵不會跟丟；看走路有沒有被拍子卡住、低鼓那一下衝多遠', vers: [
-      { k: '左右腳', q: Z(4, 'keys=left'), base: 1 }, { k: '丙 小衝才看拍', q: Z(4, GEAR), rec: 1 }, { k: '每步都看拍', q: Z(4, GEAR + '&layerhunt=single') }] },
+      { k: '左右腳', q: Z(2, 'keys=left'), base: 1 }, { k: '丙 小衝才看拍', q: Z(2, GEAR), rec: 1 }, { k: '每步都看拍', q: Z(2, GEAR + '&layerhunt=single') }] },
     { id: 'breathact', kind: 'pick', name: '屏息時也能動', act: 'breathwalk', need: 'T.BREATH_ACT', see: '每隔幾秒屏息一次；看屏息時還走不走、氣掉多快', vers: [
       { k: '停下', q: Z(2, GEAR + '&breathact=0'), base: 1 }, { k: '還能動', q: Z(2, GEAR), rec: 1 }] },
+    { id: 'soundviz', kind: 'pick', name: '看得見的聲音與衛兵狀態', act: 'noisy', need: 'soundviz', see: '程式故意踩歪給衛兵聽；看聲音怎麼傳到他那裡、他有多起疑', vers: [
+      { k: '沒有', q: Z(3), base: 1 }, { k: '格子＋疑心圈＋記號', q: Z(3, 'sv=bde'), rec: 1 }, { k: '聲線', q: Z(3, 'sv=a') }, { k: '格子傳聲', q: Z(3, 'sv=b') }, { k: '格線靠向衛兵', q: Z(3, 'sv=c') }, { k: '疑心圈', q: Z(3, 'sv=d') }, { k: '最後聲音記號', q: Z(3, 'sv=e') }] },
     { id: 'huntnav', kind: 'pick', name: '追你的衛兵會不會繞路', act: 'cart', need: 'T.HUNT_NAV', see: '程式躲在貨堆後面被追；看他是頂在貨堆上，還是繞過來', vers: [
       { k: '不會繞', q: Z(5), base: 1 }, { k: '會繞 慢一點', q: Z(5, 'nav=soft'), rec: 1 }, { k: '會繞 全速', q: Z(5, 'nav=hunt') }] },
     { id: 'blockguard', kind: 'pick', name: '擋路的衛兵', act: 'walk', need: 'level.guardsOld', see: '衛兵換到必經的路上；看程式要不要停下來等他', vers: [
@@ -24,7 +26,7 @@
     { id: 'breathedge', kind: 'pick', name: '屏息時標出衛兵方向', act: 'breath', need: 'breathedge', see: '程式背對衛兵屏息；看畫面邊緣有沒有標出他在哪', vers: [
       { k: '沒有標', q: Z(3), base: 1 }, { k: '有標', q: Z(3, 'breathedge=1'), rec: 1 }] },
     { id: 'chasefov', kind: 'pick', name: '被追時視野拉寬', act: 'chase', see: '被追那一刻畫面往外拉；看緊不緊張、暈不暈', vers: [
-      { k: '72 不拉寬', q: Z(4), base: 1 }, { k: '85 度', q: Z(4, 'chasefov=85') }, { k: '88 度', q: Z(4, 'chasefov=88'), rec: 1 }, { k: '90 度', q: Z(4, 'chasefov=90') }] },
+      { k: '72 不拉寬', q: Z(2), base: 1 }, { k: '85 度', q: Z(2, 'chasefov=85') }, { k: '88 度', q: Z(2, 'chasefov=88'), rec: 1 }, { k: '90 度', q: Z(2, 'chasefov=90') }] },
     { id: 'solid', kind: 'pick', name: '柱子、火盆會擋路', act: 'post', need: 'solid', see: '程式正對柱子和火盆走；看是穿過去還是被擋住', vers: [
       { k: '穿得過', q: Z(3), base: 1 }, { k: '會擋路', q: Z(3, 'solid=1'), rec: 1 }] },
     { id: 'caught', kind: 'pick', name: '被抓那一刻的聲音', act: 'bump', need: 'C.CAUGHT_MODE', see: '開聲音聽。程式會去撞衛兵被抓，約 3 秒後重來一次', vers: [
@@ -36,7 +38,7 @@
     { id: 'ground', kind: 'done', name: '地面腳印、格子、聲圈', act: 'walk', see: '走路留下的腳印、地上的格線，和最響一擊往外散的圈', vers: [
       { k: '有', q: Z(3), base: 1 }, { k: '關掉', q: Z(3, 'ground=0') }] },
     { id: 'alertdir', kind: 'done', name: '起疑方向與兩側紅光', act: 'chase', see: '衛兵起疑、追來時，畫面哪一邊變紅', vers: [
-      { k: '有', q: Z(4), base: 1 }, { k: '關掉', q: Z(4, 'alertdir=0') }] },
+      { k: '有', q: Z(2), base: 1 }, { k: '關掉', q: Z(2, 'alertdir=0') }] },
     { id: 'contact', kind: 'done', name: '撞到衛兵的後果', act: 'bump', see: '程式去撞衛兵；看是被抓、被追，還是沒事', vers: [
       { k: '正面抓 背後追', q: Z(5, 'contact=mix'), base: 1 }, { k: '當場被抓', q: Z(5, 'contact=fail') }, { k: '立刻被追', q: Z(5, 'contact=hunt') }, { k: '沒反應', q: Z(5, 'contact=off') }] },
     { id: 'etip', kind: 'done', name: 'E 鍵貼在物件旁', act: 'walk', see: '木馬暗門、城門門閂旁的 E 鍵', vers: [
