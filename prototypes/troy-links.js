@@ -103,7 +103,7 @@
     { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '從木馬裡出發，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
       vers: [
         { k: '丁 雙手輪流', q: FORMAL + '&gate=hits&keys=duo', rec: true, note: 'F 左腳、滑鼠左鍵右腳' },
-        { k: '己 右手打重拍', q: FORMAL + '&gate=hits&keys=hit', rec: true, note: 'D F 走路，最響一擊時點滑鼠左鍵衝刺' },
+        { k: '己 右手打重拍', q: FORMAL + '&gate=hits&keys=hit', note: 'D F 走路，最響一擊時點滑鼠左鍵衝刺' },
         { k: '甲 現在的預設', q: RUN, note: 'D F 走路，D＋F 一起按衝刺' },
       ] },
     { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>D</kbd>＋<kbd>F</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
