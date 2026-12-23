@@ -69,12 +69,15 @@ test('教學 A：被追、有人在查看、離木馬太遠時不能回木馬（
   assert.equal(g0.canReturnHorse(), false, '沒有腹中練習就沒有回木馬');
 });
 
-test('教學 C：木馬下的衛兵開局先往西走，落地後 10 秒內不會走到落地點 9 公尺內', () => {
-  const g = mk(2);
-  const S = g.level.zones[2].start, q = g.guards.find((o) => o.id === 'g2');
+test('教學 C：落地點在暗門正下方；木馬下的衛兵開局先往西走，站著不動 10 秒內不會被起疑', () => {
+  const H = LV().horse, S = LV().zones[2].start;
+  assert.deepEqual([S.x, S.z], [H.trapdoor.x, H.trapdoor.z], '落地點＝暗門正下方');
+  assert.deepEqual([H.drop.x, H.drop.z], [S.x, S.z], '回木馬的月光圈和落地點同一處');
+  const g = mk(2), q = g.guards.find((o) => o.id === 'g2');
+  assert.ok(g.player.hidden, '木馬肚子底下算在影子裡');
   let t = 0, minD = Infinity;
-  for (let i = 0; i < 600; i++) { t += 1 / 60; g.step(t, { breath: true }); g.drain(); minD = Math.min(minD, Math.hypot(q.x - S.x, q.z - S.z)); }
-  assert.ok(minD >= 9, '最近 ' + minD.toFixed(2) + ' 公尺');
+  for (let i = 0; i < 600; i++) { t += 1 / 60; g.step(t, {}); g.drain(); minD = Math.min(minD, Math.hypot(q.x - S.x, q.z - S.z)); assert.equal(q.state, 'patrol', (i / 60).toFixed(1) + ' 秒時還沒起疑'); }
+  assert.ok(minD >= 4.9, '最近 ' + minD.toFixed(2) + ' 公尺');
 });
 
 // ---- 畫面這一層（index.html 沒有 node 能跑的畫面，做靜態檢查；實際節奏要在 Mac 上看） ----

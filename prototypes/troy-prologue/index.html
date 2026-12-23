@@ -1326,7 +1326,8 @@ function build(L) {
   world.add(new THREE.HemisphereLight(0x3a4870, 0x0a0806, .55));
   const moonL = new THREE.DirectionalLight(0x8a9cd0, .35); moonL.position.set(-30, 50, 40); world.add(moonL);
 
-  const walls = arr(L.walls).map(w => Object.assign(R(w) || {}, { name: w.name })).filter(w => Number.isFinite(w.x0));
+  // post：柱子只給碰撞，樣子由下面「拱廊」那塊影子畫（12/23）
+  const walls = arr(L.walls).filter(w => !(w && w.post)).map(w => Object.assign(R(w) || {}, { name: w.name })).filter(w => Number.isFinite(w.x0));
   const shadows = arr(L.shadows).map(w => Object.assign(R(w) || {}, { name: w.name })).filter(w => Number.isFinite(w.x0));
   const sz = L.size || { w: 60, h: 30 };
   const B = { x0: 0, z0: 0, x1: sz.w, z1: sz.h }, cx = sz.w / 2, cz = sz.h / 2;
@@ -1359,7 +1360,7 @@ function build(L) {
       //   貼著城牆或城門走，鏡頭就進到牆裡、整片亮色塊。改成只往城外加厚：城內那一面和規則的擋路範圍切齊（cityWallVis）
       const v = isCity ? cityWallVis(seg, w, sz) : { x0: seg[0], z0: seg[1], x1: seg[2], z1: seg[3] };
       const sw = v.x1 - v.x0, sd = v.z1 - v.z0, sx = (v.x0 + v.x1) / 2, sz2 = (v.z0 + v.z1) / 2;
-      box(sw, h, sd, isCity ? 0x4c4740 : 0x3c3833, sx, h / 2, sz2);
+      const wm = box(sw, h, sd, isCity ? 0x4c4740 : 0x3c3833, sx, h / 2, sz2); if (has(w, '酒館')) wm.userData.house = true;   // house：陶瓶畫才加黑窗黑門（a3Details）
       for (let k = 1.1; k < h; k += 1.1) box(sw + .04, .05, sd + .04, 0x2a2724, sx, k, sz2);
       if (isCity) {
         const along = sw > sd, len = Math.max(sw, sd), a0 = v.x0, b0 = v.z0;
@@ -1590,7 +1591,7 @@ function buildHouses(w) {
     const u = Math.min(rand(3, 5), len - k), h = rand(4, 6.5);
     const x0 = alongX ? w.x0 + k : w.x0, x1 = alongX ? x0 + u : w.x1, z0 = alongX ? w.z0 : w.z0 + k, z1 = alongX ? w.z1 : z0 + u;
     const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
-    box(x1 - x0, h, z1 - z0, Math.random() < .5 ? 0x3e3831 : 0x463f36, x, h / 2, z);
+    box(x1 - x0, h, z1 - z0, Math.random() < .5 ? 0x3e3831 : 0x463f36, x, h / 2, z).userData.house = true;
     box(x1 - x0 + .2, .25, z1 - z0 + .2, 0x2e2924, x, h, z);
     // 臨巷那一面的門（暗）
     if (alongX) { const fz = w.z1 > 20 ? z0 - .01 : z1 + .01; box(1, 2, .05, 0, x + rand(-.8, .8), 1, fz, world, M(0x1a1410)); }
@@ -1632,7 +1633,7 @@ function buildHorse(H, L) {
   }
   if (td) {
     for (const [ox, oz, ww, dd] of [[0, -.45, .95, .06], [0, .45, .95, .06], [-.45, 0, .06, .95], [.45, 0, .06, .95]]) box(ww, .1, dd, 0, td.x + ox, fy + .05, td.z + oz, g, MB(0x7a5a30));
-    cyl(.03, .03, fy, 0x8a7a50, td.x + .25, fy / 2, td.z, g, 5);                                  // 垂下的繩子
+    cyl(.03, .03, fy, 0x8a7a50, td.x - .35, fy / 2, td.z - .3, g, 5);                             // 垂下的繩子：12/23 落點在暗門正下方、面朝東，繩子放身後，不擋眼前
     const glow = new THREE.PointLight(0xff9040, .7, 3, 2); glow.position.set(td.x, fy - .5, td.z); g.add(glow);
     // 路線暗示（2.2 節）：暗門縫透出一道月光，是腹中最亮的地方；從洞口往上斜斜升起一道冷光
     const mm = (o) => new THREE.MeshBasicMaterial({ color: 0xbfd0f0, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -2134,6 +2135,7 @@ function a3Details(L, done) {                     // 牆面細節：屋頂板改
     if (p.height <= .3 && o.position.y > 3) { o.material = a3Toon(A3.C_DARK); continue; }        // 屋頂板＝屋簷線
     if (p.height >= 3.5 && p.height <= 7 && Math.max(p.width, p.depth) >= 2.5 && Math.min(p.width, p.depth) >= 1.5) {   // 屋子：黑窗與黑門（穿過整間的薄方塊，前後兩面都看得到）
       const along = p.width >= p.depth, len = Math.max(p.width, p.depth), y = o.position.y + p.height * .18, [wk, dk] = LAY[hn++ % LAY.length];
+      if (!o.userData.house) continue;            // 12/23：只有屋子開黑窗黑門。以前只看尺寸，神殿內殿、長桌、兩台車也被開了窗，看起來像牆上的黑塊（編號照算，屋子的窗位不變）
       const put = (k, w, h, yy) => { const b = new THREE.Mesh(new THREE.BoxGeometry(along ? w : p.width + .04, h, along ? p.depth + .04 : w), dark); b.position.set(o.position.x + (along ? k * len : 0), yy, o.position.z + (along ? 0 : k * len)); world.add(b); };
       for (const k of wk) put(k, .55, .7, y);
       const gy = o.position.y - p.height / 2;     // 門：落地、約 1.8 公尺高
@@ -3578,6 +3580,8 @@ function newGame() {
     if (URLQ.get('mash') !== 'old') opts.T.MANUAL_MASH = true;   // ?mash=old：亂按不變慢也不變吵（12/18 手感提案，暫定，Mac 實測再確認）
     if (URLQ.get('huntwalk') !== 'old') opts.T.HUNT_HOLD_WALK = true;   // 12/21 支援：被追時按住方向鍵照拍子走（不然燈亮要一步一步踩、又不能跑，像定住）；?huntwalk=old 退回
   }
+  // 12/23 衛兵繞路：查看完、甩掉後走回崗位被牆擋住會一直頂著牆，改成繞過去（整關與試驗場都開）。?nav=old 退回；?nav=hunt 連追殺也會繞（更難甩，試玩用）
+  if (URLQ.get('nav') !== 'old') { opts.T.GUARD_NAV = true; if (URLQ.get('nav') === 'hunt') opts.T.HUNT_NAV = true; }
   // 12/22 貼身例外（使用者 12/22 選丙：正面碰到被抓、背後碰到被追）：整關預設開 mix；?contact=off 退回、?contact=fail｜hunt 試另外兩版；
   //   ?contactr=、?facer= 調兩個圈的公尺數（規則不讀網址，由這裡轉）。試驗場與 ?moves=0 要帶 ?contact= 才開
   { const cq = URLQ.get('contact'), cm = cq === 'mix' || cq === 'fail' || cq === 'hunt' ? cq : cq === 'off' ? null : (!LAB && !MOVES_OFF_Q ? 'mix' : null);
@@ -6612,14 +6616,14 @@ function camRoute(L) {   // 回傳路線點（THREE.Vector3）；全部從關卡
   if (H && Number.isFinite(+H.x0)) {
     const hc = new THREE.Vector3((+H.x0 + +H.x1) / 2, CAM_EYE, (+H.z0 + +H.z1) / 2), flat = p => Math.hypot(p.x - hc.x, p.z - hc.z);
     while (pts.length > 1 && flat(pts[pts.length - 1]) < CAM_STOP) pts.pop();
-    const from = H.drop && Number.isFinite(+H.drop.x) ? H.drop : pts[pts.length - 1];   // 從玩家爬下來的那一側看（木馬下的落點方向，那邊是空地）
+    const from = ok(H.camSide) ? H.camSide : ok(H.drop) ? H.drop : pts[pts.length - 1];   // 從木馬東南側的空地看過去（12/23 落點改到暗門正下方，看的方向另外寫在 camSide；舊地圖沒有就照落點）
     const d = from ? Math.max(.001, flat(from)) : 0;
     if (from) { const e = V3(hc.x + (from.x - hc.x) / d * CAM_STOP, hc.z + (from.z - hc.z) / d * CAM_STOP, 3.2); e.fixed = true; pts.push(e); }
   }
   const out = []; for (const p of pts) if (!out.length || out[out.length - 1].distanceTo(p) > .8) out.push(p);
   // botRoute 是程式玩家貼著影子走的路，鏡頭照走會貼牆：每個點往兩側（和行進方向垂直）各找 CAM_PROBE 公尺內的牆，移到兩面牆的中線；
   //   只有一側有牆就離那面牆 3 公尺。矮的東西（low：木桶、水槽）不算牆，鏡頭在 3.6 公尺高看得過去。城門外那幾個高處的點不動。
-  const walls = arr(L.walls).filter(w => w && !w.low && Number.isFinite(+w.x0));
+  const walls = arr(L.walls).filter(w => w && !w.low && !w.post && Number.isFinite(+w.x0));
   const inWall = (x, z) => walls.some(w => x >= Math.min(+w.x0, +w.x1) && x <= Math.max(+w.x0, +w.x1) && z >= Math.min(+w.z0, +w.z1) && z <= Math.max(+w.z0, +w.z1));
   const probe = (p, nx, nz) => { for (let d = .25; d <= CAM_PROBE; d += .25) if (inWall(p.x + nx * d, p.z + nz * d)) return d; return null; };
   //   先把街上那段每 1.5 公尺取一點（轉角才不會被樣條切過牆角），各自移到中線，再前後平均 5 點去掉抖動，最後每 3 公尺留一點給樣條。

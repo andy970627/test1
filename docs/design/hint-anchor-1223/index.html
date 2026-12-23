@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>互動提示綁物件原型</title>
+<meta name="claude:search" content="木馬之夜「互動提示要不要跟物件綁在一起」的原型頁。在真的遊戲截圖上用按鈕切換三種做法：全部固定位置、按鍵貼在物件上而句子留在底部、整句貼在物件上，並可切換場景與物件在畫面外的情況。推薦的做法有星號，下面附現況表與哪些提示不綁物件。深色、橘色火光的第一人稱潛行遊戲介面示意。">
+<!-- 12/23 設計串：只是原型，沒有改遊戲。底圖是進度分支 85d1969 無頭截的真畫面，提示是疊上去的示意，位置用眼睛對的。 -->
+<style>
+  :root { --panel: rgba(12, 6, 4, .9); --line: rgba(224, 134, 90, .32); --parchment: #F2ECDD; --torch: #E0865A; --night: #0E0806; --dim: #b9ab95; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--night); color: var(--parchment); font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; line-height: 1.6; }
+  main { max-width: 1280px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+  p.lead { margin: 0 0 12px; color: var(--dim); font-size: 14px; }
+  #stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000 center / cover; container-type: inline-size; overflow: hidden; border: 1px solid var(--line); }
+  /* 尺寸用畫面寬的百分比（cqw）：等於把 1600 像素寬的遊戲畫面等比縮放 */
+  .tip { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .5cqw; white-space: nowrap; font-size: 1.05cqw; text-shadow: 0 1px 2px #000; }
+  .tip.box { background: var(--panel); border-top: 1px solid var(--line); border-radius: .25cqw; padding: .4cqw .8cqw; }
+  .tip.bottom { font-size: 1.25cqw; font-weight: 500; }
+  kbd { font: 700 1.05cqw/1 inherit; color: #e6dcc4; background: rgba(12, 6, 4, .88); border: 1px solid rgba(230, 220, 196, .65); border-radius: .25cqw; padding: .4cqw .6cqw; min-width: 2cqw; text-align: center; }
+  .arrow { color: #e6dcc4; font-size: 1.2cqw; }
+  .ring { position: absolute; transform: translate(-50%, -50%); border: .12cqw dashed rgba(230, 220, 196, .55); border-radius: 50%; width: 5cqw; height: 5cqw; }
+  .tag { position: absolute; left: 50%; top: 0; transform: translateX(-50%); background: #000a; color: var(--dim); font-size: 11px; padding: 2px 8px; white-space: nowrap; }
+  .ctl { display: grid; grid-template-columns: 5.5em 1fr; gap: 6px 10px; align-items: start; margin-top: 12px; font-size: 14px; }
+  .ctl > span { color: var(--dim); padding-top: 6px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; color: var(--parchment); background: #1b1712; border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: var(--torch); }
+  button[aria-pressed="true"] { background: var(--torch); color: #1b0d06; border-color: var(--torch); font-weight: 700; }
+  button:focus-visible { outline: 2px solid var(--parchment); outline-offset: 2px; }
+  #note { margin: 12px 0 0; padding: 10px 12px; background: #1b1712; border: 1px solid var(--line); border-radius: 4px; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid #ffffff1a; }
+  th { color: var(--dim); font-weight: 500; white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>互動提示要不要跟物件綁在一起</h1>
+  <p class="lead">按下面的按鈕切換，⭐ 是我推薦的，一打開就是推薦版。底圖是真的遊戲畫面，提示是疊上去的示意。虛線圈是我標的「物件在這裡」，遊戲裡不會有。</p>
+
+  <div id="stage"><div class="tag" id="tag"></div></div>
+  <div class="ctl" id="ctl"></div>
+  <p id="note"></p>
+
+  <h2>現況：每個互動提示現在放在哪</h2>
+  <div class="scroll"><table>
+    <tr><th>互動</th><th>物件上有什麼</th><th>文字在哪</th><th>什麼時候出</th></tr>
+    <tr><td>打開暗門（腹中）</td><td>木板上一圈月光圈</td><td>畫面中間偏下，固定</td><td>站到木板旁</td></tr>
+    <tr><td>爬回木馬</td><td>落地點一圈月光圈，12 公尺內看得到</td><td>畫面中間偏下，固定</td><td>站進 2.5 公尺、沒被追</td></tr>
+    <tr><td>聽同伴說（腹中）</td><td>沒有</td><td>右下角，固定</td><td>腹中等鼓時</td></tr>
+    <tr><td>推門閂</td><td>門閂刻痕會亮</td><td>底部提示列</td><td>教學句，前幾次才出，熟了就不出</td></tr>
+    <tr><td>背後放倒</td><td>沒有按鍵提示</td><td>底部提示列</td><td>教學句，前幾次才出，熟了就不出</td></tr>
+  </table></div>
+  <p class="lead" style="margin-top:8px">現在有兩種放法混在一起：暗門和木馬是「物件有圈、字在中間」，門閂和放倒只有底部教學句，熟了之後畫面上就沒有任何「這裡可以按 E」的記號。</p>
+
+  <h2>我的判斷</h2>
+  <div class="scroll"><table>
+    <tr><th>問題</th><th>建議</th></tr>
+    <tr><td>該不該綁</td><td>對物件做的動作（按 E 的那五個）綁：只把按鍵貼在物件旁，句子留在底部。身體狀態的提示（踩拍、屏息、被追、補救拍、換氣）不綁，留在固定位置。</td></tr>
+    <tr><td>為什麼不整句貼上去</td><td>這個遊戲要你盯著衛兵和火光。整句貼在物件上會蓋掉一大塊畫面，貼在衛兵身上還會跟著他晃。只貼一個鍵，大小跟準星旁的圈差不多。</td></tr>
+    <tr><td>物件在畫面外或被擋住</td><td>互動是「站得夠近就能按」，不必看著它。所以鍵不消失，滑到畫面邊緣、加一個箭頭指向它。底部那句照常。</td></tr>
+    <tr><td>離多近才出現</td><td>跟現在一樣：真的按得下去才出鍵（暗門木板旁、木馬 2.5 公尺、衛兵背後 1.5 公尺、門閂前）。遠遠看得到的只有地上的月光圈。不加新的距離數字。</td></tr>
+    <tr><td>會不會蓋住要看的東西</td><td>鍵放在物件下緣或旁邊，不放正中間；衛兵放腰部以下，不放頭上；準星周圍一小圈不放，擠到時往外推。</td></tr>
+    <tr><td>熟了以後</td><td>底部句子照現在的規則慢慢不出，物件上的鍵一直留著。這樣門閂和放倒熟了之後也還有記號。</td></tr>
+  </table></div>
+
+  <h2>不綁物件的提示</h2>
+  <p class="lead">這些講的是你自己的身體或整個局面，沒有一個物件可以貼：踩鼓點、屏息與換氣、被追要小衝、補救拍、他在找你、別動別出聲。照舊在底部提示列。衛兵在哪一邊已經有兩側紅光和腳步聲，不另外貼字。</p>
+</main>
+
+<script>
+'use strict';
+// 場景：底圖、物件在畫面上的位置（百分比，用眼睛對的）、提示文字
+const SCENES = {
+  horse: { name: '爬回木馬', bg: 'bg-horse.jpg', at: [50, 52], key: 'E', verb: '爬回木馬，再練一次', now: 'mid', tag: '第 2 區木馬下，站在落地點旁' },
+  latch: { name: '推門閂', bg: 'bg-latch.jpg', at: [40, 29], key: 'E', verb: '最響一擊落下時按一下，推 3 次', short: '最響一擊時推', now: 'bottom', tag: '第 7 區城門，站在門閂前' },
+  guard: { name: '背後放倒', bg: 'bg-guard.jpg', at: [13, 62], key: 'E', verb: '從背後放倒（等最響一擊）', short: '背後放倒', now: 'bottom', tag: '第 3 區，衛兵在左前方、背對你' },
+  away: { name: '物件在背後', bg: 'bg-horse-away.jpg', at: null, edge: [3.5, 60, '◀'], key: 'E', verb: '爬回木馬，再練一次', now: 'mid', tag: '同一個位置轉身，木馬落地點在左後方' },
+};
+const GROUPS = [
+  { id: 'mode', name: '做法', opts: [['split', '鍵貼物件，句子留底部 ⭐'], ['now', '現況：都在固定位置'], ['full', '整句貼物件']] },
+  { id: 'scene', name: '場景', opts: Object.entries(SCENES).map(([k, v]) => [k, v.name]) },
+  { id: 'learned', name: '熟練度', opts: [['first', '第一次遇到'], ['later', '已經會了']] },
+  { id: 'mark', name: '標物件', opts: [['on', '顯示虛線圈'], ['off', '不顯示']] },
+];
+const NOTES = {
+  split: '推薦。物件旁只有一個鍵，句子在底部同一個地方，眼睛不用找。熟了以後句子不出、鍵還在。物件在畫面外時，鍵滑到邊緣指方向。',
+  now: '現況。暗門、木馬的字在畫面中間偏下；門閂、放倒只有底部教學句，「已經會了」之後畫面上沒有任何記號。',
+  full: '整句貼在物件上。位置最直覺，但字跟著物件跑、會蓋住衛兵或門閂，每個物件的字出現在不同地方。',
+};
+const state = { mode: 'split', scene: 'horse', learned: 'first', mark: 'on' };
+const $ = (id) => document.getElementById(id);
+const tip = (cls, x, y, html) => '<div class="tip ' + cls + '" style="left:' + x + '%;top:' + y + '%">' + html + '</div>';
+
+function draw() {
+  const s = SCENES[state.scene], first = state.learned === 'first', k = '<kbd>' + s.key + '</kbd>';
+  const bottom = (html) => tip('box bottom', 50, 93, html);
+  let out = '<div class="tag">示意：' + s.tag + '</div>';
+  if (s.at && state.mark === 'on') out += '<div class="ring" style="left:' + s.at[0] + '%;top:' + s.at[1] + '%"></div>';
+  // 鍵或整句要放的位置：物件在畫面內就放物件下緣，在畫面外就貼邊緣加箭頭
+  const px = s.at ? s.at[0] : s.edge[0], py = s.at ? s.at[1] + 6.5 : s.edge[1], arrow = s.at ? '' : '<span class="arrow">' + s.edge[2] + '</span>';
+  if (state.mode === 'now') {
+    if (s.now === 'mid') out += tip('box', 50, 62, '按 ' + s.key + ' ' + s.verb);            // 暗門、木馬：一直在
+    else if (first) out += bottom(s.key + ' ' + s.verb);                                     // 門閂、放倒：熟了就沒有
+  } else if (state.mode === 'split') {
+    out += tip('', px, py, arrow + k);
+    if (first) out += bottom(s.key + ' ' + s.verb);
+  } else {
+    out += tip('box', s.at ? px : px + 9, py, arrow + k + '<span>' + (first ? s.verb : (s.short || s.verb)) + '</span>');
+  }
+  $('stage').style.backgroundImage = 'url(' + s.bg + ')';
+  $('stage').innerHTML = out;
+  $('ctl').innerHTML = GROUPS.map((g) => '<span>' + g.name + '</span><div class="opts" role="group" aria-label="' + g.name + '">'
+    + g.opts.map(([v, label]) => '<button data-g="' + g.id + '" data-v="' + v + '" aria-pressed="' + (state[g.id] === v) + '">' + label + '</button>').join('') + '</div>').join('');
+  $('note').textContent = NOTES[state.mode];
+}
+$('ctl').addEventListener('click', (e) => { const b = e.target.closest('button[data-g]'); if (!b) return; state[b.dataset.g] = b.dataset.v; draw(); });
+draw();
+</script>
+</body>
+</html>

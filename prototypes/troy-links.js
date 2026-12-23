@@ -123,6 +123,11 @@
       ] },
     { id: 'report', name: '暫停時試看試聽', pr: 106, test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
+    { id: 'huntnav', name: '追你的衛兵會不會繞路', pr: 116, test: '躲到建築另一側時，追你的衛兵該被擋住，還是繞過來', what: '故意踩錯拍讓衛兵追你，再繞著酒館或車子跑', look: '他頂在牆邊，還是從旁邊繞過來',
+      vers: [
+        { k: '現況 不會繞', q: RUN + '&startZone=4', rec: true, note: '躲到建築後面常能甩掉他' },
+        { k: '會繞', q: RUN + '&startZone=4&nav=hunt', note: '難很多，幾乎都追得到' },
+      ] },
   ];
   function trialUrl(t, v) {
     if (!t.branch) return game(v.q);
