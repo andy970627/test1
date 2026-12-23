@@ -508,3 +508,10 @@
 - 定版後重跑：`node tools/build-offline.mjs --video <備援影片>`，輸出 `dist/trojan-offline.zip`。兩頁的範本在 `tools/offline/`，版本號、各區連結由腳本填；發表入口的網址參數寫在腳本的 `QUERY`，要和 `switch.html` 的「發表入口」一致。
 - 打包後一定跑：`node tools/flow-smoke.mjs --only lobby,belly,fail,full --site dist/trojan-offline/game`。`--site` 會用 `file://` 開、斷網，有對外連線或讀不到檔案就算失敗。
 - 遊戲若開始用 `fetch`、`import()` 或 `type="module"`，直接開檔案會被瀏覽器擋，離線版就要改成附伺服器；加這類寫法前先跑上面那行。
+
+### 12/23 整關示範影片改逐格錄（`tools/full-run-video/`，量測）
+- `node tools/full-run-video/record.mjs --out <夾>`：大廳到過關 2 分 41 秒，1080p30 有聲。畫面、規則、聲音共用一個虛擬時鐘（自己推的假時鐘，不看電腦快慢），所以不會頓格。先跑 `--scout`（只跑不存影格，約 3 分鐘）看走不走得完。
+- 用 `--from`、`--to` 切成四段同時錄，約 17 分鐘。每次走的路都一樣，接之前比對各段 `log.json`；影格依序接，聲音用最後一段的 `sound.pcm`（含整關），往後移 `log.json` 的 `at` 毫秒。
+- 原檔約 250 MB。放離線版和網頁要另壓（1080p 約 2.7 Mbps、720p 約 1.25 Mbps）。
+- 視角 `human-cam.mjs` 傳 `{ seed, los: true }` 時不看牆後的衛兵；傳數字的舊用法不變。
+- 踩一步走一下，每步之間會停約 0.2 秒，不能拿瞬間速度判斷有沒有在走，否則鏡頭每步都來回甩。`los: true` 已改看最近 0.9 秒的位移（12/24）。

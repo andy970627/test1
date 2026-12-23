@@ -55,7 +55,7 @@ function installClock() {
 }
 
 /** 頁面裡的玩家與記錄：window.__full.run(幀數) 跑一段、回報狀態。 */
-function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, pageKeys }) {
+export function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, pageKeys, cardWait = 60 }) {
   const R = window.RissetRules, D = window.TroyDebug, load = (s, ...n) => new Function(...n, 'return (' + s + ')');
   const makeBot = load(botSrc, 'R')(R), level = R.resolveLevel(window.TroyLevelFinal), BO = load(blSrc)()(level);
   const makePlayer = load(worldSrc)()(R, makeBot, level, BO);
@@ -71,7 +71,7 @@ function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, page
   function act() {
     for (const c of taps) up(c); taps = [];
     const g = D.game;
-    if (D.story.kind) { const k = D.story.kind + (D.story.i + 1); if (!seenCard.has(k)) { seenCard.add(k); S.cards.push(k); } if (++idle % 60 === 0) tap('Space'); return; }
+    if (D.story.kind) { const k = D.story.kind + (D.story.i + 1); if (!seenCard.has(k)) { seenCard.add(k); S.cards.push(k); } if (++idle % cardWait === 0) tap('Space'); return; }
     if (D.calib.open) { if (++idle % 60 === 0) { S.calib = true; tap('Escape'); } return; }
     if (!g) return;
     if (g !== g0) { g0 = g; player = null; }
@@ -98,6 +98,7 @@ function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, page
     if (inp.takedown && t - lastE > 0.3) { lastE = t; if (g.zone === level.zones.length - 1) S.gateHits++; tap('KeyE'); }
     if (inp.breath) down('Space'); else if (!taps.includes('Space')) up('Space');
   }
+  S.act = act;   // 逐格錄影（tools/full-run-video）自己推時鐘
   S.run = (n) => {
     for (let i = 0; i < n; i++) {
       if (!rr && D.renderer) { rr = D.renderer.render; D.renderer.render = function () { if (frames % renderEvery === 0) return rr.apply(this, arguments); }; }
@@ -113,12 +114,15 @@ function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, page
   S.idle = (n) => { for (let i = 0; i < n; i++) window.__vc.tick(1 / 60); };
 }
 
+/** installDriver 要的參數（錄影也用同一位玩家） */
+export const driverArgs = (o) => ({ worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), pageKeys: Object.keys(PAGE_T), ...o });
+
 /** flow-smoke 的 full 項。h＝flow-smoke 給的工具（open、rec、shot、close）。 */
 export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {}) {
   const T = 'full', t0 = Date.now();
   // 發表入口的參數，加 lobby=1（自動化瀏覽器預設不開大廳）、nolock=1（不鎖滑鼠）
   const page = await h.open(T, 'map=final&art=3&clean=1&aid=on&lobby=1&nolock=1', { init: installClock, viewport: { width: 640, height: 360 } });
-  await page.evaluate(installDriver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY, pageKeys: Object.keys(PAGE_T) });
+  await page.evaluate(installDriver, driverArgs({ sigma, seed, renderEvery: RENDER_EVERY }));
   await page.evaluate(() => window.__full.idle(60));
   const torches = await page.evaluate(() => document.querySelectorAll('.lbTorches .torch').length);
   await page.keyboard.press('Enter');
