@@ -301,6 +301,30 @@
     FEET_REF_GAP: 0.5,    // 間隔這麼長時步長＝STRIDE_LEN【假設】
     FEET_LEN_MIN: 0.65,   // 最碎的步（間隔約 0.21 秒以下）× STRIDE_LEN【假設】
     FEET_LEN_MAX: 1.5,    // 最大的步 × STRIDE_LEN【假設】
+    // 12/23 雙指雙層節拍「子 固定分工」試玩版（docs/design/2026-12-22-按鍵重新分配.md 第 10～12 節）：網址 ?keys=layer 開，預設關。
+    //   慢指（空白鍵）inp.slow（按下時間 slowAt）＝朝鏡頭正前方一大步；手指 inp.fast（{mx, mz} 往哪邊、fastAt）＝往那邊一小步。
+    //   每根手指各有一個目標層（TWO_LAYER，被追時換 TWO_LAYER_HUNT）：只有踩在自己那層的拍上才不出聲，踩到別層的拍也算歪。
+    //   兩指踩中同一拍＝往手指那邊小衝；最響一擊兩指一起按＝衝刺（沿用 DASH）。之後要做每圈換層的版本只要改 fingerLayer。數值都是假設。
+    TWO_LAYER_MODE: false,
+    TWO_LAYER: { slow: 0, fast: 1 },          // 0＝最慢那條（一圈 7 下）、1＝快一倍那條（14 下）
+    // 被追時三種對應（待使用者試玩後選）：single 慢指踩最慢那條、手指只按住給方向；shift 兩指都退到慢一倍的那條（−1＝第 0 層的隔拍）；same 和平常一樣
+    //   walk（12/23 使用者選丙）：走路不看拍，按住方向就走（HUNT_WALK，比追兵慢）；空白鍵只管小衝，踩準低鼓才滑出去，踩歪原地頓住。
+    //     只管追兵知道你在哪的那段（huntPhase 'hunt'）；他跟丟、開始搜索時退回 single（踩準不出聲）。之後要換成乙（每步都看拍）只要改這個值。
+    TWO_LAYER_HUNT_MODE: 'single',
+    TWO_LAYER_HUNT_WALK: { speed: 2.3, hop: 2.5, stall: 0.35, stepGap: 0.4 },   // 走路公尺／秒、小衝公尺、踩歪頓幾秒（頓住時再按會重新算）、幾秒響一次腳步【假設】
+    // 12/23「A 一鍵換檔」試玩版（?keys=gear）：只有空白鍵打拍，踩在慢的拍＝大步，踩在中間只有快鼓的拍＝補一步，就變快；方向看按住哪邊。
+    //   補過前一拍再踩中最響一擊、又按著方向＝衝刺（只走慢的不會衝）。被追時照 single。
+    TWO_LAYER_ONE: false,
+    TWO_LAYER_FILL: 1.1,        // 補的那一步幾公尺【假設】
+    // 12/23 使用者：慢速時間隔太久。?gear=up 把兩檔都往上提一條（慢檔踩快一倍的鼓、補拍踩再快一倍的），步子縮短；這兩條也是最大聲的
+    TWO_LAYER_UP: { TWO_LAYER: { slow: 1, fast: 2 }, TWO_LAYER_FILL: 0.6, slowLen: 0.9 },   // 【假設】
+    TWO_LAYER_FILL_GAP: 1.3,    // 補的那一步過幾秒內還算在快檔【假設】
+    TWO_LAYER_HUNT: { walk: { slow: 0, fast: null }, single: { slow: 0, fast: null }, shift: { slow: -1, fast: 0 }, same: { slow: 0, fast: 1 } },
+    TWO_LAYER_LEN: { slow: 1.35, fast: 0.55, both: 1.5, hunt: 1.0 },   // 一步幾公尺：慢指、手指、兩指同拍、被追時的慢指【假設】
+    TWO_LAYER_HUNT_MUL: { single: 1, shift: 1, same: 0.55 },   // 被追時步長倍數：踩得全準也跑不贏追兵（HUNT_SPEED 3；same 不縮會到每秒 4.8 公尺）【假設】
+    TWO_LAYER_DASH_GAP: 0.12,   // 最響一擊時兩指差幾秒內算一起按【假設】
+    TWO_LAYER_ROLL: 0.07,       // 手指在同一拍連按兩個方向鍵，差這麼近就忽略第二下，不算踩歪【假設】
+    TWO_LAYER_STAND: 2.4,       // 兩步隔多久才算站著不動（最慢那條最長約 2.3 秒一下）
     // 12/15 追殺脫身（題 C，參考《潛龍諜影 V》四點）：'old'＝現行；'mgs'＝四點全開：
     //   1 方向提示：hintSignals().alertDirs 給每名燈亮衛兵相對玩家的方向（畫面畫邊緣弧形）；
     //   2 補救拍：第一次被發現時不立刻追，下一下低鼓（至少 REFLEX_LEAD 秒後）前後 REFLEX_WIN 秒內踩一步或點空白鍵＝壓下騷動；
@@ -671,6 +695,30 @@
     let best = bs[0];
     for (const b of bs) if (Math.abs(b.t - t) < Math.abs(best.t - t)) best = b;
     return best.t;
+  }
+  // ---------- 雙指雙層節拍（12/23，TWO_LAYER_MODE） ----------
+  /** 這根手指（'slow' 慢指＝空白鍵／'fast' 手指＝方向鍵）現在要跟哪一層；null＝這時不用打拍。之後要每圈換層只要改這裡。 */
+  function fingerLayer(game, finger) {
+    const K = (game && game.T) || T;
+    const m = game && game.hunted ? (K.TWO_LAYER_HUNT[K.TWO_LAYER_HUNT_MODE] || K.TWO_LAYER_HUNT.single) : K.TWO_LAYER;
+    return m[finger] == null ? null : m[finger];
+  }
+  /** 被追時走路不看拍（TWO_LAYER_HUNT_MODE 'walk'）這一刻有沒有在作用：追兵還知道你在哪才算，搜索時不算。 */
+  function huntWalking(game) {
+    const K = (game && game.T) || T;
+    return !!(game && game.hunted && K.TWO_LAYER_MODE && K.TWO_LAYER_HUNT_MODE === 'walk' && game.huntPhase !== 'search');
+  }
+  /** [a, b) 內第 k 層的每一拍（不管音量，含最響一擊那 0.6 秒）；k = −1 是第 0 層的隔拍。每拍多帶 key：不同層的重疊拍 key 相同。 */
+  function layerBeatsIn(a, b, game, k) {
+    return beatsBetween(a, b, game, { includeBlind: true, minGain: 0 })
+      .filter((q) => (k < 0 ? q.k === 0 && q.n % 2 === 0 : q.k === k))
+      .map((q) => Object.assign(q, { key: q.cycle + ':' + q.p.toFixed(6) }));
+  }
+  /** 第 k 層離時間 t 最近的一拍（±win 秒內），沒有回 null。 */
+  function nearestLayerBeat(t, game, k, win) {
+    let best = null;
+    for (const q of layerBeatsIn(t - win - 1e-9, t + win + 1e-9, game, k)) if (!best || Math.abs(q.t - t) < Math.abs(best.t - t)) best = q;
+    return best;
   }
   /**
    * 視覺輔助強度（畫面的輔助與聲音的木魚預告都讀它）：'on' = 1，'off' = 0，數字照用；'auto' 依區：
@@ -1194,6 +1242,9 @@
     const freshHop = () => ({ combo: 0, lastErr: null, lastLen: 0 });
     const freshRunBind = () => ({ mode: 'off', streak: 0, lastErr: null, maskedUntil: -1e9, lastBeat: null, missBeat: null, runFrom: 0, wasRunning: false });
 
+    const freshFinger = () => ({ at: -1e9, key: null, ok: false, err: null, n: 0, hit: 0 });
+    const freshFingers = () => ({ slow: freshFinger(), fast: freshFinger(), hops: 0, dashes: 0 });
+
     const g = {
       T: K,
       lab,
@@ -1203,6 +1254,7 @@
       phase: startZone === 0 ? 'intro' : 'play',
       zone: startZone,
       feet: { last: null, gap: null, len: null, n: 0, ok: 0, stumble: 0 },   // 12/21 左右腳（FEET_MODE）：上一腳、間隔、步長、步數、踩準數、踩錯腳幾次（試驗場面板讀）
+      fingers: freshFingers(),   // 12/23 雙指雙層節拍：每根手指上一下的時間、踩中哪一拍、差幾秒、按幾下、中幾下；同拍小衝與衝刺次數
       manual: { on: false, why: null, offAt: null },   // 12/15 走法看燈號（MANUAL_TRIGGER 'light'）：現在是否自己踩、原因、何時切回
       checkpoint: startZone,   // 12/15 地形甲：重來從這一區開始（只在沒被追時往前推；'zones' 模式永遠等於 zone）
       time: null,
@@ -1342,7 +1394,7 @@
       return { x: s.x, z: s.z, y: s.y || 0, yaw: s.yaw || 0, breathing: false, breathT: 0, breathLock: false,
         hidden: false, moving: false, inBelly: !!level.zones[z].belly, running: false, crouching: false, runHeld: 0,
         runT: 0, pantUntil: -1e9, panting: false, dashMissAt: null,
-        slide: null, nextStrideT: -1e9, nextStrideBeat: null, lastStrideT: -1e9, lastFoot: null, dirHeld: false, inCircle: false,
+        slide: null, nextStrideT: -1e9, nextStrideBeat: null, lastStrideT: -1e9, chaseStallUntil: -1e9, lastFoot: null, dirHeld: false, inCircle: false,
         tap: null, hopSlide: null, hopBeat: null };   // 12/2 節拍鍵：這次空白鍵 {at, done, breath}、小衝滑行、上次踩準的拍
     }
     function makeGuard(d) {
@@ -1930,6 +1982,7 @@
     }
 
     // ----- 每幀 -----
+    const dirOf = (v) => { const l = v ? Math.hypot(+v.mx || 0, +v.mz || 0) : 0; return l > 1e-6 ? { mx: (+v.mx || 0) / l, mz: (+v.mz || 0) / l } : null; };
     function normInput(i) {
       i = i || {};
       return {
@@ -1944,7 +1997,9 @@
         // 12/2 節拍鍵：空白鍵剛按下／按下的音訊時間／剛放開、右鍵按著（立刻屏息）。HOP_MODE、RUN_BIND_MODE 都關著時規則不讀
         beatTap: !!i.beatTap, beatTapAt: Number.isFinite(i.beatTapAt) ? i.beatTapAt : null, beatUp: !!i.beatUp, breathNow: !!i.breathNow,
         bellyOpen: !!i.bellyOpen,   // 12/20 教學 A：畫面的 Esc 略過，同伴立刻開門
-        foot: i.foot === 'L' || i.foot === 'R' ? i.foot : null, footAt: Number.isFinite(i.footAt) ? i.footAt : null   // 12/21 左右腳：這一幀按下的腳鍵與時間
+        foot: i.foot === 'L' || i.foot === 'R' ? i.foot : null, footAt: Number.isFinite(i.footAt) ? i.footAt : null,   // 12/21 左右腳：這一幀按下的腳鍵與時間
+        // 12/23 雙指雙層節拍（TWO_LAYER_MODE 關著時不讀）：慢指剛按下、手指剛按下的方向（世界座標單位向量）與各自的按下時間
+        slow: !!i.slow, slowAt: Number.isFinite(i.slowAt) ? i.slowAt : null, fast: dirOf(i.fast), fastAt: Number.isFinite(i.fastAt) ? i.fastAt : null
       };
     }
     // ----- 循環時鐘（越危險越快） -----
@@ -2073,6 +2128,14 @@
       // 12/21 左右腳：這一幀按下的腳鍵（'L'／'R'）與按下時間（扣校準偏差）
       const footNow = K.FEET_MODE && (inp.foot === 'L' || inp.foot === 'R') ? inp.foot : null;
       const footT = footNow ? (inp.footAt != null ? Math.min(inp.footAt - offS, t) : t) : null;
+      // 12/23 雙指雙層節拍：這一幀按下的手指 [{finger, at, mx, mz}]，照按下時間排
+      const taps = [];
+      if (K.TWO_LAYER_MODE) {
+        const atOf = (v) => (v != null ? Math.min(v - offS, t) : t);
+        if (inp.slow) taps.push({ finger: 'slow', at: atOf(inp.slowAt) });
+        if (inp.fast && fingerLayer(g, 'fast') != null) taps.push({ finger: 'fast', at: atOf(inp.fastAt), mx: inp.fast.mx, mz: inp.fast.mz });
+        taps.sort((a, b) => a.at - b.at);
+      }
       // 12/15 補救拍（mgs 第 2 點）：被發現後等那一下低鼓。踩一步（新按下方向鍵）或點空白鍵，判定時間落在 at ± win 內＝壓下騷動；
       //   太早按（at − win 之前 0.5 秒內以外的不算按，只看第一下）或過了 at + win 都沒按＝補救失敗，追殺照常開始。
       {
@@ -2080,7 +2143,8 @@
         const R0 = g.reflex;
         if (R0 && g.phase === 'play') {
           let press = null;
-          if (footNow) press = footT;                       // 12/21 左右腳：踩一下腳鍵也算補救
+          if (taps.length) press = taps[0].at;
+          else if (footNow) press = footT;                       // 12/21 左右腳：踩一下腳鍵也算補救
           else if (dirNow && !reflexPrev.dir && !K.FEET_MODE) press = moveT;
           else if (brNow && !reflexPrev.breath) press = inp.beatTap && inp.beatTapAt != null ? Math.min(inp.beatTapAt - offS, t) : actT;
           if (press != null && press < R0.at - R0.win - 0.5) press = null;   // 剛被發現時的慌亂按鍵不算
@@ -2232,6 +2296,69 @@
       // 移動與衝刺（屏息時不能動；開關開著時按住空白鍵就不能動）
       const ox = pl.x, oz = pl.z;
       let walked = false;
+      /**
+       * 12/23 雙指雙層節拍：處理這一幀按下的手指。踩在自己那層的拍上（±STEP_WIN，蹲著 ±CROUCH_STEP_WIN）不出聲；
+       * 最響一擊的掩護窗裡衛兵聽不見，沒對到拍也不算歪。兩指踩中同一拍時，後到的那一下把前一步換成小衝。回傳要衝刺就給 {at, mx, mz}。
+       */
+      const chaseWalk = huntWalking(g), CW = K.TWO_LAYER_HUNT_WALK;
+      /** 被追、走路不看拍時的空白鍵：踩準低鼓往按住的方向（沒按就朝鏡頭前）小衝；踩歪頓住 stall 秒，頓住時再按從頭算，所以亂按只會停在原地。 */
+      const chaseHop = (tp, F, yw) => {
+        const J = tapJudge(tp.at, g, K.HOP_DIV, K.HOP_WIN), stalled = tp.at < pl.chaseStallUntil;
+        if (J.ok && !stalled && pl.hopBeat === J.beatT) return;   // 同一拍連按：不算第二次，也不罰
+        const ok = J.ok && !stalled, small = crouching ? K.CROUCH_SPEED_MUL : 1, len = ok ? CW.hop * small : 0;
+        let dx = -Math.sin(yw), dz = -Math.cos(yw);
+        const l = Math.hypot(inp.mx, inp.mz); if (l > 1e-6) { dx = inp.mx / l; dz = inp.mz / l; }
+        F.at = tp.at; F.n++; F.ok = ok; F.err = -J.err; if (ok) F.hit++;
+        pl.slide = null;
+        if (ok) { pl.hopBeat = J.beatT; g.fingers.hops++; pl.hopSlide = { dx: dx * len, dz: dz * len, t0: t, k: 0 }; }
+        else { pl.chaseStallUntil = tp.at + CW.stall; pl.hopSlide = null; hopLoud = true; }
+        emit('sfx', 'hop', { x: pl.x, z: pl.z, ok, beatT: J.beatT, err: J.err, len, combo: 0, to: { x: pl.x + dx * len, z: pl.z + dz * len }, hunt: true });
+      };
+      const twoLayerStep = (list) => {
+        const win = stepWin == null ? K.STEP_WIN : stepWin, FS = g.fingers, LEN = K.TWO_LAYER_LEN, small = (crouching ? K.CROUCH_SPEED_MUL : 1) * (g.hunted ? K.TWO_LAYER_HUNT_MUL[K.TWO_LAYER_HUNT_MODE] || 1 : 1);
+        const single = fingerLayer(g, 'fast') == null;
+        const yw = inp.yaw != null ? inp.yaw : pl.yaw || 0;
+        let dash = null;
+        for (const tp of list) {
+          const F = FS[tp.finger], O = FS[tp.finger === 'slow' ? 'fast' : 'slow'], gap = tp.at - F.at;
+          if (chaseWalk) { chaseHop(tp, F, yw); continue; }
+          const one = !!K.TWO_LAYER_ONE && !g.hunted;   // 一鍵換檔：認快的那條，踩到哪一拍再看是大步還是補步
+          const near = nearestLayerBeat(tp.at, g, one ? K.TWO_LAYER.fast : fingerLayer(g, tp.finger), win);
+          if (tp.finger === 'fast' && near && near.key === F.key && gap < K.TWO_LAYER_ROLL) continue;
+          const ok = !!near && near.key !== F.key, cover = blindLike(tp.at);   // 同一拍只算一次
+          const mash = !ok && gap < K.MANUAL_MASH_GAP - 1e-9, quiet = ok || (cover && !mash);
+          // 方向：手指往按的那邊；慢指往按住的那邊，都沒按才朝鏡頭正前方
+          let dx = -Math.sin(yw), dz = -Math.cos(yw);
+          if (tp.finger === 'fast') { dx = tp.mx; dz = tp.mz; F.mx = dx; F.mz = dz; }
+          else if (Math.hypot(inp.mx, inp.mz) > 1e-6) { const l = Math.hypot(inp.mx, inp.mz); dx = inp.mx / l; dz = inp.mz / l; }
+          const Fast = FS.fast, id = blind ? c.blindId : 'c' + (c.index + 1);
+          const fill = one && ok && !nearestLayerBeat(near.t, g, K.TWO_LAYER.slow, 1e-6);   // 只有快鼓的那一拍
+          const wantDash = !g.hunted && cover && dashCycle !== id && (one ? ok && F.fill && gap <= K.TWO_LAYER_FILL_GAP && Math.hypot(inp.mx, inp.mz) > 1e-6
+            : blindLike(O.at) && tp.at - O.at <= K.TWO_LAYER_DASH_GAP + 1e-9);
+          const pair = !one && !single && ok && O.ok && O.key === near.key;
+          const J = single && ok ? tapJudge(tp.at, g, K.HOP_DIV, K.HOP_WIN) : null, low = !!J && J.ok && pl.hopBeat !== J.beatT;   // 被追（single）：踩到低鼓那一下照舊是小衝
+          F.at = tp.at; F.n++; F.ok = ok; F.err = near ? tp.at - near.t : null; if (ok) { F.hit++; F.key = near.key; }
+          if (one) { F.gear = fill || (ok && F.fill && gap <= K.TWO_LAYER_FILL_GAP) ? 'fast' : 'slow'; F.fill = fill; }   // 漏補一拍就回慢檔
+          pl.lastStrideT = t;
+          if (wantDash) { dash = one ? { at: tp.at, mx: dx, mz: dz } : { at: tp.at, mx: Fast.mx, mz: Fast.mz }; pl.slide = null; pl.hopSlide = null; FS.dashes++; continue; }
+          if (pair || low) {
+            if (pair) { dx = Fast.mx; dz = Fast.mz; } else pl.hopBeat = J.beatT;
+            const len = (pair ? LEN.both : K.HOP_LEN) * small;
+            pl.slide = null; FS.hops++;
+            pl.hopSlide = { dx: dx * len, dz: dz * len, t0: t, k: 0 };
+            emit('sfx', 'hop', { x: pl.x, z: pl.z, ok: true, beatT: near.t, err: near.t - tp.at, len, combo: 0, to: { x: pl.x + dx * len, z: pl.z + dz * len }, hunt: !!g.hunted });
+            continue;
+          }
+          if (pl.slide) { const S = pl.slide; moveBody(pl, S.dx * (1 - S.k), S.dz * (1 - S.k)); }   // 上一步還在滑就先走完
+          const L = (single ? LEN.hunt : fill ? K.TWO_LAYER_FILL : LEN[tp.finger]) * small * (quiet ? 1 : g.hunted && mash && K.TWO_LAYER_HUNT_MODE === 'walk' ? 0 : K.MANUAL_MASH_LEN_MUL);   // 丙：搜索時亂按也原地不動
+          pl.slide = { dx: dx * L, dz: dz * L, t0: t, k: 0 };
+          const was = strideStepNow;
+          strideStepNow = { masked: quiet && !(was && !was.masked), beatT: ok ? near.t : null, start: true, manual: true, len: L };   // 同一幀兩指都按：有一下歪就算出聲
+          if (mash || (was && was.mash)) strideStepNow.mash = true;
+        }
+        return dash;
+      };
+      let twoDash = null;         // 雙指雙層節拍：最響一擊兩指一起按 {at, mx, mz}
       let strideStepNow = null;   // 走法試驗場：這一幀踏出的一步 {masked, beatT, start, manual, mash}
       if (!pl.breathing && !stopHold) {
         let mx = inp.mx, mz = inp.mz;
@@ -2264,7 +2391,8 @@
             const nx = nextStepAt(t, g);
             pl.nextStrideT = nx.t; pl.nextStrideBeat = nx.beatT;
           }
-          if (footNow) { /* 這一幀已經踏出 */ } else if (pl.slide) {
+          if (taps.length) twoDash = twoLayerStep(taps);
+          if (footNow || taps.length) { /* 這一幀已經踏出 */ } else if (pl.slide) {
             const S = pl.slide, k = Math.min(1, (t - S.t0) / K.STRIDE_SLIDE);
             moveBody(pl, S.dx * (k - S.k), S.dz * (k - S.k)); S.k = k;
             if (k >= 1 - 1e-9) pl.slide = null;
@@ -2285,6 +2413,11 @@
               pl.nextStrideT = nx.t; pl.nextStrideBeat = nx.beatT;
             }
           }
+          if (chaseWalk && pressed && !pl.slide && !pl.hopSlide && t >= pl.chaseStallUntil) {   // 按住就走，不看拍；腳步聲照固定間隔響
+            const v = CW.speed * (crouching ? K.CROUCH_SPEED_MUL : 1);
+            moveBody(pl, mx * v * dt, mz * v * dt);
+            if (!strideStepNow && t - pl.lastStrideT >= CW.stepGap - 1e-9) { strideStepNow = { masked: false, beatT: null, start: false, len: v * CW.stepGap }; pl.lastStrideT = t; }
+          }
           walked = Math.hypot(pl.x - bx, pl.z - bz) > 1e-6;
         } else if (len > 1e-6) {
           const bx = pl.x, bz = pl.z;
@@ -2296,9 +2429,11 @@
           moveBody(pl, S.dx * (k - S.k), S.dz * (k - S.k)); S.k = k;
           if (k >= 1 - 1e-9) pl.hopSlide = null;
         }
-        if (inp.dash) {
+        if (inp.dash || twoDash) {
+          const actD = twoDash ? twoDash.at : actT;
+          if (twoDash) { mx = twoDash.mx; mz = twoDash.mz; }
           // 衝刺：按鍵當下在盲區（或盲區前沿寬限）才算；寬限裡衝的算下一段盲區那一次
-          const dashBlind = blindLike(actT);
+          const dashBlind = blindLike(actD);
           const dashId = blind || c.alertBlind || !dashBlind ? c.blindId : 'c' + (c.index + 1);
           if (dashBlind && dashCycle !== dashId) {
             dashCycle = dashId;
@@ -2621,7 +2756,7 @@
           : mv && d <= hearR && (!coverEar || (stepLoud && p > K.HIGH_P));
         const pantMul = pl.panting ? K.RUN_PANT_MUL : 1;
         // 走法試驗場：P1 兩步之間腳是停的，但按著方向鍵、還在走的節奏裡，不算「站著不動」（不然巡邏的衛兵會在你走路途中聽到站著的呼吸）
-        const standing = !moved && !(strideMode && (pl.dirHeld || K.FEET_MODE) && t - pl.lastStrideT < (K.FEET_MODE ? K.FEET_RESET : K.STEP_GAP * K.STEP_GAP_MAX));   // 左右腳：兩步之間也還在走
+        const standing = !moved && !(strideMode && (pl.dirHeld || K.FEET_MODE) && t - pl.lastStrideT < (K.TWO_LAYER_MODE ? K.TWO_LAYER_STAND : K.FEET_MODE ? K.FEET_RESET : K.STEP_GAP * K.STEP_GAP_MAX));   // 左右腳：兩步之間也還在走
         const heardBreath = !pl.breathing && standing && d <= rEar * K.BREATH_HEAR * pantMul;
         const heardLoud = loud && d <= Math.max(r, K.LOUD_R);
         const heardStep = stepLoud && d < (manualEar ? (stepMash ? Math.max(manualStepR, mashR) : manualStepR) : crouching ? K.CROUCH_R : K.STEP_R);
@@ -2974,7 +3109,7 @@
     function resetRunState() {
       g.freeze = null;
       g.huntKnownAt = null; g.huntStartUntil = null; g.contactGraceUntil = null;
-      g.hop = freshHop(); g.runBind = freshRunBind(); g.belly = freshBelly();
+      g.hop = freshHop(); g.fingers = freshFingers(); g.runBind = freshRunBind(); g.belly = freshBelly();
       fakeWatch = null; radiusOkT = 0;
     }
     g.retry = function () {
@@ -3207,7 +3342,7 @@
     createLevel, buildLevel, resolveLevel, validateLevel, horseShadowFor,
     phaseAt, cycleIndex, inBlind, blindLen, radiusAt, bassBeatNear,
     zoneMul, zoneTier, isGateZone, driveFor, cycleTargetFor, layerBeats, layerCount, beatPhases, layerGain, beatsBetween, alertBlindAt, fireBrightness, dangerOf, blindWindows, coverWindows: blindWindows,
-    stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, failKindOf, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
+    stepMasked, nextStepAt, nearestMaskBeat, fingerLayer, huntWalking, layerBeatsIn, nearestLayerBeat, visualAidFor, failLinesFor, failLineFor, failKindOf, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
     forward, yawTo, angDiff, inRect, mulberry32, inBackArc, backAngle, freezeFor, backEarMul, beatGrid, tapJudge
   };
 });

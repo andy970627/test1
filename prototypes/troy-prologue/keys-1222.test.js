@@ -8,14 +8,14 @@ const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
 const line = (re) => { const m = re.exec(html); assert.ok(m, '找不到 ' + re); return m[0]; };
 const feetLine = line(/const FEET_KEYS = .*;/);
-const tables = [...feetLine.matchAll(/\{([^}]*)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/(\w+): '([LR])'/g)].map((x) => [x[1], x[2]])));
-const [left, mouse, duo, thumb, dflt] = tables;
+const tables = [...feetLine.matchAll(/\{([^}]*)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/(\w+): '([LR])'/g)].map((x) => [x[1], x[2]]))).filter((t) => Object.keys(t).length);
+const [left, mouse, duo, thumb, dflt] = tables;   // 雙指雙層節拍（layer）沒有左右腳，空表已濾掉
 // 其他動作佔用的鍵：屏息、互動、安撫、衝刺、蹲、暫停、重來、標記問題
 const RESERVED = ['Space', 'KeyE', 'KeyQ', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight', 'KeyP', 'Escape', 'KeyR', 'KeyB'];
 
 test('按鍵預設：12/23 起沒帶 ?keys 就是甲（D 左腳、F 右腳），?keys=fj 退回 F、J', () => {
   assert.deepEqual(dflt, { KeyF: 'L', KeyJ: 'R' }, 'fj 那一套還在');
-  assert.match(html, /const KEYS_Q = !FEET_Q \? null : \['left', 'mouse', 'kbd', 'fj', 'duo', 'hit', 'thumb'\]\.includes\(URLQ\.get\('keys'\)\) \? URLQ\.get\('keys'\) : 'left';/, '只認七個值，其他一律甲；只在左右腳操作下有用');
+  assert.match(html, /const KEYS_Q = !FEET_Q \? null : \['left', 'mouse', 'kbd', 'fj', 'duo', 'hit', 'thumb', 'layer', 'gear'\]\.includes\(URLQ\.get\('keys'\)\) \? URLQ\.get\('keys'\) : 'left';/, '只認九個值，其他一律甲；只在左右腳操作下有用');
 });
 
 test('按鍵試玩版：三套各有左右兩隻腳，而且不撞到其他動作的鍵', () => {
@@ -25,7 +25,7 @@ test('按鍵試玩版：三套各有左右兩隻腳，而且不撞到其他動�
   assert.deepEqual(thumb, { Space: 'L', KeyF: 'R' }, '12/23 拇指＋食指：空白鍵左腳、F 右腳');
   assert.match(html, /breath: \(!SPACE_FOOT && k\('Space'\)\) \|\| mouseBreath/, '空白鍵當腳時不再屏息，屏息只剩右鍵');
   assert.match(html, /e\.code === 'Space' && !SPACE_FOOT\) \{ pend\.beatTap/, '空白鍵當腳時不當節拍鍵');
-  assert.match(html, /const FEET_KEYS = KEYS_Q === 'left' \|\| KEYS_Q === 'hit' \?/, '12/23 左手走、右手打重拍：腳鍵跟甲一樣');
+  assert.match(html, /const FEET_KEYS = LAYER_Q \? \{\} : KEYS_Q === 'left' \|\| KEYS_Q === 'hit' \?/, '12/23 左手走、右手打重拍：腳鍵跟甲一樣');
   assert.match(html, /KEYS_Q === 'hit' && e\.button === 0 && \(locked \|\| NOLOCK\)\) \{[^\n]*\n[^\n]*pend\.dash = true/, '滑鼠左鍵＝衝刺');
   assert.match(html, /KEYS_Q === 'duo' && e\.button === 0 && \(locked \|\| NOLOCK\)/, '還沒鎖住滑鼠的那一下不算一步');
   for (const t of tables) {

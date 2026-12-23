@@ -55,6 +55,7 @@
 | `search_start` | `searchStart` | 追兵進影子開始搜 |
 | `search_done` | `searchDone` | 搜完沒找到 |
 | `step_masked` | `stepMasked` | 踩在鼓點上的一步（被蓋住） |
+| （12/23）雙指雙層節拍（`?keys=layer`） | 沿用 `step_masked`、`step_loud`、`hop`、`dash` | 沒有新事件；腳步帶 `len` 不帶 `foot`；同拍小衝先發腳步再發 `hop`（`ok: true`），平常也會有 |
 |（12/21）`step_masked`／`step_loud` 多帶 `foot`、`len` | 左右腳（`?ctl=feet`） | 這一步是哪隻腳（'L'／'R'）與步長公尺；只在 FEET_MODE 開時有 |
 | `step_loud` | `stepLoud` | 離拍的一步（被聽到） |
 | `takedown` | `takedown` | 暗殺成功 |
