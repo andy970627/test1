@@ -3,6 +3,8 @@
  *
  *   node tools/telemetry/hunt-escape-sim.mjs                      # 期末七段地圖，三種躲法各 200 次
  *   node tools/telemetry/hunt-escape-sim.mjs --n 200 --strats run,random,hide --max 60 --json out.json
+ *   node tools/telemetry/hunt-escape-sim.mjs --page --t '{"HUNT_NAV":true}'   # 用整關正式開關，再疊上要比的常數
+ *   node tools/telemetry/hunt-escape-sim.mjs --page --blocked --strats stand,run,circle,hide   # 你和追兵一開始隔著障礙物
  *
  * 做法（每次）：
  *   1. 用 σ0.12 程式玩家（bot.js makeBot）照路線走，走到指定的段（第 2 段起、不含腹中，依序輪流）。
@@ -31,7 +33,9 @@ const DT = 1 / 60;
 export const STRATS = {
   run: { name: '只按住 Shift 跑' },
   random: { name: '亂跑不躲' },
-  hide: { name: '躲影子（現行程式玩家）' }
+  hide: { name: '躲影子（現行程式玩家）' },
+  stand: { name: '站著不動' },
+  circle: { name: '繞著障礙物躲' }
 };
 
 const nearestHunter = (g) => {
@@ -82,17 +86,70 @@ function makeRandom(seed) {
   };
 }
 
+/** 繞著障礙物躲：每 0.25 秒看 16 個方向，挑走過去後和追兵隔著東西、又離他遠的。 */
+function makeCircler(level) {
+  const geo = geometry(level);
+  let until = -1, dir = null;
+  return (g) => {
+    const pl = g.player, t = g.time, q = nearestHunter(g);
+    if (!q) return {};
+    if (t >= until || !dir) {
+      until = t + 0.25; let best = -1e9;
+      for (let i = 0; i < 16; i++) {
+        const a = i * Math.PI / 8, x = pl.x + Math.cos(a) * 0.9, z = pl.z + Math.sin(a) * 0.9;
+        if (!geo.free(x, z) || !geo.free(pl.x + Math.cos(a) * 0.45, pl.z + Math.sin(a) * 0.45)) continue;
+        const v = Math.hypot(x - q.x, z - q.z) + (geo.between(q.x, q.z, x, z) ? 3 : 0);
+        if (v > best) { best = v; dir = { x: Math.cos(a), z: Math.sin(a) }; }
+      }
+    }
+    return dir ? { mx: dir.x, mz: dir.z, run: true } : {};
+  };
+}
+
+/** 碰撞塊的簡單幾何：free＝站得下人；between＝兩點之間隔著東西（留衛兵半徑）。 */
+function geometry(level) {
+  const rects = level.walls.flatMap((w) => w.walkCore || [w]);
+  const free = (x, z) => x > 0.35 && z > 0.35 && x < 89.6 && z < 29.6
+    && !rects.some((w) => Math.hypot(x - Math.max(w.x0, Math.min(x, w.x1)), z - Math.max(w.z0, Math.min(z, w.z1))) < 0.35);
+  const between = (ax, az, bx, bz) => {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1);
+    for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (rects.some((w) => x > w.x0 - 0.25 && x < w.x1 + 0.25 && z > w.z0 - 0.25 && z < w.z1 + 0.25)) return true; }
+    return false;
+  };
+  return { free, between };
+}
+
+/** 隔著障礙物的情境：直接把你和一名衛兵放在障礙物兩側、相距 3～8 公尺，然後他發現你。 */
+function placeBlocked(level, g, zone, seed) {
+  const geo = geometry(level), rng = R.mulberry32(seed * 977 + 5), A = level.zones[zone].area;
+  const qs = g.guards.filter((q) => q.active && q.state === 'patrol');
+  if (!qs.length) return null;
+  const q = qs[Math.floor(rng() * qs.length)];
+  for (let k = 0; k < 4000; k++) {
+    const px = A.x0 + rng() * (A.x1 - A.x0), pz = rng() * 30, a = rng() * Math.PI * 2, d = 3 + rng() * 5, x = px + Math.cos(a) * d, z = pz + Math.sin(a) * d;
+    if (x < A.x0 || x > A.x1 || !geo.free(px, pz) || !geo.free(x, z) || !geo.between(x, z, px, pz)) continue;
+    g.player.x = px; g.player.z = pz; q.x = x; q.z = z;
+    return q;
+  }
+  return null;
+}
+
 /**
  * 跑一次。回傳 {seed, zone, skip, end: 'escape'|'caught'|'still', dur, dist0, others, called, joined, cause}。
  */
 export function runOne(level, seed, strat, zone, o = {}) {
   const maxT = o.max || 60, waitT = 120;
   const t0 = (seed * 1.37) % 10;
-  const g = R.createLevel({ t0, seed, level, T: { COVER_MODE: true } });
+  const g = R.createLevel({ t0, seed, level, startZone: o.blocked ? zone : undefined, T: Object.assign({ COVER_MODE: true }, o.T) });
   const bot = Bots.makeBot(Object.assign({ cover: true, sigma: 0.12, seed }, Bots.forBotLevel(level)));
   let t = 2, enterT = null, trig = null;
   g.step(t, {}); g.step(t, { start: true });
   const res = { seed, zone, skip: null };
+  if (o.blocked) {
+    const q = placeBlocked(level, g, zone, seed);
+    if (!q || !g.forceHunt(q.id)) { res.skip = 'no_place'; return res; }
+    res.hunter = q.id; res.dist0 = Math.hypot(q.x - g.player.x, q.z - g.player.z); trig = t;
+  }
   // 前半段：程式玩家走到指定段，等時機
   while (!trig) {
     t += DT;
@@ -122,7 +179,7 @@ export function runOne(level, seed, strat, zone, o = {}) {
     trig = t;
   }
   // 後半段：換成要量的躲法
-  const ctl = strat === 'run' ? makeRunner() : strat === 'random' ? makeRandom(seed) : bot;
+  const ctl = strat === 'run' ? makeRunner() : strat === 'random' ? makeRandom(seed) : strat === 'stand' ? () => ({}) : strat === 'circle' ? makeCircler(level) : bot;
   const huntIds = new Set([res.hunter]), called = new Set();
   let sawAlerted = 0;
   for (const e of g.drain()) if (e.type === 'sfx' && e.a === 'hunt_call') for (const id of e.called || []) called.add(id);
@@ -210,12 +267,15 @@ export function report(level, res, o = {}) {
 }
 
 function main(argv) {
-  const o = { n: 200, strats: 'run,random,hide', max: 60, json: null };
+  const o = { n: 200, strats: 'run,random,hide', max: 60, json: null, T: {} };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--n') o.n = +argv[++i];
     else if (argv[i] === '--strats') o.strats = argv[++i];
     else if (argv[i] === '--max') o.max = +argv[++i];
     else if (argv[i] === '--json') o.json = argv[++i];
+    else if (argv[i] === '--blocked') o.blocked = true;
+    else if (argv[i] === '--page') { o.T = Object.assign({}, require('./feet-player.js').PAGE_T, { GUARD_NAV: true }, o.T); delete o.T.FEET_MODE; }
+    else if (argv[i] === '--t') Object.assign(o.T, JSON.parse(argv[++i]));
   }
   const level = R.resolveLevel(require(FINAL));
   const t0 = Date.now();
