@@ -100,6 +100,20 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'etipkill', name: '背後放倒的 E 鍵', test: 'E 鍵要不要幫你提示「現在按」的時機', what: '衛兵背對你站著。走到他背後，等最響的一擊落下按 <kbd>E</kbd>', look: '鍵一直亮著會不會害你太早按；只在那一下才亮，來不來得及反應',
+      vers: [
+        { k: '平常半透明，最響一擊變亮', q: FORMAL + '&lab=backstab&etipkill=glow', rec: true },
+        { k: '一直亮著', q: FORMAL + '&lab=backstab', note: '現在的預設' },
+        { k: '只在最響一擊出現', q: FORMAL + '&lab=backstab&etipkill=beat', note: '只亮約 0.6 秒' },
+        { k: '舊版 沒有鍵', q: FORMAL + '&lab=backstab&etip=old' },
+      ] },
+    { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '直接從第 2 區開始，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
+      vers: [
+        { k: '丁 雙手輪流', q: FORMAL + '&gate=hits&startZone=2&keys=duo', rec: true, note: 'F 左腳、滑鼠左鍵右腳' },
+        { k: '己 右手打重拍', q: FORMAL + '&gate=hits&startZone=2&keys=hit', note: 'D F 走路，最響一擊時點滑鼠左鍵衝刺' },
+        { k: '戊 空白鍵＋F', q: FORMAL + '&gate=hits&startZone=2&keys=thumb', note: '左手空白鍵左腳、F 右腳；屏息改按住右鍵' },
+        { k: '甲 現在的預設', q: RUN + '&startZone=2', note: 'D F 走路，D＋F 一起按衝刺' },
+      ] },
     { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>D</kbd>＋<kbd>F</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
       vers: [
         { k: '丙 正面被抓、背後被追', q: RUN + '&startZone=5&contact=mix', rec: true, note: '已選定' },
@@ -122,6 +136,11 @@
       ] },
     { id: 'report', name: '暫停時試看試聽', pr: 106, test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
+    { id: 'huntnav', name: '追你的衛兵會不會繞路', pr: 116, test: '躲到建築另一側時，追你的衛兵該被擋住，還是繞過來', what: '故意踩錯拍讓衛兵追你，再繞著酒館或車子跑', look: '他頂在牆邊，還是從旁邊繞過來',
+      vers: [
+        { k: '現況 不會繞', q: RUN + '&startZone=4', rec: true, note: '躲到建築後面常能甩掉他' },
+        { k: '會繞', q: RUN + '&startZone=4&nav=hunt', note: '難很多，幾乎都追得到' },
+      ] },
   ];
   function trialUrl(t, v) {
     if (!t.branch) return game(v.q);

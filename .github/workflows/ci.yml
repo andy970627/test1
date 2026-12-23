@@ -92,6 +92,9 @@ jobs:
       - name: 冒煙表寫進執行摘要
         if: always()
         run: cat smoke.md >> "$GITHUB_STEP_SUMMARY" || true
+      # 12/23：畫面有、碰撞沒有的新東西就失敗（已知項目列在腳本的 KNOWN）
+      - name: 看得到卻穿得過的東西
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tools/playtest-scan/ghost-scan.mjs
       # 12/18：流程冒煙（tools/flow-smoke.mjs）——大廳、腹中、暫停、失敗畫面、踩拍量測、短展示換人；--strict 讓已修好的舊 bug 再出現就算失敗。
       #   還沒在真的瀏覽器跑過，先設成失敗不擋（continue-on-error）；第一次結果確認合理後拿掉這行。
       - name: 流程冒煙測試（先不擋）

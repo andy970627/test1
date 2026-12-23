@@ -5,8 +5,10 @@
   整關順暢度自動測試（12/23 量測角色）。正式遊戲 index.html 完全不改：這一頁把遊戲放在同源的框架裡，
   從 window.TroyDebug 接手鏡頭和玩家位置，沿著關卡的 botRoute 走完腹中到城門，再被追一段，最後在最重的那一區做「改了會省多少」的對照。
   網址參數：auto=1 不等人按（自動測試用）｜laps=2 走幾圈（看記憶體會不會一直長）｜speed=3 每秒走幾公尺｜ab=0 跳過對照
+           breath=1 走路時畫面當作一直屏息（量屏息才出現的東西）｜其他參數（例如 nav=old、shortdrum=1、cwarn=3）原樣傳給遊戲
            res=full｜low｜0.6 傳給遊戲的 a3res（無頭瀏覽器會自動降解析度，要量原尺寸就帶 full）｜mute=1 靜音
   結果：畫面上一張表，window.PERF_RESULT 是同一份 JSON，「複製結果」可以貼回對話。
+  版本：R.build.id 是遊戲程式內容算出來的 8 碼，內容一樣就一樣；要查是哪個提交，跑 node tools/perf-version.mjs <提交或分支> 比對。
   衛兵：走路時察覺不到你（那一步把玩家高度當成 50 公尺），被追那一段才放開，而且抓不到你。
 -->
 <link rel="stylesheet" href="../ui-tokens.css">
@@ -39,24 +41,43 @@
 <div id="hud" hidden></div>
 <div id="panel"><div id="body">
   <h1>看你的電腦跑起來順不順</h1>
-  <p>按下開始後不用操作，畫面會自己從木馬腹中走到城門、被衛兵追一段，再試幾種省力的設定。全程約兩分半，結束會出現一張表。</p>
+  <p>按下開始後不用操作，畫面會自己從木馬腹中走到城門、被衛兵追一段，再試幾種省力的設定。結束會出現一張表。</p>
+  <p>有些停頓要玩一分鐘以後才出現，所以定版後請選「跑久一點」。</p>
   <p class="dim">請用發表當天的電腦和瀏覽器，接上電源，把視窗放到最大，跑的時候不要切到別的分頁。</p>
-  <div class="row"><button id="go" disabled>載入中…</button><a href="../switch.html">回測試入口</a></div>
+  <p class="dim" id="ver">版本讀取中…</p>
+  <div class="row"><button id="go" disabled>載入中…</button><button id="go5" class="sub" disabled>跑久一點（5 圈，約 7 分鐘）</button><a href="../switch.html">回測試入口</a></div>
 </div></div>
 <script>
 (() => {
   'use strict';
   const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-  const AUTO = Q.get('auto') === '1', LAPS = Math.max(1, Math.min(50, parseInt(Q.get('laps'), 10) || 1));
+  const AUTO = Q.get('auto') === '1', BREATH = Q.get('breath') === '1', LONG_LAPS = 5;
+  let LAPS = Math.max(1, Math.min(50, parseInt(Q.get('laps'), 10) || 1));
   const SPEED = Math.max(.5, Math.min(20, parseFloat(Q.get('speed')) || 3)), AB = Q.get('ab') !== '0', AB_N = AUTO ? 12 : 60;
   const BELLY_S = 6, HUNT_S = 8, SETTLE_S = 1, SAMPLE_EVERY = 15;   // 腹中站幾秒、被追幾秒、開局後先不算的秒數、每幾幀量一次「做完一幀要多久」
   const HITCH = 50;                                                 // 一格超過 50 毫秒（不到 20 fps）就算卡一下
   const f = $('game');
+  // 這一頁自己用的、和開局位置有關的參數不往下傳；其餘（新設計的開關）原樣給遊戲
+  function extra() {
+    const own = ['auto', 'laps', 'speed', 'ab', 'res', 'mute', 'perf', 'breath', 'map', 'art', 'gate', 'clean', 'aid', 'nolock', 'lobby', 'story', 'calib', 'teach', 'startZone', 'from'];
+    let o = ''; for (const [k, v] of Q) if (!own.includes(k)) o += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(v);
+    return o;
+  }
   // story、calib 關掉才能直接進腹中；startZone=1＝腹中
-  const gq = 'map=final&art=3&gate=hits&clean=1&aid=on&nolock=1&lobby=0&story=0&calib=0&teach=0&startZone=1' + (Q.get('mute') === '1' ? '&mute=1' : '') + (Q.get('perf') === '0' ? '&perf=0' : '') + (Q.get('res') ? '&a3res=' + encodeURIComponent(Q.get('res')) : '');
-  const R = window.PERF_RESULT = { v: 1, when: new Date().toISOString(), done: false, env: {}, load: {}, zones: [], hitches: [], laps: [], ab: null, errors: [] };
+  const gq = 'map=final&art=3&gate=hits&clean=1&aid=on&nolock=1&lobby=0&story=0&calib=0&teach=0&startZone=1' + (Q.get('mute') === '1' ? '&mute=1' : '') + (Q.get('perf') === '0' ? '&perf=0' : '') + (Q.get('res') ? '&a3res=' + encodeURIComponent(Q.get('res')) : '') + extra();
+  const R = window.PERF_RESULT = { v: 2, when: new Date().toISOString(), done: false, build: { id: null, site: location.host, updated: null, query: gq }, env: {}, load: {}, zones: [], hitches: [], laps: [], ab: null, errors: [] };
   const t00 = performance.now();
   let W = null, D = null, ren = null, gl = null, wrapped = null, st = null, running = false;
+
+  // 版本：把遊戲頁自己的程式和它載入的本站 .js 依序串起來算 8 碼（算法和 tools/perf-version.mjs 相同，要改兩邊一起改）
+  const verReady = (async () => {
+    const h = await fetch('index.html', { cache: 'no-cache' }); if (!h.ok) throw new Error(h.status);
+    const html = await h.text(), parts = [];
+    for (const m of html.matchAll(/<script(?: src="([^":?]+\.js)")?>([\s\S]*?)<\/script>/g)) parts.push(m[1] ? await fetch(m[1], { cache: 'no-cache' }).then((x) => x.text()) : m[2]);
+    let a = 0x811c9dc5; const t = parts.join('\n').replace(/\r/g, ''); for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 0x01000193);
+    R.build.id = (a >>> 0).toString(16).padStart(8, '0'); R.build.updated = h.headers.get('last-modified');
+  })().catch(() => { R.build.id = '讀不到'; }).then(() => { const e = $('ver'); if (e) e.textContent = verText(); });
+  const verText = () => '版本 ' + R.build.id + '・' + (R.build.site || '本機檔案') + (R.build.updated ? '・網站檔案時間 ' + new Date(R.build.updated).toLocaleString('zh-TW', { hour12: false }) : '') + (extra() ? '・另外開了 ' + decodeURIComponent(extra().slice(1)) : '');
 
   f.onload = () => { R.load.page = Math.round(performance.now() - t00); wait(); };
   f.src = 'index.html?' + gq;
@@ -69,10 +90,11 @@
     R.load.files = res.length; R.load.mb = +(res.reduce((a, r) => a + (r.decodedBodySize || 0), 0) / 1048576).toFixed(1);
     let gpu = ''; try { const x = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {}
     R.env = { gpu, soft: /swiftshader|llvmpipe|software|basic render/i.test(gpu), ua: navigator.userAgent, dpr: W.devicePixelRatio, css: [W.innerWidth, W.innerHeight] };
-    $('go').disabled = false; $('go').textContent = '開始';
-    if (AUTO) start();
+    $('go').disabled = $('go5').disabled = false; $('go').textContent = LAPS > 1 ? '開始（' + LAPS + ' 圈）' : '跑一圈（約 2 分鐘）'; $('go5').hidden = LAPS > 1;
+    if (AUTO) verReady.then(start);
   }
-  $('go').onclick = start;
+  $('go').onclick = () => start();
+  $('go5').onclick = () => { LAPS = LONG_LAPS; start(); };
 
   // ---------- 接手遊戲 ----------
   const parts = { step: 0, audio: 0, render: 0 };
@@ -88,24 +110,27 @@
     const segs = [{ kind: 'belly', zone: 1, name: level.zones[1].name, secs: BELLY_S }];
     for (const Z of level.zones) if (Z.id >= 2) segs.push({ kind: 'walk', zone: Z.id, name: Z.name, pts: [{ x: Z.start.x, z: Z.start.z }].concat(Z.botRoute || []) });
     segs.push({ kind: 'hunt', zone: 5, name: '被追（窄巷）', secs: HUNT_S });
-    st = { g, segs, i: 0, lap: 0, segT: 0, d: 0, x: g.player.x, z: g.player.z, yaw: g.player.yaw || 0, last: null, n: 0, warm: SETTLE_S, info: null, first: null, startAt: t0 };
+    st = { g, segs, i: 0, lap: 0, segT: 0, d: 0, x: g.player.x, z: g.player.z, yaw: g.player.yaw || 0, last: null, n: 0, warm: SETTLE_S, info: null, first: null, startAt: t0, stall: newStall() };
     for (const s of segs) s.rec = newRec();
     hookGame(g); hookLoop(); hookRender();
     if (D.actx && D.actx.state === 'suspended') D.actx.resume();
   }
+  const newStall = () => ({ max: 0, hitch: 0, stop: 0 });
   const newRec = () => ({ dt: [], cpu: [], step: [], audio: [], draw: [], work: [], calls: [], tris: [], lights: [] });
   function hookGame(g) {
     if (wrapped === g) return; wrapped = g;
-    g.T.CATCH_R = 0; g.T.CONTACT_MODE = null;                       // 抓不到你；這一局的常數副本，不影響別局
-    const step = g.step;
+    g.T.CATCH_R = 0;                                                // 抓不到你；這一局的常數副本，不影響別局
+    // 撞到衛兵的判定只在算規則那一刻關掉，算完放回去：畫面上的預警要看到它開著才會畫
+    const contact = g.T.CONTACT_MODE, step0 = g.step, step = function () { g.T.CONTACT_MODE = null; try { return step0.apply(this, arguments); } finally { g.T.CONTACT_MODE = contact; } };
     g.step = function (t, inp) {
       if (!st) return;                                                // 量完了：規則停住
       const s = st.segs[st.i], P = g.player, a = performance.now();
+      if (BREATH) P.breathing = false;                                // 規則照沒屏息跑，跑完才讓畫面以為在屏息（不會憋到沒氣）
       if (s && s.kind !== 'belly') {
         P.inBelly = false; P.x = st.x; P.z = st.z;
         const ghost = s.kind !== 'hunt'; P.y = ghost ? 50 : 0;      // 走路段：規則算距離時你在 50 公尺高，誰都察覺不到
         const r = step.call(g, t, { yaw: st.yaw, mx: 0, mz: 0 });
-        P.y = 0; P.x = st.x; P.z = st.z; parts.step += performance.now() - a; return r;
+        P.y = 0; P.x = st.x; P.z = st.z; if (BREATH && ghost) P.breathing = true; parts.step += performance.now() - a; return r;
       }
       const r = step.call(g, t, { yaw: st.yaw, mx: 0, mz: 0 }); parts.step += performance.now() - a; return r;
     };
@@ -113,7 +138,7 @@
   }
   function hookRender() {
     const r0 = ren.render;
-    ren.render = function (s, c) { const a = performance.now(); r0.call(ren, s, c); parts.render += performance.now() - a; if (st) st.info = { calls: ren.info.render.calls, tris: ren.info.render.triangles }; if (st && st.force) sync(); };
+    ren.render = function (s, c) { const a = performance.now(); r0.call(ren, s, c); parts.render += performance.now() - a; if (st && c.fov && st.segs[st.i]) st.segs[st.i].fov = Math.max(st.segs[st.i].fov || 0, c.fov); if (st) st.info = { calls: ren.info.render.calls, tris: ren.info.render.triangles }; if (st && st.force) sync(); };
   }
   function hookLoop() {
     const raf = W.requestAnimationFrame.bind(W);
@@ -160,7 +185,8 @@
     if (st.i < st.segs.length) return;
     if (window.gc) window.gc();                                      // 自動測試開了 --expose-gc 才有：先回收再讀，才看得出真的有沒有一直長
     const m = W.performance.memory;
-    R.laps.push({ sec: Math.round((performance.now() - st.first) / 1000), heapMB: m ? +(m.usedJSHeapSize / 1048576).toFixed(1) : null, geo: ren.info.memory.geometries, tex: ren.info.memory.textures, prog: ren.info.programs.length, objs: countObjs(), dom: W.document.getElementsByTagName('*').length });
+    const q = st.stall; st.stall = newStall();                       // 這一圈最長的一格、卡幾次、停 0.1 秒以上的總長（毫秒）
+    R.laps.push({ sec: Math.round((performance.now() - st.first) / 1000), max: Math.round(q.max), hitch: q.hitch, stop: Math.round(q.stop), heapMB: m ? +(m.usedJSHeapSize / 1048576).toFixed(1) : null, geo: ren.info.memory.geometries, tex: ren.info.memory.textures, prog: ren.info.programs.length, objs: countObjs(), dom: W.document.getElementsByTagName('*').length });
     if (++st.lap < LAPS) { st.i = 1; reset(); return; }             // 再走一圈（腹中不重來）
     if (AB) startAB(); else finish();
   }
@@ -179,7 +205,7 @@
     const prog = ren.info.programs.length, tex = ren.info.memory.textures, geo = ren.info.memory.geometries, zone = st.g.zone;
     // 卡一下：這一幀自己做了多久就記在這一幀（不等下一幀），順便記多了哪些東西
     if (now > st.warmAt) {
-      if (!st.prevForce && st.dtMs > 0) s.rec.dt.push(st.dtMs);
+      if (!st.prevForce && st.dtMs > 0) { s.rec.dt.push(st.dtMs); const q = st.stall; q.max = Math.max(q.max, st.dtMs); if (st.dtMs > HITCH) q.hitch++; if (st.dtMs >= 100) q.stop += st.dtMs; }
       if (!st.force) { s.rec.cpu.push(cpu); s.rec.step.push(parts.step); s.rec.audio.push(parts.audio); s.rec.draw.push(parts.render); }
       else s.rec.work.push(cpu);
       s.rec.calls.push(st.info.calls); s.rec.tris.push(st.info.tris); if (st.n % 10 === 0) s.rec.lights.push(lightsNow());
@@ -228,7 +254,7 @@
   function finish() {
     const r1 = (x) => x == null ? null : +x.toFixed(1);
     R.env.buffer = [ren.domElement.width, ren.domElement.height]; R.env.pixelRatio = ren.getPixelRatio();
-    R.zones = st.segs.map((s) => { const q = s.rec; return { name: s.name, zone: s.zone, frames: q.dt.length, fps: q.dt.length ? r1(1000 / avg(q.dt)) : null, p99: r1(pct(q.dt, .99)), max: r1(q.dt.length ? Math.max(...q.dt) : null), hitch: q.dt.filter((x) => x > HITCH).length, work: r1(med(q.work)), cpu: r1(med(q.cpu)), step: r1(med(q.step)), audio: r1(med(q.audio)), render: r1(med(q.draw)), calls: Math.round(avg(q.calls) || 0), callsMax: q.calls.length ? Math.max(...q.calls) : 0, tris: Math.round(avg(q.tris) || 0), lights: q.lights.length ? Math.max(...q.lights) : null, hunted: s.kind === 'hunt' ? !!s.hunted : undefined }; });
+    R.zones = st.segs.map((s) => { const q = s.rec; return { name: s.name, zone: s.zone, frames: q.dt.length, fps: q.dt.length ? r1(1000 / avg(q.dt)) : null, p99: r1(pct(q.dt, .99)), max: r1(q.dt.length ? Math.max(...q.dt) : null), hitch: q.dt.filter((x) => x > HITCH).length, work: r1(med(q.work)), cpu: r1(med(q.cpu)), step: r1(med(q.step)), audio: r1(med(q.audio)), render: r1(med(q.draw)), calls: Math.round(avg(q.calls) || 0), callsMax: q.calls.length ? Math.max(...q.calls) : 0, tris: Math.round(avg(q.tris) || 0), lights: q.lights.length ? Math.max(...q.lights) : null, fov: r1(s.fov), hunted: s.kind === 'hunt' ? !!s.hunted : undefined }; });
     R.done = true; st = null; window.__perfDone = true;
     f.contentWindow.document.exitPointerLock && f.contentWindow.document.exitPointerLock();
     try { D.actx.suspend(); } catch (e) {}
@@ -244,7 +270,8 @@
       + '<div class="scroll"><table><tr><th>段落</th><th>每秒幾格</th><th>最慢的 1%（毫秒）</th><th>卡幾次</th><th>畫一格要多久（毫秒）</th><th>繪製次數</th><th>燈</th></tr>'
       + Z.map((z) => '<tr><td>' + z.name + '</td><td class="' + cls(z) + '">' + z.fps + '</td><td>' + z.p99 + '</td><td>' + z.hitch + '</td><td>' + (z.work == null ? '—' : z.work) + '</td><td>' + z.calls + '</td><td>' + (z.lights == null ? '—' : z.lights) + '</td></tr>').join('') + '</table></div>'
       + (R.ab ? '<h2>改了會省多少（在「' + R.ab.zone + '」量）</h2><div class="scroll"><table><tr><th>設定</th><th>畫一格要多久（毫秒）</th><th>省多少</th></tr>' + R.ab.rows.map((r, i) => '<tr><td>' + r.k + '</td><td>' + r.ms + '</td><td>' + (i ? Math.round((1 - r.ms / b0) * 100) + '%' : '—') + '</td></tr>').join('') + '</table></div>' : '')
-      + '<p class="dim" style="margin-top:20px">載入 ' + (R.load.total / 1000).toFixed(1) + ' 秒・畫面 ' + R.env.buffer.join('×') + '・' + (R.env.gpu || '顯示卡名稱讀不到') + (R.env.soft ? '（這台沒有用到顯示卡，數字只能比各段輕重）' : '') + (R.errors.length ? '・錯誤 ' + R.errors.length + ' 個' : '') + '</p>';
+      + (R.laps.length > 1 ? '<h2>走久了會不會變慢</h2><div class="scroll"><table><tr><th>第幾圈</th><th>走到第幾秒</th><th>最久的一格（毫秒）</th><th>卡幾次</th><th>停 0.1 秒以上共多久（毫秒）</th><th>記憶體（MB）</th></tr>' + R.laps.map((l, i) => '<tr><td>' + (i + 1) + '</td><td>' + l.sec + '</td><td class="' + (l.max >= 100 ? 'bad' : l.max > HITCH ? 'mid' : 'good') + '">' + l.max + '</td><td>' + l.hitch + '</td><td>' + l.stop + '</td><td>' + (l.heapMB == null ? '—' : l.heapMB) + '</td></tr>').join('') + '</table></div>' : '')
+      + '<p class="dim" style="margin-top:20px">' + verText() + '</p><p class="dim">載入 ' + (R.load.total / 1000).toFixed(1) + ' 秒・畫面 ' + R.env.buffer.join('×') + '・' + (R.env.gpu || '顯示卡名稱讀不到') + (R.env.soft ? '（這台沒有用到顯示卡，數字只能比各段輕重）' : '') + (R.errors.length ? '・錯誤 ' + R.errors.length + ' 個' : '') + '</p>';
     $('panel').hidden = false; $('hud').hidden = true;
     $('again').onclick = () => location.reload();
     $('cp').onclick = () => {

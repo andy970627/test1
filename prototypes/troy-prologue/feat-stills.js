@@ -52,7 +52,7 @@
         const Lv = g.level || {}, H = Lv.horse || {}, gate = Lv.gate || {};
         const hc = { x: (num(H.x0, 4.5) + num(H.x1, 12.5)) / 2, z: (num(H.z0, 13) + num(H.z1, 17)) / 2 };
         if (id === 'horse') {                    // ① 木馬前，低角度仰看（從玩家爬下來那一側）
-          const d = H.drop || { x: hc.x + 4, z: hc.z + 3 }, dx = d.x - hc.x, dz = d.z - hc.z, n = Math.hypot(dx, dz) || 1;
+          const d = H.camSide || H.drop || { x: hc.x + 4, z: hc.z + 3 }, dx = d.x - hc.x, dz = d.z - hc.z, n = Math.hypot(dx, dz) || 1;
           return { pos: V3(hc.x + dx / n * 8.5, .7, hc.z + dz / n * 8.5), look: V3(hc.x, 3.2, hc.z) };
         }
         if (id === 'torch') {                    // ② 木馬下，人眼高度的側面，看著拿火把來回走的那名衛兵
