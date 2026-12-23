@@ -55,7 +55,8 @@
       if (!dir || t > until) { next = nextF = null; return out; }
       out.mx = dir.mx; out.mz = dir.mz;
       const kS = R.fingerLayer(g, 'slow'), kF = one ? (g.hunted ? null : K.TWO_LAYER.fast) : R.fingerLayer(g, 'fast');
-      if (next == null) next = beat(g, t, kS, last + 0.15);
+      if (R.huntWalking(g)) { if (next == null || next > t + 3) { const G = R.beatGrid(t, g, K.HOP_DIV); next = G.next > last + 0.3 ? G.next : G.next + G.period; } }   // 被追、走路不看拍：空白鍵只跟低鼓小衝
+      else if (next == null) next = beat(g, t, kS, last + 0.15);
       if (next != null && t >= next) { out.slow = true; out.slowAt = next; last = next; next = null; if (!a.hold) out.breath = out.breathNow = false; }
       // 快的那條：附近沒有衛兵才補拍（和人一樣，危險時放慢）
       const near = Math.min(99, ...g.guards.filter((q) => q.active && q.state !== 'down').map((q) => Math.hypot(q.x - g.player.x, q.z - g.player.z)));
@@ -66,6 +67,14 @@
       } else nextF = null;
       return out;
     };
+  }
+
+  /** 屏息像真人：想屏息持續一小段才按，按了至少撐一下，不會一直點放（踏步、衝刺、下手時照樣放開）。 */
+  function holdBreath(s, a, t) {
+    const free = a.foot || a.dash || a.takedown || (a.slow && !a.hold);
+    if (free) { s.brOn = null; s.brWant = null; return !!a.breath && !a.foot; }
+    if (a.breath) { if (s.brWant == null) s.brWant = t; if (s.brOn == null && t - s.brWant >= 0.2) s.brOn = t; } else { s.brWant = null; if (s.brOn != null && t - s.brOn >= 0.7) s.brOn = null; }
+    return s.brOn != null;
   }
 
   /** 演特定情況。每個 act：(g, base, s) → 這一幀的輸入；s 是這一命自己的記事本。回傳的 look 是要看的方向。 */
@@ -105,7 +114,7 @@
         const u = g.time - s.t0;
         if (u < 0) return {};
         if (u % 13 < 8 && !g.hunted) { const n = nearest(g); if (n && typeof g.forceHunt === 'function') g.forceHunt(n.q.id); }
-        return g.T.TWO_LAYER_MODE && g.hunted && g.huntPhase !== 'search' ? flee(g, s) : base(g);   // 左右腳：原本的程式玩家就會逃
+        return g.hunted && g.huntPhase !== 'search' ? flee(g, s) : base(g);   // 每一套按法都用同一種逃法，才比得準
       },
       /** 躲在一堆貨後面看他怎麼追過來：會繞路的版本他會走過來，不會繞的會頂在貨堆上。 */
       cart(g, base, s) {
@@ -160,6 +169,7 @@
       const list = D.DESIGNS.filter((d) => D.has(d, { feats: TF, solid: window.TroySolid, T: R.T, C: C || {}, level: window.TroyLevelFinal || {} }));
       const dn = Math.max(0, list.findIndex((d) => d.id === Q.get('d'))), design = list[dn], vn = Math.min(design.vers.length - 1, Math.max(0, Q.get('v') | 0));
       const KEYS = ['gear', 'layer'].includes(Q.get('keys')) && !TF.layer ? 'left' : KEYMAP[Q.get('keys')] ? Q.get('keys') : 'left', KM = KEYMAP[KEYS], LAYER = KEYS === 'gear' || KEYS === 'layer';
+      const lacks = Q.get('d') && list[dn].id !== Q.get('d');   // 網址指定的題，這份程式沒有那個功能（還在別的分支）
       let on = Q.get('auto') !== '0', ready = null, err = '', lib = null, level = null, player = null, note = {}, life = null, failT = null, winT = null, lookHold = 0, lastYaw = null, yawV = 0, lastT = 0;
       const lit = {};   // 鍵名 → 亮到什麼時候（performance.now）
 
@@ -192,7 +202,7 @@ body.autoOn #lockHint { display: none !important; }
       const box = el('div', 'ap'), st = el('div', 'st'), stB = el('b'), stBtn = el('button'), caps = el('div', 'caps'), nav = el('div', 'nav'), prev = el('button', '', '‹'), next = el('button', '', '›'), vers = el('div', 'vers');
       prev.title = '上一題（−）'; next.title = '下一題（＝）'; prev.setAttribute('aria-label', '上一題'); next.setAttribute('aria-label', '下一題');
       st.append(stB, stBtn); nav.append(prev, el('b', '', design.name), next);
-      box.append(st, caps, nav, el('div', 'see', KIND[design.kind] + '。' + design.see), vers, el('div', 'hint', 'T 換手・[ ] 換版本・− ＝ 換題目・H 收起'));
+      box.append(st, caps, nav, el('div', 'see', KIND[design.kind] + '。' + design.see), vers, el('div', 'hint', (lacks ? '網址指定的那一題，這份程式還沒有，先看這一題。' : '') + 'T 換手・[ ] 換版本・− ＝ 換題目・H 收起'));
       const capNames = LAYER ? [KM[0], KM[1], 'E', KM[3]] : [KM[0], KM[1], 'E', KM[3]], capEl = {};
       for (const n of new Set(capNames)) { capEl[n] = el('i', '', n); caps.append(capEl[n]); }
       design.vers.forEach((v, i) => { const b = el('button', i === vn ? 'cur' : '', v.k + (v.base ? '（現在）' : v.rec ? ' ★' : '')); b.onclick = () => go(dn, i); vers.append(b); });
@@ -268,7 +278,7 @@ body.autoOn #lockHint { display: none !important; }
           if (!on || !lib || !g || g.phase !== 'play') return;
           if (!player || life !== g) newPlayer(g);
           const t = g.time, dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
-          const a = player(g);
+          const a = player(g); a.breath = a.breathNow = holdBreath(note, a, t);
           for (const k of ['breath', 'breathNow', 'dash', 'takedown', 'calm', 'beatTap', 'beatUp', 'interact', 'run', 'crouch', 'slow']) I[k] = !!a[k];
           I.foot = a.foot || null; I.footAt = a.footAt; I.fast = a.fast || null; I.slowAt = a.slowAt; I.fastAt = a.fastAt; I.actAt = I.calmAt = I.moveAt = undefined;
           I.mx = a.mx || 0; I.mz = a.mz || 0;
@@ -299,5 +309,5 @@ body.autoOn #lockHint { display: none !important; }
       };
     },
   };
-  if (typeof module !== 'undefined' && module.exports) module.exports = { makeLayerPlayer, makeActs, headTo, turnHead, KEYMAP };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { makeLayerPlayer, makeActs, headTo, turnHead, holdBreath, KEYMAP };
 })();
