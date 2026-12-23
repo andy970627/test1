@@ -281,3 +281,49 @@ test('丙：規則預設不變（single），試玩頁才用；?layerhunt=single
   assert.match(html, /opts\.T\.TWO_LAYER_HUNT_MODE = lh === 'single'/);
   assert.match(html, /CHASE_Q = LAYER_Q && URLQ\.get\('chase'\) === '1'/);
 });
+
+// ---------- 屏息時按其他鍵也要能觸發（BREATH_ACT，12/23） ----------
+const AIR = { breath: true, breathNow: true };
+test('屏息中踩鼓照樣走、屏息不中斷；步子變小、氣用得更快；預設關著時照舊不動', (t) => {
+  assert.equal(R.T.BREATH_ACT, null);
+  const go = (act, air) => {
+    const m = make(Object.assign({}, UP, { BREATH_ACT: act ? R.T.BREATH_ACT_TRY : null })), { g } = m, b = beat(g, 1, 1, plain); m.until(b.t - 0.3);
+    while (g.time + DT < b.t) m.step(air);
+    const x = g.player.x; m.step(Object.assign({ slow: true, slowAt: b.t, mx: 1, mz: 0 }, air)); while (g.time < b.t + 0.3) m.step(air);
+    return { d: g.player.x - x, air: g.player.breathT, on: g.player.breathing, names: m.names() };
+  };
+  const old = go(false, AIR), now = go(true, AIR), free = go(true, {});
+  t.diagnostic(`一步：不屏息 ${free.d.toFixed(2)}、屏息 ${now.d.toFixed(2)}、舊規則 ${old.d.toFixed(2)} 公尺；氣多用 ${(now.air - old.air).toFixed(2)} 秒`);
+  assert.ok(Math.abs(old.d) < 1e-6 && old.on);
+  assert.ok(now.on && Math.abs(now.d - free.d * R.T.BREATH_ACT_TRY.step) < 0.02);
+  assert.deepEqual(now.names, ['step_masked']);
+  assert.ok(Math.abs(now.air - old.air - R.T.BREATH_ACT_TRY.stepCost) < 1e-6);
+});
+
+test('屏息中：被追按住走、小衝、Shift 衝刺都能觸發；一直動約 3 秒就喘；跑起來會中斷屏息', () => {
+  const ACT = { BREATH_ACT: R.T.BREATH_ACT_TRY };
+  const m = make(Object.assign({ TWO_LAYER_HUNT_MODE: 'walk' }, UP, ACT), 'g4a'), { g } = m; g.forceHunt('g4a'); m.step({});
+  const pin = () => { const q = g.guards.find((o) => o.id === 'g4a'); q.x = 30; q.z = 12; q.knownAt = g.time; };
+  let x = g.player.x; const t0 = g.time; while (g.time < t0 + 1) { pin(); m.step(Object.assign({ mx: 1, mz: 0 }, AIR)); }
+  assert.ok(g.player.breathing && Math.abs(g.player.x - x - 2.3 * 0.6) < 0.1, (g.player.x - x).toFixed(2));
+  const b = R.beatGrid(g.time, g, 1).next; while (g.time + DT < b) { pin(); m.step(AIR); }
+  m.step(Object.assign({ slow: true, slowAt: b, mx: 1, mz: 0 }, AIR)); assert.equal(g.fingers.hops, 1);
+  while (g.player.breathing) { pin(); g.player.x = 38; m.step(Object.assign({ mx: 1, mz: 0 }, AIR)); assert.ok(g.time < t0 + 6, '氣要用得完'); }
+  assert.ok(m.evs.some((e) => e.a === 'gasp'));
+
+  const d = make(Object.assign({}, UP, ACT)), top = R.layerBeatsIn(5, 40, d.g, 0).find((q) => q.p < 1e-9); d.until(top.t - 0.1); x = d.g.player.x;
+  d.step(AIR); d.until(top.t); d.step(Object.assign({ dash: true, actAt: top.t, mx: 1, mz: 0 }, AIR));
+  assert.ok(Math.abs(d.g.player.x - x - d.g.T.DASH) < 0.05);
+
+  const r = make(Object.assign({}, UP, ACT)); for (let i = 0; i < 40; i++) r.step(Object.assign({ run: true, mx: 1, mz: 0 }, AIR));
+  assert.ok(r.g.player.running && !r.g.player.breathing);
+});
+
+test('屏息中按 E 一直都有反應（舊規則、新規則都是）；頁面只在雙指走法打開，?breathact=0 退回', () => {
+  for (const act of [null, R.T.BREATH_ACT_TRY]) {
+    const m = make(Object.assign({}, UP, { BREATH_ACT: act }), 'g4a'), { g } = m; m.until(1);
+    const q = g.guards.find((o) => o.id === 'g4a'); q.x = 39; q.z = 12; q.yaw = -Math.PI / 2; m.step(AIR); m.evs.length = 0; q.x = g.player.x + 1.2; q.z = g.player.z;
+    m.step(Object.assign({ takedown: true }, AIR)); assert.ok(m.evs.some((e) => /^takedown/.test(e.a)));
+  }
+  assert.match(html, /if \(LAYER_Q\) \{[^\n]*breathact'\) !== '0'\) opts\.T\.BREATH_ACT = /);
+});

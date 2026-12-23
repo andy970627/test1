@@ -207,6 +207,11 @@
     HIGH_P: 0.6,          // p > 0.6：範圍內移動／大聲先進高度警覺；再犯才追殺（11/09 4A）
     BREATH_HEAR: 0.6,     // 沒屏息、站著不動的呼吸聲，在 r × 0.6 內聽得到
     BREATH_MAX: 6,        // 屏息上限秒數，超過 = 喘氣（大聲）
+    // 12/23 使用者：屏息時直接按各個按鍵，應該還是要能觸發（試玩版 ?keys=gear｜layer 開，預設關＝11/15 的按住就停下）。
+    //   開著時屏息不中斷，但動起來氣用得更快：走的步子 × step、每一步多用 stepCost 秒的氣；被追時按住走多用 walkCost 倍；小衝、衝刺照原距離、多用 dashCost 秒。
+    //   跑起來就憋不住（屏息中斷，停下還按著會接回去）。氣用完照舊喘出聲。數值都是假設。
+    BREATH_ACT: null,         // {step, stepCost, walkCost, dashCost}
+    BREATH_ACT_TRY: { step: 0.6, stepCost: 0.5, walkCost: 1, dashCost: 1 },
     BREATH_RECOVER: 1.2,  // 不屏息時，屏息計量每秒恢復幾秒
     LOUD_R: 8,            // 大聲（喘氣、門閂聲）傳多遠（至少這麼遠，或 r 較大時用 r）
     WALK: 2.6,            // 潛行速度 m/s
@@ -2195,7 +2200,9 @@
       // 覆蓋走、跑、蹲的移動與衝刺（方向鍵不動、跑中斷、runHeld 歸零）；能屏息就同一幀進屏息。
       // 跑完在喘（noBreath）或喘不過氣鎖住（breathLock）時：照樣停下，但不進屏息（照現行喘的規則）；喘完仍按著就接上屏息。
       // 蹲的姿勢保留（只停移動）。報告版照舊（屏息時不能動；喘、鎖住時不擋移動）。
-      const stopHold = !!(K.MOVES_MODE && breathIn);
+      const BA = K.BREATH_ACT || null;   // 12/23 屏息時也能動（氣用得更快）；null＝照舊停下
+      if (BA && pl.running) breathIn = false;   // 跑起來憋不住
+      const stopHold = !!(K.MOVES_MODE && breathIn && !BA);
       // 屏息
       if (breathIn && !pl.breathLock && !noBreath) {
         if (!pl.breathing) { emit('sfx', 'breath_in'); pl.breathSaved = false; }
@@ -2216,6 +2223,11 @@
         if (!breathIn) pl.breathLock = false;
       }
 
+      const holdStop = pl.breathing && !BA;   // 屏息中不能動（舊規則）
+      /** 屏息中做動作多用幾秒的氣（BREATH_ACT）。 */
+      const spendBreath = (s) => { if (BA && pl.breathing) pl.breathT = Math.min(K.BREATH_MAX, pl.breathT + s); };
+      const breathStep = BA && pl.breathing ? BA.step : 1;
+
       // 走法試驗場 P2（STEP_MODE 'manual'）：在任何一名衛兵「聽得到踩歪腳步」的圈裡（巡邏中 STEP_R；查看、追殺中 SEARCH_STEP_R）
       // 每按一下方向鍵才走一步、不能跑；圈外照 P1。進圈、出圈各發一次 manual_on／manual_off。
       const strideMode = K.STEP_MODE === 'stride' || K.STEP_MODE === 'manual';
@@ -2226,7 +2238,7 @@
       // 搭配動作（MOVES_MODE）：按住 Shift 超過 RUN_HOLD 而且有方向鍵 = 跑（屏息時不能跑）；按住 Alt = 蹲（跑的時候站起來）
       let running = false, crouching = false;
       if (K.MOVES_MODE) {
-        pl.runHeld = inp.run && !pl.breathing && !stopHold ? (pl.runHeld || 0) + dt : 0;
+        pl.runHeld = inp.run && !holdStop && !stopHold ? (pl.runHeld || 0) + dt : 0;
         running = pl.runHeld >= K.RUN_HOLD - 1e-9 && Math.hypot(inp.mx, inp.mz) > 1e-6 && (!inCircle || (K.MANUAL_TRIGGER === 'light' && g.hunted));   // 12/15：看燈號時追殺中仍可跑
         // 12/20 支援（Andy 多次回報「被追時跑得贏衛兵」）：HUNT_NO_RUN 開著時，被追（含喊聲空檔）就不能跑，只能踩低鼓小衝、最響一擊衝刺、躲影子。
         //   12/15 只做了「小衝只在被追時」，跑沒拿掉：跑 5.2 公尺／秒比追兵 3 公尺／秒快，按住 Shift 一路就甩掉了
@@ -2272,7 +2284,7 @@
             emit('sfx', 'run_tap', { x: pl.x, z: pl.z, ok: J.ok, beatT: J.beatT, err: J.err });
             continue;
           }
-          if (!K.HOP_MODE || running || pl.breathing || pl.breathLock || dirLen < 1e-6) { tp.done = true; continue; }
+          if (!K.HOP_MODE || running || holdStop || (pl.breathLock && !BA) || dirLen < 1e-6) { tp.done = true; continue; }
           const J = tapJudge(tp.at, g, K.HOP_DIV, K.HOP_WIN);
           if (press && !J.ok) continue;   // 窗外：等放開（放開算踩歪；按住不放就變屏息）
           tp.done = true;
@@ -2310,7 +2322,7 @@
         const l = Math.hypot(inp.mx, inp.mz); if (l > 1e-6) { dx = inp.mx / l; dz = inp.mz / l; }
         F.at = tp.at; F.n++; F.ok = ok; F.err = -J.err; if (ok) F.hit++;
         pl.slide = null;
-        if (ok) { pl.hopBeat = J.beatT; g.fingers.hops++; pl.hopSlide = { dx: dx * len, dz: dz * len, t0: t, k: 0 }; }
+        if (ok) { spendBreath(BA && BA.dashCost); pl.hopBeat = J.beatT; g.fingers.hops++; pl.hopSlide = { dx: dx * len, dz: dz * len, t0: t, k: 0 }; }
         else { pl.chaseStallUntil = tp.at + CW.stall; pl.hopSlide = null; hopLoud = true; }
         emit('sfx', 'hop', { x: pl.x, z: pl.z, ok, beatT: J.beatT, err: J.err, len, combo: 0, to: { x: pl.x + dx * len, z: pl.z + dz * len }, hunt: true });
       };
@@ -2344,13 +2356,14 @@
           if (pair || low) {
             if (pair) { dx = Fast.mx; dz = Fast.mz; } else pl.hopBeat = J.beatT;
             const len = (pair ? LEN.both : K.HOP_LEN) * small;
-            pl.slide = null; FS.hops++;
+            pl.slide = null; FS.hops++; spendBreath(BA && BA.dashCost);
             pl.hopSlide = { dx: dx * len, dz: dz * len, t0: t, k: 0 };
             emit('sfx', 'hop', { x: pl.x, z: pl.z, ok: true, beatT: near.t, err: near.t - tp.at, len, combo: 0, to: { x: pl.x + dx * len, z: pl.z + dz * len }, hunt: !!g.hunted });
             continue;
           }
           if (pl.slide) { const S = pl.slide; moveBody(pl, S.dx * (1 - S.k), S.dz * (1 - S.k)); }   // 上一步還在滑就先走完
-          const L = (single ? LEN.hunt : fill ? K.TWO_LAYER_FILL : LEN[tp.finger]) * small * (quiet ? 1 : g.hunted && mash && K.TWO_LAYER_HUNT_MODE === 'walk' ? 0 : K.MANUAL_MASH_LEN_MUL);   // 丙：搜索時亂按也原地不動
+          const L = (single ? LEN.hunt : fill ? K.TWO_LAYER_FILL : LEN[tp.finger]) * small * (quiet ? 1 : g.hunted && mash && K.TWO_LAYER_HUNT_MODE === 'walk' ? 0 : K.MANUAL_MASH_LEN_MUL) * breathStep;   // 丙：搜索時亂按也原地不動
+          spendBreath(BA && BA.stepCost);
           pl.slide = { dx: dx * L, dz: dz * L, t0: t, k: 0 };
           const was = strideStepNow;
           strideStepNow = { masked: quiet && !(was && !was.masked), beatT: ok ? near.t : null, start: true, manual: true, len: L };   // 同一幀兩指都按：有一下歪就算出聲
@@ -2360,7 +2373,7 @@
       };
       let twoDash = null;         // 雙指雙層節拍：最響一擊兩指一起按 {at, mx, mz}
       let strideStepNow = null;   // 走法試驗場：這一幀踏出的一步 {masked, beatT, start, manual, mash}
-      if (!pl.breathing && !stopHold) {
+      if (!holdStop && !stopHold) {
         let mx = inp.mx, mz = inp.mz;
         const len = Math.hypot(mx, mz);
         if (len > 1) { mx /= len; mz /= len; }
@@ -2414,7 +2427,8 @@
             }
           }
           if (chaseWalk && pressed && !pl.slide && !pl.hopSlide && t >= pl.chaseStallUntil) {   // 按住就走，不看拍；腳步聲照固定間隔響
-            const v = CW.speed * (crouching ? K.CROUCH_SPEED_MUL : 1);
+            const v = CW.speed * (crouching ? K.CROUCH_SPEED_MUL : 1) * breathStep;
+            spendBreath(BA && BA.walkCost * dt);
             moveBody(pl, mx * v * dt, mz * v * dt);
             if (!strideStepNow && t - pl.lastStrideT >= CW.stepGap - 1e-9) { strideStepNow = { masked: false, beatT: null, start: false, len: v * CW.stepGap }; pl.lastStrideT = t; }
           }
@@ -2436,7 +2450,7 @@
           const dashBlind = blindLike(actD);
           const dashId = blind || c.alertBlind || !dashBlind ? c.blindId : 'c' + (c.index + 1);
           if (dashBlind && dashCycle !== dashId) {
-            dashCycle = dashId;
+            dashCycle = dashId; spendBreath(BA && BA.dashCost);
             let dx = mx, dz = mz;
             const l = Math.hypot(dx, dz);
             if (l < 1e-6) { const f = forward(pl.yaw); dx = f.x; dz = f.z; } else { dx /= l; dz /= l; }
@@ -2525,7 +2539,7 @@
       }
       if (hopLoud) stepLoud = true;      // 12/2 小衝踩歪：等於一步離拍的腳步
       if (runTapLoud) runLoud = true;    // 12/2 跑的踩拍踩歪：這一下出聲
-      if (pl.hopSlide && (pl.breathing || stopHold)) pl.hopSlide = null;   // 屏息就停下
+      if (pl.hopSlide && (holdStop || stopHold)) pl.hopSlide = null;   // 屏息就停下
       walking = walked;
       if (g.hunted) {
         if (walked) g.huntIdleT = 0;

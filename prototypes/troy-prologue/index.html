@@ -3594,7 +3594,7 @@ function newGame() {
       const cr = parseFloat(URLQ.get('contactr')), fr = parseFloat(URLQ.get('facer'));
       if (cr > 0 && cr <= 3) opts.T.CONTACT_R = cr; if (fr >= 0 && fr <= 6) opts.T.CONTACT_FACE_R = fr; } }
   if (FEET_Q) { opts.T.FEET_MODE = true; if (opts.T.STEP_MODE !== 'manual') opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_MASH = true; }   // 12/21 左右腳
-  if (LAYER_Q) { opts.T.TWO_LAYER_MODE = true; opts.T.TWO_LAYER_ONE = GEAR_Q; if (GEAR_UP) { const U = RissetRules.T.TWO_LAYER_UP; opts.T.TWO_LAYER = U.TWO_LAYER; opts.T.TWO_LAYER_FILL = U.TWO_LAYER_FILL; opts.T.TWO_LAYER_LEN = Object.assign({}, RissetRules.T.TWO_LAYER_LEN, { slow: U.slowLen }); } const lh = URLQ.get('layerhunt'); opts.T.TWO_LAYER_HUNT_MODE = lh === 'single' || (!GEAR_Q && (lh === 'shift' || lh === 'same')) ? lh : 'walk'; if (CHASE_Q) opts.T.REFLEX_MAX = 0; }   // 12/23 雙指雙層節拍
+  if (LAYER_Q) { opts.T.TWO_LAYER_MODE = true; opts.T.TWO_LAYER_ONE = GEAR_Q; if (GEAR_UP) { const U = RissetRules.T.TWO_LAYER_UP; opts.T.TWO_LAYER = U.TWO_LAYER; opts.T.TWO_LAYER_FILL = U.TWO_LAYER_FILL; opts.T.TWO_LAYER_LEN = Object.assign({}, RissetRules.T.TWO_LAYER_LEN, { slow: U.slowLen }); } const lh = URLQ.get('layerhunt'); opts.T.TWO_LAYER_HUNT_MODE = lh === 'single' || (!GEAR_Q && (lh === 'shift' || lh === 'same')) ? lh : 'walk'; if (CHASE_Q) opts.T.REFLEX_MAX = 0; if (URLQ.get('breathact') !== '0') opts.T.BREATH_ACT = RissetRules.T.BREATH_ACT_TRY; }   // 12/23 雙指雙層節拍
   if (LAB === 'walk' && STEP_Q && !FEET_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
   if (LAB) opts.lab = LAB === 'flash' ? 'run' : LAB;          // ?lab=flash（2026-11-14 發想第 4 節）只動畫面：借規則 run 試驗場的場景（第 2 區、衛兵照常、出口擋住）
@@ -4172,7 +4172,7 @@ const HINT_TRIM = URLQ.get('hints') !== 'full';
 const HOLD_KEY = LAYER_Q ? '右鍵' : '空白鍵';   // 12/23 雙指走法：空白鍵拿去踩鼓，屏息改右鍵
 const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵, 接著出的第二則（可省）]；數字照規則常數；12/3 照設計席審查 4.1 改寫（按鍵在前、約 12 字、一句只教一件事）
   blind: () => FEET_Q ? [KL.pair + ' 最響一擊落下時踩', '最響一擊時踩'] : ['W A S D 最響一擊落下就走', '最響一擊時走'],
-  breath: () => [HOLD_KEY + ' 按住屏息，站著別動', HOLD_KEY + ' 屏息'],
+  breath: () => [HOLD_KEY + (LAYER_Q && URLQ.get('breathact') !== '0' ? ' 按住屏息，走動會更快用完氣' : ' 按住屏息，站著別動'), HOLD_KEY + ' 屏息'],
   dash: () => FEET_Q ? [KL.chord + ' ' + (KL.tog || '一起按') + '＝衝刺，最響一擊時才不出聲', KL.chord + ' 衝刺'] : ['Shift 按住跑，很吵', 'Shift 跑', 'Shift 最響一擊時點一下衝'],
   hunted: () => K().HUNT_NO_RUN ? ['被追了：空白鍵 小衝，躲進暗處', '空白鍵 小衝躲開'] : ['Shift 跑開，躲進陰影', 'Shift 跑'],   // 12/22：「踩低鼓」看不懂，改說要做什麼   // 12/20 支援：被追不能跑時改教小衝
   huntSearch: () => ['他在找你：躲在暗處，他走近就按住 ' + HOLD_KEY + ' 屏息', '他走近就按住 ' + HOLD_KEY],
@@ -7048,7 +7048,7 @@ if (FEET_Q) {
 }
 if (FEET_Q) {
   const d = document.createElement('div'); d.id = 'feetKeys';
-  d.textContent = GEAR_Q ? '空白鍵 ' + (GEAR_UP ? '踩主要的鼓＝一步' : '踩慢的鼓＝一大步') + '・兩下中間多補一下＝變快・W A S D 按住＝往哪邊走・變快後踩中最響一擊＝衝刺・右鍵屏息' : LAYER_Q ? '空白鍵 踩慢的鼓＝往按住的方向一大步・W A S D 踩快的鼓＝往那邊一小步・同一下一起踩＝小衝，最響一擊時＝衝刺・右鍵屏息' : KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + '＝衝刺・' + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : '');
+  d.textContent = GEAR_Q ? '空白鍵 ' + (GEAR_UP ? '踩主要的鼓＝一步' : '踩慢的鼓＝一大步') + '・兩下中間多補一下＝變快・W A S D 按住＝往哪邊走・變快後踩中最響一擊＝衝刺・右鍵屏息（還能走，但更快用完氣）' : LAYER_Q ? '空白鍵 踩慢的鼓＝往按住的方向一大步・W A S D 踩快的鼓＝往那邊一小步・同一下一起踩＝小衝，最響一擊時＝衝刺・右鍵屏息' : KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + '＝衝刺・' + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : '');
   $('breath').appendChild(d);   // 12/23 掛進屏息欄：暫停、失敗、字卡、過關時跟著 HUD 收起來
 }
 // 返回鈕：從哪個入口進來就回哪個入口（../nav.js 決定去處，也負責換按鈕上的名稱）；沒載到或沒有入口可去就隱藏

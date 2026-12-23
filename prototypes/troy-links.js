@@ -100,6 +100,12 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'breathact', branch: 'claude/project-thread-0zkht3', name: '屏息時也能動', test: '按住屏息時，其他鍵還能不能用', what: '按住滑鼠右鍵屏息，同時按住 <kbd>W</kbd> 用 <kbd>空白鍵</kbd> 踩鼓。步子會變小，下面的屏息格也掉得更快，用完會喘出聲', look: '邊屏息邊走會不會太划算，或是氣用得太快；被追時也試一次',
+      vers: [
+        { k: '屏息還能動，但更快用完氣', q: FORMAL + '&gate=hits&startZone=2&keys=gear&gear=up', rec: true },
+        { k: '同上，開場就被追', q: FORMAL + '&gate=hits&startZone=2&keys=gear&gear=up&chase=1' },
+        { k: '舊的 屏息就停下', q: FORMAL + '&gate=hits&startZone=2&keys=gear&gear=up&breathact=0' },
+      ] },
     { id: 'gear', branch: 'claude/project-thread-0zkht3', name: '一鍵換檔', test: '一根手指打拍就能換兩種速度，有沒有比兩指好按', what: '按住 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 決定往哪邊，<kbd>空白鍵</kbd> 打拍。先只踩慢的鼓走一段，再在兩下中間多補一下，就會變快；變快後踩中最響一擊＝衝刺。屏息改按住滑鼠右鍵', look: '換快換慢順不順手、感覺得出變快嗎；和兩指那版比哪個好玩',
       vers: [
         { k: 'A2 一鍵換檔，拍子密一倍', q: FORMAL + '&gate=hits&startZone=2&keys=gear&gear=up', rec: true, note: '慢速時約 0.6～1.2 秒一下' },
