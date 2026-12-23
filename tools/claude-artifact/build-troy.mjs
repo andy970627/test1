@@ -1,5 +1,5 @@
 // 把木馬之夜打包成 claude.ai 試玩頁（Artifact）要發布的資料夾。
-// 用法：node tools/claude-artifact/build-troy.mjs <輸出資料夾>
+// 用法：node tools/claude-artifact/build-troy.mjs <輸出資料夾> [--home=autoplay.html]（--home：打開試玩頁先到哪一頁，預設測試入口 switch.html）
 // 做的事（12/11 加第 4 點）：
 //   1. index.html 是片段，包上 doctype 外殼，補 claude:search 說明。
 //   2. ../ui-tokens.css、../nav.js、../beatstrip.js 改成同層（Artifact 沒有上一層），telemetry.js 也放同層。
@@ -14,10 +14,12 @@ const DEFAULT_Q = 'map=final&art=3&gate=hits';   // 正式畫面（shared-howto.
 const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const P = path.join(repo, 'prototypes/troy-prologue');
 const out = path.resolve(process.argv[2] || 'dist-claude-troy');
+const HOME = (process.argv.find((a) => a.startsWith('--home=')) || '--home=switch.html').slice(7);
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'vendor/fonts'), { recursive: true });
 
 const same = ['audio.js', 'calibration.js', 'risset.js', 'level-troy.js', 'level-troy-final.js', 'level-troy-demo.js',
+  'bot.js', 'feet-player.js', 'autoplay-designs.js',   // 12/23 自動玩（?auto=1）才載的程式玩家與題目清單
   ...fs.readdirSync(P).filter((f) => /^feat-.*\.js$/.test(f))];
 for (const f of same) fs.copyFileSync(path.join(P, f), path.join(out, f));
 fs.copyFileSync(path.join(P, 'vendor/three.min.js'), path.join(out, 'vendor/three.min.js'));
@@ -43,7 +45,7 @@ const BUNDLE_FLAG = '<script>window.ODY_BUNDLE=1;</script>';
 //   12/14 使用者「开启首页要在全部入口」：什麼參數都沒帶（剛打開試玩頁）就先去測試入口 switch.html；要直接進遊戲的連結都帶參數（troy-links.js game()）。
 const shim = BUNDLE_FLAG + `<script>(function(){if(location.search&&location.search!=='?')return;var q='?${DEFAULT_Q}';` +
   `var h=/^#q=(.+)$/.exec(location.hash||'');if(h){try{q='?'+decodeURIComponent(h[1]);}catch(e){}}` +
-  `else{try{location.replace('switch.html');return;}catch(e){}}` +
+  `else{try{location.replace('${HOME}');return;}catch(e){}}` +
   `try{history.replaceState(history.state,'',q+location.hash);}catch(e){}` +
   `if(location.search!==q){try{location.replace(q+location.hash);}catch(e){}}})();</script>\n`;
 const head = '<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
@@ -59,6 +61,12 @@ for (const f of extra) {
   if (!h.includes('<head>')) throw new Error(f + ' 找不到 <head>');
   h = h.replace('<head>', '<head>\n' + BUNDLE_FLAG);
   fs.writeFileSync(path.join(out, f), h);
+}
+
+// 12/23：自動玩清單頁（程式玩給你看，可半路接手）
+{
+  const h = fs.readFileSync(path.join(P, 'autoplay.html'), 'utf8');
+  fs.writeFileSync(path.join(out, 'autoplay.html'), h.replace('<head>', '<head>\n' + BUNDLE_FLAG));
 }
 
 // 12/14：加速感試聽頁 audio-test.html 也放進來（測試入口有連過去）；../ 開頭的共用檔改成同層

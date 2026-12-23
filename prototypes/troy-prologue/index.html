@@ -699,6 +699,8 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-hop.js"></script>       <!-- 12/15 被追時小衝：踩準落腳處的回紋石板（規則串） -->
 <script src="feat-ground.js"></script>    <!-- 12/15 腳印、格子（一格一步、8 公尺粗縫）與聲圈（最響一擊、被追細波紋）（畫面串） -->
 <script src="feat-etip.js"></script>      <!-- 12/23 互動鍵 E 貼在物件旁、句子留在底部；?etip=old 切回固定位置（畫面串） -->
+<script>   // 12/23 自動玩：只在 ?auto= 開（量測串）
+if (/[?&]auto=/.test(location.search)) document.write('<script src="autoplay-designs.js"><\/script><script src="feat-autoplay.js"><\/script>');</script>
 <script src="feat-report.js"></script>    <!-- 12/22 試玩紀錄與問題標記：只在 ?report=1 開（B 標問題、自動數值、自動錄影、一鍵匯出 zip） -->
 <script src="feat-review.js"></script>    <!-- 12/22 暫停時試看試聽素材並寫回饋：只在 ?report=1 開，點了才下載 -->
 <script>
@@ -4524,6 +4526,7 @@ function readInput() {
   I.mx = str * cy - fwd * sy; I.mz = -str * sy - fwd * cy;
   if (game && game.phase === 'intro') I.start = true;
   pend = {};
+  FEAT.call('input', I);                         // 新功能檔：?auto= 自動玩在這裡換掉整份輸入（沒開就沒有人接）
   return I;
 }
 
@@ -7108,6 +7111,7 @@ const FEAT = (() => {
       version: 3, name,                                      // 第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars；第 3 版（12/23 互動鍵）：加 host.hint、host.spots
       rules: Rules,                                          // 規則的純函式與常數 T（唯讀）
       game: () => game,                                      // 目前這局；只讀，不改欄位、不呼叫 step（沒開局時是 null）
+      unlock: () => unlockPointer(),                         // 放開滑鼠鎖定，不當成玩家按 Esc（不會跳暫停）
       view: () => ({ THREE, scene, camera, renderer }),      // 3D：自己的物件掛 host.group，別碰 world（換局會重建）
       get group() { if (!F.group) { F.group = new THREE.Group(); F.group.name = 'feat-' + name; scene.add(F.group); } return F.group; },
       get layer() { if (!F.layer) F.layer = layerOf(name); return F.layer; },   // 2D：疊在畫面上的 div（預設不吃滑鼠，要點的元素自己設 pointer-events:auto）

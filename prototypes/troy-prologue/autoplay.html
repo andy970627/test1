@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>木馬之夜・自動玩</title>
+<meta name="claude:search" content="網頁遊戲「木馬之夜」的自動玩清單：選一題，程式就在遊戲裡示範那個設計，可以切換新舊版本比較，按任何遊戲鍵就換自己接手。分成要選的、建議直接套用的、已在遊戲裡的三區。陶土色底、附遊戲截圖。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&family=Noto+Sans+TC:wght@400;500&display=swap">
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#EFDDC3, #0E1322); --card: light-dark(#FAF1E2, #232838); --ink: light-dark(#1E1611, #F2ECDD); --mute: light-dark(#5B4636, #B9B4AB);
+  --act: light-dark(#9A3412, #C9A55C); --on: light-dark(#FAF1E2, #0E1322); --line: light-dark(#CDB797, #3D4356); --title: "Noto Serif TC", "Songti TC", serif; }
+:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "Noto Sans TC", "PingFang TC", system-ui, sans-serif; overflow-x: clip; }
+header { background: #0E1322; color: #F2ECDD; border-bottom: 8px solid #9A3412; }
+.in { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+header .in { padding-block: 24px; }
+h1 { margin: 0 0 8px; font: 900 clamp(32px, 6vw, 46px)/1.1 var(--title); }
+header p { margin: 0 0 14px; max-width: 42em; color: #D8D2C4; }
+h2 { margin: 32px 0 4px; font: 900 26px/1.2 var(--title); }
+h2 + p { margin: 0 0 14px; color: var(--mute); }
+h3 { margin: 0; font: 900 21px/1.3 var(--title); }
+kbd { font: 500 14px/1 inherit; font-family: inherit; border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 2px; padding: 0 6px; white-space: nowrap; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.g { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.c { background: var(--card); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; }
+.c img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #0E1322; }
+.t { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.t p { margin: 0; font-size: 15px; }
+.v { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.b { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--act); border-radius: 2px; color: var(--act); font-weight: 500; font-size: 15px; text-decoration: none; }
+.b.p { background: var(--act); color: var(--on); }
+.b:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+footer { padding: 28px 16px 48px; color: var(--mute); font-size: 14px; }
+</style>
+</head>
+<body>
+<header><div class="in"><h1>自動玩</h1>
+<p>選一題，程式就在遊戲裡示範給你看。想自己試時，直接按遊戲鍵就換你，畫面不會中斷。要用電腦看，記得開聲音。</p>
+<ul class="keys"><li><kbd>T</kbd> 換手</li><li><kbd>[</kbd> <kbd>]</kbd> 換版本</li><li><kbd>−</kbd> <kbd>＝</kbd> 換題目</li><li><kbd>H</kbd> 收起面板</li></ul></div></header>
+<main class="in" id="list"></main>
+<footer class="in">程式玩得比多數人準，也不會累，所以順不順手、暈不暈、難不難，還是要接手試過才算。</footer>
+<script src="autoplay-designs.js"></script>
+<script>
+{
+  const GROUPS = [['pick', '要你選', '還沒定案，看完告訴我要哪一版。標 ★ 的是建議版。'], ['apply', '可以直接套用', '看一眼、聽一次，沒問題就能放進遊戲。'], ['done', '已經在遊戲裡', '切到舊版，看差在哪。']];
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const link = (d, i) => { const q = d.vers[i].q + '&go=1&from=test&auto=1&d=' + d.id + '&v=' + i; return 'index.html?' + q + (window.ODY_BUNDLE ? '#q=' + encodeURIComponent(q) : ''); };
+  for (const [k, name, note] of GROUPS) {
+    const g = el('div', 'g');
+    for (const d of window.TroyAutoDesigns.DESIGNS.filter((x) => x.kind === k)) {
+      const c = el('article', 'c'), t = el('div', 't'), v = el('div', 'v'), im = el('img');
+      const shots = !!window.ODY_BUNDLE;   // 截圖只放在打包頁，不進 repo
+      if (shots) { im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); im.src = 'auto-shots/' + d.id + '.jpg'; c.append(im); }
+      const main = Math.max(0, d.vers.findIndex((x) => x.rec));
+      d.vers.forEach((x, i) => { const a = el('a', i === main ? 'b p' : 'b', x.k + (x.base && d.vers.length > 1 ? '（現在）' : x.rec ? ' ★' : '')); a.href = link(d, i); v.append(a); });
+      t.append(el('h3', '', d.name), el('p', '', d.see), v); c.append(t); g.append(c);
+    }
+    document.getElementById('list').append(el('h2', '', name), el('p', '', note), g);
+  }
+}
+</script>
+</body>
+</html>
