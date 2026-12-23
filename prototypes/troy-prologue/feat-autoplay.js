@@ -7,7 +7,8 @@
 (function () {
   'use strict';
   const W = typeof window !== 'undefined' ? window : globalThis, TF = W.TroyFeatures = W.TroyFeatures || {};
-  const SEED = 7, SIGMA = 0.03, RETRY_S = 3, TURN = 7;   // 程式玩家的亂數、踩拍誤差秒數、失敗畫面停幾秒再重來、轉頭多快（每秒追上幾倍）
+  const SEED = 7, SIGMA = 0.03, RETRY_S = 3;   // 程式玩家的亂數、踩拍誤差秒數、失敗畫面停幾秒再重來
+  const TURN = 6, TURN_MAX = 3.5, DEAD = 0.14, HOLD = 0.35, HOLD_BACK = 1.4;   // 轉頭：反應快慢、每秒最多轉幾弧度（約 200 度）、差多少以內不轉（約 8 度）、想轉多久才轉、剛轉完要回頭等多久（秒）
   const PLAY_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyE', 'KeyQ', 'KeyV', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight']);
   const KEYMAP = {   // 每一套按法：左腳、右腳、衝刺、屏息要亮哪個鍵
     left: ['D', 'F', 'D＋F', '空白鍵'], hit: ['D', 'F', '左鍵', '空白鍵'], mouse: ['左鍵', '右鍵', '左鍵＋右鍵', '空白鍵'], kbd: ['F', 'J', 'F＋J', '空白鍵'], fj: ['F', 'J', 'F＋J', '空白鍵'],
@@ -27,22 +28,40 @@
     })), Promise.resolve({}));
   }
 
+  const wrap = (d) => Math.atan2(Math.sin(d), Math.cos(d));
+  /** 決定要看哪裡：差一點點不轉（真人不會一直微調）；想往那邊要持續一下才轉，剛轉過去又要轉回來的等更久——閃一下、退一步用側移，不甩頭。 */
+  function headTo(s, want, t) {
+    if (s.yaw == null) { s.yaw = want; return; }
+    const d = wrap(want - s.yaw);
+    if (Math.abs(d) < DEAD) { s.wish = null; return; }
+    if (s.wish == null || Math.abs(wrap(want - s.wish)) > 0.5) { s.wish = want; s.wishT = t; }
+    const back = s.turned && Math.sign(d) !== Math.sign(s.turned) && Math.abs(d) > 0.4 && t - s.turnedT < 3;
+    if (t - s.wishT >= (back ? HOLD_BACK : HOLD)) { s.yaw = want; s.wish = null; s.turned = d; s.turnedT = t; }
+  }
+  /** 轉頭的動作：慢慢起、慢慢停、不超過頭（臨界阻尼彈簧），最快每秒 TURN_MAX。 */
+  function turnHead(yaw, v, to, dt) {
+    const n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n;
+    for (let i = 0; i < n; i++) { v += (TURN * TURN * wrap(to - yaw) - 2 * TURN * v) * h; v = Math.max(-TURN_MAX, Math.min(TURN_MAX, v)); yaw += v * h; }
+    return { yaw, v };
+  }
+
   /** 把左右腳玩家的輸出換成兩指（layer）或一鍵換檔（gear）的輸入：方向照原本，按的時間改成那條鼓的拍點。 */
   function makeLayerPlayer(R, base, one) {
     let dir = null, until = -9, next = null, nextF = null, last = -9;
     const beat = (g, t, k, from) => { const q = k == null ? [] : R.layerBeatsIn(Math.max(t, from), t + 3, g, k); return q.length ? q[0].t : null; };
     return (g) => {
-      const a = base(g), t = g.time, K = g.T, out = { mx: 0, mz: 0, breath: !!a.breath, breathNow: !!a.breath, takedown: a.takedown, calm: a.calm };
-      if (a.mx || a.mz) { dir = { mx: a.mx, mz: a.mz }; if (a.foot || a.dash || g.hunted) until = t + (g.hunted ? 0.3 : 1.6); }
+      const a = base(g), t = g.time, K = g.T, out = { mx: 0, mz: 0, breath: !!a.breath, breathNow: !!a.breath, takedown: a.takedown, calm: a.calm, look: a.look };
+      if (a.mx || a.mz) { dir = { mx: a.mx, mz: a.mz }; if (a.foot || a.dash || g.hunted) until = t + (g.hunted ? 1 : 1.6); }
       if (!dir || t > until) { next = nextF = null; return out; }
       out.mx = dir.mx; out.mz = dir.mz;
       const kS = R.fingerLayer(g, 'slow'), kF = one ? (g.hunted ? null : K.TWO_LAYER.fast) : R.fingerLayer(g, 'fast');
       if (next == null) next = beat(g, t, kS, last + 0.15);
-      if (next != null && t >= next) { out.slow = true; out.slowAt = next; last = next; next = null; out.breath = out.breathNow = false; }
+      if (next != null && t >= next) { out.slow = true; out.slowAt = next; last = next; next = null; if (!a.hold) out.breath = out.breathNow = false; }
       // 快的那條：附近沒有衛兵才補拍（和人一樣，危險時放慢）
       const near = Math.min(99, ...g.guards.filter((q) => q.active && q.state !== 'down').map((q) => Math.hypot(q.x - g.player.x, q.z - g.player.z)));
       if (kF != null && (near > 6 || g.hunted)) {
-        if (nextF == null || nextF < t - 0.1) nextF = beat(g, t, kF, last + 0.05);
+        if (nextF == null || nextF < t - 0.1) nextF = beat(g, t, kF, last + 0.12);
+        if (one && nextF != null && next != null && Math.abs(nextF - next) < 0.05) nextF = null;   // 和慢的那條同一下：交給上面按，不要一拍按兩次
         if (nextF != null && t >= nextF && !out.slow) { if (one) { out.slow = true; out.slowAt = nextF; } else { out.fast = { mx: dir.mx, mz: dir.mz }; out.fastAt = nextF; } last = nextF; nextF = null; }
       } else nextF = null;
       return out;
@@ -53,21 +72,50 @@
   function makeActs(R, level) {
     const act = (g) => g.guards.filter((q) => q.active && q.state !== 'down');
     const nearest = (g) => act(g).map((q) => ({ q, d: Math.hypot(q.x - g.player.x, q.z - g.player.z) })).sort((a, b) => a.d - b.d)[0] || null;
-    /** 踩著鼓點往一個點直直走 */
-    function walkTo(g, s, x, z) {
-      const pl = g.player, dx = x - pl.x, dz = z - pl.z, d = Math.hypot(dx, dz) || 1, t = g.time, out = { mx: dx / d, mz: dz / d };
-      if (t - (s.step || -9) > 0.42 && (g.cycle.blind || R.stepMasked(t, g))) { s.step = t; s.foot = s.foot === 'L' ? 'R' : 'L'; out.foot = s.foot; out.footAt = t; }
+    /** 往 (ux, uz) 一步一步走：平常對準鼓點，被追時左右腳連著踩 */
+    function stride(g, s, ux, uz, gap) {
+      const t = g.time, out = { mx: ux, mz: uz };
+      if (t - (s.step || -9) > gap && (g.hunted || g.cycle.blind || R.stepMasked(t, g))) { s.step = t; s.foot = s.foot === 'L' ? 'R' : 'L'; out.foot = s.foot; out.footAt = t; }
       return out;
     }
+    const walkTo = (g, s, x, z) => { const dx = x - g.player.x, dz = z - g.player.z, d = Math.hypot(dx, dz) || 1; return stride(g, s, dx / d, dz / d, 0.42); };
     const solids = (level.walls || []).flatMap((w) => w.walkCore || [w]);
     const open = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25) || 1; for (let i = 1; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (solids.some((w) => x > w.x0 - 0.32 && x < w.x1 + 0.32 && z > w.z0 - 0.32 && z < w.z1 + 0.32)) return false; } return true; };
+    /** 被追時逃跑：挑一個離追兵遠、前面走得通的方向，跑一段再重新決定（真人不會每一瞬間換方向）。 */
+    function flee(g, s) {
+      const pl = g.player, t = g.time, hs = act(g).filter((q) => q.state === 'hunted'), far = (x, z) => Math.min(99, ...hs.map((q) => Math.hypot(q.x - x, q.z - z)));
+      const free = (a) => { let k = 0; while (k < 6 && open(pl.x, pl.z, pl.x + Math.sin(a) * (k + 0.8), pl.z + Math.cos(a) * (k + 0.8))) k += 0.8; return k; };
+      if (s.dir == null || t > s.redo || free(s.dir) < 0.8) {
+        let best = s.dir || 0, bs = -1e9;
+        for (let i = 0; i < 16; i++) {
+          const a = i * Math.PI / 8, f = free(a), L = Math.min(f, 4); if (f < 0.8) continue;
+          const v = far(pl.x + Math.sin(a) * L, pl.z + Math.cos(a) * L) + 0.5 * far(pl.x + Math.sin(a), pl.z + Math.cos(a)) + f * 0.6 + (s.dir == null ? 0 : Math.cos(a - s.dir) * 1.2);
+          if (v > bs) { bs = v; best = a; }
+        }
+        s.dir = best; s.redo = t + 1.6;
+      }
+      return stride(g, s, Math.sin(s.dir), Math.cos(s.dir), 0.32);
+    }
     const ACTS = {
       walk: (g, base) => base(g),
       kill: (g, base) => base(g),
       chase(g, base, s) {
-        if (s.t0 == null) s.t0 = g.time;
-        if (!s.done && g.time - s.t0 > 2 && !g.hunted) { const n = nearest(g); if (n && typeof g.forceHunt === 'function') g.forceHunt(n.q.id); s.done = true; }
-        return s.done ? base(g) : {};
+        // 2 秒後最近的衛兵來追；示範時他追 8 秒不跟丟（平常躲開就甩掉了，看不到幾秒），休息 5 秒再一輪
+        if (s.t0 == null) s.t0 = g.time + 2;
+        const u = g.time - s.t0;
+        if (u < 0) return {};
+        if (u % 13 < 8 && !g.hunted) { const n = nearest(g); if (n && typeof g.forceHunt === 'function') g.forceHunt(n.q.id); }
+        return g.T.TWO_LAYER_MODE && g.hunted && g.huntPhase !== 'search' ? flee(g, s) : base(g);   // 左右腳：原本的程式玩家就會逃
+      },
+      /** 躲在一堆貨後面看他怎麼追過來：會繞路的版本他會走過來，不會繞的會頂在貨堆上。 */
+      cart(g, base, s) {
+        const pl = g.player, q = g.guards.find((o) => o.id === 'g5a'), P = { x: 53.1, z: 26.3 };
+        if (!q || g.zone !== 5) return base(g);
+        if (!s.there) { if (Math.hypot(P.x - pl.x, P.z - pl.z) > 0.6) return walkTo(g, s, P.x, P.z); s.there = g.time; }
+        const look = { mx: q.x - pl.x, mz: q.z - pl.z };
+        if (!s.done && g.time - s.there > 1) { s.done = g.time; g.forceHunt(q.id); }
+        if (!s.done || (g.hunted && g.time - s.done < 9 && Math.hypot(look.mx, look.mz) > 2)) return { look };
+        return g.hunted && g.huntPhase !== 'search' ? flee(g, s) : base(g);
       },
       bump(g, base, s) {
         const n = nearest(g); if (!n) return base(g);
@@ -84,7 +132,7 @@
       },
       breathwalk(g, base, s) {
         const b = base(g); if (s.t0 == null) s.t0 = g.time;
-        if (!g.hunted && (g.time - s.t0) % 7 > 3.5) { b.breath = b.breathNow = true; }   // 走 3.5 秒、屏息著走 3.5 秒
+        if (!g.hunted && (g.time - s.t0) % 7 > 3.5) { b.breath = b.breathNow = b.hold = true; }   // 走 3.5 秒、屏息著走 3.5 秒
         return b;
       },
       post(g, base, s) {
@@ -112,7 +160,7 @@
       const list = D.DESIGNS.filter((d) => D.has(d, { feats: TF, solid: window.TroySolid, T: R.T, C: C || {}, level: window.TroyLevelFinal || {} }));
       const dn = Math.max(0, list.findIndex((d) => d.id === Q.get('d'))), design = list[dn], vn = Math.min(design.vers.length - 1, Math.max(0, Q.get('v') | 0));
       const KEYS = ['gear', 'layer'].includes(Q.get('keys')) && !TF.layer ? 'left' : KEYMAP[Q.get('keys')] ? Q.get('keys') : 'left', KM = KEYMAP[KEYS], LAYER = KEYS === 'gear' || KEYS === 'layer';
-      let on = Q.get('auto') !== '0', ready = null, err = '', lib = null, level = null, player = null, acts = null, note = {}, life = null, failT = null, winT = null, lookHold = 0, lastYaw = null, lastT = 0;
+      let on = Q.get('auto') !== '0', ready = null, err = '', lib = null, level = null, player = null, note = {}, life = null, failT = null, winT = null, lookHold = 0, lastYaw = null, yawV = 0, lastT = 0;
       const lit = {};   // 鍵名 → 亮到什麼時候（performance.now）
 
       // ---------- 面板 ----------
@@ -164,7 +212,7 @@ body.autoOn #lockHint { display: none !important; }
       function set(v) {
         if (on === v) return;
         on = v; player = null; lastYaw = null; failT = null; for (const k in lit) lit[k] = 0;
-        draw(); if (on) { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} } else lock();
+        draw(); if (on) { if (host.unlock) host.unlock(); } else lock();
       }
       stBtn.onclick = () => { set(!on); stBtn.blur(); };
 
@@ -201,8 +249,8 @@ body.autoOn #lockHint { display: none !important; }
         level = g.level; note = {}; life = g;
         const make = lib.makeFeetWorld(R, lib.makeBot, level, lib.forBotLevel(level));
         const base = make(SEED, { sigma: SIGMA, avoid: true, kill: true, waitP: 0.6 });
-        player = LAYER && g.T.TWO_LAYER_MODE ? makeLayerPlayer(R, base, !!g.T.TWO_LAYER_ONE) : base;
-        acts = makeActs(R, level);
+        const act = makeActs(R, level)[design.act], me = (o) => act(o, base, note) || {};
+        player = LAYER && g.T.TWO_LAYER_MODE ? makeLayerPlayer(R, me, !!g.T.TWO_LAYER_ONE) : me;
       }
       const blink = (name) => { if (capEl[name]) lit[name] = performance.now() + 170; };
       const tap = (code) => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { code, key: code, bubbles: true, cancelable: true })); };
@@ -220,14 +268,17 @@ body.autoOn #lockHint { display: none !important; }
           if (!on || !lib || !g || g.phase !== 'play') return;
           if (!player || life !== g) newPlayer(g);
           const t = g.time, dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
-          const a = acts[design.act](g, player, note) || {};
+          const a = player(g);
           for (const k of ['breath', 'breathNow', 'dash', 'takedown', 'calm', 'beatTap', 'beatUp', 'interact', 'run', 'crouch', 'slow']) I[k] = !!a[k];
           I.foot = a.foot || null; I.footAt = a.footAt; I.fast = a.fast || null; I.slowAt = a.slowAt; I.fastAt = a.fastAt; I.actAt = I.calmAt = I.moveAt = undefined;
           I.mx = a.mx || 0; I.mz = a.mz || 0;
-          // 轉頭：平滑轉向要走的方向（規則的移動用世界方向，不受鏡頭慢半拍影響）
+          // 轉頭：像真人那樣，先看定一個方向再穩穩轉過去（規則的移動用世界方向，不受鏡頭慢半拍影響）
           const L = a.look || (I.mx || I.mz ? I : null);
-          if (L) note.yaw = Math.atan2(-L.mx, -L.mz);
-          if (V && note.yaw != null) { if (lastYaw == null) lastYaw = V.yaw; let d = note.yaw - lastYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); lastYaw += d * Math.min(1, dt * TURN); V.yaw = lastYaw; V.pitch += (0 - V.pitch) * Math.min(1, dt * 3); }
+          if (L) headTo(note, Math.atan2(-L.mx, -L.mz), t);
+          if (V && note.yaw != null) {
+            if (lastYaw == null) { lastYaw = V.yaw; yawV = 0; }
+            const h = turnHead(lastYaw, yawV, note.yaw, dt); lastYaw = h.yaw; yawV = h.v; V.yaw = lastYaw; V.pitch += (0 - V.pitch) * Math.min(1, dt * 3);
+          }
           if (V) I.yaw = V.yaw;
           if (a.foot) blink(KM[a.foot === 'L' ? 0 : 1]);
           if (a.dash) for (const n of KM[2].split('＋')) blink(n);
@@ -248,5 +299,5 @@ body.autoOn #lockHint { display: none !important; }
       };
     },
   };
-  if (typeof module !== 'undefined' && module.exports) module.exports = { makeLayerPlayer, makeActs, KEYMAP };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { makeLayerPlayer, makeActs, headTo, turnHead, KEYMAP };
 })();

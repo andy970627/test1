@@ -7111,6 +7111,7 @@ const FEAT = (() => {
       version: 3, name,                                      // 第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars；第 3 版（12/23 互動鍵）：加 host.hint、host.spots
       rules: Rules,                                          // 規則的純函式與常數 T（唯讀）
       game: () => game,                                      // 目前這局；只讀，不改欄位、不呼叫 step（沒開局時是 null）
+      unlock: () => unlockPointer(),                         // 放開滑鼠鎖定，不當成玩家按 Esc（不會跳暫停）
       view: () => ({ THREE, scene, camera, renderer }),      // 3D：自己的物件掛 host.group，別碰 world（換局會重建）
       get group() { if (!F.group) { F.group = new THREE.Group(); F.group.name = 'feat-' + name; scene.add(F.group); } return F.group; },
       get layer() { if (!F.layer) F.layer = layerOf(name); return F.layer; },   // 2D：疊在畫面上的 div（預設不吃滑鼠，要點的元素自己設 pointer-events:auto）

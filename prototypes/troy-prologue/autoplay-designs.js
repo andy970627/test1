@@ -11,12 +11,12 @@
       { k: '現在的遊戲', q: F, base: 1 }] },
     { id: 'walk', kind: 'pick', name: '平常走路的按法', act: 'walk', need: 'layer', see: '看每一套多久要按一下、走多快；順不順手還是要自己按', vers: [
       { k: '左右腳', q: Z(2, 'keys=left'), base: 1 }, { k: '換檔密一倍', q: Z(2, GEAR), rec: 1 }, { k: '換檔原速', q: Z(2, 'keys=gear') }, { k: '兩指兩條鼓', q: Z(2, 'keys=layer') }] },
-    { id: 'chase', kind: 'pick', name: '被追時拍子管什麼', act: 'chase', need: 'layer', see: '開場 2 秒後被追；看走路有沒有被拍子卡住、低鼓那一下衝多遠', vers: [
+    { id: 'chase', kind: 'pick', name: '被追時拍子管什麼', act: 'chase', need: 'layer', see: '開場 2 秒後被追，示範時追兵不會跟丟；看走路有沒有被拍子卡住、低鼓那一下衝多遠', vers: [
       { k: '左右腳', q: Z(4, 'keys=left'), base: 1 }, { k: '丙 小衝才看拍', q: Z(4, GEAR), rec: 1 }, { k: '每步都看拍', q: Z(4, GEAR + '&layerhunt=single') }] },
     { id: 'breathact', kind: 'pick', name: '屏息時也能動', act: 'breathwalk', need: 'T.BREATH_ACT', see: '每隔幾秒屏息一次；看屏息時還走不走、氣掉多快', vers: [
       { k: '停下', q: Z(2, GEAR + '&breathact=0'), base: 1 }, { k: '還能動', q: Z(2, GEAR), rec: 1 }] },
-    { id: 'huntnav', kind: 'pick', name: '追你的衛兵會不會繞路', act: 'chase', need: 'T.HUNT_NAV', see: '看他隔著牆或車子時，是頂在那裡還是繞過來', vers: [
-      { k: '不會繞', q: Z(4), base: 1 }, { k: '會繞 慢一點', q: Z(4, 'nav=soft'), rec: 1 }, { k: '會繞 全速', q: Z(4, 'nav=hunt') }] },
+    { id: 'huntnav', kind: 'pick', name: '追你的衛兵會不會繞路', act: 'cart', need: 'T.HUNT_NAV', see: '程式躲在貨堆後面被追；看他是頂在貨堆上，還是繞過來', vers: [
+      { k: '不會繞', q: Z(5), base: 1 }, { k: '會繞 慢一點', q: Z(5, 'nav=soft'), rec: 1 }, { k: '會繞 全速', q: Z(5, 'nav=hunt') }] },
     { id: 'blockguard', kind: 'pick', name: '擋路的衛兵', act: 'walk', need: 'level.guardsOld', see: '衛兵換到必經的路上；看程式要不要停下來等他', vers: [
       { k: '原位 廣場', q: Z(3), base: 1 }, { k: '擋路 廣場', q: Z(3, 'guards=new'), rec: 1 }, { k: '原位 後街', q: Z(6) }, { k: '擋路 後街', q: Z(6, 'guards=new') }] },
     { id: 'contactview', kind: 'pick', name: '撞衛兵前的預警', act: 'bump', need: 'contactview', see: '程式直直走向衛兵；看撞到之前有沒有先看懂，和被抓那一下', vers: [
