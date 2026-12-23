@@ -313,6 +313,8 @@
     //   補過前一拍再踩中最響一擊、又按著方向＝衝刺（只走慢的不會衝）。被追時照 single。
     TWO_LAYER_ONE: false,
     TWO_LAYER_FILL: 1.1,        // 補的那一步幾公尺【假設】
+    // 12/23 使用者：慢速時間隔太久。?gear=up 把兩檔都往上提一條（慢檔踩快一倍的鼓、補拍踩再快一倍的），步子縮短；這兩條也是最大聲的
+    TWO_LAYER_UP: { TWO_LAYER: { slow: 1, fast: 2 }, TWO_LAYER_FILL: 0.6, slowLen: 0.9 },   // 【假設】
     TWO_LAYER_FILL_GAP: 1.3,    // 補的那一步過幾秒內還算在快檔【假設】
     TWO_LAYER_HUNT: { single: { slow: 0, fast: null }, shift: { slow: -1, fast: 0 }, same: { slow: 0, fast: 1 } },
     TWO_LAYER_LEN: { slow: 1.35, fast: 0.55, both: 1.5, hunt: 1.0 },   // 一步幾公尺：慢指、手指、兩指同拍、被追時的慢指【假設】
@@ -2308,12 +2310,12 @@
           else if (Math.hypot(inp.mx, inp.mz) > 1e-6) { const l = Math.hypot(inp.mx, inp.mz); dx = inp.mx / l; dz = inp.mz / l; }
           const Fast = FS.fast, id = blind ? c.blindId : 'c' + (c.index + 1);
           const fill = one && ok && !nearestLayerBeat(near.t, g, K.TWO_LAYER.slow, 1e-6);   // 只有快鼓的那一拍
-          const wantDash = !g.hunted && cover && dashCycle !== id && (one ? ok && F.gear === 'fast' && gap <= K.TWO_LAYER_FILL_GAP && Math.hypot(inp.mx, inp.mz) > 1e-6
+          const wantDash = !g.hunted && cover && dashCycle !== id && (one ? ok && F.fill && gap <= K.TWO_LAYER_FILL_GAP && Math.hypot(inp.mx, inp.mz) > 1e-6
             : blindLike(O.at) && tp.at - O.at <= K.TWO_LAYER_DASH_GAP + 1e-9);
           const pair = !one && !single && ok && O.ok && O.key === near.key;
           const J = single && ok ? tapJudge(tp.at, g, K.HOP_DIV, K.HOP_WIN) : null, low = !!J && J.ok && pl.hopBeat !== J.beatT;   // 被追（single）：踩到低鼓那一下照舊是小衝
           F.at = tp.at; F.n++; F.ok = ok; F.err = near ? tp.at - near.t : null; if (ok) { F.hit++; F.key = near.key; }
-          if (one) F.gear = fill ? 'fast' : ok && F.gear === 'fast' && gap <= K.TWO_LAYER_FILL_GAP ? 'fast' : 'slow';   // 漏補一拍就回慢檔
+          if (one) { F.gear = fill || (ok && F.fill && gap <= K.TWO_LAYER_FILL_GAP) ? 'fast' : 'slow'; F.fill = fill; }   // 漏補一拍就回慢檔
           pl.lastStrideT = t;
           if (wantDash) { dash = one ? { at: tp.at, mx: dx, mz: dz } : { at: tp.at, mx: Fast.mx, mz: Fast.mz }; pl.slide = null; pl.hopSlide = null; FS.dashes++; continue; }
           if (pair || low) {
