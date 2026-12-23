@@ -100,8 +100,13 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'horsedrop', branch: 'claude-project-thread-9a99d2', pr: 140, name: '下馬落在暗門正下方', test: '爬下木馬後就站在暗門正下方，順不順；衛兵會不會太快靠近', what: '往前走到腹中前端的暗門，按 <kbd>E</kbd> 爬下去；落地後先站著看看，再往東走出去', look: '落地點的月光圈在木馬肚子正下方，按 <kbd>E</kbd> 可以爬回去',
-      vers: [{ k: '開啟', q: RUN + '&startZone=1' }] },
+    { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '直接從第 2 區開始，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
+      vers: [
+        { k: '丁 雙手輪流', q: FORMAL + '&gate=hits&startZone=2&keys=duo', rec: true, note: 'F 左腳、滑鼠左鍵右腳' },
+        { k: '己 右手打重拍', q: FORMAL + '&gate=hits&startZone=2&keys=hit', note: 'D F 走路，最響一擊時點滑鼠左鍵衝刺' },
+        { k: '戊 空白鍵＋F', q: FORMAL + '&gate=hits&startZone=2&keys=thumb', note: '左手空白鍵左腳、F 右腳；屏息改按住右鍵' },
+        { k: '甲 現在的預設', q: RUN + '&startZone=2', note: 'D F 走路，D＋F 一起按衝刺' },
+      ] },
     { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>D</kbd>＋<kbd>F</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
       vers: [
         { k: '丙 正面被抓、背後被追', q: RUN + '&startZone=5&contact=mix', rec: true, note: '已選定' },
