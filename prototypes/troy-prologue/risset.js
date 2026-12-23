@@ -2029,6 +2029,9 @@
       const blindLike = (tt) => {
         if (c.alertBlind) return alertBlindAt(tt, g.bass.anchor, K.BASS_PERIOD, K).blind;
         if (!c.fake && tt >= c.start - 1e-9 && tt - c.start < K.BLIND_LEN) return true;
+        // 12/23：按鍵時間（扣了輸出延遲與校準偏差）落在這一圈開始之前，但處理它的這一幀已經換到新一圈：照前沿寬限算。
+        //   原本下一行要求「本幀不在盲區」，剛換圈的那一幀一定在盲區，寬限內的按鍵就被漏掉（門閂、衝刺、背後下手都會）。
+        if (!c.fake && blind && tt < c.start && c.start - tt <= K.BLIND_LEAD_GRACE + 1e-9) return true;
         return !blind && tt < c.blindFrom && c.blindFrom - tt <= K.BLIND_LEAD_GRACE + 1e-9;
       };
       const lead = !blind && !c.alertBlind && blindLike(t);   // 本幀在盲區前沿的寬限裡（移動照盲區規則）
