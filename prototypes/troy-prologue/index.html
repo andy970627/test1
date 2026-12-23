@@ -699,6 +699,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-hop.js"></script>       <!-- 12/15 被追時小衝：踩準落腳處的回紋石板（規則串） -->
 <script src="feat-ground.js"></script>    <!-- 12/15 腳印、格子（一格一步、8 公尺粗縫）與聲圈（最響一擊、被追細波紋）（畫面串） -->
 <script src="feat-etip.js"></script>      <!-- 12/23 互動鍵 E 貼在物件旁、句子留在底部；?etip=old 切回固定位置（畫面串） -->
+<script src="feat-chasetest.js"></script>   <!-- 12/24 被追時連按上限的試玩輔助：只有 ?huntcap=、?chase=1 才出現（規則串） -->
 <script src="feat-report.js"></script>    <!-- 12/22 試玩紀錄與問題標記：只在 ?report=1 開（B 標問題、自動數值、自動錄影、一鍵匯出 zip） -->
 <script src="feat-review.js"></script>    <!-- 12/22 暫停時試看試聽素材並寫回饋：只在 ?report=1 開，點了才下載 -->
 <script>
@@ -3591,6 +3592,7 @@ function newGame() {
       const cr = parseFloat(URLQ.get('contactr')), fr = parseFloat(URLQ.get('facer'));
       if (cr > 0 && cr <= 3) opts.T.CONTACT_R = cr; if (fr >= 0 && fr <= 6) opts.T.CONTACT_FACE_R = fr; } }
   if (FEET_Q) { opts.T.FEET_MODE = true; if (opts.T.STEP_MODE !== 'manual') opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_MASH = true; }   // 12/21 左右腳
+  { const hc = parseFloat(URLQ.get('huntcap')); if (hc > 0 && hc <= 6) opts.T.HUNT_MASH_CAP = hc; }   // 12/24 試玩：?huntcap=2.5 被追時連按每秒最多走幾公尺；沒帶＝照舊
   if (LAB === 'walk' && STEP_Q && !FEET_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
   if (LAB) opts.lab = LAB === 'flash' ? 'run' : LAB;          // ?lab=flash（2026-11-14 發想第 4 節）只動畫面：借規則 run 試驗場的場景（第 2 區、衛兵照常、出口擋住）
