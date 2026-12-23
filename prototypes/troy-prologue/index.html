@@ -699,6 +699,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-alertdir.js"></script>  <!-- 12/15 追殺脫身：起疑方向弧形、補救拍、警報倒數（規則串） -->
 <script src="feat-hop.js"></script>       <!-- 12/15 被追時小衝：踩準落腳處的回紋石板（規則串） -->
 <script src="feat-ground.js"></script>    <!-- 12/15 腳印、格子（一格一步、8 公尺粗縫）與聲圈（最響一擊、被追細波紋）（畫面串） -->
+<script src="feat-etip.js"></script>      <!-- 12/23 互動鍵 E 貼在物件旁、句子留在底部；?etip=old 切回固定位置（畫面串） -->
 <script src="feat-report.js"></script>    <!-- 12/22 試玩紀錄與問題標記：只在 ?report=1 開（B 標問題、自動數值、自動錄影、一鍵匯出 zip） -->
 <script src="feat-review.js"></script>    <!-- 12/22 暫停時試看試聽素材並寫回饋：只在 ?report=1 開，點了才下載 -->
 <script>
@@ -1680,6 +1681,7 @@ function buildHorse(H, L) {
   const tail = box(.3, 2.2, .3, 0, bx0 - .4, top - .7, bzc, g, M(0x2a1e12)); tail.rotation.z = -.4;
   // 腹中的同伴：靠著兩側坐著（剪影）。路線暗示（2.2 節）：同伴的頭都望向暗門，最靠近暗門的那位伸手指著它
   const companions = [[.9, -1], [2.3, 1], [3.8, -1], [4.6, 1]].map(([ox, side]) => ({ px: zb.x0 + ox, side })).filter(c => c.px <= zb.x1 - 1.2);
+  S.bellyMates = companions.map(c => ({ x: c.px, y: fy + .5, z: bzc + c.side * (bd / 2 - .55) }));   // 12/23 互動鍵貼在同伴身前（feat-etip.js）
   companions.forEach((c, ci) => {
     const { px, side } = c;
     const p = new THREE.Group(); p.position.set(px, fy, bzc + side * (bd / 2 - .35)); g.add(p);
@@ -7104,7 +7106,7 @@ const FEAT = (() => {
     if (pick === '0' || (only && !only.has(name)) || URLQ.get(name) === '0') continue;
     const F = { name, on: true, hooks: {}, group: null, layer: null };
     const host = {
-      version: 2, name,                                      // 第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars
+      version: 3, name,                                      // 第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars；第 3 版（12/23 互動鍵）：加 host.hint、host.spots
       rules: Rules,                                          // 規則的純函式與常數 T（唯讀）
       game: () => game,                                      // 目前這局；只讀，不改欄位、不呼叫 step（沒開局時是 null）
       view: () => ({ THREE, scene, camera, renderer }),      // 3D：自己的物件掛 host.group，別碰 world（換局會重建）
@@ -7122,6 +7124,20 @@ const FEAT = (() => {
         active: () => !!CAMI.active,
         elapsed: () => (CAMI.active ? (performance.now() - CAMI.t0) / 1000 : 0),
         end: () => camEnd(),
+      },
+      hint: {                                                // 底部提示列：排一句（valid 變成 false 就收掉；now＝先清掉前面的）、目前狀態、下馬教學會不會自己說「按 E 爬回去」
+        say: (text, valid, now) => { const k = 'feat-' + name; HINT_VALID[k] = valid; HINT_KEY.set(text, k); if (now) clearHints(); queueHint(text); },
+        state: () => hintState(), taughtReturn: () => !!(TEACH_ON && TEACH.land),
+      },
+      spots: () => {                                         // 能按 E 的物件在世界的哪裡（鍵貼的位置）；沒有就 null
+        const G = S && S.bellyGeom, td = G && G.td, bar = S && S.gate && S.gate.bar;
+        return {
+          door: td ? { x: td.x, y: G.fy + .1, z: td.z } : null,
+          horse: td ? { x: td.x - .35, y: 1.3, z: td.z - .3 } : null,                       // 木馬垂下的繩子
+          latch: bar ? bar.localToWorld(new THREE.Vector3(0, -.75, .3)) : null,             // 門閂橫木下緣
+          mates: (S && S.bellyMates) || [],
+          guard: id => { const F = S && S.guards.get(id); return F ? { x: F.g.position.x, y: .8, z: F.g.position.z } : null; },   // 身體下半，不擋頭
+        };
       },
       bars: () => (A3.bars ? { top: A3.bars.top, bot: A3.bars.bot } : null),   // 陶瓶畫上下回紋節拍條的兩張 canvas（沒開陶瓶畫時 null）；只改位置，不改畫法
     };

@@ -42,7 +42,7 @@ test('12/14 入口：每個試驗場開正式畫面、有「測」「看」、�
 });
 
 test('12/22 待試清單：每題寫清楚、只推薦一版、直接開局，參數在遊戲裡認得', () => {
-  const html = fs.readFileSync(path.join(P, 'index.html'), 'utf8');
+  const html = ['index.html', ...fs.readdirSync(P).filter((f) => /^feat-.*\.js$/.test(f))].map((f) => fs.readFileSync(path.join(P, f), 'utf8')).join('\n');   // 參數可能由新功能檔讀
   assert.equal(new Set(TL.TRIALS.map((t) => t.id)).size, TL.TRIALS.length, 'id 不能重複（結果用它存）');
   for (const t of TL.TRIALS) {
     assert.ok(t.name && t.test, `${t.id} 少了名稱或「測」`);

@@ -27,7 +27,7 @@
       host.layer.appendChild(tip);
 
       const ST = { used: false, talking: false, i: -1, shown: false, timers: [] };
-      window.TroyBellyTalk = ST;                    // 自動驗證讀；不是給別的功能用的介面
+      window.TroyBellyTalk = ST;                    // 自動驗證讀；feat-etip.js 也讀 shown、used 決定鍵要不要貼在同伴旁
       const hiddenEl = id => { const el = host.$(id); return !el || el.hidden; };
       // 等鼓的空檔：人在腹中、沒有字卡、校準面板沒開、沒在演開場鏡頭
       const idle = g => !!(g && g.phase === 'play' && g.player && g.player.inBelly && !g.story && hiddenEl('story') && hiddenEl('calib') && !host.cam.active()
