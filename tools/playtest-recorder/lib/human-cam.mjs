@@ -7,6 +7,27 @@ export function humanCam(arg) {
   const rnd = () => { r = (r * 9301 + 49297) % 233280; return r / 233280; };
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const lookYaw = (pl, x, z) => Math.atan2(-(x - pl.x), -(z - pl.z));   // 前方 (−sin yaw, −cos yaw)
+  /* 示範影片的平穩轉頭（12/24）：踩一步走一下，每步之間會停約 0.2 秒，不能當成站住，不然每步都轉去看衛兵又轉回來。
+     看最近 0.9 秒走了多遠來分「在走」和「站定」；看衛兵一次至少看 1.5 秒，走路時只偶爾瞄一眼。 */
+  const calm = (g, pl, V, now, t, ty, tp) => {
+    const P = H.hist || (H.hist = []); P.push([now, pl.x, pl.z]); while (P.length > 1 && now - P[0][0] > 0.9) P.shift();
+    const go = Math.hypot(pl.x - P[0][1], pl.z - P[0][2]);
+    if (H.still && go > 0.7) H.still = false; else if (!H.still && go < 0.25 && now - P[0][0] > 0.8) H.still = true;
+    const see = (o) => o && o.active && !pl.inBelly && Math.hypot(o.x - pl.x, o.z - pl.z) < 14 && !wallBetween(g, pl, o);
+    if (!(H.tg && H.tg.active) || (!see(H.tg) && now > H.tgUntil)) H.tg = null;
+    if (!H.tg || now > H.tgUntil) {
+      let b = null, bd = 14; for (const o of g.guards || []) if (see(o)) { const d = Math.hypot(o.x - pl.x, o.z - pl.z) + (o === H.tg ? -2 : 0); if (d < bd) { bd = d; b = o; } }
+      if (b) { H.tg = b; H.tgUntil = now + 1.5; }
+    }
+    const q = H.tg;
+    if (H.still) {
+      const lt = g.level.gate && g.level.gate.latch;
+      if ((pl.inBelly && pl.x > 9.5) || (lt && Math.hypot(lt.x - pl.x, lt.z - pl.z) < 2.2)) return pl.inBelly ? [ty, tp] : [lookYaw(pl, lt.x, lt.z), -0.12];
+      return q ? [lookYaw(pl, q.x, q.z), V.pitch + 0.03] : [V.yaw + 0.1 * Math.sin(t * 0.4 + H.ph[1]), V.pitch];
+    }
+    if (q && now > (H.gl || 0) + 5 && Math.abs(wrap(lookYaw(pl, q.x, q.z) - V.yaw)) < 1) H.gl = now;   // 走路時瞄一眼衛兵，1.2 秒，隔 5 秒以上
+    return [q && H.gl && now - H.gl < 1.2 ? lookYaw(pl, q.x, q.z) : V.yaw, V.pitch];
+  };
   const H = window.__humanCam = { yaw: null, pitch: 0, vy: 0, vp: 0, last: 0, px: 0, pz: 0, gUntil: 0, gOff: 0, gGuard: false, next: 2 + rnd() * 3, ph: [0, 1, 2, 3].map(() => rnd() * 6.283) };
   // three r128 的 render 是渲染器物件自己的方法（攔原型攔不到），改用場景的 onBeforeRender：
   // 它在鏡頭矩陣更新之後、真正畫之前呼叫，所以改完角度要自己 updateMatrixWorld。下一幀遊戲會重設鏡頭角度，不必換回。
@@ -18,7 +39,7 @@ export function humanCam(arg) {
     if (!g || !V || !cam || !cam.isPerspectiveCamera || g.phase !== 'play' || !g.player) { H.yaw = null; return; }
     H.frames = (H.frames || 0) + 1;
     const now = performance.now() / 1000, pl = g.player;
-    if (H.yaw == null || Math.hypot(pl.x - H.px, pl.z - H.pz) > 2) { H.yaw = V.yaw; H.pitch = V.pitch; H.vy = H.vp = 0; H.last = now; H.px = pl.x; H.pz = pl.z; H.t0 = now; }
+    if (H.yaw == null || Math.hypot(pl.x - H.px, pl.z - H.pz) > 2) { H.yaw = V.yaw; H.pitch = V.pitch; H.vy = H.vp = 0; H.last = now; H.px = pl.x; H.pz = pl.z; H.t0 = now; H.hist = []; H.tg = null; H.still = false; }
     const dt = Math.min(0.1, Math.max(0.001, now - H.last)); H.last = now;
     const moving = Math.hypot(pl.x - H.px, pl.z - H.pz) / dt > 0.3; H.px = pl.x; H.pz = pl.z;
     let q = null, qd = 14;
@@ -40,9 +61,10 @@ export function humanCam(arg) {
       if (pl.inBelly && pl.x > 9.5) { ty = lookYaw(pl, 6, 15) + 0.06 * Math.sin(t * 0.5); tp = -0.12; }        // 腹中等暗門：回頭看同伴
       else if (lt && Math.hypot(lt.x - pl.x, lt.z - pl.z) < 2.2 && (!q || p > 0.75 || p < 0.2 || g.cycle.blind)) { ty = lookYaw(pl, lt.x, lt.z); tp = -0.15; }   // 門閂旁：最響一擊前後看門閂，其他時候看衛兵
     }
+    if (LOS) [ty, tp] = calm(g, pl, V, now, t, ty, tp);
     // 彈簧（臨界阻尼）追目標，限制轉速；再疊手持晃動
-    const k = 60, c = 2 * Math.sqrt(k);
-    H.vy += (k * wrap(ty - H.yaw) - c * H.vy) * dt; H.vy = Math.max(-4.5, Math.min(4.5, H.vy)); H.yaw = wrap(H.yaw + H.vy * dt);
+    const k = LOS ? 16 : 60, c = 2 * Math.sqrt(k), VM = LOS ? 2.4 : 4.5;
+    H.vy += (k * wrap(ty - H.yaw) - c * H.vy) * dt; H.vy = Math.max(-VM, Math.min(VM, H.vy)); H.yaw = wrap(H.yaw + H.vy * dt);
     H.vp += (k * (tp - H.pitch) - c * H.vp) * dt; H.pitch += H.vp * dt;
     const jy = 0.012 * Math.sin(t * 0.7 + H.ph[2]) + 0.006 * Math.sin(t * 1.9 + H.ph[3]);
     const jp = 0.02 * Math.sin(t * 0.43 + H.ph[3]) + 0.006 * Math.sin(t * 1.3 + H.ph[0]);
