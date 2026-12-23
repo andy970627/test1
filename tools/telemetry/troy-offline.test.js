@@ -49,6 +49,18 @@ function loadedFiles() {
 // XML 命名空間只是識別字，瀏覽器不會去連（three.min.js 建 DOM 元素用到）
 const NS = /^http:\/\/www\.w3\.org\/(1999\/xhtml|2000\/svg|1999\/xlink|1998\/Math\/MathML|XML\/1998\/namespace|2000\/xmlns\/)$/;
 
+// 唯一的例外：nav.js 的 HOME 是返回鈕「要跳去」的網址，不是要載入的東西，而且只有開在分支預覽網域時才用（下面另有一項測試看著）
+const HOME = 'https://trojan-horse-night-git-claude-gracious-bardeen-vwo4rr-andy-30c0.vercel.app/switch.html';
+const isHome = (f, line) => rel(f) === 'nav.js' && line.trim() === `var HOME = '${HOME}';`;
+
+test('離線：nav.js 的固定測試入口網址只在分支預覽網域使用', () => {
+  const s = read(path.join(P, 'nav.js')), code = s.split('\n').map((l) => l.replace(/\/\/ .*$/, '')).join('\n');
+  const uses = code.match(/\bHOME\b/g) || [];
+  assert.match(code, /return branchPreview\(\) \? HOME : rel\('switch\.html'\);/);
+  assert.match(code, /function branchPreview\(\) \{ return \/\^trojan-horse-night-[^\n]*vercel[^\n]*new URL\(HOME\)/);
+  assert.strictEqual(uses.length, 3, '宣告、判斷網域、跳轉各一次；多出來的用法要先確認離線不會走到');
+});
+
 test('離線：木馬之夜會載入的檔案沒有外部網址', () => {
   const files = loadedFiles();
   const missing = files.filter((f) => !fs.existsSync(f)).map(rel);
@@ -63,7 +75,7 @@ test('離線：木馬之夜會載入的檔案沒有外部網址', () => {
   ];
   for (const f of files) {
     const s = read(f);
-    s.split('\n').forEach((line, i) => { for (const re of pats) for (const m of line.matchAll(re)) if (!NS.test(m[0])) bad.push(`${rel(f)}:${i + 1} ${m[0].slice(0, 80)}`); });
+    s.split('\n').forEach((line, i) => { if (isHome(f, line)) return; for (const re of pats) for (const m of line.matchAll(re)) if (!NS.test(m[0])) bad.push(`${rel(f)}:${i + 1} ${m[0].slice(0, 80)}`); });
   }
   assert.deepStrictEqual(bad, [], '有外部網址；離線展示會載不到（字體、程式庫請放進 troy-prologue/vendor/）');
   assert.ok(files.length >= 12, '掃到的檔案太少（' + files.length + '），清單可能讀錯');

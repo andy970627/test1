@@ -13,8 +13,8 @@ const { chromium } = require('playwright');
 const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const L = require(path.join(repo, 'prototypes/troy-prologue/level-troy-final.js'));
 const jsonOut = process.argv.includes('--json') ? process.argv[process.argv.indexOf('--json') + 1] : null;
-// 列管清單：等使用者決定要不要改成實體（docs/process/collision-audit-2026-12-23.md）
-const KNOWN = [/^火盆/, /^木馬/, /^影子「.*」的柱子/, /^暗門繩子/, /^倒塌的屋子/, /^水缸/, /^貨堆/, /^城門/, /^神殿/];
+// 列管清單：12/23 使用者選先改拱廊石柱，其餘 12/24 後再改（docs/process/collision-audit-2026-12-23.md）
+const KNOWN = [/^火盆/, /^木馬/, /^影子「(?!南側拱廊).*」的柱子/, /^暗門繩子/, /^倒塌的屋子/, /^水缸/, /^貨堆/, /^城門/, /^神殿/];
 
 const browser = await chromium.launch({ args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 320, height: 180 } });

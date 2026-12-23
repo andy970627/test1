@@ -78,9 +78,11 @@
 |---|---|
 | `mute=1` | 所有接到喇叭的聲音接到音量 0 的總閘；音訊時鐘照跑（規則靠它推進） |
 | `nolock=1` | 不呼叫 `requestPointerLock`，不鎖滑鼠 |
+| `report=1` | 試玩紀錄：按 B 標問題、自動數值與錄影、一鍵匯出（`feat-report.js`）。暫停畫面另有「試看試聽素材」（`feat-review.js`，12/22）：播宣傳片、新舊聲音對照，寫的回饋進同一份紀錄。**加素材**：檔案放 `troy-prologue/media/review/`（影片壓成 720p、faststart，單檔 8 MB 內），在 `feat-review.js` 的 `ITEMS` 加一筆；`review=0` 只關這顆 |
 | `clean=1` | 不讀也不寫首頁存檔、相位條與數據摘要關、不掛說明欄 |
 | `lab=…` | 試驗場：`belly`（腹中）、`horse`、`run`、`crouch`、`listen`、`hunt`、`check`、`walk`（配 `step=glide｜stride｜manual`）、`drive`、`flash`、`backstab`、`beatkey`、`gate`（12/08 城門三擊落閂，配 `map=final&art=3`）。12/14 起全部試驗場都配 `map=final&art=3`：`hunt`、`check`、`walk`、`backstab`、`beatkey` 在正式地圖搬到第 3 區神殿廣場（主角衛兵 g3b），舊地圖照舊 |
 | `gate=hits`／`gate=hold` | 城門玩法：`hits` 三擊落閂（整關都換）；`?lab=gate` 預設 hits，加 `gate=hold` 對照現行按住推（12/08） |
+| `hear=1～3` | 衛兵腳步聲加亮加大（1 小、2 中、3 大），遊戲中按 0～3 換檔；0 是 12/22 以前的聲音；沒帶＝中（使用者 12/23 選定，`feat-hear.js`） |
 | `startZone=N` | 從第 N 段開始 |
 | `level=local` | 玩關卡編輯器存在本機的關卡 |
 | `moves=0` | 退回報告版（關搭配動作）；`drums=old` 用舊鼓聲；`drive=0` 關越來越急的層 |

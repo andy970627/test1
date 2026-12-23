@@ -1,22 +1,24 @@
 #!/usr/bin/env node
 /* 木馬之夜流程冒煙測試（支援帳號 12月17日寫、12月18日放進 repo 並接到 CI）
  *
- *   node tools/flow-smoke.mjs                          # 在 repo 根目錄跑：全部 6 項，無頭
+ *   node tools/flow-smoke.mjs                          # 在 repo 根目錄跑：全部 8 項，無頭
  *   node tools/flow-smoke.mjs --headed                 # 開視窗看它跑
  *   node tools/flow-smoke.mjs --only lobby,fail
  *   node tools/flow-smoke.mjs --strict                 # 已知問題也算失敗（12/18 兩個舊 bug 與每人重校已修，CI 用這個）
  *   node tools/flow-smoke.mjs --chrome                 # 用裝好的 Google Chrome（有 H.264）
  *   node tools/flow-smoke.mjs --repo ~/test1           # 從別的資料夾跑
+ *   node tools/flow-smoke.mjs --only full --site dist/trojan-offline/game   # 測離線版：直接開檔案（file://）、斷網，有任何對外連線就算失敗
  *
- * 12/18 注意：支援帳號的雲端環境不能下載瀏覽器，這支只做過語法檢查與不開瀏覽器的部分，還沒在真的瀏覽器跑過。
- *   CI 先設成「失敗不擋」（continue-on-error），第一次在 Mac 或 CI 跑過、確認結果合理後再拿掉。
+ * 12/23：雲端容器用真的瀏覽器跑過，--strict 全過。CI 目前設成「失敗不擋」（continue-on-error）。
  *
  * 測的流程（每項一個新分頁，互不影響；lobby 與 belly 同一頁接著跑）：
- *   lobby  大廳：四支火把、←→ 換、Enter 開始後大廳收掉、序字卡出現（?lobby=1，自動化瀏覽器預設不開大廳）
+ *   lobby  大廳：三支火把（12/23 展示路線沒有工坊）、←→ 換、Enter 開始後大廳收掉、序字卡出現（?lobby=1，自動化瀏覽器預設不開大廳）
  *   belly  開場到腹中：略過序 → 腹中「聽。」→ 校準面板 → Esc 跳過校準 → 第 3 步「踩著它走到暗門」→ 按住前進有位移
  *   pause  腹中暫停（已知問題 3）：「聽。」那 4 秒內切走視窗暫停，等 6 秒看校準面板有沒有在暫停畫面底下打開
  *   fail   失敗畫面：?lab=hunt 站著不動讓追兵抓到 → 失敗畫面與原因文字 → 按 R 重來
  *   tap    踩拍／連按（量數字，不判對錯）：?lab=walk&step=manual，按住前進 1 秒 vs 1 秒內連按 10 下的位移
+ *   keys   四套按鍵（12/23）：預設、?keys=left｜mouse｜kbd｜fj、亂填，各自按一遍腳步、衝刺、屏息、轉頭，別套的鍵不能動
+ *   full   整關（12/23，tools/flow-full.mjs）：大廳 → 序 → 腹中 → 真的按 D、F 走完七區 → 城門 → 過關畫面 → 再玩一次；用虛擬時鐘加速
  *   demo   短展示換人：第一位觀眾 → 暫停「從頭開始」換人 → 回到開場字卡 → 看第二位還有沒有校準（CAL.done 沒清）
  *
  * 聲音：不帶 mute=1（帶了會跳過校準），改用瀏覽器 --mute-audio，喇叭不會出聲。
@@ -29,15 +31,18 @@ import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { runFull, runKeys } from './flow-full.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const flag = (k) => argv.includes('--' + k);
 const expand = (p) => (p && p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p);
 const REPO = path.resolve(expand(opt('repo', '.')));
-const ROOT = path.join(REPO, 'prototypes');
+const SITE = opt('site', '') && path.resolve(expand(opt('site', '')));   // 離線版資料夾（裡面有 troy-prologue/）
+const ROOT = SITE || path.join(REPO, 'prototypes');
 const GAME = 'troy-prologue/index.html';
-const ALL = ['lobby', 'belly', 'pause', 'fail', 'tap', 'demo'];
+const ALL = ['lobby', 'belly', 'pause', 'fail', 'tap', 'demo', 'keys', 'full'];
 const ONLY = (opt('only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
 const RUN = ONLY.length ? ALL.filter((k) => ONLY.includes(k)) : ALL;
 const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
@@ -86,12 +91,18 @@ function rec(test, name, status, detail = '') {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let browser, base;
-async function open(test, query) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+async function open(test, query, { init, viewport } = {}) {
+  const ctx = await browser.newContext({ viewport: viewport || { width: 1280, height: 720 } });
+  if (SITE) await ctx.setOffline(true);
   const page = await ctx.newPage();
+  if (init) await page.addInitScript(init);
   page.__errors = [];
   page.on('pageerror', (e) => page.__errors.push(String(e && e.message || e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) page.__errors.push(m.text()); });
+  if (SITE) {   // 離線版：不准連網，也不准少檔案（播到一半換頁而中斷的影片 ERR_ABORTED 不算）
+    page.on('request', (q) => { if (/^(https?|wss?):/.test(q.url())) page.__errors.push('離線版想連網：' + q.url()); });
+    page.on('requestfailed', (q) => { const e = (q.failure() || {}).errorText || ''; if (!/ERR_ABORTED/.test(e)) page.__errors.push('讀不到：' + q.url() + ' ' + e); });
+  }
   // 模擬「切走視窗」：遊戲在 visibilitychange 時會暫停（和玩家按 Esc 放開滑鼠走同一個 pause()）
   await page.addInitScript(() => {
     let fake = null; const d = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
@@ -118,8 +129,8 @@ const visible = (sel) => { const el = document.querySelector(sel); return !!el &
 async function tLobby() {
   const T = 'lobby';
   const page = await open(T, 'map=final&art=3&lobby=1&nolock=1');
-  const ok = await until(page, () => document.querySelectorAll('.lbTorches .torch').length === 4 && document.querySelector('.lbTorches').offsetParent !== null, null, 15000);
-  rec(T, '大廳出現四支火把', ok ? 'pass' : 'fail');
+  const ok = await until(page, () => document.querySelectorAll('.lbTorches .torch').length === 3 && document.querySelector('.lbTorches').offsetParent !== null, null, 15000);
+  rec(T, '大廳出現三支火把', ok ? 'pass' : 'fail');
   await shot(page, '01-大廳');
   if (!ok) return page;
   const onIdx = () => page.evaluate(() => [...document.querySelectorAll('.lbTorches .torch')].findIndex((t) => t.classList.contains('on')));
@@ -154,9 +165,9 @@ async function tBelly(page) {
   rec(T, 'Esc 跳過校準 → 第 3 步「踩著它走到暗門」', walk ? 'pass' : 'fail');
   await sleep(600);
   const p0 = await pos(page);
-  for (let i = 0; i < 6; i++) { await page.keyboard.press(i % 2 ? 'KeyJ' : 'KeyF', { delay: 60 }); await sleep(340); }   // 12/22 起預設左右腳：F、J 輪流按才會走，按住方向鍵不走
+  for (let i = 0; i < 6; i++) { await page.keyboard.press(i % 2 ? 'KeyF' : 'KeyD', { delay: 60 }); await sleep(340); }   // 12/23 起預設甲：D、F 輪流按才會走，按住方向鍵不走
   const p1 = await pos(page), d = dist(p0, p1);
-  rec(T, '腹中 F、J 輪流踩 6 下有位移', d > 0.3 ? 'pass' : 'fail', `位移 ${d.toFixed(2)} 公尺`);
+  rec(T, '腹中 D、F 輪流踩 6 下有位移', d > 0.3 ? 'pass' : 'fail', `位移 ${d.toFixed(2)} 公尺`);
   await shot(page, '05-腹中-走');
   await close(T, page);
 }
@@ -249,15 +260,15 @@ async function tDemo() {
 }
 
 // ---------- 主程式 ----------
-const srv = await serve(ROOT);
-base = `http://127.0.0.1:${srv.address().port}`;
+const srv = SITE ? null : await serve(ROOT);
+base = SITE ? pathToFileURL(SITE).href : `http://127.0.0.1:${srv.address().port}`;
 try {
   browser = await chromium.launch({
     headless: !flag('headed'),
     channel: flag('chrome') ? 'chrome' : undefined,
     args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'],
   });
-} catch (e) { srv.close(); console.error('瀏覽器開不起來：先在這個資料夾跑 npx playwright install chromium（用 --chrome 則要先裝 Google Chrome）。\n' + String(e.message).split('\n')[0]); process.exit(2); }
+} catch (e) { if (srv) srv.close(); console.error('瀏覽器開不起來：先在這個資料夾跑 npx playwright install chromium（用 --chrome 則要先裝 Google Chrome）。\n' + String(e.message).split('\n')[0]); process.exit(2); }
 const started = Date.now();
 console.log(`木馬之夜流程冒煙｜repo：${REPO}｜輸出：${OUT}`);
 let lobbyPage = null;
@@ -269,10 +280,12 @@ for (const k of RUN) {
     else if (k === 'fail') await tFail();
     else if (k === 'tap') await tTap();
     else if (k === 'demo') await tDemo();
+    else if (k === 'keys') await runKeys({ open, rec, shot, close });
+    else if (k === 'full') await runFull({ open, rec, shot, close });
   } catch (e) { rec(k, '腳本例外', 'fail', String(e && e.message || e).split('\n')[0]); }
 }
 if (lobbyPage) await lobbyPage.context().close();
-await browser.close(); srv.close();
+await browser.close(); if (srv) srv.close();
 
 let head = '';
 try { head = fs.readFileSync(path.join(REPO, '.git', 'HEAD'), 'utf8').trim(); } catch (e) { /* 沒有 .git */ }

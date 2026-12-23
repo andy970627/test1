@@ -15,6 +15,12 @@ window.TROY_Q = (function () { var q = new URLSearchParams(location.search), m =
   if (m === 'final' && a === null) q.set('art', '3');
   return q; })();
 </script>
+<script>   // 12/23 兩條路線（使用者：測試用和展示用的頁面分開導流）：網址帶 from=test（測試入口的連結都會帶）或本來就是測試用的參數＝測試路線，返回鈕回測試入口；
+// 其他（包含不帶參數、發表入口）＝展示路線：回測試入口、工坊、試驗場連結全部不出現，\ 鍵也沒作用。ODY_SHOW 給 ../nav.js 看。
+(function () { var q = new URLSearchParams(location.search);
+  window.ODY_SHOW = !(q.get('from') === 'test' || q.has('lab') || q.get('level') === 'local' || q.get('report') === '1' || q.get('direct') === '1');
+  if (window.ODY_SHOW) document.documentElement.classList.add('showRoute'); })();
+</script>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">   <!-- 11/27 離線：字體放在專案裡（只含本頁用到的字），來源與授權見 vendor/LICENSES.md -->
 <link rel="stylesheet" href="../ui-tokens.css">
 <script>   // 11/28 起預設：介面風格（ui2，思源黑＋霞鶩文楷）＋配色 A「陶土紅黑」（palA，選單換淺陶土底，遊戲中保留深色）。?ui=0 回到舊樣子對照；?ui=2 和預設相同
@@ -407,6 +413,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 .dkFold .tag { font-size: 12px; border: 1px solid var(--dk-torch); color: var(--dk-torch); border-radius: 3px; padding: 0 6px; margin-left: 6px; font-weight: 400; margin-right: auto; }
 .dkFold .in .row button { font-size: 14px; padding: 6px 12px; }
 .dkFold.sv:not(:has(#survey:not([hidden]))) { display: none; }   /* 這一局不問快問時整塊收起 */
+.showRoute .devFold, .showRoute #labLinks { display: none; }   /* 12/23 展示路線：觀眾看不到工坊和試驗場連結 */
 .dkFold #survey, .dkFold #opts { border: 0; padding: 0; background: none !important; }
 .dkFold #opts legend, .dkFold #survey legend { display: none; }
 #pauseSet { display: grid; gap: 0; } #pauseSet label { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: center; justify-items: start; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(242, 236, 221, .1); font-size: 15px; color: var(--dk-bronze, #C9A55C); }
@@ -510,7 +517,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
   <div class="card dkBox" id="startBox" hidden>
     <h2>木馬之夜</h2>
     <div class="labBrief" id="labBrief" hidden></div>
-    <div class="btns"><button class="primary" id="btnStart">點一下開始</button><button type="button" class="btnSwitch">回試玩切換台</button></div>
+    <div class="btns"><button class="primary" id="btnStart">點一下開始</button><button type="button" class="btnSwitch">回測試入口</button></div>
     <p class="note" style="margin-top:12px">戴上耳機：腳步聲和鼓點都要用聽的。開始後點一下畫面鎖住滑鼠，才能轉頭看（鎖不住時改用拖曳）。</p>
     <details class="dkFold"><summary>操作</summary><div class="in">
     <dl class="keys">
@@ -522,7 +529,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
       <dt class="revealOnly" hidden><kbd>[</kbd> <kbd>]</kbd></dt><dd class="revealOnly" hidden>調整暗度（照亮場景版：平常很暗，最響的一擊落下時照出衛兵）</dd>
       <dt><kbd>E</kbd></dt><dd>點一下：從背後暗殺；在城門按住：推開門閂</dd>
       <dt class="calmOnly"><kbd>Q</kbd></dt><dd class="calmOnly">衛兵起疑時，跟著底層的低音慢慢按，讓他平靜下來</dd>
-      <dt><kbd>Esc</kbd> 或 <kbd>P</kbd></dt><dd>暫停（可回開場或總首頁）</dd>
+      <dt><kbd>Esc</kbd> 或 <kbd>P</kbd></dt><dd>暫停（可回大廳）</dd>
     </dl>
     </div></details>
     <details class="dkFold"><summary>設定</summary><div class="in">
@@ -580,10 +587,10 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
     </div>
     <div class="keysLine"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走</span><span><kbd>空白鍵</kbd> 屏息</span><span><kbd>Shift</kbd> 衝刺</span><span><kbd>E</kbd> 暗殺、推門閂</span></div>
     <details class="dkFold"><summary>設定</summary><div class="in"><div id="pauseSet"></div><p class="note">音量、視覺輔助馬上生效；難度要「從頭開始」才會套用。</p></div></details>
-    <details class="dkFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in">
+    <details class="dkFold devFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in">
       <div id="optSlotPause"></div>
       <p class="dim">鼓聲模式要「從頭開始」才會套用；音樂層設定立即生效。</p>
-      <div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div>
+      <div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回測試入口</button></div>
     </div></details>
   </div>
 </div>
@@ -649,7 +656,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
       <div class="two"><button id="btnFromTop2">從頭開始</button><button type="button" class="btnIntro">回到大廳</button></div>
     </div>
     <div class="svOpen surveySlot"></div>
-    <details class="dkFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div></div></details>
+    <details class="dkFold devFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回測試入口</button></div></div></details>
   </div>
 </div>
 
@@ -663,7 +670,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
       <button type="button" class="btnIntro">回到大廳</button>
     </div>
     <details class="dkFold sv"><summary>快問三題（可略過）</summary><div class="in"><div class="surveySlot"></div></div></details>
-    <details class="dkFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回試玩切換台</button></div></div></details>
+    <details class="dkFold devFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in"><div class="row"><button type="button" class="btnExport">匯出數據</button><button type="button" class="btnHub">回總首頁</button><button type="button" class="btnSwitch">回測試入口</button></div></div></details>
   </div>
 </div>
 
@@ -685,12 +692,14 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <!-- 新功能檔（12/08 約定，docs/process/architecture.md 第 6 節）：一個功能一個檔，各串只改自己的檔。新增功能才在這裡加一行；字體工具 make-fonts.py 會自動掃 feat-*.js -->
 <script src="feat-lobby.js"></script>   <!-- 城牆火把大廳（開場選單） -->
 <script src="feat-frieze.js"></script>  <!-- 介面飾帶 -->
+<script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
 <script src="feat-bellytalk.js"></script>  <!-- 12/18 腹中「按 E 聽同伴說」三句（可選看） -->
 <script src="feat-alertdir.js"></script>  <!-- 12/15 追殺脫身：起疑方向弧形、補救拍、警報倒數（規則串） -->
 <script src="feat-hop.js"></script>       <!-- 12/15 被追時小衝：踩準落腳處的回紋石板（規則串） -->
 <script src="feat-ground.js"></script>    <!-- 12/15 腳印、格子（一格一步、8 公尺粗縫）與聲圈（最響一擊、被追細波紋）（畫面串） -->
 <script src="feat-report.js"></script>    <!-- 12/22 試玩紀錄與問題標記：只在 ?report=1 開（B 標問題、自動數值、自動錄影、一鍵匯出 zip） -->
+<script src="feat-review.js"></script>    <!-- 12/22 暫停時試看試聽素材並寫回饋：只在 ?report=1 開，點了才下載 -->
 <script>
 (() => {
 'use strict';
@@ -763,18 +772,20 @@ const STEP_Q = ['glide', 'stride', 'manual'].includes(URLQ.get('step')) ? URLQ.g
 //   ?ctl=old 退回按住方向鍵走；試驗場（?lab=）照舊各自的操作，要試左右腳帶 ?ctl=feet。
 //   F＝左腳、J＝右腳，輪流按一下就是一步；方向鍵只管方向，沒按方向鍵就朝鏡頭（滑鼠）正前方；兩鍵差不到 FEET_CHORD_MS 一起按＝衝刺（同 Shift 點一下）。
 const FEET_Q = URLQ.get('ctl') === 'feet' || (URLQ.get('ctl') !== 'old' && !URLQ.get('lab') && URLQ.get('moves') !== '0');
-// 12/22 按鍵試玩版（docs/design/2026-12-22-按鍵重新分配.md）：?keys=left｜mouse｜kbd，沒帶＝照舊 F、J（預設不變）。只在左右腳操作下有用。
-//   left 甲「左手雙腳」：D 左腳、F 右腳，右手留給滑鼠；W A S D 不再管方向（D 是腳），側走倒退用方向鍵
+// 12/22 按鍵試玩版（docs/design/2026-12-22-按鍵重新分配.md）：?keys=left｜mouse｜kbd｜fj。只在左右腳操作下有用。
+//   12/23 Andy 試過三套選甲（docs/decisions/2026-12-23-按鍵預設改左手雙腳.md）：沒帶參數＝left；?keys=fj 退回原本的 F、J。
+//   left 甲「左手雙腳」：D 左腳、F 右腳，右手留給滑鼠；A、D 不再管左右（D 是腳），側走用方向鍵，W、S 照舊
 //   mouse 乙「滑鼠雙腳」：滑鼠左鍵左腳、右鍵右腳；右鍵屏息取消，屏息只剩空白鍵
-//   kbd 丙「純鍵盤」：F、J 照舊，加 D 向左轉頭、K 向右轉頭（按住等速轉）；W A S D 一樣不管方向
-const KEYS_Q = FEET_Q && ['left', 'mouse', 'kbd'].includes(URLQ.get('keys')) ? URLQ.get('keys') : null;
-const FEET_KEYS = KEYS_Q === 'left' ? { KeyD: 'L', KeyF: 'R' } : KEYS_Q === 'mouse' ? { Mouse0: 'L', Mouse2: 'R' } : { KeyF: 'L', KeyJ: 'R' }, FEET_CHORD_MS = 70;
+//   kbd 丙「純鍵盤」：F、J 照舊，加 D 向左轉頭、K 向右轉頭（按住等速轉）；A、D 一樣不管左右
+const KEYS_Q = !FEET_Q ? null : ['left', 'mouse', 'kbd', 'fj', 'duo', 'hit', 'thumb'].includes(URLQ.get('keys')) ? URLQ.get('keys') : 'left';
+const FEET_KEYS = KEYS_Q === 'left' || KEYS_Q === 'hit' ? { KeyD: 'L', KeyF: 'R' } : KEYS_Q === 'mouse' ? { Mouse0: 'L', Mouse2: 'R' } : KEYS_Q === 'duo' ? { KeyF: 'L', Mouse0: 'R' } : KEYS_Q === 'thumb' ? { Space: 'L', KeyF: 'R' } : { KeyF: 'L', KeyJ: 'R' }, FEET_CHORD_MS = 70;
 // 畫面上的鍵名跟著這張表走（L 左腳、R 右腳、pair 兩鍵並列、chord 一起按），提示、暫停頁、左下角說明都讀它
-const KL = KEYS_Q === 'left' ? { L: 'D', R: 'F', pair: 'D F', chord: 'D＋F' } : KEYS_Q === 'mouse' ? { L: '左鍵', R: '右鍵', pair: '左鍵 右鍵', chord: '左鍵＋右鍵' } : { L: 'F', R: 'J', pair: 'F J', chord: 'F＋J' };
+const KL = KEYS_Q === 'hit' ? { L: 'D', R: 'F', pair: 'D F', chord: '左鍵', tog: '點一下' } : KEYS_Q === 'left' ? { L: 'D', R: 'F', pair: 'D F', chord: 'D＋F' } : KEYS_Q === 'mouse' ? { L: '左鍵', R: '右鍵', pair: '左鍵 右鍵', chord: '左鍵＋右鍵' } : KEYS_Q === 'duo' ? { L: 'F', R: '左鍵', pair: 'F 左鍵', chord: 'F＋左鍵' } : KEYS_Q === 'thumb' ? { L: '空白鍵', R: 'F', pair: '空白鍵 F', chord: '空白鍵＋F' } : { L: 'F', R: 'J', pair: 'F J', chord: 'F＋J' };
 const KL_KBD = k => k.split(/([ ＋])/).map(x => x === ' ' || x === '＋' || !x ? x : '<kbd>' + x + '</kbd>').join('');
 const TURN_KEYS = KEYS_Q === 'kbd' ? { KeyD: 1, KeyK: -1 } : null, KBD_TURN = 1.8;   // 每秒轉幾弧度，和自由看貼邊的轉速一樣
-const BREATH_KEYS = KEYS_Q === 'mouse' ? '空白鍵' : '空白鍵／右鍵';   // 12/23 滑鼠雙腳時右鍵是右腳，不再屏息
-const WASD_DIR = KEYS_Q !== 'left' && KEYS_Q !== 'kbd';
+const SPACE_FOOT = KEYS_Q === 'thumb';   // 12/23 左手空白鍵＋F：空白鍵是左腳，不再屏息、不當節拍鍵
+const BREATH_KEYS = KEYS_Q === 'mouse' ? '空白鍵' : SPACE_FOOT ? '右鍵' : '空白鍵／右鍵';   // 12/23 滑鼠雙腳時右鍵是右腳，不再屏息
+const WASD_DIR = KEYS_Q !== 'left' && KEYS_Q !== 'kbd' && KEYS_Q !== 'hit';   // D 當腳或轉頭時，A、D 不管左右（側走用方向鍵）；W、S 不撞鍵，照舊管前後（被追時按住 W 照拍子走還能用）
 let feetLast = null;                               // 上一下腳鍵 {code, at（performance.now）}
 // 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：12/18 起整關預設 hits（和地形、走法、追殺一樣由頁面打開）；?gate=hold 回到按住推門；試驗場沒帶就交給規則（規則預設 hold）
 const GATE_Q = ['hits', 'hold'].includes(URLQ.get('gate')) ? URLQ.get('gate') : null;
@@ -1258,6 +1269,32 @@ moon.renderOrder = 2;   // 畫在星星之後（蓋住月面後方的星），�
 scene.add(moon);
 moon.position.copy(MOON_DIR).multiplyScalar(MOON_DIST);
 
+// 12/23 效能（docs/process/perf-2026-12-23.md）：兩項都只改「什麼時候算、先畫誰」，畫面逐點相同。?perf=0 兩項都退回
+const PERF_ON = URLQ.get('perf') !== '0';
+//   暗區（第 6 段）第一次多亮一盞腳邊冷光（RV.feet）時，所有打光材質要重新編譯，畫面會頓一下。
+//   這一局的第一格先帶著一盞強度 0 的燈畫一次，讓瀏覽器把那一組編好；只畫 1 個像素，接著的正式畫面會整個蓋掉
+function perfWarm() {
+  if (!PERF_ON || !S || S.perfWarm || RV.feet) return;
+  S.perfWarm = true;
+  if (!game || !game.level || !arr(game.level.zones).some(z => z && z.dark)) return;
+  const L = new THREE.PointLight(0x000000, 0, .01, 2), culled = [], size = renderer.getSize(new THREE.Vector2());
+  scene.add(L);
+  scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });   // 鏡頭外的也要編到
+  renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
+  try { renderer.render(scene, camera); } finally {
+    renderer.setScissor(0, 0, size.x, size.y); renderer.setScissorTest(false);
+    scene.remove(L); for (const o of culled) o.frustumCulled = true;
+  }
+}
+//   人在木馬裡：木馬的實心板子先畫，被板子擋住的城就不必一點一點打光（木板縫看得到外面，所以外面不能藏起來）。
+//   看鏡頭在不在腹中，不看規則：爬出、爬回、過場鏡頭離開木馬就照原本的順序
+function perfBelly() {
+  const G = S && S.bellyGeom; if (!PERF_ON || !G) return;
+  const c = camera.position, on = c.y > G.fy && c.y < G.top && c.x > G.bx0 && c.x < G.bx1 && c.z > G.bz0 && c.z < G.bz1;
+  if (on === !!S.perfFirst) return;
+  S.perfFirst = on;
+  S.horseGroup.traverse(o => { if (o.isMesh && o.material && !o.material.transparent && o.renderOrder === (on ? 0 : -1)) o.renderOrder = on ? -1 : 0; });
+}
 let S = null;          // 目前場景的物件
 let builtFor = null;   // 已經建好場景的 level 物件
 const TORCH_COL_WARM = new THREE.Color(0xffbb44); // 衛兵火把 0: 暖黃
@@ -1289,7 +1326,8 @@ function build(L) {
   world.add(new THREE.HemisphereLight(0x3a4870, 0x0a0806, .55));
   const moonL = new THREE.DirectionalLight(0x8a9cd0, .35); moonL.position.set(-30, 50, 40); world.add(moonL);
 
-  const walls = arr(L.walls).map(w => Object.assign(R(w) || {}, { name: w.name })).filter(w => Number.isFinite(w.x0));
+  // post：柱子只給碰撞，樣子由下面「拱廊」那塊影子畫（12/23）
+  const walls = arr(L.walls).filter(w => !(w && w.post)).map(w => Object.assign(R(w) || {}, { name: w.name })).filter(w => Number.isFinite(w.x0));
   const shadows = arr(L.shadows).map(w => Object.assign(R(w) || {}, { name: w.name })).filter(w => Number.isFinite(w.x0));
   const sz = L.size || { w: 60, h: 30 };
   const B = { x0: 0, z0: 0, x1: sz.w, z1: sz.h }, cx = sz.w / 2, cz = sz.h / 2;
@@ -1595,7 +1633,7 @@ function buildHorse(H, L) {
   }
   if (td) {
     for (const [ox, oz, ww, dd] of [[0, -.45, .95, .06], [0, .45, .95, .06], [-.45, 0, .06, .95], [.45, 0, .06, .95]]) box(ww, .1, dd, 0, td.x + ox, fy + .05, td.z + oz, g, MB(0x7a5a30));
-    cyl(.03, .03, fy, 0x8a7a50, td.x + .25, fy / 2, td.z, g, 5);                                  // 垂下的繩子
+    cyl(.03, .03, fy, 0x8a7a50, td.x - .35, fy / 2, td.z - .3, g, 5);                             // 垂下的繩子：12/23 落點在暗門正下方、面朝東，繩子放身後，不擋眼前
     const glow = new THREE.PointLight(0xff9040, .7, 3, 2); glow.position.set(td.x, fy - .5, td.z); g.add(glow);
     // 路線暗示（2.2 節）：暗門縫透出一道月光，是腹中最亮的地方；從洞口往上斜斜升起一道冷光
     const mm = (o) => new THREE.MeshBasicMaterial({ color: 0xbfd0f0, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -3571,7 +3609,7 @@ function newGame() {
   $('msgs').innerHTML = ''; clearHints(); lastHintAt = -1e9;
   if (MAP_DEMO_Q && !LEVEL_DEMO && !LEVEL_LOCAL) showMsg('短展示關卡載入失敗，先用原本的地圖。');
   if (MAP_FINAL_Q && !LEVEL_LOCAL && (!LEVEL_FINAL || !HINT_TRIM)) showMsg(LEVEL_FINAL ? '期末七段版地圖。' : '期末七段版的地圖檔還沒到，先用原本的地圖。');   // 12/2 提示精簡：載入成功不再說
-  if (LEVEL_LOCAL_Q) showMsg(LEVEL_LOCAL ? '這是關卡編輯器的關卡（存在這台電腦）。按瀏覽器的上一頁回編輯器。' : '找不到關卡編輯器存的關卡，先用原本的關卡。');
+  if (LEVEL_LOCAL_Q) showMsg(LEVEL_LOCAL ? '這是關卡編輯器的關卡（存在這台電腦）。按 \\ 回編輯器。' : '找不到關卡編輯器存的關卡，先用原本的關卡。');
   LABS.steps.length = 0; bellyLpI = 0; resetMovesFx(); HW.lastLadder = null;
   resetScreenState();                            // 跟重來共用：特效、腳印、震波、第 6 段閃光、手部、起疑聲、演出鏡頭
   $('fail').hidden = true; $('win').hidden = true; $('win').classList.remove('dark');
@@ -4128,7 +4166,7 @@ const HINT_TRIM = URLQ.get('hints') !== 'full';
 const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵, 接著出的第二則（可省）]；數字照規則常數；12/3 照設計席審查 4.1 改寫（按鍵在前、約 12 字、一句只教一件事）
   blind: () => FEET_Q ? [KL.pair + ' 最響一擊落下時踩', '最響一擊時踩'] : ['W A S D 最響一擊落下就走', '最響一擊時走'],
   breath: () => ['空白鍵 按住屏息，站著別動', '空白鍵 屏息'],
-  dash: () => FEET_Q ? [KL.chord + ' 一起按＝衝刺，最響一擊時才不出聲', KL.chord + ' 衝刺'] : ['Shift 按住跑，很吵', 'Shift 跑', 'Shift 最響一擊時點一下衝'],
+  dash: () => FEET_Q ? [KL.chord + ' ' + (KL.tog || '一起按') + '＝衝刺，最響一擊時才不出聲', KL.chord + ' 衝刺'] : ['Shift 按住跑，很吵', 'Shift 跑', 'Shift 最響一擊時點一下衝'],
   hunted: () => K().HUNT_NO_RUN ? ['被追了：空白鍵 小衝，躲進暗處', '空白鍵 小衝躲開'] : ['Shift 跑開，躲進陰影', 'Shift 跑'],   // 12/22：「踩低鼓」看不懂，改說要做什麼   // 12/20 支援：被追不能跑時改教小衝
   huntSearch: () => ['他在找你：躲在暗處，他走近就按住 空白鍵 屏息', '他走近就按住 空白鍵'],
   check: () => ['踩鼓點退開，近了按住 空白鍵', '退開或按 空白鍵'],
@@ -4464,7 +4502,7 @@ function readInput() {
   const I = {
     yaw: V.yaw,
     mx: 0, mz: 0,
-    breath: k('Space') || mouseBreath,   // 空白鍵或按住滑鼠右鍵（右手屏息、左手走位，不和 WASD、Shift 打架）
+    breath: (!SPACE_FOOT && k('Space')) || mouseBreath,   // 空白鍵或按住滑鼠右鍵（右手屏息、左手走位，不和 WASD、Shift 打架）
     dash: !!pend.dash, takedown: !!pend.takedown, calm: !!pend.calm,
     // 按鍵的那一刻（音訊時鐘，扣掉輸出延遲＝玩家聽到的時間）；規則用 actAt ?? game.time 判定衝刺、暗殺、門閂、安撫
     // calmAt 是舊欄位名，和 actAt 同值，規則還在讀的話照用
@@ -4478,7 +4516,7 @@ function readInput() {
     run: k('ShiftLeft') || k('ShiftRight'), crouch: k('AltLeft') || k('AltRight'),   // 搭配動作：按住的狀態（規則 MOVES_MODE 關著時不讀）
   };
   // 規則要世界座標的移動方向：前方 (−sin yaw, −cos yaw)、右方 (cos yaw, −sin yaw)
-  const fwd = ((WASD_DIR && k('KeyW')) || k('ArrowUp') ? 1 : 0) - ((WASD_DIR && k('KeyS')) || k('ArrowDown') ? 1 : 0);   // 12/22 ?keys=left｜kbd：W A S D 不管方向
+  const fwd = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0);   // 12/22 ?keys=left｜kbd：A、D 不管方向（下一行）
   const str = ((WASD_DIR && k('KeyD')) || k('ArrowRight') ? 1 : 0) - ((WASD_DIR && k('KeyA')) || k('ArrowLeft') ? 1 : 0);
   const sy = Math.sin(V.yaw), cy = Math.cos(V.yaw);
   I.mx = str * cy - fwd * sy; I.mz = -str * sy - fwd * cy;
@@ -4528,7 +4566,7 @@ function loopFrame() {
   }
   failDuckFrame();
   FEAT.call('frame', { dt, nowMs, playing });   // 新功能檔：每幀（開場選單沒開局時也叫），在算圖前
-  if (game && S) { sync(dt, nowMs / 1000); FEAT.call('view', { dt, nowMs, playing }); renderer.render(scene, camera); ghostFrame(dt); renderDashFx(dt); if (playing) hud(dt); }
+  if (game && S) { sync(dt, nowMs / 1000); FEAT.call('view', { dt, nowMs, playing }); perfWarm(); perfBelly(); renderer.render(scene, camera); ghostFrame(dt); renderDashFx(dt); if (playing) hud(dt); }
   telHud(nowMs);
 }
 
@@ -6578,14 +6616,14 @@ function camRoute(L) {   // 回傳路線點（THREE.Vector3）；全部從關卡
   if (H && Number.isFinite(+H.x0)) {
     const hc = new THREE.Vector3((+H.x0 + +H.x1) / 2, CAM_EYE, (+H.z0 + +H.z1) / 2), flat = p => Math.hypot(p.x - hc.x, p.z - hc.z);
     while (pts.length > 1 && flat(pts[pts.length - 1]) < CAM_STOP) pts.pop();
-    const from = H.drop && Number.isFinite(+H.drop.x) ? H.drop : pts[pts.length - 1];   // 從玩家爬下來的那一側看（木馬下的落點方向，那邊是空地）
+    const from = ok(H.camSide) ? H.camSide : ok(H.drop) ? H.drop : pts[pts.length - 1];   // 從木馬東南側的空地看過去（12/23 落點改到暗門正下方，看的方向另外寫在 camSide；舊地圖沒有就照落點）
     const d = from ? Math.max(.001, flat(from)) : 0;
     if (from) { const e = V3(hc.x + (from.x - hc.x) / d * CAM_STOP, hc.z + (from.z - hc.z) / d * CAM_STOP, 3.2); e.fixed = true; pts.push(e); }
   }
   const out = []; for (const p of pts) if (!out.length || out[out.length - 1].distanceTo(p) > .8) out.push(p);
   // botRoute 是程式玩家貼著影子走的路，鏡頭照走會貼牆：每個點往兩側（和行進方向垂直）各找 CAM_PROBE 公尺內的牆，移到兩面牆的中線；
   //   只有一側有牆就離那面牆 3 公尺。矮的東西（low：木桶、水槽）不算牆，鏡頭在 3.6 公尺高看得過去。城門外那幾個高處的點不動。
-  const walls = arr(L.walls).filter(w => w && !w.low && Number.isFinite(+w.x0));
+  const walls = arr(L.walls).filter(w => w && !w.low && !w.post && Number.isFinite(+w.x0));
   const inWall = (x, z) => walls.some(w => x >= Math.min(+w.x0, +w.x1) && x <= Math.max(+w.x0, +w.x1) && z >= Math.min(+w.z0, +w.z1) && z <= Math.max(+w.z0, +w.z1));
   const probe = (p, nx, nz) => { for (let d = .25; d <= CAM_PROBE; d += .25) if (inWall(p.x + nx * d, p.z + nz * d)) return d; return null; };
   //   先把街上那段每 1.5 公尺取一點（轉角才不會被樣條切過牆角），各自移到中線，再前後平均 5 點去掉抖動，最後每 3 公尺留一點給樣條。
@@ -6730,7 +6768,7 @@ function showOver() {
     //   以前取 HW.lastLadder「8 秒內最近一次暗示」，會和原因錯配（原因是被看見，第二行卻講屏息），已拿掉
     const how = game.failHowLine, fh = $('failHint');
     fh.innerHTML = ''; fh.hidden = !how; fh.dataset.level = game.failHowLevel || 0;
-    if (how) keyText(fh, FEET_Q ? how.replace(/F＋J/g, KL.chord).replace(/F J/g, KL.pair) : how);   // 規則寫預設的 F J，換成這套按鍵的腳鍵
+    if (how) keyText(fh, FEET_Q ? how.replace(/F＋J 一起按/g, KL.chord + ' ' + (KL.tog || '一起按')).replace(/F＋J/g, KL.chord).replace(/F J/g, KL.pair) : how);   // 規則寫預設的 F J，換成這套按鍵的腳鍵
     telSurveyShow('fail');
     setTimeout(() => { if (game && game.phase === 'fail') { $('fail').hidden = false; if (DEMO_ON) demoFocus('btnFromTop2'); } }, 500);
   } else {
@@ -6821,6 +6859,14 @@ canvas.addEventListener('mousedown', e => {
     if (e.button === 0 && !locked) lockPointer();
     return;
   }
+  if (KEYS_Q === 'hit' && e.button === 0 && (locked || NOLOCK)) {   // 12/23 左手走、右手打重拍：D、F 輪流踩，滑鼠左鍵在最響一擊點一下＝衝刺（D＋F 一起按照舊也算）
+    if (!paused && game.phase === 'play' && !game.story && INTRO.step !== 1 && !CAL.open && !STORY.kind && !CAMI.active) { pend.dash = true; pend.actAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }
+    return;
+  }
+  if (KEYS_Q === 'duo' && e.button === 0 && (locked || NOLOCK)) {   // 12/23 雙手輪流：左手 F 左腳、右手滑鼠左鍵右腳；右鍵照舊屏息。還沒鎖住滑鼠的那一下只鎖、不算一步
+    if (!paused && game.phase === 'play' && !game.story && INTRO.step !== 1 && !CAL.open && !STORY.kind && !CAMI.active) footPress('Mouse0');
+    return;
+  }
   if (e.button === 2) { mouseBreath = true; telInput('Mouse2', true); return; }
   if (locked) return;
   drag = { x: e.clientX, y: e.clientY };
@@ -6900,12 +6946,12 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyE') pend.takedown = true;          // 點一下＝暗殺事件；按住的狀態另外以 interact 送出
   if (e.code === 'KeyQ') { pend.calm = true; pend.calmAt = pend.actAt; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') pend.dash = true;
-  if (e.code === 'Space') { pend.beatTap = true; pend.beatTapAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }   // 12/2 節拍鍵：按下那一刻
+  if (e.code === 'Space' && !SPACE_FOOT) { pend.beatTap = true; pend.beatTapAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }   // 12/2 節拍鍵：按下那一刻
   if (FEET_Q && FEET_KEYS[e.code]) footPress(e.code);
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();   // Windows 的 Chrome／Edge 是放開 Alt 時才把焦點移到選單，放開也要擋
-  if (keys[e.code]) { telInput(e.code, false); if (e.code === 'Space' && game && !paused) pend.beatUp = true; } keys[e.code] = false;   // 12/2 節拍鍵：空白鍵放開那一幀
+  if (keys[e.code]) { telInput(e.code, false); if (e.code === 'Space' && game && !paused && !SPACE_FOOT) pend.beatUp = true; } keys[e.code] = false;   // 12/2 節拍鍵：空白鍵放開那一幀
 });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 // 分頁切走：畫面停了但音訊時鐘照走，回來時規則時間會一次大跳；遊玩中就自動暫停（pause 會一併停音訊時鐘），回來停在暫停畫面
@@ -6978,28 +7024,33 @@ if (FEET_Q) {
   const dt0 = document.querySelector('#intro dl.keys dt, dl.keys dt');
   if (dt0) { dt0.innerHTML = KL_KBD(KL.pair) + ' 輪流按・' + (TURN_KEYS ? '<kbd>D</kbd> <kbd>K</kbd> 轉頭' : '滑鼠'); if (dt0.nextElementSibling) dt0.nextElementSibling.textContent = '走（' + KL.L + ' 左腳、' + KL.R + ' 右腳，每一下踩在鼓點上）、看'; }
   if (KEYS_Q === 'mouse') $('kBreathDt').innerHTML = '<kbd>空白鍵</kbd> 按住';
-  const sd = $('kShiftDt'); if (sd) { sd.innerHTML = KL_KBD(KL.chord) + ' 一起按'; if (sd.nextElementSibling) sd.nextElementSibling.textContent = '衝刺，只在最響的那一擊落下時有用'; }
+  if (SPACE_FOOT) $('kBreathDt').innerHTML = '<kbd>右鍵</kbd> 按住';
+  const sd = $('kShiftDt'); if (sd) { sd.innerHTML = KL_KBD(KL.chord) + ' ' + (KL.tog || '一起按'); if (sd.nextElementSibling) sd.nextElementSibling.textContent = '衝刺，只在最響的那一擊落下時有用'; }
   const kl = document.querySelector('#pause .keysLine');
-  if (kl) kl.innerHTML = '<span>' + KL_KBD(KL.pair) + ' 輪流踩＝走</span><span>' + KL_KBD(KL.chord) + ' 衝刺</span>' + (TURN_KEYS ? '<span><kbd>D</kbd> <kbd>K</kbd> 轉頭</span>' : '') + '<span><kbd>空白鍵</kbd> 屏息</span><span><kbd>E</kbd> 暗殺、推門閂、上下馬</span>';
+  if (kl) kl.innerHTML = '<span>' + KL_KBD(KL.pair) + ' 輪流踩＝走</span><span>' + KL_KBD(KL.chord) + ' 衝刺</span>' + (TURN_KEYS ? '<span><kbd>D</kbd> <kbd>K</kbd> 轉頭</span>' : '') + '<span><kbd>' + (SPACE_FOOT ? '右鍵' : '空白鍵') + '</kbd> 屏息</span><span><kbd>E</kbd> 暗殺、推門閂、上下馬</span>';
 }
 if (FEET_Q) {
   const d = document.createElement('div'); d.id = 'feetKeys';
-  d.textContent = KL.pair + ' 輪流踩＝走・' + KL.chord + ' 一起＝衝刺・' + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : '');
+  d.textContent = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + '＝衝刺・' + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : '');
   $('breath').appendChild(d);   // 12/23 掛進屏息欄：暫停、失敗、字卡、過關時跟著 HUD 收起來
 }
-// 回總首頁：共用的 ../nav.js；沒載到或沒有總首頁可去（claude.ai 試玩頁未設定網址）就隱藏按鈕
+// 返回鈕：從哪個入口進來就回哪個入口（../nav.js 決定去處，也負責換按鈕上的名稱）；沒載到或沒有入口可去就隱藏
 const NAV = window.OdysseyNav;
 const hasHub = !!(NAV && typeof NAV.hasHub === 'function' && NAV.hasHub());
-document.querySelectorAll('.btnIntro').forEach(b => { b.onclick = backToIntro; });
-document.querySelectorAll('.btnHub').forEach(b => {
-  b.hidden = !hasHub;
-  b.onclick = () => { try { NAV.goHub(); } catch (e) { console.warn('無法前往總首頁', e); } };
+const TEST_BACK = !window.ODY_SHOW && hasHub;      // 12/23 測試路線：「回到大廳」直接換成回測試入口，不經過大廳
+document.querySelectorAll('.btnIntro').forEach(b => {
+  b.onclick = TEST_BACK ? () => NAV.goHub() : backToIntro;
+  if (TEST_BACK) b.textContent = '回' + NAV.hubName();
 });
-// 回試玩切換台（本機的 ../switch.html；claude.ai 試玩頁沒有就隱藏）
+document.querySelectorAll('.btnHub').forEach(b => {
+  b.hidden = !hasHub || TEST_BACK;                 // 上面那顆已經是回入口，不重複放
+  b.onclick = () => { try { NAV.goHub(); } catch (e) { console.warn('無法回入口', e); } };
+});
+// 回測試入口（switch.html；claude.ai 試玩頁沒有就隱藏）。旁邊的返回鈕已經是去測試入口時不重複放
 const hasSwitch = !!(NAV && typeof NAV.hasSwitch === 'function' && NAV.hasSwitch());
 document.querySelectorAll('.btnSwitch').forEach(b => {
-  b.hidden = !hasSwitch || CLEAN_Q;
-  b.onclick = () => { try { NAV.goSwitch(); } catch (e) { console.warn('無法前往試玩切換台', e); } };
+  b.hidden = !hasSwitch || CLEAN_Q || (NAV.hubUrl() === NAV.switchUrl() && b.closest('#startBox') === null);
+  b.onclick = () => { try { NAV.goSwitch(); } catch (e) { console.warn('無法前往測試入口', e); } };
 });
 // 試驗場的說明側欄（預設收起；按 H 或右邊的「說明」開關）：內容在 LAB_HELP，整關（沒有 ?lab）不掛
 if (LAB && !CLEAN_Q && NAV && typeof NAV.mount === 'function' && LAB_HELP[LAB]) { try { NAV.mount({ switchLink: false, help: LAB_HELP[LAB], key: 'KeyH', id: 'troy-lab-' + LAB }); } catch (e) { console.warn('說明側欄掛不上', e); } }

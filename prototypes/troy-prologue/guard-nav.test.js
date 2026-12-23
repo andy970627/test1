@@ -61,3 +61,17 @@ test('遊戲頁面有打開繞路、追殺繞路預設關；黑窗黑門只開�
   assert.ok(body.indexOf('if (!o.userData.house) continue;') > 0 && body.indexOf('if (!o.userData.house) continue;') < body.indexOf('for (const k of wk) put('), '開窗前要先認 house');
   assert.strictEqual((html.match(/userData\.house = true/g) || []).length, 2, '只有屋舍／倉庫和酒館');
 });
+
+test('拱廊石柱會擋路，柱子之間照樣進得去（使用者 12/23 選先改這 4 根）', () => {
+  const posts = L.walls.filter((w) => w.post);
+  assert.equal(posts.length, 4);
+  const walk = (x) => {   // 從北邊往南走 3 公尺
+    const g = mk(3, 1); let t = 2;
+    for (const q of g.guards) { q.x = -60; q.z = -60; }
+    g.player.x = x; g.player.z = 22; g.player.yaw = Math.PI;
+    while (t < 6) { t += 1 / 60; g.step(t, { mz: 1, yaw: Math.PI }); }
+    return g.player.z;
+  };
+  assert.ok(walk(24) < 22.75, '正對東北角柱子走不過去');
+  assert.ok(walk(21) > 23.5, '從兩柱中間走得進拱廊');
+});

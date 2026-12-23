@@ -33,7 +33,7 @@ test('直接進段落：網址參數和總入口的 #q= 寫法都認得，其他
 });
 
 test('直接進段落：大廳不開、載入完直接開局、序略過（&prologue=1 保留）、開局後拿掉黑底', () => {
-  assert.match(lobby, /q\.has\('lab'\) \|\| q\.get\('direct'\) === '1'\)\) return \{\};/);
+  assert.match(lobby, /q\.has\('lab'\) \|\| q\.get\('direct'\) === '1' \|\| q\.get\('from'\) === 'test'\)\) return \{\};/);
   assert.match(html, /const DIRECT_Q = URLQ\.get\('direct'\) === '1';/);
   assert.match(html, /const DIRECT_SKIP_PROLOGUE = DIRECT_Q && URLQ\.get\('prologue'\) !== '1';/);
   assert.match(html, /if \(\(URLQ\.get\('go'\) === '1' \|\| DIRECT_Q\) && !\$\('btnStart'\)\.disabled\)/);
