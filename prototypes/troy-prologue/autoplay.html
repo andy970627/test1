@@ -51,11 +51,11 @@ footer { padding: 28px 16px 48px; color: var(--mute); font-size: 14px; }
     const g = el('div', 'g');
     for (const d of window.TroyAutoDesigns.DESIGNS.filter((x) => x.kind === k)) {
       const c = el('article', 'c'), t = el('div', 't'), v = el('div', 'v'), im = el('img');
-      if (window.ODY_BUNDLE) { im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); im.src = 'auto-shots/' + d.id + '.jpg';   // 截圖只放在打包頁，不進 repo
-      }
+      const shots = !!window.ODY_BUNDLE;   // 截圖只放在打包頁，不進 repo
+      if (shots) { im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); im.src = 'auto-shots/' + d.id + '.jpg'; c.append(im); }
       const main = Math.max(0, d.vers.findIndex((x) => x.rec));
       d.vers.forEach((x, i) => { const a = el('a', i === main ? 'b p' : 'b', x.k + (x.base && d.vers.length > 1 ? '（現在）' : x.rec ? ' ★' : '')); a.href = link(d, i); v.append(a); });
-      t.append(el('h3', '', d.name), el('p', '', d.see), v); if (window.ODY_BUNDLE) c.append(im); c.append(t); g.append(c);
+      t.append(el('h3', '', d.name), el('p', '', d.see), v); c.append(t); g.append(c);
     }
     document.getElementById('list').append(el('h2', '', name), el('p', '', note), g);
   }
