@@ -1,5 +1,9 @@
 # 角色筆記：畫面
 
+## 12/23 黑窗黑門只開在屋子上
+- `a3Details()` 以前只看牆的尺寸，連神殿、長桌、翻倒的車都開黑窗。現在只開在 `userData.house` 的牆（`buildHouses` 的屋子、酒館）。新增屋子要記得標。
+- 畫面自己加的東西（棚柱、火盆、木馬腿）沒有碰撞。加會擋人的東西時，`level-troy-final.js` 的 `walls` 要一起加；`tools/playtest-scan/ghost-scan.mjs` 會抓出漏掉的。
+
 ## 12/23 左下角版面、提示換區（整關自動跑的小修，清單 `docs/process/auto-run-2026-12-23.md`）
 - 左下角由下往上：回總入口按鈕（`../nav.js`）、`#breath`、`#feetKeys`。`#feetKeys` 是 `#breath` 的子元素，跟 HUD 一起收；有按鈕的頁面 `#breath` 才往上移 30px。左下角再加東西請往上疊。
 - 提示：只在某個地方有用的提示，在 `HINT_VALID` 寫條件（例：`trapdoor` 只在腹中）。換區時正在顯示的那則停滿 `HINT_MIN` 就收，排隊中的不丟。
