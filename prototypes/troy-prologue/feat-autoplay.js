@@ -209,6 +209,7 @@
 .feat-autoplay .ap .see { margin: 6px 0 8px; opacity: .88; }
 .feat-autoplay .ap .vers { display: flex; flex-wrap: wrap; gap: 6px; }
 .feat-autoplay .ap .hint { margin-top: 10px; font-size: 13px; opacity: .72; }
+.feat-autoplay .ap .back { margin-top: 8px; }
 .feat-autoplay .ap.min > :not(.st) { display: none; }
 body.autoOn #lockHint { display: none !important; }
 `;
@@ -218,6 +219,7 @@ body.autoOn #lockHint { display: none !important; }
       prev.title = '上一題（−）'; next.title = '下一題（＝）'; prev.setAttribute('aria-label', '上一題'); next.setAttribute('aria-label', '下一題');
       st.append(stB, stBtn); nav.append(prev, el('b', '', design.name), next);
       box.append(st, caps, nav, el('div', 'see', KIND[design.kind] + '。' + design.see), vers, el('div', 'hint', (lacks ? '網址指定的那一題，這份程式還沒有，先看這一題。' : '') + 'T 換手・[ ] 換版本・− ＝ 換題目・H 收起'));
+      const back = el('button', 'back', '回題目清單'); back.onclick = () => { location.href = 'autoplay.html'; }; box.append(back);
       const capNames = LAYER ? [KM[0], KM[1], 'E', KM[3]] : [KM[0], KM[1], 'E', KM[3]], capEl = {};
       for (const n of new Set(capNames)) { capEl[n] = el('i', '', n); caps.append(capEl[n]); }
       design.vers.forEach((v, i) => { const b = el('button', i === vn ? 'cur' : '', v.k + (v.base ? '（現在）' : v.rec ? ' ★' : '')); b.onclick = () => go(dn, i); vers.append(b); });
