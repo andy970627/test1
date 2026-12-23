@@ -8,6 +8,7 @@
  * 分段存檔：每局一行寫進 <out>/<情況>.jsonl，重跑會跳過已經有的種子，中途停了直接重下同一個指令。
  * 程式玩家（左右腳交替，一下＝一步）：對準每個踩得到的鼓點按，按的時刻加上高斯誤差。
  *   skilled 踩拍誤差 0.05 秒、會避人、會下手；normal 0.12 秒、其餘相同；
+ *   rush 0.05 秒、rushpro 0.02 秒：踩得準但不避人、不下手（--players rush,rushpro 才跑）。
  *   nokill 同 normal，但不知道第 5 區可以從背後下手；blind 0.12 秒、不避人（照路線直走，等於最差情況）。
  *   「會避人」＝下一步會走進衛兵當下看得到的範圍或身體 1.1 公尺內就停下、衛兵靠近就往空的方向退、火把顯示起疑過半就停下憋氣。
  * 一局一條命，過了這一區就算過；180 秒沒過算逾時。
@@ -25,7 +26,9 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ?
 const OUT = arg('out', null), N = +arg('n', 200), TAG = arg('tag', ''), SET = JSON.parse(arg('set', '{}'));
 const [SH, SHN] = String(arg('shard', '0/1')).split('/').map(Number);
 const ZONES = String(arg('zones', '1,2,3,4,5,6,7')).split(',').map(Number);
-const PLAYERS = { skilled: { sigma: 0.05, avoid: true, kill: true, waitP: +arg('waitp', 0.6) }, normal: { sigma: 0.12, avoid: true, kill: true, waitP: +arg('waitp', 0.6) }, nokill: { sigma: 0.12, avoid: true, waitP: +arg('waitp', 0.6) }, blind: { sigma: 0.12, avoid: false } };
+const PLAYERS = { skilled: { sigma: 0.05, avoid: true, kill: true, waitP: +arg('waitp', 0.6) }, normal: { sigma: 0.12, avoid: true, kill: true, waitP: +arg('waitp', 0.6) }, nokill: { sigma: 0.12, avoid: true, waitP: +arg('waitp', 0.6) }, blind: { sigma: 0.12, avoid: false },
+  // 12/23「踩得準、完全不看衛兵」：使用者試玩說跟著節奏按就能衝過大部分區，用這兩位量
+  rush: { sigma: 0.05, avoid: false }, rushpro: { sigma: 0.02, avoid: false } };
 const USE = String(arg('players', 'skilled,normal,nokill,blind')).split(',');
 if (!OUT) { console.error('要給 --out <資料夾>'); process.exit(1); }
 fs.mkdirSync(OUT, { recursive: true });
