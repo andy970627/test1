@@ -131,8 +131,8 @@
       ] },
     { id: 'huntnav', name: '追你的衛兵會不會繞路', pr: 116, test: '躲到建築另一側時，追你的衛兵該被擋住，還是繞過來', what: '故意踩錯拍讓衛兵追你，再繞著酒館或車子跑', look: '他頂在牆邊，還是從旁邊繞過來',
       vers: [
-        { k: '現況 不會繞', q: RUN + '&startZone=4', note: '躲到東西後面，他會頂著牆走不過來' },
-        { k: '會繞，繞路時慢一點', q: RUN + '&startZone=4&nav=soft', rec: true, note: '不會再卡牆；躲進影子還是甩得掉' },
+        { k: '原本 不會繞', q: RUN + '&startZone=4&nav=patrol', note: '躲到東西後面，他會頂著牆走不過來' },
+        { k: '會繞，繞路時慢一點', q: RUN + '&startZone=4', rec: true, note: '現在的預設；不會再卡牆；躲進影子還是甩得掉' },
         { k: '會繞，全速', q: RUN + '&startZone=4&nav=hunt', note: '同樣會繞，追得再緊一點' },
       ] },
   ];

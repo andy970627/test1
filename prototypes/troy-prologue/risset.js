@@ -93,7 +93,7 @@
     OPEN_ALL_ACTIVE: true,
     // 12/23 衛兵繞路：直線被牆或東西擋住時，沿著牆角繞過去，不再頂著牆走。
     //   GUARD_NAV 管巡邏、查看、走回崗位（規則檔預設關、逐幀照舊；遊戲頁面一律打開，?nav=old 退回）；
-    //   HUNT_NAV 管追殺與搜索，會讓追兵更難甩，預設關（?nav=soft 會繞、繞路時慢四分之一；?nav=hunt 會繞、全速）
+    //   HUNT_NAV 管追殺與搜索，會讓追兵更難甩（規則檔預設關；遊戲頁面 12/24 起打開、繞路時慢四分之一，?nav=patrol 退回、?nav=hunt 全速）
     GUARD_NAV: false,
     HUNT_NAV: false,
     HUNT_NAV_MUL: 1,      // 追殺中繞路時的速度倍率（直線走得到時照原速）；1＝繞路也全速

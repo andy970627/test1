@@ -53,9 +53,16 @@ test('查看：聲音在建築後面也不會頂著牆走超過半秒', () => {
   assert.ok(n > 40, '查看次數太少：' + n);
 });
 
-test('遊戲頁面有打開繞路、追殺繞路預設關；黑窗黑門只開在標了 house 的屋子', () => {
+test('遊戲頁面有打開繞路、追殺繞路預設開（慢四分之一）、?nav= 可退回；黑窗黑門只開在標了 house 的屋子', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  assert.ok(/URLQ\.get\('nav'\) !== 'old'\) \{ opts\.T\.GUARD_NAV = true;/.test(html));
+  const line = html.split('\n').find((l) => l.includes("URLQ.get('nav')"));   // 直接跑頁面那一行，每種參數都驗
+  const nav = (v) => { const opts = { T: {} }; new Function('URLQ', 'opts', line)(new URLSearchParams(v == null ? '' : 'nav=' + v), opts); return opts.T; };
+  const soft = { GUARD_NAV: true, HUNT_NAV: true, HUNT_NAV_MUL: 0.75 };
+  assert.deepStrictEqual(nav(null), soft);
+  assert.deepStrictEqual(nav('soft'), soft);
+  assert.deepStrictEqual(nav('hunt'), { GUARD_NAV: true, HUNT_NAV: true, HUNT_NAV_MUL: 1 });
+  assert.deepStrictEqual(nav('patrol'), { GUARD_NAV: true });
+  assert.deepStrictEqual(nav('old'), {});
   assert.strictEqual(R.T.HUNT_NAV, false);
   const body = html.slice(html.indexOf('function a3Details('), html.indexOf('function a3Sky('));
   assert.ok(body.indexOf('if (!o.userData.house) continue;') > 0 && body.indexOf('if (!o.userData.house) continue;') < body.indexOf('for (const k of wk) put('), '開窗前要先認 house');
