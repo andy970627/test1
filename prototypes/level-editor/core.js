@@ -82,7 +82,7 @@
     d.walls.forEach(R); d.shadows.forEach(R);
     for (const z of d.zones) { P(z.start); R(z.belly); (Array.isArray(z.fires) ? z.fires : []).forEach(P); if (z.exit) { R(z.exit.rect); if (Number.isFinite(z.exit.x)) P(z.exit); } }
     for (const q of d.guards) (q.route || []).forEach(P);
-    if (d.horse) { R(d.horse); P(d.horse.trapdoor); P(d.horse.drop); }
+    if (d.horse) { R(d.horse); P(d.horse.trapdoor); P(d.horse.drop); P(d.horse.camSide); }
     if (d.gate) { R(d.gate); P(d.gate.latch); }
     d.size = Object.assign({}, d.size, { w: d.size.w + dx });
     return d;

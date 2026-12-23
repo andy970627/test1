@@ -26,7 +26,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const gx0 = Math.min(G.x0, G.x1), gx1 = Math.max(G.x0, G.x1), gz = (G.z0 + G.z1) / 2;
   const s = G.latch && G.latch.x > gx1 ? -1 : 1, gx = s > 0 ? gx1 : gx0;   // 城外那一側（同 camRoute）
   const hc = { x: (H.x0 + H.x1) / 2, z: (H.z0 + H.z1) / 2 };
-  const dr = H.drop || { x: hc.x + 4, z: hc.z + 3 }; let dx = dr.x - hc.x, dz = dr.z - hc.z; const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n;
+  const dr = H.camSide || H.drop || { x: hc.x + 4, z: hc.z + 3 }; let dx = dr.x - hc.x, dz = dr.z - hc.z; const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n;
   const ease = u => u * u * (3 - 2 * u);
   const EYE_A = 2.4, EYE_B = 2.7;
   const poseA = u => { const d = 24 - 9 * ease(u); return [gx + s * d, EYE_A, gz + .6 * (1 - u), gx, EYE_A, gz]; };   // 城門外，平視著城門往前推
