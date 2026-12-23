@@ -91,7 +91,7 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
 .res button[data-v="ok"][aria-pressed="true"] { background: var(--beat); border-color: var(--beat); color: var(--night); }
 .res button[data-v="bad"][aria-pressed="true"] { background: var(--blood); border-color: var(--blood); color: #F2ECDD; }
 .res input { flex: 1 1 100%; font: var(--fs-14) var(--font-body); padding: 6px 8px; border: 1px solid var(--rule); border-radius: var(--r-btn); background: transparent; color: var(--parchment); }
-/* 今晚待試：同一題的版本並排，推薦的那版實心 */
+/* 正在試的版本：同一題的版本並排，推薦的那版實心 */
 .trials { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
 .trials .card { background: var(--stone); grid-template-rows: auto auto 1fr auto; }
 .trials h3 { margin: 0; padding: 12px 12px 6px; font: 900 var(--fs-20)/1.3 var(--font-title); letter-spacing: .04em; }
@@ -104,6 +104,12 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
 .vers .tagrec { color: var(--bronze); font-weight: 500; }
 .trials .res { padding: 8px 12px 12px; }
 .trials .res .q { font-size: var(--fs-12); color: var(--muted); }
+.trials .card { scroll-margin-top: 96px; }
+.trials .card.is-last { outline: 2px solid var(--bronze); outline-offset: 2px; }
+.trials dl { grid-template-columns: 4em minmax(0, 1fr); gap: 4px 6px; }
+.trials dd.ask { font-weight: 500; }
+.trials .tagbase { font-weight: 500; }
+h3.grp { margin: 18px 0 0; font: 900 var(--fs-20)/1.3 var(--font-title); letter-spacing: .04em; color: var(--torch); }
 .trials .waiting { border: 1px dashed var(--rule); background: transparent; }
 .res button[data-pick][aria-pressed="true"] { background: var(--beat); border-color: var(--beat); color: var(--night); }
 .todo { padding: 8px 10px; border: 1px dashed var(--rule); border-radius: var(--r-panel); font-size: var(--fs-12); color: var(--muted); line-height: 1.55; }
@@ -169,8 +175,9 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
 
 <main>
   <div class="next" id="nextBar">
-    <div><div class="lbl">下一個要測</div><div class="item" id="nextName">—</div></div>
+    <div><div class="lbl" id="nextLbl">下一個要測</div><div class="item" id="nextName">—</div></div>
     <a class="ui-btn primary" id="nextGo">開始測</a>
+    <a class="ui-btn" id="nextSkip" hidden></a>
     <span class="sp"></span>
     <div><div class="lbl" id="progTxt">已測 0 / 0</div><div class="bar"><i id="progBar" style="width:0"></i></div></div>
     <button class="ui-btn" id="copyBtn" type="button">複製結果</button>
@@ -183,9 +190,9 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
   <textarea id="copyBox" readonly aria-label="測試結果，全選後複製"></textarea>
 
   <section aria-labelledby="hTrials" id="trialSec">
-    <h2 class="sect" id="hTrials">今晚待試</h2>
-    <p class="note">每個版本按了就直接開始，落在最快遇到那個情況的地方。實心的是推薦版；試完回來換下一版，再按你選哪一版。</p>
-    <ul class="trials" id="trials"></ul>
+    <h2 class="sect" id="hTrials">正在試的版本</h2>
+    <p class="note">都還沒定案。按一個版本就直接開始，落在最快遇到那個情況的地方；實心的是推薦版。要比較：遊戲裡按 <kbd>\</kbd> 回到這頁，再按 <kbd>Enter</kbd> 就換到對照版，再來一次就換回去。</p>
+    <div id="trials"></div>
   </section>
 
   <section aria-labelledby="hLadder">
@@ -245,7 +252,8 @@ const FULL = { full: { name: '整關，從序玩到終', test: '七段一路玩�
   present: { name: '發表入口', test: '12/24 要給大家看的版本，開頭到結尾順不順', what: '錄影模式＋視覺輔助全開', look: '提示字夠不夠、有沒有閃爍或卡頓' } };
 const ITEMS = [];   // { key, layer, name, href, test, what, look }
 // 12/22 待試清單排最前面，「下一個要測」先帶到這裡；還沒做好的（wait）只留位置、不算進度
-const isExt = u => /^https?:/.test(u);   // 還沒合併的版本在別的預覽網址：開新分頁，試完關掉就回到這頁
+const isExt = u => /^https?:/.test(u);   // 還沒合併的版本在別的預覽網址
+const extAttr = u => isExt(u) && TL.bundle ? ' target="_blank" rel="noopener"' : '';   // 平常同一個分頁開，按 \ 就回來；claude.ai 框架裡不能換去別的網站，才開新分頁
 TL.TRIALS.filter(t => !t.wait).forEach(t => ITEMS.push({ key: 'T:' + t.id, layer: 'T', name: t.name, href: TL.trialUrl(t, t.vers.find(v => v.rec) || t.vers[0]) }));
 TL.MECH.forEach(L => {
   L.labs.forEach(it => {
@@ -266,17 +274,37 @@ function cardHtml(it) {
     `<input type="text" placeholder="一句備註（選填）" aria-label="${esc(it.name)} 備註"></div></li>`;
 }
 $('trialSec').hidden = !TL.TRIALS.length;
-$('trials').innerHTML = TL.TRIALS.map(t => {
-  if (t.wait) return `<li class="card waiting"><h3>${esc(t.name)}</h3><dl><dt>測</dt><dd>${esc(t.test)}</dd></dl><p class="note" style="padding:0 12px">${esc(t.wait)}</p></li>`;
+function trialHtml(t) {
+  if (t.wait) return `<li class="card waiting" id="t-${t.id}"><h3>${esc(t.name)}</h3><dl><dt>試什麼</dt><dd>${esc(t.test)}</dd></dl><p class="note" style="padding:0 12px">${esc(t.wait)}</p></li>`;
   const vs = t.vers.map(v => { const u = TL.trialUrl(t, v);
-    return `<li><a${v.rec ? ' class="rec"' : ''} href="${esc(u)}"${isExt(u) ? ' target="_blank" rel="noopener"' : ''}>${esc(v.k)}</a><span>${v.rec ? '<span class="tagrec">推薦</span>　' : ''}${v.note || ''}</span></li>`; }).join('');
+    return `<li><a${v.rec ? ' class="rec"' : ''} href="${esc(u)}" data-trial="${t.id}" data-ver="${esc(v.k)}"${extAttr(u)}>${esc(v.k)}</a><span>${v.rec ? '<span class="tagrec">推薦</span>　' : ''}${v.base ? '<span class="tagbase">對照</span>　' : ''}${v.note || ''}</span></li>`; }).join('');
   const opts = t.picks ? t.picks.map(k => [k, k]) : t.vers.length > 1 ? t.vers.map(v => [v.k, v.k.split(' ')[0]]) : null;
   const pick = opts
     ? '<span class="q">選哪一版：</span>' + opts.map(([k, s]) => `<button type="button" data-pick="1" data-v="${esc(k)}" aria-pressed="false">${esc(s)}</button>`).join('')
     : '<button type="button" data-v="ok" aria-pressed="false">沒問題</button><button type="button" data-v="bad" aria-pressed="false">有問題</button>';
-  return `<li class="card" data-key="T:${t.id}"><h3>${esc(t.name)}</h3><dl><dt>測</dt><dd>${esc(t.test)}</dd><dt>按</dt><dd>${t.what}</dd><dt>看</dt><dd>${esc(t.look)}</dd></dl>` +
+  return `<li class="card" id="t-${t.id}" data-key="T:${t.id}"><h3>${esc(t.name)}</h3><dl><dt>試什麼</dt><dd>${esc(t.test)}</dd><dt>怎麼按</dt><dd>${t.what}</dd><dt>要回答</dt><dd class="ask">${esc(t.look)}</dd></dl>` +
     `<ul class="vers">${vs}</ul><div class="res">${pick}<input type="text" placeholder="一句備註（選填）" aria-label="${esc(t.name)} 備註"></div></li>`;
+}
+$('trials').innerHTML = TL.TRIAL_GROUPS.map((g, i) => {
+  const its = TL.TRIALS.filter(t => (t.group || 0) === i);
+  return its.length ? `<h3 class="grp">${g}</h3><ul class="trials">${its.map(trialHtml).join('')}</ul>` : '';
 }).join('');
+
+// ---------- 快速切換：記住這個分頁剛試的是哪一題哪一版，回來時一鍵換到對照版 ----------
+const LKEY = 'test-hub-last';
+let last = null;   // { id, k, alt }：alt＝對照版以外、上次試的那一版，從對照版換回去用
+const readLast = () => { try { last = JSON.parse(sessionStorage.getItem(LKEY) || 'null'); } catch (e) { last = null; } };
+const setLast = v => { last = v; try { if (v) sessionStorage.setItem(LKEY, JSON.stringify(v)); else sessionStorage.removeItem(LKEY); } catch (e) {} };
+function swapTo() {   // 剛試完的那題要換到哪一版；沒有可以換的就 null
+  const t = last && TL.TRIALS.find(x => x.id === last.id && x.vers), cur = t && t.vers.find(v => v.k === last.k);
+  if (!cur || t.vers.length < 2) return null;
+  const v = cur.base ? t.vers.find(x => x.k === last.alt && !x.base) || t.vers.find(x => x.rec && !x.base) || t.vers.find(x => !x.base) : t.vers.find(x => x.base);
+  return v ? { t, cur, v, url: TL.trialUrl(t, v) } : null;
+}
+function opened(id, k) {
+  const t = TL.TRIALS.find(x => x.id === id), v = t.vers.find(x => x.k === k);
+  setLast({ id, k, alt: v.base ? (last && last.id === id ? (last.k !== k ? last.k : last.alt) : '') : k });
+}
 const lad = $('ladder'), cardOf = k => document.querySelector(`.card[data-key="${k}"]`);
 TL.MECH.forEach((L, idx) => {
   const li = document.createElement('li'); li.className = 'lv' + (idx < 3 ? ' hot' : ''); li.dataset.layer = L.no;
@@ -314,17 +342,45 @@ function paint() {
   { const l = ITEMS.filter(it => it.layer !== 'T'); $('ladSum').textContent = `各機制的試驗場，已測 ${l.filter(it => (R[it.key] || {}).v).length} / ${l.length}`; }
   $('progTxt').textContent = `已測 ${done} / ${ITEMS.length}`;
   $('progBar').style.width = (ITEMS.length ? done / ITEMS.length * 100 : 0) + '%';
-  if (next) {
-    const c = cardOf(next.key), trial = next.layer === 'T'; c.classList.add('is-next');
-    $('nextName').textContent = (trial ? '今晚待試' : `第 ${next.layer} 層`) + `・${next.name}`;
-    $('nextGo').href = trial ? next.href : c.querySelector('a').href; $('nextGo').hidden = false;
-    if (isExt(next.href)) { $('nextGo').target = '_blank'; $('nextGo').rel = 'noopener'; } else $('nextGo').removeAttribute('target');
-  } else { $('nextName').textContent = '全部測完了，按「複製結果」貼回對話'; $('nextGo').hidden = true; }
+  document.querySelectorAll('.card.is-last').forEach(c => c.classList.remove('is-last'));
+  const sw = swapTo(), go = $('nextGo'), skip = $('nextSkip'), trial = next && next.layer === 'T';
+  const goHref = next && (trial ? next.href : cardOf(next.key).querySelector('a').href);
+  const point = (a, href, id, k) => {   // 指到試玩版的按鈕也要記下試的是哪一版
+    a.href = href; a.hidden = false; a.dataset.trial = id || ''; a.dataset.ver = k || '';
+    if (isExt(href) && TL.bundle) { a.target = '_blank'; a.rel = 'noopener'; } else a.removeAttribute('target');
+  };
+  const pointNext = a => { const t = trial && TL.TRIALS.find(x => 'T:' + x.id === next.key); point(a, goHref, t && t.id, t && (t.vers.find(v => v.rec) || t.vers[0]).k); };
+  skip.hidden = true;
+  if (next) cardOf(next.key).classList.add('is-next');
+  if (sw) {   // 剛從某一題回來：先給「換到對照版」，下一題放旁邊
+    cardOf('T:' + sw.t.id).classList.add('is-last');
+    $('nextLbl').textContent = `剛試完 ${sw.t.name}：${sw.cur.k}`;
+    $('nextName').textContent = `換到${sw.v.base ? '對照版' : ''}「${sw.v.k}」`;
+    point(go, sw.url, sw.t.id, sw.v.k); go.textContent = '換過去（Enter）';
+    if (next && next.key !== 'T:' + sw.t.id) { pointNext(skip); skip.textContent = `下一題：${next.name}`; }
+  } else if (next) {
+    $('nextLbl').textContent = '下一個要測';
+    $('nextName').textContent = (trial ? '正在試的版本' : `第 ${next.layer} 層`) + `・${next.name}`;
+    pointNext(go); go.textContent = '開始測（Enter）';
+  } else { $('nextLbl').textContent = '下一個要測'; $('nextName').textContent = '全部測完了，按「複製結果」貼回對話'; go.hidden = true; }
 }
+document.addEventListener('click', e => { const a = e.target.closest('a[data-trial]'); if (a && a.dataset.trial) opened(a.dataset.trial, a.dataset.ver); }, true);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.repeat || e.isComposing || $('nextGo').hidden) return;
+  if (e.target.closest && e.target.closest('a, button, input, select, textarea, summary')) return;
+  e.preventDefault(); $('nextGo').click();
+});
+function backFromGame() {   // 從遊戲回來（含瀏覽器上一頁）：捲到剛試的那一題
+  readLast(); paint();
+  const el = last ? $('t-' + last.id) : /^#t-[a-z0-9]+$/.test(location.hash) ? $(location.hash.slice(1)) : null;
+  if (el) el.scrollIntoView({ block: 'start' });
+}
+window.addEventListener('pageshow', backFromGame);
 document.querySelector('main').addEventListener('click', e => {   // 待試卡和八層卡共用
   const b = e.target.closest('.res button'); if (!b) return;
   const k = b.closest('.card').dataset.key, r = R[k] || (R[k] = {});
   r.v = r.v === b.dataset.v ? '' : b.dataset.v; r.at = new Date().toLocaleString('zh-TW', { hour12: false });
+  if (r.v && last && k === 'T:' + last.id) setLast(null);   // 選好了，換下一題
   save(); paint();
 });
 document.querySelector('main').addEventListener('input', e => {
@@ -341,7 +397,7 @@ $('clearBtn').addEventListener('click', () => {
 function resultText() {
   const d = new Date(), L = ['木馬之夜測試結果 ' + (d.getMonth() + 1) + '/' + d.getDate() + (TL.bundle ? '（claude.ai 試玩頁）' : /vercel\.app$/.test(location.hostname) ? '（網頁版）' : '（本機）')];
   const tr = ITEMS.filter(it => it.layer === 'T' && ((R[it.key] || {}).v || (R[it.key] || {}).note));
-  if (tr.length) L.push('今晚待試');
+  if (tr.length) L.push('正在試的版本');
   tr.forEach(it => { const r = R[it.key]; L.push(`- ${it.name}：${r.v === 'ok' ? '沒問題' : r.v === 'bad' ? '有問題' : r.v ? '選 ' + r.v : '沒標'}${r.note ? '｜' + r.note : ''}`); });
   TL.MECH.forEach(M => {
     const its = ITEMS.filter(it => it.layer === M.no && ((R[it.key] || {}).v || (R[it.key] || {}).note));
