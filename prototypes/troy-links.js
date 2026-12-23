@@ -106,6 +106,11 @@
         { k: 'A 一鍵換檔，原本的', q: FORMAL + '&gate=hits&startZone=2&keys=gear', note: '慢速時約 1.3～2.3 秒一下' },
         { k: '前一版 兩指各踩一條鼓', q: FORMAL + '&gate=hits&startZone=2&keys=layer', note: '空白鍵跟慢的鼓、W A S D 跟快的鼓' },
       ] },
+    { id: 'chasewalk', branch: 'claude/project-thread-0zkht3', name: '被追時拍子管什麼', test: '被追時只有小衝要對拍，夠不夠緊張', what: '開場 2 秒後前面的衛兵會來追你。按住 <kbd>D</kbd> 往右逃（換方向用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd>），每 2.4 秒一下低鼓，踩準按 <kbd>空白鍵</kbd> 才往前衝；踩歪會頓住', look: '等下一下低鼓的 2.4 秒會不會太空；踩準甩開他有沒有爽快感',
+      vers: [
+        { k: '丙 走路不看拍，小衝看拍', q: FORMAL + '&gate=hits&startZone=2&keys=gear&gear=up&chase=1', rec: true, note: '亂按會停在原地' },
+        { k: '前一版 每步都要踩', q: FORMAL + '&gate=hits&startZone=2&keys=gear&gear=up&chase=1&layerhunt=single', note: '還沒修亂按的漏洞' },
+      ] },
     { id: 'etipkill', name: '背後放倒的 E 鍵', test: 'E 鍵要不要幫你提示「現在按」的時機', what: '衛兵背對你站著。走到他背後，等最響的一擊落下按 <kbd>E</kbd>', look: '鍵一直亮著會不會害你太早按；只在那一下才亮，來不來得及反應',
       vers: [
         { k: '平常半透明，最響一擊變亮', q: FORMAL + '&lab=backstab&etipkill=glow', rec: true },

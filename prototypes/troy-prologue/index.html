@@ -780,8 +780,8 @@ const FEET_Q = URLQ.get('ctl') === 'feet' || (URLQ.get('ctl') !== 'old' && !URLQ
 //   mouse 乙「滑鼠雙腳」：滑鼠左鍵左腳、右鍵右腳；右鍵屏息取消，屏息只剩空白鍵
 //   kbd 丙「純鍵盤」：F、J 照舊，加 D 向左轉頭、K 向右轉頭（按住等速轉）；A、D 一樣不管左右
 const KEYS_Q = !FEET_Q ? null : ['left', 'mouse', 'kbd', 'fj', 'duo', 'hit', 'thumb', 'layer', 'gear'].includes(URLQ.get('keys')) ? URLQ.get('keys') : 'left';
-// 12/23 雙指雙層節拍「子」試玩版（?keys=layer，規則 TWO_LAYER_MODE）：空白鍵跟慢的鼓、W A S D（或方向鍵）跟快一倍的鼓；沒有左右腳。被追時的三種對應 ?layerhunt=single｜shift｜same
-const GEAR_Q = KEYS_Q === 'gear', LAYER_Q = KEYS_Q === 'layer' || GEAR_Q, GEAR_UP = GEAR_Q && URLQ.get('gear') === 'up';   // gear＝一鍵換檔：只有空白鍵打拍，W A S D 按住給方向
+// 12/23 雙指雙層節拍「子」試玩版（?keys=layer，規則 TWO_LAYER_MODE）：空白鍵跟慢的鼓、W A S D（或方向鍵）跟快一倍的鼓；沒有左右腳。被追時走路不看拍、空白鍵踩準低鼓才小衝（12/23 使用者選丙），?layerhunt=single｜shift｜same 是前一版的三種對應；?chase=1 開場 2 秒後最近的衛兵就來追你
+const GEAR_Q = KEYS_Q === 'gear', LAYER_Q = KEYS_Q === 'layer' || GEAR_Q, GEAR_UP = GEAR_Q && URLQ.get('gear') === 'up', CHASE_Q = LAYER_Q && URLQ.get('chase') === '1';   // gear＝一鍵換檔：只有空白鍵打拍，W A S D 按住給方向
 const FEET_KEYS = LAYER_Q ? {} : KEYS_Q === 'left' || KEYS_Q === 'hit' ? { KeyD: 'L', KeyF: 'R' } : KEYS_Q === 'mouse' ? { Mouse0: 'L', Mouse2: 'R' } : KEYS_Q === 'duo' ? { KeyF: 'L', Mouse0: 'R' } : KEYS_Q === 'thumb' ? { Space: 'L', KeyF: 'R' } : { KeyF: 'L', KeyJ: 'R' }, FEET_CHORD_MS = 70;
 // 畫面上的鍵名跟著這張表走（L 左腳、R 右腳、pair 兩鍵並列、chord 一起按），提示、暫停頁、左下角說明都讀它
 const KL = GEAR_Q ? { L: '空白鍵', R: 'W A S D', pair: '空白鍵', chord: '空白鍵', tog: '最響一擊時踩', how: '跟著鼓點按' } : LAYER_Q ? { L: '空白鍵', R: 'W A S D', pair: '空白鍵 W A S D', chord: '空白鍵＋W A S D', how: '各跟一條鼓' } : KEYS_Q === 'hit' ? { L: 'D', R: 'F', pair: 'D F', chord: '左鍵', tog: '點一下' } : KEYS_Q === 'left' ? { L: 'D', R: 'F', pair: 'D F', chord: 'D＋F' } : KEYS_Q === 'mouse' ? { L: '左鍵', R: '右鍵', pair: '左鍵 右鍵', chord: '左鍵＋右鍵' } : KEYS_Q === 'duo' ? { L: 'F', R: '左鍵', pair: 'F 左鍵', chord: 'F＋左鍵' } : KEYS_Q === 'thumb' ? { L: '空白鍵', R: 'F', pair: '空白鍵 F', chord: '空白鍵＋F' } : { L: 'F', R: 'J', pair: 'F J', chord: 'F＋J' };
@@ -3594,7 +3594,7 @@ function newGame() {
       const cr = parseFloat(URLQ.get('contactr')), fr = parseFloat(URLQ.get('facer'));
       if (cr > 0 && cr <= 3) opts.T.CONTACT_R = cr; if (fr >= 0 && fr <= 6) opts.T.CONTACT_FACE_R = fr; } }
   if (FEET_Q) { opts.T.FEET_MODE = true; if (opts.T.STEP_MODE !== 'manual') opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_MASH = true; }   // 12/21 左右腳
-  if (LAYER_Q) { opts.T.TWO_LAYER_MODE = true; opts.T.TWO_LAYER_ONE = GEAR_Q; if (GEAR_UP) { const U = RissetRules.T.TWO_LAYER_UP; opts.T.TWO_LAYER = U.TWO_LAYER; opts.T.TWO_LAYER_FILL = U.TWO_LAYER_FILL; opts.T.TWO_LAYER_LEN = Object.assign({}, RissetRules.T.TWO_LAYER_LEN, { slow: U.slowLen }); } const lh = URLQ.get('layerhunt'); if (!GEAR_Q && ['single', 'shift', 'same'].includes(lh)) opts.T.TWO_LAYER_HUNT_MODE = lh; }   // 12/23 雙指雙層節拍
+  if (LAYER_Q) { opts.T.TWO_LAYER_MODE = true; opts.T.TWO_LAYER_ONE = GEAR_Q; if (GEAR_UP) { const U = RissetRules.T.TWO_LAYER_UP; opts.T.TWO_LAYER = U.TWO_LAYER; opts.T.TWO_LAYER_FILL = U.TWO_LAYER_FILL; opts.T.TWO_LAYER_LEN = Object.assign({}, RissetRules.T.TWO_LAYER_LEN, { slow: U.slowLen }); } const lh = URLQ.get('layerhunt'); opts.T.TWO_LAYER_HUNT_MODE = lh === 'single' || (!GEAR_Q && (lh === 'shift' || lh === 'same')) ? lh : 'walk'; if (CHASE_Q) opts.T.REFLEX_MAX = 0; }   // 12/23 雙指雙層節拍
   if (LAB === 'walk' && STEP_Q && !FEET_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
   if (LAB) opts.lab = LAB === 'flash' ? 'run' : LAB;          // ?lab=flash（2026-11-14 發想第 4 節）只動畫面：借規則 run 試驗場的場景（第 2 區、衛兵照常、出口擋住）
@@ -4196,7 +4196,7 @@ const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵, 
   lockedLatch: () => ['被追時推不動門閂，先甩掉追兵', '先甩掉追兵'],
 };
 if (GEAR_Q) HINT_SHORT.dash = () => ['空白鍵 變快之後踩中最響一擊＝衝刺', '變快後踩最響一擊'];
-if (LAYER_Q) HINT_SHORT.hunted = () => ['被追了：踩著鼓點躲進暗處', '踩鼓點躲開'];   // 雙指走法沒有單獨的小衝鍵
+if (LAYER_Q) HINT_SHORT.hunted = () => !['single', 'shift', 'same'].includes(URLQ.get('layerhunt')) ? ['被追了：按住 W A S D 走・空白鍵 跟著低鼓小衝', '空白鍵 跟著低鼓小衝'] : ['被追了：踩著鼓點躲進暗處', '踩鼓點躲開'];
 const HINT_MSG = {   // 第一次出某則提示時，上方旁白補一句（第三人稱、只說發生什麼）
   step: '鼓聲蓋住了腳步，蓋不住身影。',
   gasp: '他憋不住，喘出了聲。',

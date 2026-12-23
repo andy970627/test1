@@ -234,3 +234,50 @@ test('換檔提高一條：補了前一拍再踩中最響一擊＝衝刺，沒�
     press(m, top, HOLD); assert.equal(g.fingers.dashes, fill ? 1 : 0);
   }
 });
+
+// ---------- 被追時走路不看拍、只有小衝看拍（丙，TWO_LAYER_HUNT_MODE 'walk'） ----------
+/** 追兵釘在 4 公尺外量你的速度（公尺／秒）。tap(g, t) 回傳這一幀空白鍵的按下時間或 null。 */
+function chase(tap, phase = 'hunt') {
+  const m = make({ TWO_LAYER_ONE: true, TWO_LAYER_HUNT_MODE: 'walk' }, 'g4a'), { g } = m; g.forceHunt('g4a');
+  let dist = 0, from = null;
+  while (g.time < 25) {
+    const q = g.guards.find((o) => o.id === 'g4a'); q.x = 34; q.z = 12; q.knownAt = g.time; g.huntPhase = phase; g.huntKnownIdx = g.cycle.index - (phase === 'search' ? 4 : 0);
+    const at = tap ? tap(g, g.time + DT) : null, x = g.player.x;
+    m.step(Object.assign({ mx: 1, mz: 0 }, at == null ? {} : { slow: true, slowAt: at }));
+    if (g.time > 6) { if (from == null) from = g.time; else dist += g.player.x - x; }
+    g.player.x = 38;
+  }
+  assert.ok(g.hunted && g.phase === 'play', '量的時候要一直被追');
+  return dist / (g.time - from);
+}
+const onLow = (off = 0) => { let last = null; return (g, t) => { const b = R.beatGrid(t - off, g, g.T.HOP_DIV).prev; if (b === last || t - off - b > 0.05) return null; last = b; return b + off; }; };
+const mashAt = (hz) => { let next = 0; return (g, t) => { if (t < next) return null; next = t + 1 / hz; return t; }; };
+
+test('丙：按住就走但比追兵慢；踩準低鼓才拉得開；怎麼亂按都不會比只走快', (t) => {
+  const v = R.T.HUNT_SPEED, hold = chase(null), good = chase(onLow());
+  const mash = [1, 2, 3, 4, 6, 8, 10].map((hz) => [hz, chase(mashAt(hz))]);
+  t.diagnostic(`只走 ${hold.toFixed(2)}・踩準 ${good.toFixed(2)}・追兵 ${v}・亂按 ${mash.map(([h, x]) => h + ' 下 ' + x.toFixed(2)).join('、')}`);
+  assert.ok(hold < v && good > v);
+  for (const [hz, x] of mash) assert.ok(x < hold, hz + ' 下 ' + x.toFixed(2));
+  for (const hz of [4, 8, 10]) assert.ok(chase(mashAt(hz), 'search') < v, '搜索時亂按 ' + hz);
+});
+
+test('丙：踩歪原地頓住、不前進；同一拍連按不罰；方向照按住的那邊', () => {
+  const m = make({ TWO_LAYER_ONE: true, TWO_LAYER_HUNT_MODE: 'walk' }, 'g4a'), { g } = m; g.forceHunt('g4a'); m.step({});
+  assert.ok(R.huntWalking(g));
+  const b = R.beatGrid(g.time + 0.3, g, 1).next; m.until(b);
+  const z = g.player.z; m.step({ slow: true, slowAt: b, mx: 0, mz: 1 }); m.step({}); m.step({ slow: true, slowAt: b + 0.05 }); m.until(b + 0.3);
+  assert.ok(Math.abs(g.player.z - z - g.T.TWO_LAYER_HUNT_WALK.hop) < 0.05, (g.player.z - z).toFixed(2));
+  assert.equal(g.fingers.hops, 1); assert.ok(g.player.chaseStallUntil < 0);
+  m.until(b + 1); const x = g.player.x; m.step({ slow: true, slowAt: b + 1, mx: 1, mz: 0 });
+  while (g.time + DT < b + 1.34) m.step({ mx: 1, mz: 0 });
+  assert.ok(Math.abs(g.player.x - x) < 1e-6);
+  while (g.time < b + 1.6) m.step({ mx: 1, mz: 0 });
+  assert.ok(g.player.x > x + 0.3, '頓完繼續走');
+});
+
+test('丙：規則預設不變（single），試玩頁才用；?layerhunt=single 退回，?chase=1 開場就被追', () => {
+  assert.equal(R.T.TWO_LAYER_HUNT_MODE, 'single');
+  assert.match(html, /opts\.T\.TWO_LAYER_HUNT_MODE = lh === 'single'/);
+  assert.match(html, /CHASE_Q = LAYER_Q && URLQ\.get\('chase'\) === '1'/);
+});
