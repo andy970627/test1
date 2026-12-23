@@ -9,7 +9,7 @@
 - 走不通直線時才算繞路：`navGraph`（牆角可視圖）、`findPath`、`detour()`，接在 `moveNav`。查看的目標先過 `clipWalk`，要繞太遠就停在擋住處。
 - `HUNT_NAV`（追殺也繞）預設關，`?nav=hunt` 試；開了追到率 34／78 → 78／78，是難度改動。
 - 規則檔預設若改成開，`risset.test.js`「最早原因優先」會失敗，先看那一項再改。
-- 拱廊石柱 12/23 起有碰撞（牆資料帶 `post: true`，畫面不另外畫）。棚柱、火盆、木馬腿還沒有，清單、建議與過關率見 `docs/process/collision-audit-2026-12-23.md`。測試 `guard-nav.test.js`。
+- 拱廊石柱 12/23 起有碰撞（牆資料帶 `post: true`，畫面不另外畫）。棚柱、火盆、木馬腿輪只在試玩版 `?solid=1` 有（`feat-solid.js`，座標從影子、火盆、木馬算出來，不要另外抄；牆資料 `slim: true`＝擋身體、不擋視線、碰到會滑過去；測試 `solid-1223.test.js`），清單與過關率見 `docs/process/collision-audit-2026-12-23.md`。測試 `guard-nav.test.js`。
 
 ## 12/23 下馬落點改到暗門正下方（Claude 專案「下馬落點改到木馬正下方」，分支 claude/project-thread-9a99d2）
 

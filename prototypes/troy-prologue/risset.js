@@ -1554,9 +1554,21 @@
       }
       const ex = b === g.player ? huntedExitRect() : null;
       const stop = (x, z) => blocked(x, z, K.BODY_R) || (ex && circleHitsRect(x, z, K.BODY_R, ex) && !circleHitsRect(b.x, b.z, K.BODY_R, ex));
+      const x0 = b.x, z0 = b.z;
       if (!stop(b.x + dx, b.z)) b.x += dx;
       if (!stop(b.x, b.z + dz)) b.z += dz;
+      // 12/23：正對著細柱、火盆走（slim）會整個人頂住。走不到一半就改成繞著它的邊滑過去；沒有 slim 的地圖不進這一段
+      const len = Math.hypot(dx, dz);
+      if (!slims.length || len < 1e-9 || Math.hypot(b.x - x0, b.z - z0) > len / 2) return;
+      const w = slims.find((o) => circleHitsRect(x0 + dx, z0 + dz, K.BODY_R, o));
+      if (!w) return;
+      const cx = x0 - (w.x0 + w.x1) / 2, cz = z0 - (w.z0 + w.z1) / 2, m = Math.hypot(cx, cz) || 1, side = cx * dz - cz * dx >= 0 ? 1 : -1;
+      for (const s of [side, -side]) {
+        const x = x0 - s * cz / m * len, z = z0 + s * cx / m * len;
+        if (!stop(x, z)) { b.x = x; b.z = z; return; }
+      }
     }
+    const slims = level.walls.filter((w) => w.slim);
     /**
      * 12/07：被追時，矩形出口（缺口）對玩家像一道牆。
      * 以前被追時可以穿過缺口躲到下一區，甩掉追兵後區號還停在這一區、下一區的衛兵全不動、下一區的出口也不會觸發（卡死）。
@@ -1672,7 +1684,7 @@
     /** 12/15 地形甲：衛兵到玩家之間有一道高牆（不是矮掩體）＝看不到。牆有 walkCore 時用 walkCore（神殿柱子之間看得穿）。 */
     function wallBlocksSight(q, pl) {
       for (const w of level.walls) {
-        if (w.low) continue;
+        if (w.low || w.slim) continue;               // slim＝細柱、火盆：擋身體，不擋視線
         const rs = w.walkCore || [w];
         for (const r of rs) if (segHitsRect(q.x, q.z, pl.x, pl.z, r)) return true;
       }
