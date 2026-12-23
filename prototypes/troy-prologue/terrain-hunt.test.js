@@ -149,7 +149,9 @@ test('方向提示：hintSignals().alertDirs 給燈亮衛兵的相對方向（�
   assert.ok(d && Math.abs(d.ang - Math.PI / 2) < 0.01 && d.level === 2);
 });
 
-test('程式玩家：新規則三件全開，完美 40 局至少過 34 局', () => {
+// 12/23 擋路衛兵（使用者選乙：第 3、4、6 區各一名衛兵改到必經的路上）：這位舊程式玩家不太會避視線，40 局從 38 降到 32，
+//   多的失敗都在第 3 區被 g3b 看見；門檻跟著從 34 降到 30。會避人的左右腳程式玩家各區仍在 94% 以上（docs/design/2026-12-23-踩拍直衝.md）。
+test('程式玩家：新規則三件全開，完美 40 局至少過 30 局', () => {
   const level = LV(), bo = forBotLevel(level);
   let wins = 0;
   for (let s = 1; s <= 40; s++) {
@@ -159,7 +161,7 @@ test('程式玩家：新規則三件全開，完美 40 局至少過 34 局', () 
     while (g.phase === 'play' && t < 400) { t += 1 / 60; g.step(t, bot(g)); g.drain(); }
     if (g.phase === 'win') wins++;
   }
-  assert.ok(wins >= 34, '過了 ' + wins + ' 局');
+  assert.ok(wins >= 30, '過了 ' + wins + ' 局');
 });
 
 test('小衝只在被追時（HOP_HUNT_ONLY）：沒被追點空白鍵不衝；被追時踩在低鼓上點一下滑出去', () => {
