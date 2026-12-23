@@ -15,7 +15,7 @@ const RESERVED = ['Space', 'KeyE', 'KeyQ', 'ShiftLeft', 'ShiftRight', 'AltLeft',
 
 test('按鍵預設：12/23 起沒帶 ?keys 就是甲（D 左腳、F 右腳），?keys=fj 退回 F、J', () => {
   assert.deepEqual(dflt, { KeyF: 'L', KeyJ: 'R' }, 'fj 那一套還在');
-  assert.match(html, /const KEYS_Q = !FEET_Q \? null : \['left', 'mouse', 'kbd', 'fj', 'duo', 'hit', 'thumb', 'layer'\]\.includes\(URLQ\.get\('keys'\)\) \? URLQ\.get\('keys'\) : 'left';/, '只認八個值，其他一律甲；只在左右腳操作下有用');
+  assert.match(html, /const KEYS_Q = !FEET_Q \? null : \['left', 'mouse', 'kbd', 'fj', 'duo', 'hit', 'thumb', 'layer', 'gear'\]\.includes\(URLQ\.get\('keys'\)\) \? URLQ\.get\('keys'\) : 'left';/, '只認九個值，其他一律甲；只在左右腳操作下有用');
 });
 
 test('按鍵試玩版：三套各有左右兩隻腳，而且不撞到其他動作的鍵', () => {

@@ -138,9 +138,66 @@ test('量數字：只跟拇指是慢走，兩指都跟才快；誤差越大踩�
 
 test('預設不變：規則預設關，頁面只有 ?keys=layer 才開', () => {
   assert.equal(R.T.TWO_LAYER_MODE, false);
-  assert.match(html, /const LAYER_Q = KEYS_Q === 'layer';/);
+  assert.match(html, /const GEAR_Q = KEYS_Q === 'gear', LAYER_Q = KEYS_Q === 'layer' || GEAR_Q;/);
   assert.match(html, /if \(LAYER_Q\) \{ opts\.T\.TWO_LAYER_MODE = true;/);
   assert.match(html, /<script src="feat-layer\.js"><\/script>/);
   const run = (T) => { const g = R.createLevel({ seed: 5, level: R.resolveLevel(LV), startZone: 3, T: Object.assign({}, PAGE_T, T) }); for (let i = 1; i < 900; i++) g.step(i * DT, { foot: i % 30 ? null : i % 60 ? 'L' : 'R', yaw: 0, slow: i % 25 === 0, fast: { mx: 1, mz: 0 } }); return [g.player.x, g.player.z, g.zone, g.phase]; };
   assert.deepEqual(run({}), run({ TWO_LAYER_MODE: false }), '關著時不讀手指輸入');
+});
+
+// ---------- 一鍵換檔（?keys=gear，TWO_LAYER_ONE） ----------
+const HOLD = { mx: 0, mz: 1 };   // 按住往 +z
+const press = (m, b, inp) => { m.until(b.t); m.step(Object.assign({ slow: true, slowAt: b.t }, inp)); };
+
+test('一鍵換檔：慢的拍＝大步，中間只有快鼓的拍＝補一步；往按住的方向走，沒按才往鏡頭前方', () => {
+  const m = make({ TWO_LAYER_ONE: true }), { g } = m;
+  const a = beat(g, 0, 1, plain); let z = g.player.z; press(m, a, HOLD); m.until(a.t + 0.25);
+  assert.ok(Math.abs(g.player.z - z - g.T.TWO_LAYER_LEN.slow) < 0.02, '大步 ' + (g.player.z - z).toFixed(2));
+  assert.equal(g.fingers.slow.gear, 'slow');
+  const b = beat(g, 1, g.time + 0.1, odd); let x = g.player.x; press(m, b); m.until(b.t + 0.25);
+  assert.ok(Math.abs(g.player.x - x - g.T.TWO_LAYER_FILL) < 0.02, '補步 ' + (g.player.x - x).toFixed(2));
+  assert.equal(g.fingers.slow.gear, 'fast');
+  assert.deepEqual(m.names(), ['step_masked', 'step_masked']);
+});
+
+test('一鍵換檔：漏補一拍就回慢檔；踩在兩拍之間照樣算歪、出聲', () => {
+  const m = make({ TWO_LAYER_ONE: true }), { g } = m;
+  const f = beat(g, 1, 1, odd); press(m, f, HOLD); assert.equal(g.fingers.slow.gear, 'fast');
+  const s = R.layerBeatsIn(f.t + 0.1, f.t + 6, g, 0); press(m, s[0], HOLD); assert.equal(g.fingers.slow.gear, 'fast', '接著的大步還在快檔');
+  press(m, s[1], HOLD); assert.equal(g.fingers.slow.gear, 'slow');
+  m.until((s[1].t + s[2].t) / 2 + (s[2].t - s[1].t) / 4); m.step({ slow: true, slowAt: g.time + DT });
+  assert.equal(g.fingers.slow.ok, false); assert.equal(m.names().pop(), 'step_loud');
+});
+
+test('一鍵換檔：快檔按著方向踩中最響一擊＝衝刺；慢檔、沒按方向都不衝', () => {
+  const run = (fill, dir) => {
+    const m = make({ TWO_LAYER_ONE: true }), { g } = m, top = R.layerBeatsIn(5, 40, g, 0).find((q) => q.p < 1e-9);
+    if (fill) press(m, R.layerBeatsIn(top.t - 1.2, top.t - 0.05, g, 1).pop(), HOLD);
+    press(m, top, dir ? HOLD : {});
+    return [g.fingers.dashes, m.names().includes('dash')];
+  };
+  assert.deepEqual(run(true, true), [1, true]);
+  assert.deepEqual(run(false, true), [0, false]);
+  assert.deepEqual(run(true, false), [0, false]);
+});
+
+test('一鍵換檔：有補拍比只踩慢的快三成以上，都踩準時不出聲', (t) => {
+  const go = (all) => {
+    const m = make({ TWO_LAYER_ONE: true }), { g } = m; let dist = 0; const seen = {};
+    while (g.time < 40) {
+      const b = R.nearestLayerBeat(g.time + DT, g, all ? 1 : 0, DT), inp = {};
+      if (b && !seen[b.key]) { seen[b.key] = 1; Object.assign(inp, { slow: true, slowAt: b.t }); }
+      const x = g.player.x; m.step(inp); dist += Math.abs(g.player.x - x); g.player.x = 38;
+    }
+    return { v: dist / 40, loud: m.names().filter((n) => /loud/.test(n)).length };
+  };
+  const slow = go(false), fast = go(true);
+  t.diagnostic(`慢檔 ${slow.v.toFixed(2)}、快檔 ${fast.v.toFixed(2)} m/s`);
+  assert.equal(slow.loud + fast.loud, 0); assert.ok(fast.v > slow.v * 1.3);
+});
+
+test('一鍵換檔：頁面只收空白鍵打拍，W A S D 只給方向；預設關', () => {
+  assert.equal(R.T ? R.T.TWO_LAYER_ONE : false, false);
+  assert.match(html, /opts\.T\.TWO_LAYER_ONE = GEAR_Q/);
+  assert.match(html, /else if \(!GEAR_Q && LAYER_DIR\[e\.code\]/);
 });

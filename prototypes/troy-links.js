@@ -100,13 +100,17 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'layer', branch: 'claude/project-thread-0zkht3', name: '兩指各踩一條鼓', test: '拇指跟慢的鼓、手指跟快的鼓，會不會太難、有沒有比較好玩', what: '拇指按<kbd>空白鍵</kbd>＝往前一大步；<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 點一下＝往那邊一小步；同一下一起按＝小衝，最響一擊時一起按＝衝刺；屏息改按住滑鼠右鍵。先只用拇指走一段，再加手指', look: '下方兩條拍子條，拍點碰到豎線就按；右邊寫你早或晚幾毫秒',
-      vers: [{ k: '開啟', q: FORMAL + '&gate=hits&startZone=2&keys=layer' }] },
-    { id: 'layerhunt', branch: 'claude/project-thread-0zkht3', name: '兩指踩鼓：被追時怎麼分', test: '被追時鼓快一倍多，兩根手指怎麼分才逃得順', what: '從第 4 區開始。先故意踩歪幾下讓衛兵追你，再照下方拍子條踩著逃去暗處；被抓按 <kbd>R</kbd> 再來一次。三版各試兩三次', look: '慌的時候手跟不跟得上、逃不逃得掉',
+    { id: 'gear', branch: 'claude/project-thread-0zkht3', name: '一鍵換檔', test: '一根手指打拍就能換兩種速度，有沒有比兩指好按', what: '按住 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 決定往哪邊，<kbd>空白鍵</kbd> 打拍。先只踩慢的鼓走一段，再在兩下中間多補一下，就會變快；變快後踩中最響一擊＝衝刺。屏息改按住滑鼠右鍵', look: '換快換慢順不順手、感覺得出變快嗎；和兩指那版比哪個好玩',
       vers: [
-        { k: '拇指打拍、手指按住方向', q: FORMAL + '&gate=hits&startZone=4&keys=layer&layerhunt=single', rec: true, note: '試玩版暫定用這個，還沒決定' },
-        { k: '兩指都跟慢一倍的鼓', q: FORMAL + '&gate=hits&startZone=4&keys=layer&layerhunt=shift' },
-        { k: '和平常一樣', q: FORMAL + '&gate=hits&startZone=4&keys=layer&layerhunt=same', note: '手指要按很快' },
+        { k: 'A 一鍵換檔', q: FORMAL + '&gate=hits&startZone=2&keys=gear', rec: true, note: '先做來試的版本，還沒決定' },
+        { k: '前一版 兩指各踩一條鼓', q: FORMAL + '&gate=hits&startZone=2&keys=layer', note: '空白鍵跟慢的鼓、W A S D 跟快的鼓' },
+      ] },
+    { id: 'etipkill', name: '背後放倒的 E 鍵', test: 'E 鍵要不要幫你提示「現在按」的時機', what: '衛兵背對你站著。走到他背後，等最響的一擊落下按 <kbd>E</kbd>', look: '鍵一直亮著會不會害你太早按；只在那一下才亮，來不來得及反應',
+      vers: [
+        { k: '平常半透明，最響一擊變亮', q: FORMAL + '&lab=backstab&etipkill=glow', rec: true },
+        { k: '一直亮著', q: FORMAL + '&lab=backstab', note: '現在的預設' },
+        { k: '只在最響一擊出現', q: FORMAL + '&lab=backstab&etipkill=beat', note: '只亮約 0.6 秒' },
+        { k: '舊版 沒有鍵', q: FORMAL + '&lab=backstab&etip=old' },
       ] },
     { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '直接從第 2 區開始，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
       vers: [

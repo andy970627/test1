@@ -309,6 +309,11 @@
     TWO_LAYER: { slow: 0, fast: 1 },          // 0＝最慢那條（一圈 7 下）、1＝快一倍那條（14 下）
     // 被追時三種對應（待使用者試玩後選）：single 慢指踩最慢那條、手指只按住給方向；shift 兩指都退到慢一倍的那條（−1＝第 0 層的隔拍）；same 和平常一樣
     TWO_LAYER_HUNT_MODE: 'single',
+    // 12/23「A 一鍵換檔」試玩版（?keys=gear）：只有空白鍵打拍，踩在慢的拍＝大步，踩在中間只有快鼓的拍＝補一步，就變快；方向看按住哪邊。
+    //   補過前一拍再踩中最響一擊、又按著方向＝衝刺（只走慢的不會衝）。被追時照 single。
+    TWO_LAYER_ONE: false,
+    TWO_LAYER_FILL: 1.1,        // 補的那一步幾公尺【假設】
+    TWO_LAYER_FILL_GAP: 1.3,    // 補的那一步過幾秒內還算在快檔【假設】
     TWO_LAYER_HUNT: { single: { slow: 0, fast: null }, shift: { slow: -1, fast: 0 }, same: { slow: 0, fast: 1 } },
     TWO_LAYER_LEN: { slow: 1.35, fast: 0.55, both: 1.5, hunt: 1.0 },   // 一步幾公尺：慢指、手指、兩指同拍、被追時的慢指【假設】
     TWO_LAYER_HUNT_MUL: { single: 1, shift: 1, same: 0.55 },   // 被追時步長倍數：踩得全準也跑不贏追兵（HUNT_SPEED 3；same 不縮會到每秒 4.8 公尺）【假設】
@@ -2292,21 +2297,25 @@
         let dash = null;
         for (const tp of list) {
           const F = FS[tp.finger], O = FS[tp.finger === 'slow' ? 'fast' : 'slow'], gap = tp.at - F.at;
-          const near = nearestLayerBeat(tp.at, g, fingerLayer(g, tp.finger), win);
+          const one = !!K.TWO_LAYER_ONE && !g.hunted;   // 一鍵換檔：認快的那條，踩到哪一拍再看是大步還是補步
+          const near = nearestLayerBeat(tp.at, g, one ? K.TWO_LAYER.fast : fingerLayer(g, tp.finger), win);
           if (tp.finger === 'fast' && near && near.key === F.key && gap < K.TWO_LAYER_ROLL) continue;
           const ok = !!near && near.key !== F.key, cover = blindLike(tp.at);   // 同一拍只算一次
           const mash = !ok && gap < K.MANUAL_MASH_GAP - 1e-9, quiet = ok || (cover && !mash);
-          // 方向：手指往按的那邊；慢指朝鏡頭正前方，被追時手指只按住（single）就往按住的那邊
+          // 方向：手指往按的那邊；慢指往按住的那邊，都沒按才朝鏡頭正前方
           let dx = -Math.sin(yw), dz = -Math.cos(yw);
           if (tp.finger === 'fast') { dx = tp.mx; dz = tp.mz; F.mx = dx; F.mz = dz; }
-          else if (single && Math.hypot(inp.mx, inp.mz) > 1e-6) { const l = Math.hypot(inp.mx, inp.mz); dx = inp.mx / l; dz = inp.mz / l; }
+          else if (Math.hypot(inp.mx, inp.mz) > 1e-6) { const l = Math.hypot(inp.mx, inp.mz); dx = inp.mx / l; dz = inp.mz / l; }
           const Fast = FS.fast, id = blind ? c.blindId : 'c' + (c.index + 1);
-          const wantDash = !g.hunted && cover && blindLike(O.at) && tp.at - O.at <= K.TWO_LAYER_DASH_GAP + 1e-9 && dashCycle !== id;
-          const pair = !single && ok && O.ok && O.key === near.key;
+          const fill = one && ok && !nearestLayerBeat(near.t, g, K.TWO_LAYER.slow, 1e-6);   // 只有快鼓的那一拍
+          const wantDash = !g.hunted && cover && dashCycle !== id && (one ? ok && F.gear === 'fast' && gap <= K.TWO_LAYER_FILL_GAP && Math.hypot(inp.mx, inp.mz) > 1e-6
+            : blindLike(O.at) && tp.at - O.at <= K.TWO_LAYER_DASH_GAP + 1e-9);
+          const pair = !one && !single && ok && O.ok && O.key === near.key;
           const J = single && ok ? tapJudge(tp.at, g, K.HOP_DIV, K.HOP_WIN) : null, low = !!J && J.ok && pl.hopBeat !== J.beatT;   // 被追（single）：踩到低鼓那一下照舊是小衝
           F.at = tp.at; F.n++; F.ok = ok; F.err = near ? tp.at - near.t : null; if (ok) { F.hit++; F.key = near.key; }
+          if (one) F.gear = fill ? 'fast' : ok && F.gear === 'fast' && gap <= K.TWO_LAYER_FILL_GAP ? 'fast' : 'slow';   // 漏補一拍就回慢檔
           pl.lastStrideT = t;
-          if (wantDash) { dash = { at: tp.at, mx: Fast.mx, mz: Fast.mz }; pl.slide = null; pl.hopSlide = null; FS.dashes++; continue; }
+          if (wantDash) { dash = one ? { at: tp.at, mx: dx, mz: dz } : { at: tp.at, mx: Fast.mx, mz: Fast.mz }; pl.slide = null; pl.hopSlide = null; FS.dashes++; continue; }
           if (pair || low) {
             if (pair) { dx = Fast.mx; dz = Fast.mz; } else pl.hopBeat = J.beatT;
             const len = (pair ? LEN.both : K.HOP_LEN) * small;
@@ -2316,7 +2325,7 @@
             continue;
           }
           if (pl.slide) { const S = pl.slide; moveBody(pl, S.dx * (1 - S.k), S.dz * (1 - S.k)); }   // 上一步還在滑就先走完
-          const L = (single ? LEN.hunt : LEN[tp.finger]) * small * (quiet ? 1 : K.MANUAL_MASH_LEN_MUL);
+          const L = (single ? LEN.hunt : fill ? K.TWO_LAYER_FILL : LEN[tp.finger]) * small * (quiet ? 1 : K.MANUAL_MASH_LEN_MUL);
           pl.slide = { dx: dx * L, dz: dz * L, t0: t, k: 0 };
           const was = strideStepNow;
           strideStepNow = { masked: quiet && !(was && !was.masked), beatT: ok ? near.t : null, start: true, manual: true, len: L };   // 同一幀兩指都按：有一下歪就算出聲

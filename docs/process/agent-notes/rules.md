@@ -9,6 +9,7 @@
 - 規格與數字：`docs/design/2026-12-22-按鍵重新分配.md` 第 12 節。測試 `two-layer.test.js`，畫面 `feat-layer.js`。
 - 輸入 `inp.slow／slowAt`（空白鍵）、`inp.fast {mx, mz}／fastAt`（方向鍵）；狀態 `g.fingers`；目標層一律問 `fingerLayer(g, 'slow'｜'fast')`，做「丑」只改這裡。`normInput` 會濾掉沒登記的輸入欄位，加新輸入要一起加。
 - 仍要開著 `FEET_MODE`（按住方向不會自己走、站著的判斷都靠它），只是不送 `foot`。
+- 一鍵換檔試玩版 `?keys=gear`（`TWO_LAYER_ONE`，設計文件第 14 節）：只有空白鍵打拍，認快的那條，踩到慢拍＝大步、只有快鼓的拍＝補步進快檔。
 - 被追時三種對應 `TWO_LAYER_HUNT_MODE` 待使用者選；`TWO_LAYER_HUNT_MUL` 保證踩得全準也跑不贏追兵，改步長要重跑那條測試。
 - 注意：`risset.js`、`index.html`、`feat-*.js` 裡連註解的字都要在字體子集內（「拇、丑、棒」不在），所以程式裡寫「慢指」。
 
