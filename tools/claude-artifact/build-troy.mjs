@@ -18,6 +18,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'vendor/fonts'), { recursive: true });
 
 const same = ['audio.js', 'calibration.js', 'risset.js', 'level-troy.js', 'level-troy-final.js', 'level-troy-demo.js',
+  'bot.js', 'feet-player.js', 'autoplay-designs.js',   // 12/23 自動玩（?auto=1）才載的程式玩家與題目清單
   ...fs.readdirSync(P).filter((f) => /^feat-.*\.js$/.test(f))];
 for (const f of same) fs.copyFileSync(path.join(P, f), path.join(out, f));
 fs.copyFileSync(path.join(P, 'vendor/three.min.js'), path.join(out, 'vendor/three.min.js'));

@@ -699,6 +699,8 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-hop.js"></script>       <!-- 12/15 被追時小衝：踩準落腳處的回紋石板（規則串） -->
 <script src="feat-ground.js"></script>    <!-- 12/15 腳印、格子（一格一步、8 公尺粗縫）與聲圈（最響一擊、被追細波紋）（畫面串） -->
 <script src="feat-etip.js"></script>      <!-- 12/23 互動鍵 E 貼在物件旁、句子留在底部；?etip=old 切回固定位置（畫面串） -->
+<script>   // 12/23 自動玩：只在 ?auto= 開（量測串）
+if (/[?&]auto=/.test(location.search)) document.write('<script src="autoplay-designs.js"><\/script><script src="feat-autoplay.js"><\/script>');</script>
 <script src="feat-report.js"></script>    <!-- 12/22 試玩紀錄與問題標記：只在 ?report=1 開（B 標問題、自動數值、自動錄影、一鍵匯出 zip） -->
 <script src="feat-review.js"></script>    <!-- 12/22 暫停時試看試聽素材並寫回饋：只在 ?report=1 開，點了才下載 -->
 <script>
@@ -4524,6 +4526,7 @@ function readInput() {
   I.mx = str * cy - fwd * sy; I.mz = -str * sy - fwd * cy;
   if (game && game.phase === 'intro') I.start = true;
   pend = {};
+  FEAT.call('input', I);                         // 新功能檔：?auto= 自動玩在這裡換掉整份輸入（沒開就沒有人接）
   return I;
 }
 
