@@ -100,6 +100,11 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'fit', name: 'D、F 手位配順', test: '雙腳還是 D、F，把背刺、側移、蹲改到不跟雙腳搶手指的鍵', what: '從第 2 區開始走一小段，繞到衛兵背後出手；左下角寫著這套的按鍵', look: '踩拍中用滑鼠左鍵背刺順不順；A、S 側移用不用得上；Z 蹲按不按得到', branch: 'claude/project-thread-47v3xd',
+      vers: [
+        { k: '新 配順版', q: FORMAL + '&gate=hits&startZone=2&keys=fit', rec: true, note: '左鍵＝背刺、門閂、上下馬（E 也可以）；A S 側移、X 後退、Z 蹲' },
+        { k: '現在的預設', q: RUN + '&startZone=2', note: 'E 背刺、Alt 蹲、不能側移' },
+      ] },
     { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '直接從第 2 區開始，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
       vers: [
         { k: '丁 雙手輪流', q: FORMAL + '&gate=hits&startZone=2&keys=duo', rec: true, note: 'F 左腳、滑鼠左鍵右腳' },

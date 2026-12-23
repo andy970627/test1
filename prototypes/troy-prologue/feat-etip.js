@@ -11,6 +11,7 @@
   const AIM_R = .085;                                // 準星周圍這麼大（畫面高的比例）不放鍵
   const SLIDE = 14;                                  // 鍵追目標位置的快慢（每秒）；越大越貼
   const HOLD_S = .2;                                 // 條件剛斷掉時鍵多留這麼久：站在距離邊緣、衛兵轉身時才不會一閃一閃
+  const FITK = (typeof location !== 'undefined' && /[?&]keys=fit(&|$)/.test(location.search || ''));   // 12/24 ?keys=fit：互動改滑鼠左鍵，鍵貼跟著換
   const SAY = { door: '按 E 打開暗門，爬下去', horse: '按 E 爬回木馬，再練一次', talk: 'E 聽同伴說' };
   const SAY_MAX = 2, SAY_SEEN_MS = 2500;             // 句子最多出幾次；看滿這麼久就算看過，不再出
 
@@ -69,7 +70,7 @@
 `;
       document.head.appendChild(css);
       const el = document.createElement('div'); el.className = 'et';
-      el.innerHTML = '<kbd>E</kbd><i></i>';
+      el.innerHTML = '<kbd>' + (FITK ? '左鍵' : 'E') + '</kbd><i></i>';
       host.layer.appendChild(el);
       const arrow = el.lastChild;
       const ST = { kind: null, id: null, x: 0, y: 0, off: false, mate: 0, said: {}, lost: 0 };
