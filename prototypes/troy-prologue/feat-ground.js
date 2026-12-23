@@ -23,6 +23,8 @@
       const T = (host.rules && host.rules.T) || {};
       const CELL = Number(T.STRIDE_LEN) || 0.9, SEAM = Number(T.RUN_R) || 8;
       let built = false, THREE = null, grid = null, prints = [], pi = 0, side = 1, last = null;
+      // 12/24 試玩：?ring=fit 大聲圈擴到底、消失的那一刻＝大衝不能按的那一刻（掩護窗 0.6 秒）；沒帶＝照舊亮 1.5 秒（後 0.9 秒按了沒反應）
+      const FIT = !!(host.query && host.query.get('ring') === 'fit');
       let rings = [], prevBlind = false, lastBass = null, pulse = 0, fineAt = 0;
       const build = () => {
         if (built) return true;
@@ -138,7 +140,7 @@
           if (on) {
             const y = footY(P);
             const blind = !!(g.cycle && g.cycle.blind);
-            if (blind && !prevBlind) addRing(P.x, y, P.z, SEAM, FX.bigCol, FX.bigOp, FX.bigDur, false);
+            if (blind && !prevBlind) addRing(P.x, y, P.z, SEAM, FX.bigCol, FX.bigOp, FIT ? Math.max(0.1, g.cycle.blindTo - g.time) : FX.bigDur, false);
             prevBlind = blind;
             if (g.hunted && !reduced && now != null && now >= fineAt) { addRing(P.x, y, P.z, FX.fineR, FX.fineCol, FX.fineOp, FX.fineDur, true); fineAt = now + FX.fineGap; }
             if (!g.hunted) fineAt = 0;

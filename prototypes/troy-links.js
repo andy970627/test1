@@ -100,6 +100,16 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'huntcap', branch: 'claude/project-thread-30b6xg', name: '被追時連按', test: '被追時 D、F 按很快，還會不會跑贏追兵', what: '開始兩秒後就有人追。先用滑鼠往右轉四分之一圈，<kbd>D</kbd>、<kbd>F</kbd> 輪流按到最快往前跑；再試一次照平常的速度踩', look: '左上角兩個數字：你和追兵誰快；正常踩的時候腳步有沒有變怪',
+      vers: [
+        { k: '上限 2.5', q: RUN + '&startZone=3&chase=1&huntcap=2.5', rec: true, note: '按再快也跑不贏' },
+        { k: '現在的版本', q: RUN + '&startZone=3&chase=1&huntcap=0', note: '每秒按 6 下以上就跑贏' },
+      ] },
+    { id: 'ringfit', branch: 'claude/project-thread-30b6xg', name: '大圈的長度', test: '大圈還在的時候，大衝是不是都按得出來', what: '站著等最響一擊，腳下冒出大圈後 <kbd>D</kbd>＋<kbd>F</kbd> 一起按；早一點、晚一點各試幾次', look: '圈還看得到時按，有沒有衝出去',
+      vers: [
+        { k: '圈和時機一樣長', q: RUN + '&startZone=2&ring=fit', rec: true, note: '0.6 秒擴完就消失' },
+        { k: '現在的版本', q: RUN + '&startZone=2', note: '圈亮 1.5 秒，後 0.9 秒按了沒反應' },
+      ] },
     { id: 'etipkill', name: '背後放倒的 E 鍵', test: 'E 鍵要不要幫你提示「現在按」的時機', what: '衛兵背對你站著。走到他背後，等最響的一擊落下按 <kbd>E</kbd>', look: '鍵一直亮著會不會害你太早按；只在那一下才亮，來不來得及反應',
       vers: [
         { k: '平常半透明，最響一擊變亮', q: FORMAL + '&lab=backstab&etipkill=glow', rec: true },
