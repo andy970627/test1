@@ -133,12 +133,13 @@
       noisy(g, base, s) {
         const n = nearest(g), pl = g.player;
         if (g.hunted) return g.huntPhase !== 'search' ? flee(g, s) : base(g);
-        if (!n || n.d > 9 || !open(pl.x, pl.z, n.q.x, n.q.z)) return base(g);
-        const look = { mx: n.q.x - pl.x, mz: n.q.z - pl.z };
-        if (g.time - (s.step || 0) < 1.5 || g.cycle.blind || R.stepMasked(g.time, g)) return { look };
-        s.back = !s.back && n.d > 5; const k = (s.back ? 1 : -1) / (n.d || 1);
-        s.step = g.time; s.foot = s.foot === 'L' ? 'R' : 'L';
-        return { mx: look.mx * k, mz: look.mz * k, foot: s.foot, footAt: g.time, look };
+        if (!s.on && n && n.d < 5.5 && open(pl.x, pl.z, n.q.x, n.q.z)) { s.on = n.q; s.until = g.time + 16; s.step = g.time; }   // 盯住這一個，站 16 秒
+        if (!s.on || g.time > s.until) return base(g);
+        const dx = s.on.x - pl.x, dz = s.on.z - pl.z, d = Math.hypot(dx, dz) || 1, look = { mx: dx, mz: dz, pitch: -0.22 };   // 頭低一點，看得到地上
+        if (g.time - s.step < 1.5 || g.cycle.blind || R.stepMasked(g.time, g)) return { look };
+        s.back = !s.back; s.step = g.time; s.foot = s.foot === 'L' ? 'R' : 'L';
+        const k = (s.back ? -1 : 1) / d;
+        return { mx: dx * k, mz: dz * k, foot: s.foot, footAt: g.time, look };
       },
       bump(g, base, s) {
         const n = nearest(g); if (!n) return base(g);
@@ -301,7 +302,7 @@ body.autoOn #lockHint { display: none !important; }
           if (L) headTo(note, Math.atan2(-L.mx, -L.mz), t);
           if (V && note.yaw != null) {
             if (lastYaw == null) { lastYaw = V.yaw; yawV = 0; }
-            const h = turnHead(lastYaw, yawV, note.yaw, dt); lastYaw = h.yaw; yawV = h.v; V.yaw = lastYaw; V.pitch += (0 - V.pitch) * Math.min(1, dt * 3);
+            const h = turnHead(lastYaw, yawV, note.yaw, dt); lastYaw = h.yaw; yawV = h.v; V.yaw = lastYaw; V.pitch += (((L && L.pitch) || 0) - V.pitch) * Math.min(1, dt * 3);
           }
           if (V) I.yaw = V.yaw;
           if (a.foot) blink(KM[a.foot === 'L' ? 0 : 1]);

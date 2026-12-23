@@ -16,7 +16,7 @@
     { id: 'breathact', kind: 'pick', name: '屏息時也能動', act: 'breathwalk', need: 'T.BREATH_ACT', see: '每隔幾秒屏息一次；看屏息時還走不走、氣掉多快', vers: [
       { k: '停下', q: Z(2, GEAR + '&breathact=0'), base: 1 }, { k: '還能動', q: Z(2, GEAR), rec: 1 }] },
     { id: 'soundviz', kind: 'pick', name: '看得見的聲音與衛兵狀態', act: 'noisy', need: 'soundviz', see: '程式故意踩歪給衛兵聽；看聲音怎麼傳到他那裡、他有多起疑', vers: [
-      { k: '沒有', q: Z(3), base: 1 }, { k: '格子＋疑心圈＋記號', q: Z(3, 'sv=bde'), rec: 1 }, { k: '聲線', q: Z(3, 'sv=a') }, { k: '格子傳聲', q: Z(3, 'sv=b') }, { k: '格線靠向衛兵', q: Z(3, 'sv=c') }, { k: '疑心圈', q: Z(3, 'sv=d') }, { k: '最後聲音記號', q: Z(3, 'sv=e') }] },
+      { k: '沒有', q: Z(5), base: 1 }, { k: '格子＋疑心圈＋記號', q: Z(5, 'sv=bde'), rec: 1 }, { k: '聲線', q: Z(5, 'sv=a') }, { k: '格子傳聲', q: Z(5, 'sv=b') }, { k: '格線靠向衛兵', q: Z(5, 'sv=c') }, { k: '疑心圈', q: Z(5, 'sv=d') }, { k: '最後聲音記號', q: Z(5, 'sv=e') }] },
     { id: 'huntnav', kind: 'pick', name: '追你的衛兵會不會繞路', act: 'cart', need: 'T.HUNT_NAV', see: '程式躲在貨堆後面被追；看他是頂在貨堆上，還是繞過來', vers: [
       { k: '不會繞', q: Z(5), base: 1 }, { k: '會繞 慢一點', q: Z(5, 'nav=soft'), rec: 1 }, { k: '會繞 全速', q: Z(5, 'nav=hunt') }] },
     { id: 'blockguard', kind: 'pick', name: '擋路的衛兵', act: 'walk', need: 'level.guardsOld', see: '衛兵換到必經的路上；看程式要不要停下來等他', vers: [
