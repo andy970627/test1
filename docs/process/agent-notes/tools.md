@@ -508,3 +508,11 @@
 - 定版後重跑：`node tools/build-offline.mjs --video <備援影片>`，輸出 `dist/trojan-offline.zip`。兩頁的範本在 `tools/offline/`，版本號、各區連結由腳本填；發表入口的網址參數寫在腳本的 `QUERY`，要和 `switch.html` 的「發表入口」一致。
 - 打包後一定跑：`node tools/flow-smoke.mjs --only lobby,belly,fail,full --site dist/trojan-offline/game`。`--site` 會用 `file://` 開、斷網，有對外連線或讀不到檔案就算失敗。
 - 遊戲若開始用 `fetch`、`import()` 或 `type="module"`，直接開檔案會被瀏覽器擋，離線版就要改成附伺服器；加這類寫法前先跑上面那行。
+
+### 12/24 自動玩（量測）
+- 開法：遊戲頁加 `&go=1&auto=1&d=<題>&v=<第幾版>`；`auto=0`＝先自己玩、按 T 才換程式。清單頁 `prototypes/troy-prologue/autoplay.html`。
+- 加一題：只改 `autoplay-designs.js`（`act` 選示範動作，`need` 寫要哪個功能檔或規則常數，這份程式沒有就自動藏起來）。需要新的示範動作才改 `feat-autoplay.js` 的 `makeActs`。
+- 示範動作：`walk` 照路線走、`chase` 被追（示範時每輪追 8 秒不跟丟，平常不會這樣）、`cart` 躲貨堆後、`bump` 去撞衛兵、`noisy` 故意踩歪、`breath` 背對衛兵屏息、`breathwalk` 走走屏屏、`post` 對柱子走。`chase` 秒數只是一個起點跑一次，不能當難度數字。
+- 鏡頭：`headTo` 決定看哪裡（差 8 度內不轉、要持續 0.35 秒才轉、剛轉完要回頭等 1.4 秒），`turnHead` 慢慢轉（每秒最多 200 度）。`holdBreath` 讓屏息至少撐 0.7 秒。只在自動玩這一層改，難度量測用的玩家沒變。
+- `feet-player.js` 搬到 `prototypes/troy-prologue/`（打包後網頁才載得到），`tools/telemetry/feet-player.js` 留轉匯出，舊的引用不必改。
+- 重做整合頁：開一個本機 worktree，從進度分支依序合 PR 142、143、132、133、131、129、147、135、124、127、152 和這條分支（只在本機，不推）→ `node tools/claude-artifact/build-troy.mjs <家目錄下的夾> --home=autoplay.html` → 把 `auto-shots/*.jpg` 放進去 → `publish_files`。分支合進進度分支後就不必這樣做。
