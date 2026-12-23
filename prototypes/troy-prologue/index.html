@@ -692,6 +692,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <!-- 新功能檔（12/08 約定，docs/process/architecture.md 第 6 節）：一個功能一個檔，各串只改自己的檔。新增功能才在這裡加一行；字體工具 make-fonts.py 會自動掃 feat-*.js -->
 <script src="feat-lobby.js"></script>   <!-- 城牆火把大廳（開場選單） -->
 <script src="feat-frieze.js"></script>  <!-- 介面飾帶 -->
+<script src="feat-solid.js"></script>   <!-- 12/23 棚柱、火盆、木馬腿輪會擋路：只在 ?solid=1 開（規則串） -->
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
 <script src="feat-bellytalk.js"></script>  <!-- 12/18 腹中「按 E 聽同伴說」三句（可選看） -->
@@ -1101,7 +1102,7 @@ const LEVEL_LOCAL_Q = URLQ.get('level') === 'local';
 const MAP_FINAL_Q = URLQ.get('map') === 'final';
 const LEVEL_FINAL = (() => {
   if (!MAP_FINAL_Q || !window.TroyLevelFinal) return null;
-  try { return typeof Rules.resolveLevel === 'function' ? Rules.resolveLevel(window.TroyLevelFinal) : null; } catch (e) { return null; }
+  try { const lv = typeof Rules.resolveLevel === 'function' ? Rules.resolveLevel(window.TroyLevelFinal) : null; return lv && URLQ.get('solid') === '1' && window.TroySolid ? window.TroySolid.apply(lv) : lv; } catch (e) { return null; }   // ?solid=1：棚柱、火盆、木馬腿輪會擋路（feat-solid.js）
 })();
 // ?map=demo：12/24 短展示關卡（開場→木馬下→神殿廣場→城門）。讀不到檔案就顯示一行訊息、用原本的地圖
 const MAP_DEMO_Q = URLQ.get('map') === 'demo';
@@ -3582,8 +3583,8 @@ function newGame() {
     if (URLQ.get('mash') !== 'old') opts.T.MANUAL_MASH = true;   // ?mash=old：亂按不變慢也不變吵（12/18 手感提案，暫定，Mac 實測再確認）
     if (URLQ.get('huntwalk') !== 'old') opts.T.HUNT_HOLD_WALK = true;   // 12/21 支援：被追時按住方向鍵照拍子走（不然燈亮要一步一步踩、又不能跑，像定住）；?huntwalk=old 退回
   }
-  // 12/23 衛兵繞路：查看完、甩掉後走回崗位被牆擋住會一直頂著牆，改成繞過去（整關與試驗場都開）。?nav=old 退回；?nav=hunt 連追殺也會繞（更難甩，試玩用）
-  if (URLQ.get('nav') !== 'old') { opts.T.GUARD_NAV = true; if (URLQ.get('nav') === 'hunt') opts.T.HUNT_NAV = true; }
+  // 12/23 衛兵繞路：查看完、甩掉後走回崗位被牆擋住會一直頂著牆，改成繞過去（整關與試驗場都開）。?nav=old 退回；?nav=soft 連追殺和搜索也會繞、繞路時慢四分之一（試玩用）；?nav=hunt 同樣會繞但全速
+  if (URLQ.get('nav') !== 'old') { opts.T.GUARD_NAV = true; if (/^(hunt|soft)$/.test(URLQ.get('nav') || '')) opts.T.HUNT_NAV = true; if (URLQ.get('nav') === 'soft') opts.T.HUNT_NAV_MUL = 0.75; }
   // 12/22 貼身例外（使用者 12/22 選丙：正面碰到被抓、背後碰到被追）：整關預設開 mix；?contact=off 退回、?contact=fail｜hunt 試另外兩版；
   //   ?contactr=、?facer= 調兩個圈的公尺數（規則不讀網址，由這裡轉）。試驗場與 ?moves=0 要帶 ?contact= 才開
   { const cq = URLQ.get('contact'), cm = cq === 'mix' || cq === 'fail' || cq === 'hunt' ? cq : cq === 'off' ? null : (!LAB && !MOVES_OFF_Q ? 'mix' : null);
