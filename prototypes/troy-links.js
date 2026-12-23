@@ -129,6 +129,11 @@
         { k: '會擋路 廣場', q: RUN + '&startZone=3&solid=1', note: '廣場那名衛兵改走火盆北邊' },
         { k: '現況 穿得過', q: RUN + '&startZone=5' },
       ] },
+    { id: 'soundviz', name: '踩歪的聲音傳多遠', pr: 152, test: '地面格線亮起往外傳，看不看得懂聲音傳到哪裡', what: '從廣場開始，故意不照拍子踩一步，再照拍子踩一步比較', look: '看得出聲音有沒有傳到衛兵腳下嗎？會不會太搶眼',
+      vers: [
+        { k: '有格子傳聲', q: RUN + '&startZone=3', rec: true, note: '現在的預設' },
+        { k: '原本 沒有', q: RUN + '&startZone=3&sv=0' },
+      ] },
     { id: 'huntnav', name: '追你的衛兵會不會繞路', pr: 116, test: '躲到建築另一側時，追你的衛兵該被擋住，還是繞過來', what: '故意踩錯拍讓衛兵追你，再繞著酒館或車子跑', look: '他頂在牆邊，還是從旁邊繞過來',
       vers: [
         { k: '原本 不會繞', q: RUN + '&startZone=4&nav=patrol', note: '躲到東西後面，他會頂著牆走不過來' },
