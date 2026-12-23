@@ -1632,7 +1632,7 @@ function buildHorse(H, L) {
   }
   if (td) {
     for (const [ox, oz, ww, dd] of [[0, -.45, .95, .06], [0, .45, .95, .06], [-.45, 0, .06, .95], [.45, 0, .06, .95]]) box(ww, .1, dd, 0, td.x + ox, fy + .05, td.z + oz, g, MB(0x7a5a30));
-    cyl(.03, .03, fy, 0x8a7a50, td.x + .25, fy / 2, td.z, g, 5);                                  // 垂下的繩子
+    cyl(.03, .03, fy, 0x8a7a50, td.x - .35, fy / 2, td.z - .3, g, 5);                             // 垂下的繩子：12/23 落點在暗門正下方、面朝東，繩子放身後，不擋眼前
     const glow = new THREE.PointLight(0xff9040, .7, 3, 2); glow.position.set(td.x, fy - .5, td.z); g.add(glow);
     // 路線暗示（2.2 節）：暗門縫透出一道月光，是腹中最亮的地方；從洞口往上斜斜升起一道冷光
     const mm = (o) => new THREE.MeshBasicMaterial({ color: 0xbfd0f0, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -6612,7 +6612,7 @@ function camRoute(L) {   // 回傳路線點（THREE.Vector3）；全部從關卡
   if (H && Number.isFinite(+H.x0)) {
     const hc = new THREE.Vector3((+H.x0 + +H.x1) / 2, CAM_EYE, (+H.z0 + +H.z1) / 2), flat = p => Math.hypot(p.x - hc.x, p.z - hc.z);
     while (pts.length > 1 && flat(pts[pts.length - 1]) < CAM_STOP) pts.pop();
-    const from = H.drop && Number.isFinite(+H.drop.x) ? H.drop : pts[pts.length - 1];   // 從玩家爬下來的那一側看（木馬下的落點方向，那邊是空地）
+    const from = ok(H.camSide) ? H.camSide : ok(H.drop) ? H.drop : pts[pts.length - 1];   // 從木馬東南側的空地看過去（12/23 落點改到暗門正下方，看的方向另外寫在 camSide；舊地圖沒有就照落點）
     const d = from ? Math.max(.001, flat(from)) : 0;
     if (from) { const e = V3(hc.x + (from.x - hc.x) / d * CAM_STOP, hc.z + (from.z - hc.z) / d * CAM_STOP, 3.2); e.fixed = true; pts.push(e); }
   }
