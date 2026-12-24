@@ -1972,6 +1972,7 @@
         run: !!i.run, crouch: !!i.crouch,   // 搭配動作：Shift、Alt 是否按住（dash 仍是「按下那一刻」）
         // 12/2 節拍鍵：空白鍵剛按下／按下的音訊時間／剛放開、右鍵按著（立刻屏息）。HOP_MODE、RUN_BIND_MODE 都關著時規則不讀
         beatTap: !!i.beatTap, beatTapAt: Number.isFinite(i.beatTapAt) ? i.beatTapAt : null, beatUp: !!i.beatUp, breathNow: !!i.breathNow,
+        bellyHold: !!i.bellyHold,   // 12/24 基礎操作引導還在教：腹中的格數、踩歪次數、保底倒數都先不算
         bellyOpen: !!i.bellyOpen,   // 12/20 教學 A：畫面的 Esc 略過，同伴立刻開門
         foot: i.foot === 'L' || i.foot === 'R' ? i.foot : null, footAt: Number.isFinite(i.footAt) ? i.footAt : null   // 12/21 左右腳：這一幀按下的腳鍵與時間
       };
@@ -2567,6 +2568,7 @@
       // 12/20 教學 A 保底：起步後 BELLY_OPEN_AFTER 秒、或起步踩歪 BELLY_OPEN_MISSES 次，同伴照樣開門（下一個掩護窗）；
       //   inp.bellyOpen（畫面的 Esc 略過）＝立刻拉開木栓
       if (K.HORSE_MODE && !lab && isBelly(g.zone) && !g.belly.open) {   // ?lab=belly 是量時間用的，不加保底
+        if (inp.bellyHold) g.belly = freshBelly();   // 引導中亂踩不會提早開門，不然還沒學完就走出木馬
         const B = g.belly;
         if (inp.bellyOpen || (inp.takedown && nearTrapdoor())) {   // 畫面送的略過，或站在暗門木板上按 E
           const hand = !inp.bellyOpen;

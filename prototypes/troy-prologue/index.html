@@ -695,6 +695,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-frieze.js"></script>  <!-- 介面飾帶 -->
 <script src="feat-solid.js"></script>   <!-- 12/23 棚柱、火盆、木馬腿輪會擋路：只在 ?solid=1 開（規則串） -->
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
+<script src="feat-basics.js"></script>    <!-- 12/24 最開始的基礎操作引導：一次教一個，只在 ?basics=1（全部融合版）開 -->
 <script src="feat-shortdrum.js"></script>    <!-- 12/23 鼓聲短音新舊對照：只在 ?shortdrum=1 開，遊戲中按 G 切換（聲音串） -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
 <script src="feat-bellytalk.js"></script>  <!-- 12/18 腹中「按 E 聽同伴說」三句（可選看） -->
@@ -3744,9 +3745,13 @@ function introWalk() {
   clearTimeout(INTRO.timer);
   setIntroStep(3); INTRO.walkGo = false; introMark('walk');
   const held = hintQ.filter(t => t !== INTRO_TEXT.walk); clearHints(); hintQ.push(...held);   // 第 1、2 步排隊的規則提示接在第 3 步的字後面
-  hintQ.unshift(INTRO_TEXT.walk);
-  nextHint();
-  if (TEACH_ON) teachBoxStart();                    // 12/20 教學 A 第二版：腹中練習清單（每段要真的做一次，做到就打勾）
+  const go = () => {
+    hintQ.unshift(INTRO_TEXT.walk);
+    nextHint();
+    if (TEACH_ON) teachBoxStart();                  // 12/20 教學 A 第二版：腹中練習清單（每段要真的做一次，做到就打勾）
+  };
+  const basics = TEACH_ON && window.TroyFeatures && TroyFeatures.basics && TroyFeatures.basics.api;   // 12/24 ?basics=1：先教轉頭、左腳、右腳、跟鼓走，再接練習清單
+  if (basics) basics.start({ L: KL.L, R: KL.R, turn: typeof ERGO !== 'undefined' && ERGO ? ERGO_TK : '' }, go); else go();
   lockPointer();
 }
 // ============================================================
@@ -4554,6 +4559,7 @@ function readInput() {
     //   beatTap 空白鍵剛按下（只有那一幀）、beatTapAt 按下時間（和 actAt 同算法）、beatUp 空白鍵剛放開、breathNow 右鍵按著（規則立刻屏息，不等 TAP_MAX）
     beatTap: !!pend.beatTap, beatTapAt: pend.beatTapAt, beatUp: !!pend.beatUp, breathNow: !!mouseBreath,
     bellyOpen: !!pend.bellyOpen,
+    bellyHold: !!(window.TroyFeatures && TroyFeatures.basics && TroyFeatures.basics.api && TroyFeatures.basics.api.active()),   // 12/24 基礎操作引導中，暗門先不開
     foot: pend.foot || null, footAt: pend.footAt,   // 12/21 左右腳：這一幀按下的腳鍵與按下時間（規則 FEET_MODE 關著時不讀）                   // 12/20 教學 A：練習清單做完，同伴立刻開門
     interact: k('KeyE'),
     run: k('ShiftLeft') || k('ShiftRight'), crouch: k('AltLeft') || k('AltRight') || (FIT && k('KeyZ')),   // 搭配動作：按住的狀態（規則 MOVES_MODE 關著時不讀）
@@ -6891,6 +6897,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 let mouseBreath = false;   // 按住滑鼠右鍵＝屏息
 // 12/21 左右腳：按下一腳（鍵盤或 ?keys=mouse 的滑鼠鍵都走這裡）；另一腳差不到 FEET_CHORD_MS 跟著按＝衝刺
 function footPress(code) {
+  { const b = window.TroyFeatures && TroyFeatures.basics && TroyFeatures.basics.api; if (b) b.foot(FEET_KEYS[code]); }   // 12/24 基礎操作引導：哪隻腳踏了
   const now = performance.now(), at = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined;
   if (feetLast && feetLast.code !== code && now - feetLast.at < FEET_CHORD_MS) { pend.dash = true; pend.actAt = feetLast.audioAt != null ? feetLast.audioAt : at; feetLast = null; return; }
   if (!pend.foot) { pend.foot = FEET_KEYS[code]; pend.footAt = at; }

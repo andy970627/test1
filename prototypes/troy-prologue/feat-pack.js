@@ -10,7 +10,7 @@
     final: { name: '定版', q: { ring: 'old', sv: '0', etipkill: 'on', nav: 'patrol', keys: 'left', ltorch: 'old' } },
     safe: { name: '保底融合', q: { ring: 'fit', sv: '0', etipkill: 'on', nav: 'patrol', keys: 'left' } },
     low: { name: '低風險融合', q: { ring: 'fit', sv: 'b', etipkill: 'glow', nav: 'patrol', keys: 'left' } },
-    all: { name: '全部融合', q: { ring: 'fit', sv: 'b', etipkill: 'glow', nav: 'soft', huntcap: '2.5', keys: 'fit', shortdrum: 'on' } },
+    all: { name: '全部融合', q: { ring: 'fit', sv: 'b', etipkill: 'glow', nav: 'soft', huntcap: '2.5', keys: 'fit', shortdrum: 'on', basics: '1' } },
   };
   /** 補好開關的網址參數；沒帶 pack 或名稱不認得就回 null。 */
   function apply(search) {

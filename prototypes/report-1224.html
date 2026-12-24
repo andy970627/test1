@@ -57,5 +57,19 @@ kbd { font: 500 14px/1 var(--font-body); border: 1px solid currentColor; border-
 </div>
 <p class="zones">對照用：<a href="troy-prologue/index.html?map=final&art=3&gate=hits&pack=final">定版</a>（新東西全部關掉）</p>
 </main>
+<script>
+// 每張卡都能從任何一區開始（12/24 使用者）；區名和測試入口同一份
+fetchZones();
+function fetchZones() {
+  const s = document.createElement('script'); s.src = 'troy-links.js';
+  s.onload = () => document.querySelectorAll('.card').forEach(c => {
+    const go = c.querySelector('.go').getAttribute('href'), box = c.querySelector('.zones'), keep = [...box.querySelectorAll('a')].filter(a => /chase=1/.test(a.href));
+    box.textContent = '從某一區開始：';
+    TroyLinks.ZONES.forEach((n, i) => { if (i < 2) return; const a = document.createElement('a'); a.href = go + '&go=1&startZone=' + i; a.textContent = i + ' ' + n; box.append(a, ' '); });
+    box.append(...keep);
+  });
+  document.body.appendChild(s);
+}
+</script>
 </body>
 </html>
