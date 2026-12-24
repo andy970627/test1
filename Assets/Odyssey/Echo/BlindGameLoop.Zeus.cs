@@ -140,7 +140,8 @@ public partial class BlindGameLoop
         // 雷鳴過場中：命中不判定（不然又是一次偷襲、又降一次雷）。
         if (Time.time < thunderFrozenUntil)
         {
-            Hint(HintKind.HitNoThunder);
+            Hints.ShowNow(HintKind.HitNoThunder);
+            Unlock(HintGuide.EntryFor(HintKind.HitNoThunder));
             return;
         }
         CyclopsBrain brain = Cyclops.Brain;

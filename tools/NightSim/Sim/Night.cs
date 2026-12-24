@@ -43,7 +43,7 @@ namespace Odyssey.Sim
         public Vector2? SlingAt;
         /// <summary>彈弓瞄準巨人本人（宙斯法則判定）。</summary>
         public bool SlingAtGiant;
-        /// <summary>按住 G 倒酒（要站著按滿 1 秒；規格第 34 節 C）。</summary>
+        /// <summary>按住 G 倒酒（按滿 1 秒；遊戲裡可以邊走邊倒，機器人一律站著倒；規格第 34 節 C）。</summary>
         public bool Pour;
     }
 
@@ -107,7 +107,7 @@ namespace Odyssey.Sim
         public readonly WineSkin Wine;
         public readonly Vector2 WineAt;
         public bool CarryingWine;
-        /// <summary>同 BlindGameLoop.Wine：拿得到、看得到酒囊的距離，倒在身前多遠。</summary>
+        /// <summary>同 BlindGameLoop.Wine：拿得到、不靠回聲也會發現酒囊的距離，倒在身前多遠。</summary>
         public const float WineReach = 1.2f, WineSight = 2.5f, PourAhead = 0.8f;
         readonly List<(int Id, Vector2 At, float Left)> puddles = new();
         float pourHeld;

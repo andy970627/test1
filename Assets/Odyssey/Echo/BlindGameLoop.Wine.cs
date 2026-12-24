@@ -14,7 +14,6 @@ public partial class BlindGameLoop
     public WineSkin Wine { get; } = new();
 
     const float WineReach = 1.2f;
-    const float WinePromptReach = 2.5f;
     const float PourAhead = 0.8f;
     /// <summary>拿在手上時縮小一點，免得擋住視線。</summary>
     const float HeldWineScale = 0.6f;
@@ -66,13 +65,13 @@ public partial class BlindGameLoop
     }
 
     /// <summary>拿得到酒囊：沒拿著、還有酒、夠近；面向還推得動的巨石時 E 一律當推（同木樁）。</summary>
-    bool WineWithin(float reach) =>
+    bool WineInReach =>
         !carryingWine && !Wine.Empty && !(player.AtBoulder && !Slide.IsOpen)
-        && Flat(wineskin.position - PlayerPosition).magnitude <= reach;
+        && Flat(wineskin.position - PlayerPosition).magnitude <= WineReach;
 
     bool TryTakeWine()
     {
-        if (!WineWithin(WineReach))
+        if (!WineInReach)
             return false;
         TakeWine();
         MarkUsed(PromptKind.TakeWine);
@@ -190,7 +189,7 @@ public partial class BlindGameLoop
     {
         if (carryingWine)
             return (PromptKind.Pour, "按住 G 倒酒", body.CameraTransform.position + body.CameraTransform.forward * 1.6f - Vector3.up * 0.3f);
-        if (WineWithin(WinePromptReach))
+        if (WineInReach)
             return (PromptKind.TakeWine, "E 拿起酒囊", wineskin.position + Vector3.up * 0.6f);
         return null;
     }

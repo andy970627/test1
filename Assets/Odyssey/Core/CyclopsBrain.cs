@@ -285,13 +285,13 @@ namespace Odyssey.Core
 
         /// <summary>
         /// 聞到酒香（規格第 34 節 C）：10 m 內、手上沒有更要緊的事時走過去喝。每一灘（puddle 是它的編號）只引他一次，
-        /// 忙著追聲、守石、衝刺時不算聞過，忙完還聞得到。回傳他是不是被引過去了。
+        /// 忙著追聲、摸索、守石、衝刺時不算聞過，忙完還聞得到。回傳他是不是被引過去了。
         /// </summary>
         public bool Smell(int puddle, Vector2 at)
         {
             if (OnGuard || Charging || ThunderDriven || headingToWine || Vector2.Distance(at, Position) > WineSkin.SmellReach)
                 return false;
-            bool idle = State == CyclopsState.Listen || State == CyclopsState.Search
+            bool idle = State == CyclopsState.Listen
                 || (State == CyclopsState.Investigate && (wandering || (!TargetIsPlayerSound && targetLoudness <= WineTargetLoudness)));
             if (!idle || !smelledPuddles.Add(puddle))
                 return false;

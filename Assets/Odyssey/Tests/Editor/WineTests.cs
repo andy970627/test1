@@ -94,7 +94,10 @@ namespace Odyssey.Core.Tests
             b.Hear(Snd(SoundKind.Clap, new Vector2(-6f, 0f)));
             Assert.IsFalse(b.Smell(0, new Vector2(4f, 0f)));
             Assert.AreEqual(new Vector2(-6f, 0f), b.Target);
-            Run(b, 1.8f + CyclopsBrain.SearchSeconds);
+            Run(b, 2f);
+            Assert.AreEqual(CyclopsState.Search, b.State);
+            Assert.IsFalse(b.Smell(0, new Vector2(3f, 0f)), "摸索照常摸完");
+            Run(b, CyclopsBrain.SearchSeconds);
             Assert.IsTrue(b.Smell(0, new Vector2(3f, 0f)), "追完才聞到，沒被提早用掉");
         }
 

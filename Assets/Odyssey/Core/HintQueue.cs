@@ -42,6 +42,22 @@ namespace Odyssey.Core
         }
 
         /// <summary>
+        /// 對玩家剛才那一下的回應，晚了就看不懂：直接取代正在顯示的那一則，不排隊。一樣整場只講一次；
+        /// 被取代的若出現不到 1 秒，不算講過。
+        /// </summary>
+        public void ShowNow(HintKind kind)
+        {
+            if (paused || said.Contains(kind))
+                return;
+            if (current is HintKind cut && ShowSeconds - Remaining < CutGrace)
+                said.Remove(cut);
+            waiting.RemoveAll(w => w.Kind == kind);
+            current = kind;
+            said.Add(kind);
+            Remaining = ShowSeconds;
+        }
+
+        /// <summary>
         /// 換夜：上一夜沒講完、還在排隊的提示都不合時宜了，丟掉；才剛出現不到 1 秒就被打斷的不算講過。
         /// </summary>
         public void NewNight()
