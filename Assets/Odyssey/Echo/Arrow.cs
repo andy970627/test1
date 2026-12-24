@@ -81,13 +81,7 @@ public class Arrow : MonoBehaviour
     void Build(Vector3 velocity, Collider ignore)
     {
         spawnTime = Time.time;
-        var shaft = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        shaft.name = "Shaft";
-        Destroy(shaft.GetComponent<Collider>());
-        shaft.transform.SetParent(transform, false);
-        shaft.transform.localScale = new Vector3(0.015f, 0.015f, Length);
-        shaft.transform.localPosition = new Vector3(0f, 0f, -Length / 2f);
-        shaft.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(OdysseyPalette.ArrowShaft);
+        PropMeshes.ArrowParts(transform, Length, Vector3.zero, OdysseyPalette.ArrowShaft);
 
         var sphere = gameObject.AddComponent<SphereCollider>();
         sphere.radius = 0.03f;

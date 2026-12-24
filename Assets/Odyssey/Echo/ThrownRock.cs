@@ -5,6 +5,7 @@ using UnityEngine;
 public class ThrownRock : MonoBehaviour
 {
     const float ArcHeight = 3f;
+    const float ShardSeconds = 6f;
 
     Vector3 from;
     Vector3 to;
@@ -21,12 +22,7 @@ public class ThrownRock : MonoBehaviour
         this.seconds = Mathf.Max(0.01f, seconds);
         this.landed = landed;
 
-        var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        ball.name = "Rock";
-        Destroy(ball.GetComponent<Collider>());
-        ball.transform.SetParent(transform, false);
-        ball.transform.localScale = new Vector3(0.7f, 0.55f, 0.6f);
-        ball.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(OdysseyPalette.ThrownRock);
+        PropMeshes.Part(transform, "Rock", PropMeshes.ThrownRock, OdysseyPalette.ThrownRock, Vector3.zero, new Vector3(0.75f, 0.6f, 0.65f));
         transform.position = from;
     }
 
@@ -39,6 +35,24 @@ public class ThrownRock : MonoBehaviour
         if (t < 1f)
             return;
         landed?.Invoke(to);
+        Shatter();
         Destroy(gameObject);
+    }
+
+    /// <summary>落地裂成三塊，留在地上幾秒（只是外觀：沒有碰撞、不出聲、撿不起來）。</summary>
+    void Shatter()
+    {
+        var shards = new GameObject("RockShards");
+        shards.transform.position = to;
+        for (int i = 0; i < 3; i++)
+        {
+            float angle = i * 120f + transform.eulerAngles.y;
+            Vector3 p = to + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * 0.35f;
+            p.y = CaveBuilder.GroundHeight(p) + 0.08f;
+            float size = 0.42f - i * 0.07f;
+            var shard = PropMeshes.Part(shards.transform, "Shard", PropMeshes.ThrownRock, OdysseyPalette.ThrownRock, p - to, new Vector3(size, size * 0.7f, size * 0.85f));
+            shard.localRotation = Quaternion.Euler(i * 70f, angle, i * 40f);
+        }
+        Destroy(shards, ShardSeconds);
     }
 }

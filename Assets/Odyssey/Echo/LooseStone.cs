@@ -9,6 +9,7 @@ using UnityEngine;
 /// </summary>
 public class LooseStone : MonoBehaviour
 {
+    /// <summary>碰撞半徑（影響彈跳與滾動，不隨外形改）；看起來的大小是 PropShapes.PebbleSize。</summary>
     const float Radius = 0.06f;
     const float SettleSpeed = 0.2f;
     const float MinAirSeconds = 0.3f;
@@ -56,12 +57,7 @@ public class LooseStone : MonoBehaviour
     void Build(Vector3 velocity, Collider ignore, bool knockedLoose)
     {
         spawnTime = Time.time;
-        var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        ball.name = "Pebble";
-        Destroy(ball.GetComponent<Collider>());
-        ball.transform.SetParent(transform, false);
-        ball.transform.localScale = Vector3.one * Radius * 2f;
-        ball.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(OdysseyPalette.Pebble);
+        PropMeshes.PebblePart(transform, OdysseyPalette.Pebble, Vector3.zero);
 
         var col = gameObject.AddComponent<SphereCollider>();
         col.radius = Radius;

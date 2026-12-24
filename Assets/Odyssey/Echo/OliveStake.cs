@@ -7,9 +7,6 @@ using UnityEngine;
 /// </summary>
 public class OliveStake : MonoBehaviour
 {
-    const float Length = 2f;
-    static readonly Color Wood = OdysseyPalette.OliveWood;
-
     Rigidbody body;
     Collider col;
 
@@ -18,20 +15,13 @@ public class OliveStake : MonoBehaviour
 
     public void Init()
     {
-        var shape = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        shape.name = "Shaft";
-        shape.transform.SetParent(transform, false);
-        shape.transform.localScale = new Vector3(0.14f, Length / 2f, 0.14f);
-        shape.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(Wood);
-        col = shape.GetComponent<Collider>();
-
-        var tip = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        tip.name = "BurntTip";
-        Destroy(tip.GetComponent<Collider>());
-        tip.transform.SetParent(shape.transform, false);
-        tip.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-        tip.transform.localScale = new Vector3(0.7f, 0.15f, 0.7f);
-        tip.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(OdysseyPalette.StakeTip);
+        PropMeshes.Part(transform, "Shaft", PropMeshes.StakeShaft, OdysseyPalette.OliveWood, Vector3.zero, Vector3.one);
+        PropMeshes.Part(transform, "BurntTip", PropMeshes.StakeTip, OdysseyPalette.StakeTip, Vector3.zero, Vector3.one);
+        // 碰撞和原本的圓柱一樣（半徑 7 cm、長 2 m），滾動與落地聲不變。
+        var capsule = gameObject.AddComponent<CapsuleCollider>();
+        capsule.radius = 0.07f;
+        capsule.height = PropShapes.StakeLength;
+        col = capsule;
 
         body = gameObject.AddComponent<Rigidbody>();
         body.mass = 4f;
@@ -64,13 +54,13 @@ public class OliveStake : MonoBehaviour
         Planted = false;
     }
 
-    /// <summary>插在縫裡，斜靠著巨石。</summary>
+    /// <summary>插在縫裡，斜靠著巨石，尖端朝洞外。</summary>
     public void PlantAt(Vector3 gapPos)
     {
         Detach();
         body.isKinematic = true;
         col.enabled = false;
-        transform.SetPositionAndRotation(gapPos + Vector3.up * 0.4f, Quaternion.Euler(-20f, 0f, 0f));
+        transform.SetPositionAndRotation(gapPos + Vector3.up * 0.4f, Quaternion.Euler(20f, 0f, 0f));
         Planted = true;
     }
 

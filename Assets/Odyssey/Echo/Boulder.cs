@@ -192,25 +192,19 @@ public class Boulder : MonoBehaviour
     public Vector3 WedgePoint(float opening) =>
         center + new Vector3(-Width / 2f + opening - 0.08f, -Height / 2f, -Depth / 2f + 0.15f);
 
-    /// <summary>在每顆石子楔子的位置顯示一塊灰色小石頭（木樁由 OliveStake 自己顯示）。</summary>
+    /// <summary>在每顆石子楔子的位置顯示一顆石子（和地上撿的同一顆）（木樁由 OliveStake 自己顯示）。</summary>
     public void ShowWedges(IReadOnlyList<float> stones)
     {
         while (wedgeMarks.Count < stones.Count)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = "Wedge";
-            Destroy(go.GetComponent<Collider>());
-            go.transform.SetParent(transform, false);
-            go.transform.localScale = new Vector3(0.14f, 0.12f, 0.2f);
-            go.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(OdysseyPalette.Pebble);
-            wedgeMarks.Add(go.transform);
+            wedgeMarks.Add(PropMeshes.PebblePart(transform, OdysseyPalette.Pebble, Vector3.zero));
         }
         for (int i = 0; i < wedgeMarks.Count; i++)
         {
             bool used = i < stones.Count;
             wedgeMarks[i].gameObject.SetActive(used);
             if (used)
-                wedgeMarks[i].position = WedgePoint(stones[i]) + Vector3.up * 0.06f;
+                wedgeMarks[i].position = WedgePoint(stones[i]) + Vector3.up * 0.07f;
         }
     }
 
