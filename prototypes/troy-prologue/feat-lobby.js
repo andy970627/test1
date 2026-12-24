@@ -21,11 +21,12 @@
   //   選到的火把後面一個硬邊米白圓盤（同 A3HALO），桿、杯、地上光圈改赤陶平塗。火焰擺動的時間與幅度沒動。?ltorch=old 看舊的圓形火焰。
   const FLAME = '<svg viewBox="0 0 51 73" aria-hidden="true"><path d="M19 5 25.500 21 30 14 35 29 40 23 50 64 37 66.500 29.500 70.500 19 72 0 69Z" fill="#120804" stroke="#120804" stroke-width="5" stroke-linejoin="miter" stroke-miterlimit="9"/><path d="M40 21 49.500 63 36.500 65.500 34.500 38Z" fill="#FFD890"/><path d="M30 12 37 38 37 66 28 70 26 22Z" fill="#D8602A"/><path d="M19 3 28.500 32 28.500 69.500 19 71 1 68Z" fill="#F0A85A"/></svg>';
   const CUP = '<svg viewBox="0 0 38 20" aria-hidden="true"><path d="M2 2H36L28 18H10Z" fill="#B94F1F" stroke="#120804" stroke-width="3.500"/><path d="M22 3.700H33.300L27 16.300H22Z" fill="#54230E"/></svg>';
+  // 疊放順序：場景（背景、標題、火把、火光）自成一層 z-index:0，裡面的火焰、火杯再怎麼往上疊都出不來；面板 z-index:2 一律在最上面。
   const CSS = `
 .feat-lobby{position:fixed;inset:0;pointer-events:auto;color:#F2ECDD;font:16px/1.6 "Noto Sans TC","PingFang TC",sans-serif;background:#000;overflow:hidden;
  --lb-ink:#F2ECDD;--lb-mute:rgba(242,236,221,.7);--lb-bronze:#C9A55C;--lb-torch:#E8893B;--lb-clay:#B9542A;--lb-stone:#232838;--lb-beat:#6FB3A6}
 .feat-lobby[hidden]{display:none}
-.feat-lobby .lbScene{position:absolute;inset:0;transition:transform 1.6s cubic-bezier(.6,0,.4,1),filter 1.6s}
+.feat-lobby .lbScene{position:absolute;inset:0;z-index:0;transition:transform 1.6s cubic-bezier(.6,0,.4,1),filter 1.6s}
 .feat-lobby.push .lbScene{transform:scale(2.2);filter:brightness(.12)}
 .feat-lobby.gone{opacity:0;transition:opacity .6s}
 .feat-lobby .lbBg{position:absolute;inset:0;background:#0E1322}
@@ -57,7 +58,7 @@
 .feat-lobby kbd{display:inline-block;min-width:1.9em;padding:0 .45em;margin:0 .15em;font:500 .9em/1.6 inherit;color:var(--lb-ink);background:var(--lb-stone);border:1px solid var(--lb-bronze);border-bottom-width:2px;border-radius:2px;text-align:center}
 .feat-lobby .lbSkip{position:absolute;right:12px;bottom:12px;font-size:13px;background:rgba(18,22,36,.85);border:1px solid rgba(242,236,221,.3);border-radius:3px;padding:6px 10px;cursor:pointer;color:var(--lb-ink);box-shadow:none}
 .feat-lobby .lbSkip[hidden]{display:none}
-.feat-lobby .lbPanel{position:absolute;left:4%;top:50%;transform:translateY(-50%);width:min(440px,92vw);max-height:84vh;overflow:auto;background:rgba(18,22,36,.94);border:1px solid rgba(201,165,92,.5);border-radius:6px;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.6);text-align:left}
+.feat-lobby .lbPanel{position:absolute;z-index:2;left:4%;top:50%;transform:translateY(-50%);width:min(440px,92vw);max-height:84vh;overflow:auto;background:rgba(18,22,36,.94);border:1px solid rgba(201,165,92,.5);border-radius:6px;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.6);text-align:left}
 .feat-lobby .lbPanel[hidden]{display:none}
 .feat-lobby .lbPanel.wide{width:min(720px,92vw)}
 .feat-lobby .lbPanel h2{font:900 26px/1.2 "Noto Serif TC",serif;margin:0 0 4px;color:var(--lb-ink);text-shadow:none}
