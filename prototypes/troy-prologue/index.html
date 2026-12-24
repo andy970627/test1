@@ -6669,7 +6669,7 @@ function camStart(done, quiet) {   // quiet（12/24 預告片）：只借天色�
   CAMI.bg0 = scene.background && scene.background.isColor ? scene.background.clone() : null;
   CAMI.fog0 = scene.fog ? scene.fog.color.clone() : null; CAMI.fogD0 = scene.fog ? num(scene.fog.density, 0) : 0;
   CAMI.light = new THREE.HemisphereLight(0xffb27a, 0x2a1a10, 0); scene.add(CAMI.light);   // 黃昏的天光，越演越暗
-  CAMI.active = true; CAMI.t0 = performance.now(); CAMI.done = done; CAMI.frames = 0;
+  CAMI.active = true; CAMI.t0 = performance.now(); CAMI.done = done; CAMI.quiet = !!quiet; CAMI.frames = 0;
   if (game) game.story = 'cam';
   unlockPointer(); document.body.classList.add('camIntro'); $('camSkip').hidden = false;
   if (!quiet) try { localStorage.setItem(CAM_SEEN_KEY, '1'); } catch (e) {}
@@ -6702,7 +6702,7 @@ function camIntroFrame() {   // sync 依玩家擺好鏡頭之後、算圖之前�
 $('camSkip').addEventListener('click', e => { e.stopPropagation(); camEnd(); });
 ['mousedown', 'pointerdown'].forEach(t => $('camSkip').addEventListener(t, e => e.stopPropagation()));
 window.addEventListener('keydown', e => {                // 鏡頭動畫：Esc 或空白鍵跳過，其他按鍵不收
-  if (!CAMI.active) return;
+  if (!CAMI.active || CAMI.quiet) return;               // quiet：預告片借用中，按鍵由它自己收
   if (passKey(e)) { e.stopImmediatePropagation(); return; }
   e.preventDefault(); e.stopImmediatePropagation();
   if (!e.repeat && (e.code === 'Escape' || e.code === 'Space')) camEnd();
