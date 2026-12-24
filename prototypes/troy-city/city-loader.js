@@ -65,7 +65,7 @@
     const ports = city.ports.filter((p) => have[p.a] || have[p.b]).map((p) => {
       const c = p.inGap ? p.c + p.dir * p.len : p.c;
       return { id: p.id, a: p.a, b: p.b, from: p.from, to: p.to, kind: p.kind, axis: p.axis, w: p.w, lat: p.lat, c: p.c, corridor: p.inGap ? p.rect : null,
-        open: !!(have[p.a] && have[p.b]), cross: p.axis === 'x' ? { x: c, z: p.lat } : { x: p.lat, z: c } };
+        open: !!(have[p.a] && have[p.b]), shut: have[p.from] ? p.c : c, cross: p.axis === 'x' ? { x: c, z: p.lat } : { x: p.lat, z: c } };
     });
     const openPorts = ports.filter((p) => p.open);
     // 每一區的範圍＝自己的矩形，加上從這區伸出去、不在任何區裡的通道
@@ -81,7 +81,7 @@
     }
     walls.push(...mergeWalls(border));
     for (const p of ports) {
-      if (!p.open) { walls.push(Object.assign(across(p, p.c, WALL_T / 2), { name: '未蓋好的門', port: p.id })); continue; }
+      if (!p.open) { walls.push(Object.assign(across(p, p.shut, WALL_T / 2), { name: '未蓋好的門', port: p.id })); continue; }
       if (!p.corridor) continue;
       const r = p.corridor;
       for (const s of [-1, 1]) {

@@ -20,7 +20,7 @@ const ports = GB.build(master, { size: 'l', fill: 0 }).ports;
 function fakeDistrict(id, n = 40, guards = 3) {
   const M = master.districts.find((d) => d.id === id), r = M.rect, rng = R.mulberry32(+id.slice(1) * 71 + 5), walls = [];
   const mine = ports.filter((p) => p.a === id || p.b === id), W = r.x1 - r.x0, H = r.z1 - r.z0;
-  const solids = master.solids.filter((s) => dist(r, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2) === 0);
+  const solids = master.solids.concat([master.gate]).filter((s) => dist(r, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2) === 0);
   const ok = (x, z, m) => mine.every((p) => dist(p.rect, x, z) > 4 + m) && walls.concat(solids).every((w) => dist(w, x, z) > m) && x > r.x0 + m && x < r.x1 - m && z > r.z0 + m && z < r.z1 - m;
   for (let k = 0; walls.length < n && k < 20000; k++) {
     const x = r.x0 + rng() * W, z = r.z0 + rng() * H, a = 0.4 + rng() * 1.2, b = 0.4 + rng() * 1.2;
@@ -65,7 +65,7 @@ test('錯的區檔會報看得懂的錯：衛兵編號重複、缺重來點、�
 });
 
 test('接口：兩區都給的走得過去，鄰區沒給的封住', () => {
-  const c = cityOf(['d04', 'd05']), hit = (p) => c.level.walls.some((w) => dist(w, p.cross.x, p.cross.z) < BODY);
+  const c = cityOf(['d04', 'd05']), at = (p) => (p.open ? p.cross : p.axis === 'x' ? { x: p.shut, z: p.lat } : { x: p.lat, z: p.shut }), hit = (p) => c.level.walls.some((w) => dist(w, at(p).x, at(p).z) < BODY);
   assert.ok(c.ports.length > 3);
   for (const p of c.ports) assert.strictEqual(hit(p), !p.open, p.id);
 });
@@ -106,8 +106,8 @@ test('被引到隔壁區的衛兵走得回自己的崗位', () => {
   const c = cityOf(['d04', 'd05', 'd12']);
   for (const [who, to] of [['d04-g1', 'd05'], ['d05-g1', 'd12'], ['d12-g1', 'd05']]) {
     const g = game(c, c.zoneOf[who.slice(0, 3)]), q = g.guards.find((o) => o.id === who), s = c.level.zones[c.zoneOf[to]].start, w = q.route[q.wp];
-    q.x = s.x; q.z = s.z; let t = 2, ok = false;
-    while (t < 400 && !ok) { t += 1 / 30; g.player.x = -20; g.player.z = -20; g.step(t, {}); g.drain(); ok = Math.hypot(q.x - w.x, q.z - w.z) < 0.1; }
+    q.x = s.x; q.z = s.z; let t = 2, ok = false;   // 玩家舉高 50 公尺：衛兵察覺不到，但人還在這一區、衛兵醒著
+    while (t < 400 && !ok) { t += 1 / 30; g.player.y = 50; g.step(t, {}); g.drain(); ok = Math.hypot(q.x - w.x, q.z - w.z) < 0.1; }
     assert.ok(ok, `${who} 從 ${to} 回不來，停在（${q.x.toFixed(1)}, ${q.z.toFixed(1)}）`);
   }
 });
