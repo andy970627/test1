@@ -97,6 +97,7 @@
   //   branch：還沒合進進度分支的版本，連到那條分支的公開預覽網址；PR 合併後把 branch 那行刪掉，就會改連同一站。
   //   picks：版本在遊戲裡按鍵切換、只需要一個連結時，另外列出可以選的版本。
   //   lobby：這個版本要看的是大廳，網址不加 go、from（加了會跳過大廳直接開局）。
+  //   page：不是遊戲、是同資料夾的另一頁（例如 stress.html），網址不帶遊戲參數。paste：備註改成大格子，讓人貼整段結果，這句是格子裡的提示。
   //   wait：還沒做好，只留位置不連；做好後換成 vers。試完定案的題目整筆刪掉。
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
@@ -137,6 +138,18 @@
         { k: '大廳放大', q: FORMAL + '&gate=hits&pack=all&read=1', lobby: true, note: '操作、設定面板' },
         { k: '現在的版本', q: FORMAL + '&gate=hits&pack=all&startZone=3' },
       ] },
+    { id: 'newbie', tonight: true, mins: 5, name: '新手最容易卡住的五處', test: '第一次玩的人知不知道現在要做什麼', what: '從木馬裡開始：故意踩歪幾下，看練習沒做完會不會自己掉下去；再直接到衛兵背後、城門門閂旁各試一次。背刺、推門閂、爬下木馬都按滑鼠左鍵', look: '背後那句「按住空白鍵別出聲」來不來得及看；區名下面的目標和「路在左邊」會不會太囉嗦。字句都還沒定，哪句怪就寫在備註',
+      branch: 'thread/newcomer-1225',
+      picks: ['改過的', '現在的版本'],
+      vers: [
+        { k: '改過的 從木馬開始', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=1', rec: true, note: '練習沒做完，暗門不會自己開' },
+        { k: '改過的 衛兵背後', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=5', note: '衛兵在左前方，背對你' },
+        { k: '改過的 城門', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=7', note: '走到門閂旁才說怎麼推' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&pack=all&read=1&startZone=1', note: '踩歪幾次或等一陣子就掉下去' },
+      ] },
+    { id: 'mapstress', tonight: true, mins: 3, name: '地圖能放多大', test: '你的電腦撐得住多大的城', what: '不是遊戲，也沒有聲音。接上電源、視窗放到最大，按開始後放著約 2 分鐘，不要切到別的分頁', look: '跑完按那一頁的「複製結果」，回來貼在下面的格子，會和其他題一起複製', paste: '把測試頁的結果貼在這裡',
+      branch: 'thread/map-stress-1225',
+      vers: [{ k: '開始測試', page: 'stress.html' }] },
     { id: 'huntcap', name: '被追時連按', test: '被追時 D、F 按很快，還會不會跑贏追兵', what: '開始兩秒後就有人追。先用滑鼠往右轉四分之一圈，<kbd>D</kbd>、<kbd>F</kbd> 輪流按到最快往前跑；再試一次照平常的速度踩', look: '左上角兩個數字：你和追兵誰快；正常踩的時候腳步有沒有變怪',
       vers: [
         { k: '上限 2.5', q: RUN + '&startZone=3&chase=1&huntcap=2.5', rec: true, note: '按再快也跑不贏' },
@@ -199,6 +212,7 @@
       ] },
   ];
   function trialUrl(t, v) {
+    if (v.page) return (t.branch ? PREVIEW(t.branch) : GAME).replace('index.html', v.page);
     if (!t.branch) return v.lobby ? GAME + '?' + v.q : game(v.q);
     return PREVIEW(t.branch) + '?' + v.q + (v.lobby ? '' : '&go=1&from=test');
   }

@@ -93,6 +93,7 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
 .res button:focus-visible, .card a:focus-visible { outline: 2px solid var(--bronze); outline-offset: 2px; }
 .res button[data-v="ok"][aria-pressed="true"] { background: var(--beat); border-color: var(--beat); color: var(--night); }
 .res button[data-v="bad"][aria-pressed="true"] { background: var(--blood); border-color: var(--blood); color: #F2ECDD; }
+.res textarea { flex: 1 1 100%; box-sizing: border-box; resize: vertical; font: var(--fs-14) var(--font-body); padding: 6px 8px; border: 1px solid var(--rule); border-radius: var(--r-btn); background: transparent; color: var(--parchment); }
 .res input { flex: 1 1 100%; font: var(--fs-14) var(--font-body); padding: 6px 8px; border: 1px solid var(--rule); border-radius: var(--r-btn); background: transparent; color: var(--parchment); }
 /* 今晚待試：同一題的版本並排，推薦的那版實心 */
 .trials { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
@@ -285,8 +286,9 @@ const trialCard = (t, i) => {
   const pick = opts
     ? '<span class="q">選哪一版：</span>' + opts.map(([k, s]) => `<button type="button" data-pick="1" data-v="${esc(k)}" aria-pressed="false">${esc(s)}</button>`).join('')
     : '<button type="button" data-v="ok" aria-pressed="false">沒問題</button><button type="button" data-v="bad" aria-pressed="false">有問題</button>';
+  const note = t.paste ? `<textarea rows="3" placeholder="${esc(t.paste)}" aria-label="${esc(t.name)} 結果"></textarea>` : `<input type="text" placeholder="一句備註（選填）" aria-label="${esc(t.name)} 備註">`;
   return `<li class="card" data-key="T:${t.id}"><h3>${t.tonight ? i + 1 + '. ' : ''}${esc(t.name)}${t.mins ? ` <small>約 ${t.mins} 分鐘</small>` : ''}</h3><dl><dt>測</dt><dd>${esc(t.test)}</dd><dt>按</dt><dd>${t.what}</dd><dt>看</dt><dd>${esc(t.look)}</dd></dl>` +
-    `<ul class="vers">${vs}</ul><div class="res">${pick}<input type="text" placeholder="一句備註（選填）" aria-label="${esc(t.name)} 備註"></div></li>`;
+    `<ul class="vers">${vs}</ul><div class="res">${pick}${note}</div></li>`;
 };
 $('trials').innerHTML = TONIGHT.map(trialCard).join('');
 $('trialsOld').innerHTML = OLDER.map(trialCard).join('');
@@ -318,7 +320,7 @@ function paint() {
     const r = R[it.key] || {}, c = cardOf(it.key);
     c.classList.toggle('is-ok', !!r.v && r.v !== 'bad'); c.classList.toggle('is-bad', r.v === 'bad');
     c.querySelectorAll('.res button').forEach(b => b.setAttribute('aria-pressed', String(r.v === b.dataset.v)));
-    const inp = c.querySelector('input'); if (document.activeElement !== inp) inp.value = r.note || '';
+    const inp = c.querySelector('.res input, .res textarea'); if (document.activeElement !== inp) inp.value = r.note || '';
     if (!r.v && !next) next = it;
   });
   document.querySelectorAll('.card.is-next').forEach(c => c.classList.remove('is-next'));
@@ -346,9 +348,11 @@ document.querySelector('main').addEventListener('click', e => {   // 待試卡�
   save(); paint();
 });
 document.querySelector('main').addEventListener('input', e => {
-  if (!e.target.matches('.res input')) return;
+  if (!e.target.matches('.res input, .res textarea')) return;
   const k = e.target.closest('.card').dataset.key, r = R[k] || (R[k] = {});
-  r.note = e.target.value; save();
+  r.note = e.target.value;
+  if (e.target.matches('textarea') && r.note.trim() && !r.v) { r.v = 'ok'; paint(); }   // 貼了結果就算測過
+  save();
 });
 $('nextGo').addEventListener('click', e => { if ($('nextGo').getAttribute('href') === '#') e.preventDefault(); });
 $('onlyLeft').addEventListener('change', e => document.body.classList.toggle('only-left', e.target.checked));
