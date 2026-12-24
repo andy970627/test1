@@ -20,10 +20,10 @@ const ports = GB.build(master, { size: 'l', fill: 0 }).ports;
 function fakeDistrict(id, n = 40, guards = 3) {
   const M = master.districts.find((d) => d.id === id), r = M.rect, rng = R.mulberry32(+id.slice(1) * 71 + 5), walls = [];
   const mine = ports.filter((p) => p.a === id || p.b === id), W = r.x1 - r.x0, H = r.z1 - r.z0;
-  const solids = master.solids.concat([master.gate]).filter((s) => dist(r, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2) === 0);
+  const solids = master.solids.filter((s) => !s.walkTop).concat([master.gate]).filter((s) => dist(r, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2) === 0);
   const ok = (x, z, m) => mine.every((p) => dist(p.rect, x, z) > 4 + m) && walls.concat(solids).every((w) => dist(w, x, z) > m) && x > r.x0 + m && x < r.x1 - m && z > r.z0 + m && z < r.z1 - m;
   for (let k = 0; walls.length < n && k < 20000; k++) {
-    const x = r.x0 + rng() * W, z = r.z0 + rng() * H, a = 0.4 + rng() * 1.2, b = 0.4 + rng() * 1.2;
+    const x = r.x0 + rng() * W, z = r.z0 + rng() * H, a = 0.4 + rng() * 0.8, b = 0.4 + rng() * 0.8;
     if (ok(x, z, 2.4)) walls.push({ x0: x - a, x1: x + a, z0: z - b, z1: z + b, name: '箱', low: walls.length % 2 === 0 });
   }
   const spot = (m) => { for (let k = 0; k < 20000; k++) { const x = r.x0 + rng() * W, z = r.z0 + rng() * H; if (ok(x, z, m)) return { x, z }; } return { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 }; };
@@ -119,4 +119,34 @@ test('十二區第一次繞路：只建路過的區，遠低於舊做法的 3.8 
   t.diagnostic(`牆 ${c.level.walls.length} 道；到隔壁區 ${near.toFixed(0)} 毫秒（建 ${built} 區）；橫越全城 ${far.toFixed(0)} 毫秒（建 ${g.nav.stats.graphs} 區）；第二次 ${again.toFixed(1)} 毫秒`);
   assert.ok(built <= 4, '到隔壁區建了 ' + built + ' 區');
   assert.ok(far < 1500, '第一次繞路 ' + far.toFixed(0) + ' 毫秒');
+});
+
+test('d04 一區用現有規則跑程式玩家：有人走到出口，沒有人卡到逾時', (t) => {
+  const file = path.join(__dirname, 'districts', 'd04.js'), real = fs.existsSync(file);
+  const D = real ? require(file) : Object.assign(fakeDistrict('d04', 0, 0), {   // 假的：一條直路、一名橫越的衛兵、路邊的影子和箱子
+    start: { x: 112, z: 150, yaw: -Math.PI / 2 }, guards: [{ id: 'd04-g1', route: [{ x: 140, z: 135 }, { x: 140, z: 165 }] }],
+    shadows: [{ x0: 110.5, z0: 147, x1: 114, z1: 153, name: '影' }, { x0: 125, z0: 147, x1: 130, z1: 153, name: '影' }, { x0: 150, z0: 147, x1: 155, z1: 153, name: '影' }],
+    walls: [{ x0: 120, z0: 152, x1: 122, z1: 154, name: '箱', low: true }], botRoute: [{ x: 128, z: 150 }, { x: 152, z: 150 }, { x: 169, z: 150 }] });
+  const c = Loader.build(master, GB, { d04: D }), goal = c.level.zones[1].goal, BO = Bot.forBotLevel(c.level), n = { 到了: 0, 被抓: 0, 逾時: 0 };
+  assert.strictEqual(goal.port, 'p04-05');
+  for (let s = 1; s <= 12; s++) {
+    const g = R.createLevel({ t0: (s * 1.37) % 10, seed: s, level: c.level, nav: c.nav, startZone: 1, T: Object.assign({ COVER_MODE: true }, c.T) }), bot = Bot.makeBot(Object.assign({ cover: true, seed: s }, BO));
+    let u = 2, r = '逾時'; g.step(u, {});
+    while (u < 400) { u += 1 / 60; g.step(u, bot(g)); g.drain(); if (g.phase !== 'play') { r = '被抓'; break; } if (Math.hypot(g.player.x - goal.x, g.player.z - goal.z) < 1.8) { r = '到了'; break; } }
+    n[r]++;
+  }
+  t.diagnostic((real ? '真的' : '假的') + ' d04，12 局：' + JSON.stringify(n));
+  assert.ok(n.到了 > 0 && n.逾時 === 0, JSON.stringify(n));
+});
+
+test('跨區：玩家從 d04 走進 d05 會換區並存檔；追兵跟著過接口，不卡牆', () => {
+  const c = cityOf(['d04', 'd05'], [0, 1]), g = game(c, 1, { CATCH_R: 0, CONTACT_MODE: null, REFLEX_MAX: 0 }), q = g.guards.find((o) => o.id === 'd04-g1'), z5 = c.zoneOf.d05;
+  let t = 2;
+  g.player.x = 176; g.player.z = 139; q.x = 160; q.z = 165; g.step(t += 1 / 60, {});
+  assert.strictEqual(g.zone, z5); assert.strictEqual(g.checkpoint, z5);
+  q.state = 'hunted'; q.lastKnown = { x: 176, z: 139 }; q.knownAt = t; g.hunted = true; g.huntPhase = 'hunt'; g.huntCount = { phase: 'hunt', n: 0, lose: 9, search: 9 }; g.huntKnownIdx = g.cycle.index; g.huntKnownAt = t;
+  for (let k = 0; k < 60 * 30 && Math.hypot(q.x - 176, q.z - 139) > 1; k++) { t += 1 / 60; g.player.y = 50; g.huntKnownIdx = g.cycle.index; q.lastKnown = { x: 176, z: 139 }; g.step(t, {}); g.drain(); }
+  assert.ok(Math.hypot(q.x - 176, q.z - 139) <= 1, `追兵停在（${q.x.toFixed(1)}, ${q.z.toFixed(1)}）`);
+  g.retry(); assert.strictEqual(g.zone, z5);
+  assert.ok(Math.hypot(g.player.x - c.level.zones[z5].start.x, g.player.z - c.level.zones[z5].start.z) < 0.01);
 });
