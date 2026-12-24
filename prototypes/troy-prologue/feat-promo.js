@@ -1,6 +1,6 @@
-// 新功能檔：40 秒宣傳片，遊戲當場演（畫面角色，12/24 原型）。約定：docs/process/architecture.md 第 6 節。
+// 新功能檔：40 秒預告片，遊戲當場演（畫面角色，12/24 原型）。約定：docs/process/architecture.md 第 6 節。
 // 只在 ?promo=1 開，預設關；沒帶參數時整個檔什麼都不做。
-//   鏡頭、時間表、字卡照有聲版 2 的影片（鏡頭定義來自 tools/promo-v1/shots.cjs），但畫面是遊戲現在的樣子：遊戲改了，宣傳片跟著變。
+//   鏡頭、時間表、字卡照有聲版 2 的影片（鏡頭定義來自 tools/promo-v1/shots.cjs），但畫面是遊戲現在的樣子：遊戲改了，預告片跟著變。
 // 做法：
 //   1. 每個鏡頭是一局獨立的規則狀態。開演前先把每一局算到「開拍那一刻」停好，換鏡頭只是換一局，不必重開關卡，所以沒有空檔。
 //   2. 規則固定每 1/60 秒走一步，走幾步看片子的時間。電腦慢、掉格時畫面張數變少，動作和聲音不會走慢。
@@ -171,7 +171,7 @@ body.promo.promoFilm canvas:not(#cv), body.promo.promoFilm #stepRing, body.promo
     function take(i) {   // 換到第 i 刀：換一局，不重建場景
       const n0 = performance.now(); P.i = i; showHands();
       const c = CUTS[i].shot ? games[i] : null;
-      if (c) { P.cur = c; const film = !!(c.shot.cam || c.shot.close); document.body.classList.toggle('promoFilm', film); st.put(c.g, c.V); st.sky(c.shot.cine ? c.shot.sky(kOf(c)) : null); }
+      if (c) { P.cur = c; const film = !!(c.shot.cam || c.shot.close); document.body.classList.toggle('promoFilm', film); st.put(c.g, c.V); st.sky(c.shot.cine ? c.shot.sky(kOf(c)) : null); st.settle(); }
       black.hidden = !!c;
       P.switchMs.push(+(performance.now() - n0).toFixed(1));
     }
@@ -193,9 +193,9 @@ body.promo.promoFilm canvas:not(#cv), body.promo.promoFilm #stepRing, body.promo
     }
     function prepAll() { games = CUTS.map(() => null); warm = 0; P.mode = 'load'; goBtn.disabled = true; goBtn.textContent = '準備中'; }
     function loadFrame() {   // 開演前：一格準備一個鏡頭，順便在黑幕後面各畫一次，著色器先編好
-      if (!level) { level = st.level(); st.open(clock); }
+      if (!level) { level = st.level(ruleT()); st.open(clock); }
       while (warm < CUTS.length && !CUTS[warm].shot) warm++;
-      if (warm >= CUTS.length) { P.mode = 'ready'; goBtn.disabled = false; goBtn.textContent = API.played ? '再看一次' : '播放宣傳片（40 秒，有聲）'; if (API.played) begin(); return; }
+      if (warm >= CUTS.length) { P.mode = 'ready'; goBtn.disabled = false; goBtn.textContent = API.played ? '再看一次' : '開始播放（40 秒，有聲）'; if (API.played) begin(); return; }
       games[warm] = prepare(host.rules, level, CUTS[warm]); if (games[warm].late) host.warn('等不到開拍時機', CUTS[warm].shot);
       take(warm); black.hidden = false; goBtn.textContent = '準備中 ' + Math.round((warm + 1) / CUTS.length * 100) + '%'; warm++;
     }
