@@ -57,7 +57,7 @@ export function installClock() {
 }
 
 /** 頁面裡的玩家與記錄：window.__full.run(幀數) 跑一段、回報狀態。 */
-export function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, pageKeys }) {
+export function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, pageKeys, feet = ['KeyD', 'KeyF'] }) {
   const R = window.RissetRules, D = window.TroyDebug, load = (s, ...n) => new Function(...n, 'return (' + s + ')');
   const makeBot = load(botSrc, 'R')(R), level = R.resolveLevel(window.TroyLevelFinal), BO = load(blSrc)()(level);
   const makePlayer = load(worldSrc)()(R, makeBot, level, BO);
@@ -66,7 +66,7 @@ export function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEver
   const down = (c) => { if (!held.has(c)) { held.add(c); ev('keydown', c); S.keys[c] = (S.keys[c] || 0) + 1; } };
   const up = (c) => { if (held.delete(c)) ev('keyup', c); };
   const tap = (c) => { down(c); taps.push(c); };   // 下一幀放開
-  const FOOT = { L: 'KeyD', R: 'KeyF' }, seenCard = new Set();
+  const FOOT = { L: feet[0], R: feet[1] }, seenCard = new Set();
   const visible = (i) => { const el = document.getElementById(i); return !!el && !el.hidden; };
   let taps = [], frames = 0, player = null, lives = 0, idle = 0, lastE = -9, rr = null, g0 = null, dashFoot = 'L';
   const S = window.__full = { keys: {}, zones: [], cards: [], fails: [], steps: 0, stumble: 0, wonAt: null, gateHits: 0, winShown: false, winDark: false };
@@ -94,7 +94,7 @@ export function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEver
     const inp = player(g) || {};
     if (inp.mx || inp.mz) D.V.yaw = Math.atan2(-inp.mx, -inp.mz);
     const t = g.time;
-    if (inp.dash) { tap('KeyD'); tap('KeyF'); }
+    if (inp.dash) { tap(FOOT.L); tap(FOOT.R); }
     else if (inp.foot) tap(FOOT[inp.foot]);
     if (inp.calm) tap('KeyQ');
     if (inp.takedown && t - lastE > 0.3) { lastE = t; if (g.zone === level.zones.length - 1) S.gateHits++; tap('KeyE'); }
@@ -122,10 +122,12 @@ export const PACK_T = { final: PATROL, safe: PATROL, low: PATROL, all: { HUNT_MA
 /** flow-smoke 的 full 項。h＝flow-smoke 給的工具（open、rec、shot、close）。 */
 export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {}) {
   const T = 'full', t0 = Date.now();
+  if (h.overlap) wallMs *= 2;   // 畫面大、又一直截圖，慢很多
   // 發表入口的參數，加 lobby=1（自動化瀏覽器預設不開大廳）、nolock=1（不鎖滑鼠）
   // overlap：每半秒看一次畫面文字有沒有疊在一起；要用真的畫面大小，也不帶 clean=1（發表用的收起會少掉換版按鈕）
   const page = await h.open(T, 'map=final&art=3&aid=on&lobby=1&nolock=1' + (h.overlap ? '' : '&clean=1') + (h.pack ? '&pack=' + h.pack : '') + (h.query ? '&' + h.query : ''), { init: installClock, viewport: h.overlap || { width: 640, height: 360 } });
-  await page.evaluate(installDriver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY, pageKeys: [...Object.keys(PAGE_T), 'HUNT_MASH_CAP'] });
+  const keys = new URLSearchParams(h.query || '').get('keys'), [fl, fr] = keys === 'sd' ? ['KeyS', 'KeyD'] : ['KeyD', 'KeyF'];   // ?keys=sd：S 左腳、D 右腳
+  await page.evaluate(installDriver, { feet: [fl, fr], worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY, pageKeys: [...Object.keys(PAGE_T), 'HUNT_MASH_CAP'] });
   await page.evaluate(() => window.__full.idle(60));
   const torches = await page.evaluate(() => document.querySelectorAll('.lbTorches .torch').length);
   await page.keyboard.press('Enter');
@@ -146,7 +148,7 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {
   }
   const where = `停在第 ${s.zone} 區 (${s.x}, ${s.z})、${s.phase}、字卡 ${s.story || '沒開'}`;
   h.rec(T, '大廳 Enter → 序字卡 → 腹中校準', torches > 0 && s.cards.some((c) => c.startsWith('prologue')) && s.calib ? 'pass' : 'fail', `看到的字卡：${s.cards.join('、')}`);
-  h.rec(T, '按 D、F 走完七區', new Set(s.zones.filter((z) => z >= 1)).size === 7 ? 'pass' : 'fail', `走過 ${s.zones.join('→')}；D ${s.keys.KeyD || 0} 下、F ${s.keys.KeyF || 0} 下`);
+  h.rec(T, `按 ${fl[3]}、${fr[3]} 走完七區`, new Set(s.zones.filter((z) => z >= 1)).size === 7 ? 'pass' : 'fail', `走過 ${s.zones.join('→')}；${fl[3]} ${s.keys[fl] || 0} 下、${fr[3]} ${s.keys[fr] || 0} 下`);
   const want = { ...PAGE_T, ...(PACK_T[h.pack] || {}) }, diff = Object.keys(want).filter((k) => !s.T || s.T[k] !== want[k]);
   h.rec(T, '左右腳沒有踩錯', s.steps >= 10 && s.stumble <= s.steps * 0.1 ? 'pass' : 'fail', `最後一命走 ${s.steps} 步、同一腳連踩 ${s.stumble} 次（一個腳鍵壞掉就會變多）`);
   h.rec(T, '整關跑的是定案的預設', !diff.length && s.hear === 2 ? 'pass' : 'fail', diff.length ? '和 PAGE_T 不同：' + diff.map((k) => `${k}＝${s.T && s.T[k]}（應為 ${want[k]}）`).join('、') : `${Object.keys(want).length} 個規則開關都對、衛兵腳步聲第 ${s.hear} 檔（應為 2 中）`);
