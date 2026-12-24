@@ -100,6 +100,16 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'startfar', name: '第 2 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 40 秒左右看衛兵走動，再照平常的方式走過這一區', look: '站著看字安不安心；衛兵走遠一點後，這一區會不會太輕鬆',
+      vers: [
+        { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=2&startfar=1', rec: true, note: '早 4 公尺回頭' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&startZone=2', note: '站著約 40 秒後可能被聽見呼吸' },
+      ] },
+    { id: 'startfarb', name: '第 6 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 30 秒左右，再照平常的方式走過這一區', look: '站著看字安不安心；這一區會不會太輕鬆',
+      vers: [
+        { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=6&startfar=1', rec: true, note: '牆外的衛兵早 2.5 公尺回頭' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&startZone=6', note: '站著約 30 秒後可能被抓' },
+      ] },
     { id: 'read', name: '提示字放大', test: '提示看不看得清楚、來不來得及讀完，知不知道正面會被看見', what: '從第 3 區開始往前走，看到衛兵後停一下看右邊的小圖；再故意走到他正面、繞到他背後各一次', look: '坐遠一點還讀得到嗎；字會不會擋住路；小圖看一次懂不懂',
       vers: [
         { k: '字放大、停久、加小圖', q: FORMAL + '&gate=hits&pack=all&startZone=3&read=1', rec: true, note: '右側小圖標出他看得見的範圍' },

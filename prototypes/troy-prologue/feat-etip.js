@@ -119,6 +119,7 @@
         ST.kind = t.kind; ST.id = t.id;
         const cam = host.view().camera; cam.updateMatrixWorld();
         const at = place(toCam(p), Math.tan(cam.fov * Math.PI / 360), cam.aspect);
+        if (at.off && at.x < .3) at.y = Math.min(at.y, .62);   // 左下角是屏息條和腳步說明，指向畫面外的鍵不壓上去
         const k = jump ? 1 : 1 - Math.exp(-SLIDE * dt);
         ST.x += (at.x - ST.x) * k; ST.y += (at.y - ST.y) * k; ST.off = at.off;
         el.style.transform = 'translate(' + (ST.x * innerWidth).toFixed(1) + 'px,' + (ST.y * innerHeight).toFixed(1) + 'px)';

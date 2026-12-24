@@ -114,8 +114,9 @@ canvas#cv { display: block; width: 100%; height: 100%; cursor: crosshair; }
 #breath { left: calc(18px + var(--sl)); bottom: calc(20px + var(--sb)); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; max-width: 46vw; font-size: max(14px, 1.667vh); font-weight: 700; color: var(--dim); text-shadow: 0 1px 3px #000; }
 /* 12/23 左下角三樣由下往上疊、不互相蓋住：回總入口按鈕（../nav.js，高約 30px）、屏息欄、腳步說明。腳步說明掛在屏息欄裡，和其他 HUD 一起只在遊玩中顯示 */
 html:not(.feat-frieze-on) body:not(.demoMode):has(> .odnav-hub) #breath { bottom: calc(50px + var(--sb)); }
-#feetKeys { position: absolute; left: 0; bottom: calc(100% + 8px); white-space: nowrap; font: 13px/1.6 var(--text, system-ui); color: #efe4cf; text-shadow: none; background: rgba(20, 16, 16, .72); padding: 4px 10px; border-radius: 2px; }
+#feetKeys { position: absolute; left: 0; bottom: calc(100% + 8px); width: max-content; max-width: max(198px, 50vw - 398px); box-sizing: border-box; font: 13px/1.6 var(--text, system-ui); color: #efe4cf; text-shadow: none; background: rgba(20, 16, 16, .72); padding: 4px 10px; border-radius: 2px; }
 /* 12/10 規格：屏息改六格，一格一秒（格數＝規則 BREATH_MAX）；剩幾秒就亮幾格 */
+#feetKeys span { display: inline-block; }   /* 12/25：上一行的寬度最多到中間提示（最寬 760px）的左緣，放不下就在「・」後面折行，不壓到提示 */
 #breath i { display: flex; gap: max(5px, .556vh); }
 #breath i b { display: block; width: max(16px, 2.407vh); height: max(16px, 2.407vh); box-sizing: border-box; border: 2px solid var(--moon); background: transparent; }
 #breath i b.f { background: var(--moon); }
@@ -694,6 +695,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-lobby.js"></script>   <!-- 城牆火把大廳（開場選單） -->
 <script src="feat-frieze.js"></script>  <!-- 介面飾帶 -->
 <script src="feat-solid.js"></script>   <!-- 12/23 棚柱、火盆、木馬腿輪會擋路：只在 ?solid=1 開（規則串） -->
+<script src="feat-startfar.js"></script>   <!-- 12/25 第 2、6 區起點旁的衛兵提早折返：只在 ?startfar=1 開 -->
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
 <script src="feat-basics.js"></script>    <!-- 12/24 最開始的基本操作引導：一次教一個，只在 ?basics=1（全部融合版）開 -->
 <script src="feat-read.js"></script>    <!-- 12/24 提示字放大、停久一點：只在 ?read=1（或 ?bigtext=1、?hold=1）開；主檔的提示排隊也讀它（畫面串） -->
@@ -1119,7 +1121,11 @@ const LEVEL_LOCAL_Q = URLQ.get('level') === 'local';
 const MAP_FINAL_Q = URLQ.get('map') === 'final';
 const LEVEL_FINAL = (() => {
   if (!MAP_FINAL_Q || !window.TroyLevelFinal) return null;
-  try { const lv = typeof Rules.resolveLevel === 'function' ? Rules.resolveLevel(window.TroyLevelFinal) : null; return lv && URLQ.get('solid') === '1' && window.TroySolid ? window.TroySolid.apply(lv) : lv; } catch (e) { return null; }   // ?solid=1：棚柱、火盆、木馬腿輪會擋路（feat-solid.js）
+  try {
+    let lv = typeof Rules.resolveLevel === 'function' ? Rules.resolveLevel(window.TroyLevelFinal) : null;
+    if (lv && URLQ.get('startfar') === '1' && window.TroyStartFar) lv = window.TroyStartFar.apply(lv);   // ?startfar=1：第 2、6 區起點旁的衛兵提早折返（feat-startfar.js）
+    return lv && URLQ.get('solid') === '1' && window.TroySolid ? window.TroySolid.apply(lv) : lv;   // ?solid=1：棚柱、火盆、木馬腿輪會擋路（feat-solid.js）
+  } catch (e) { return null; }
 })();
 // ?map=demo：12/24 短展示關卡（開場→木馬下→神殿廣場→城門）。讀不到檔案就顯示一行訊息、用原本的地圖
 const MAP_DEMO_Q = URLQ.get('map') === 'demo';
@@ -7110,7 +7116,8 @@ if (FEET_Q) {
 }
 if (FEET_Q) {
   const d = document.createElement('div'); d.id = 'feetKeys';
-  d.textContent = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺・A S 側移・Z 蹲・K 換配置' : '');
+  const say = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺・A S 側移・Z 蹲・K 換配置' : '');
+  for (const part of say.split(/(?<=・)/)) { const s = document.createElement('span'); s.textContent = part; d.appendChild(s); }
   $('breath').appendChild(d);   // 12/23 掛進屏息欄：暫停、失敗、字卡、過關時跟著 HUD 收起來
 }
 // 返回鈕：從哪個入口進來就回哪個入口（../nav.js 決定去處，也負責換按鈕上的名稱）；沒載到或沒有入口可去就隱藏

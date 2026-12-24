@@ -52,6 +52,7 @@
 .feat-basics .bs-card { position: absolute; left: 50%; bottom: calc(24vh + var(--sb, 0px)); transform: translateX(-50%); min-width: min(420px, 80vw); padding: 18px 26px 14px; text-align: center;
   color: #f2ecdd; background: rgba(20, 14, 10, .82); border-radius: 10px; font: 500 max(20px, 2.5vh)/1.5 var(--text, sans-serif); }
 .feat-basics .bs-card[hidden] { display: none; }
+body:has(.bs-card:not([hidden])) :is(#stepRing, .feat-etip .et) { visibility: hidden; }   /* 卡片蓋在準星下方，倒數字和 E 鍵先收起來，不然會疊字 */
 .feat-basics .bs-row { display: flex; justify-content: center; gap: 14px; margin: 0 0 10px; }
 .feat-basics .bs-key { min-width: 1.7em; padding: 4px 12px; border: 2px solid #c9a55c; border-bottom-width: 6px; border-radius: 8px; color: #c9a55c; font-weight: 700; font-size: 1.5em; line-height: 1.4; transition: transform .08s, background .15s, color .15s; }
 .feat-basics .bs-key.off { opacity: .35; }
