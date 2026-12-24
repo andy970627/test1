@@ -339,6 +339,14 @@
       (f.shadows || []).forEach(function (q) { overlays.shadows.push({ x0: q.x0, z0: q.z0, x1: q.x1, z1: q.z1, name: q.name, g: d.id }); });
       (f.guards || []).forEach(function (q) { overlays.guardRoutes.push({ id: q.id, route: q.route, g: d.id }); });
     }
+    // 木馬的頸和頭：只是看的、不擋路；不管有沒有區檔都畫（區檔只寫四條腿，身體由總圖產生）
+    function horseHead(d) {
+      var hs = master.solids.filter(function (s) { return s.name === '木馬'; })[0];
+      if (!hs) return;
+      var mz = (hs.z0 + hs.z1) / 2;
+      add({ x0: hs.x1 - 2, x1: hs.x1 + 0.6, z0: mz - 1.3, z1: mz + 1.3, y: hs.y + hs.h, h: 3, c: 'g4', g: d.id, collide: false, name: '木馬的頸' });
+      add({ x0: hs.x1 - 0.6, x1: hs.x1 + 3, z0: mz - 1, z1: mz + 1, y: hs.y + hs.h + 2, h: 2, c: 'g4', g: d.id, collide: false, float: true, name: '木馬的頭' });
+    }
     var FILL = {
       // 木馬廣場：木馬架高 2.5 公尺可從下面走過；西、南兩側屋舍，東邊留空看得到城門
       d01: function (d, rng) {
@@ -347,9 +355,6 @@
           [[hs.x0, hs.z0], [hs.x1 - 1.2, hs.z0], [hs.x0, hs.z1 - 1.2], [hs.x1 - 1.2, hs.z1 - 1.2]].forEach(function (q) {
             add({ x0: q[0], x1: q[0] + 1.2, z0: q[1], z1: q[1] + 1.2, y: d.y, h: hs.y - d.y, c: 'g4', g: d.id, kind: 'solid', name: '木馬的腿' });
           });
-          var mz = (hs.z0 + hs.z1) / 2;
-          add({ x0: hs.x1 - 2, x1: hs.x1 + 0.6, z0: mz - 1.3, z1: mz + 1.3, y: hs.y + hs.h, h: 3, c: 'g4', g: d.id, collide: false, name: '木馬的頸' });
-          add({ x0: hs.x1 - 0.6, x1: hs.x1 + 3, z0: mz - 1, z1: mz + 1, y: hs.y + hs.h + 2, h: 2, c: 'g4', g: d.id, collide: false, float: true, name: '木馬的頭' });
         }
         var z, x, l;
         for (z = 122; z < 176;) { l = pick(rng, 7, 10); putIn(d, { x0: 40.6, x1: pick(rng, 46, 49), z0: z, z1: Math.min(z + l, 179), h: pick(rng, 4, 6), c: grey(rng), kind: 'house' }); z += l + 1.5; }
@@ -503,6 +508,7 @@
     builtList.forEach(function (d) {
       // 每區一塊薄薄的地面色塊，方便分辨走到哪一區（坡道的色塊就是坡面本身）
       if (!d.ramp) add({ x0: d.rect.x0, x1: d.rect.x1, z0: d.rect.z0, z1: d.rect.z1, y: d.y, h: 0.03, c: d.id, g: d.id, collide: false, kind: 'ground' });
+      if (d.id === 'd01') horseHead(d);
       if (hasFile(d.id)) addDistrictFile(d, files[d.id]);
       else if (FILL[d.id]) FILL[d.id](d, rngFrom(seed + d.id));
     });
