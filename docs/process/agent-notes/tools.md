@@ -508,3 +508,9 @@
 - 定版後重跑：`node tools/build-offline.mjs --video <備援影片>`，輸出 `dist/trojan-offline.zip`。兩頁的範本在 `tools/offline/`，版本號、各區連結由腳本填；發表入口的網址參數寫在腳本的 `QUERY`，要和 `switch.html` 的「發表入口」一致。
 - 打包後一定跑：`node tools/flow-smoke.mjs --only lobby,belly,fail,full --site dist/trojan-offline/game`。`--site` 會用 `file://` 開、斷網，有對外連線或讀不到檔案就算失敗。
 - 遊戲若開始用 `fetch`、`import()` 或 `type="module"`，直接開檔案會被瀏覽器擋，離線版就要改成附伺服器；加這類寫法前先跑上面那行。
+
+### 12/24 風格自動檢查（只警告，量測）
+- `tools/telemetry/style-check.js`：S1 色碼、S2 字體、S6 故事字句。結果、白名單、正本要改的地方在 `docs/process/2026-12-24-風格檢查規格.md` 第 5 節。
+- 看到「新增 n 處」：改用正本裡的顏色或變數；真的要留就在 `COLOR_ALLOW`／`FONT_ALLOW` 寫理由。不要直接跑 `--update` 蓋掉。
+- 故事字句的來源寫在 `STORY_SOURCES`（用程式裡的宣告找）；字卡搬家或改名會印「找不到來源」，要跟著改。
+- 色票讀正本第 2 節的表格列；表格外的文字裡提到的色碼不算。
