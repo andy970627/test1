@@ -12,7 +12,7 @@ test('保底只動大圈；低風險多格子傳聲與 E 鍵半透明；衛兵�
   assert.deepEqual(got('?pack=final'), { pack: 'final', ring: 'old', sv: '0', etipkill: 'on', nav: 'patrol', keys: 'left', ltorch: 'old' });
   assert.deepEqual(got('?pack=safe'), { pack: 'safe', ring: 'fit', sv: '0', etipkill: 'on', nav: 'patrol', keys: 'left' });
   assert.deepEqual(got('?pack=low'), { pack: 'low', ring: 'fit', sv: 'b', etipkill: 'glow', nav: 'patrol', keys: 'left' });
-  assert.deepEqual(got('?pack=all'), { pack: 'all', ring: 'fit', sv: 'b', etipkill: 'glow', nav: 'soft', huntcap: '2.5', keys: 'fit' });
+  assert.deepEqual(got('?pack=all'), { pack: 'all', ring: 'fit', sv: 'b', etipkill: 'glow', nav: 'soft', huntcap: '2.5', keys: 'fit', shortdrum: 'on' });
 });
 test('網址自己帶的參數優先；沒帶或亂填 pack 就不動', () => {
   assert.equal(got('?pack=all&keys=left&huntcap=0').keys, 'left');
