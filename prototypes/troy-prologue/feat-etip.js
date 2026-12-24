@@ -3,7 +3,7 @@
 //   句子只在底部提示列出現，會了就不再出，鍵照樣在。門閂、放倒的句子是規則原本的教學句；暗門、木馬、同伴的句子由這裡排進同一列。
 //   出現條件沿用規則（nearTrapdoor、canReturnHorse、hintSignals 的 latch.near 與 inZone），不加新的距離數字。
 //   物件在畫面外：鍵滑到畫面邊緣，箭頭指向它。準星周圍不放。
-//   對照：?etip=old 切回原本的固定位置。?etipkill=glow｜beat 是背後放倒的試做：glow＝鍵一直在、最響一擊時變亮；beat＝只在最響一擊時出現。
+//   對照：?etip=old 切回原本的固定位置。背後放倒的鍵平常半透明、最響一擊時變亮（使用者 12/23 選）；?etipkill=on 一直亮著、beat 只在最響一擊時出現。
 (function () {
   'use strict';
   const TF = window.TroyFeatures = window.TroyFeatures || {};
@@ -55,7 +55,7 @@
     place, target,
     init(host) {
       if (host.query.get('etip') === 'old') return {};
-      const KILL = ['glow', 'beat'].includes(host.query.get('etipkill')) ? host.query.get('etipkill') : 'on';
+      const KILL = ['on', 'beat'].includes(host.query.get('etipkill')) ? host.query.get('etipkill') : 'glow';
       const css = document.createElement('style');
       css.textContent = `
 #doorTip, #horseTip, .feat-bellytalk .bt-tip { display: none !important; }
