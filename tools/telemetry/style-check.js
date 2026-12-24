@@ -23,8 +23,7 @@ const BASELINE = path.join(__dirname, 'style-baseline.json');
 const COLOR_ALLOW = [
   { colors: ['#000000', '#ffffff'], why: '純黑純白：陰影、遮罩、閃光、貼圖漸層用，不是色相' },
   { colors: ['#1e1611', '#efddc3', '#faf1e2', '#9a3412', '#5b4636', '#1f5566', '#8a4510'], why: '配色 A「陶土紅黑」的淺底選單（使用者 11/28 選），登記在 prototypes/ui-tokens.css .palA；正本還沒列' },
-  { colors: ['#e0865a', '#1b1712'], why: '配色 A 疊在深色底上的紅褐與過關畫面底（使用者 11/28 選）；正本還沒列' },
-  { colors: ['#b9542a'], why: '深色面板主按鈕的陶土紅（--dk-clay，使用者 12/15 定案的深色介面）；正本還沒列，和火把桿 #B94F1F 很接近' },
+  { colors: ['#1b1712'], why: '配色 A 的過關畫面底（使用者 11/28 選）；正本還沒列' },
   { colors: ['#b8643a'], why: '陶瓶畫的赤陶：上下回紋帶與小衝石板；正本還沒列' },
   { colors: ['#ffd23f'], why: '起疑的亮黃（使用者 12/12 選、12/15 定案，火把與提示同色）；正本還沒列' },
   { file: 'index.html', colors: ['#4a6a9a', '#c0803a', '#c23a2c', '#e0362a'], why: '除錯用的相位條與錄影中紅點，觀眾看不到' },
@@ -114,11 +113,11 @@ function findColors(text) {
   for (const m of text.matchAll(/(?:^|-rgb:)\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?=$|;)/g)) out.push({ color: rgbHex(m[1], m[2], m[3]), at: m.index });
   return out;
 }
-/** 正本第 2 節表格裡的色碼（只讀表格列；底下「對與錯」裡提到的不算）。 */
+/** 正本第 2 節表格裡的色碼，#六碼與 rgb()/rgba() 都認（只讀表格列；底下「對與錯」裡提到的不算）。 */
 function readPalette(md) {
   const sec = (/^## 2\.[\s\S]*?(?=^## 3\.)/m.exec(md) || [''])[0];
   const pal = new Map();
-  for (const line of sec.split('\n')) if (line.startsWith('|')) for (const m of line.matchAll(/#[0-9a-fA-F]{6}\b/g)) if (!pal.has(normHex(m[0]))) pal.set(normHex(m[0]), line.split('|')[1].trim());
+  for (const line of sec.split('\n')) if (line.startsWith('|')) for (const { color } of findColors(line)) if (!pal.has(color)) pal.set(color, line.split('|')[1].trim());
   return pal;
 }
 function lab(h) {
@@ -191,7 +190,7 @@ const STORY_SOURCES = [
   { file: 'feat-stills.js', name: '開場六定格旁白', from: 'const SHOTS = [' },
   { file: 'risset.js', name: '失敗時的敘述', from: 'function failLinesFor(K) {' },
 ];
-// 操作提示：不是故事字句，另外數（正本沒寫操作提示能不能用秒、公尺）
+// 操作提示：不是故事字句，另外數（正本第 4 節寫提示不出現秒數，但現有提示還沒改，先分開數、只提醒）
 const PROMPT_SOURCES = [
   { file: 'index.html', name: '畫面短提示', from: 'const HINT_SHORT = {' },
   { file: 'risset.js', name: '規則長提示（?hints=full 才整句顯示）', from: 'function hintsFor(K) {' },
@@ -268,6 +267,6 @@ if (require.main === module) {
       if (arg.has('--all')) { for (const h of R[id].bad) console.log(`  ${h.file}:${h.line} ${h.what}　${h.note}`); for (const [k, n] of Object.entries(tally(R[id].allowed))) console.log(`  （白名單）${k} × ${n}`); }
     }
   }
-  console.log(`\n另外數：操作提示裡的秒、公尺共 ${R.prompts.bad.length} 處（不算違規，正本還沒寫操作提示能不能用）`);
+  console.log(`\n另外數：操作提示裡的秒、公尺共 ${R.prompts.bad.length} 處（正本寫提示不出現秒數；現有提示還沒改，先另外數、不算進 S6）`);
   if (arg.has('--all')) for (const h of R.prompts.bad) console.log(`  ${h.file}:${h.line} ${h.what}　${h.note}`);
 }

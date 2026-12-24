@@ -8,12 +8,12 @@ const S = require('./style-check.js');
 
 const STRICT = { S1: false, S2: false, S6: false };
 
-const MD = ['## 1. 支柱', '| 不該讀到 | `#111111` |', '## 2. 畫面', '| 項目 | 標準 |', '|---|---|', '| 可以按的東西 | 青銅 `#C9A55C` |', '| 失敗 | 血紅 `#B02A1E` |', '- 錯：`#123456` 這種', '## 3. 聲音', '| 鼓 | `#222222` |'].join('\n');
+const MD = ['## 1. 支柱', '| 不該讀到 | `#111111` |', '## 2. 畫面', '| 項目 | 標準 |', '|---|---|', '| 可以按的東西 | 青銅 `#C9A55C` |', '| 失敗 | 血紅 `#B02A1E` |', '| 提示框 | 黑褐 `rgba(12, 6, 4, .9)` |', '- 錯：`#123456` 這種', '## 3. 聲音', '| 鼓 | `#222222` |'].join('\n');
 const PAL = S.readPalette(MD);
 const colors = (file, src) => S.checkColors(new Map([[file, src]]), PAL).bad.map((h) => h.line + h.what);
 const fonts = (file, src) => S.checkFonts(new Map([[file, src]])).bad.map((h) => h.line + h.what);
 
-test('色票只讀正本第 2 節的表格', () => assert.deepEqual([...PAL.keys()], ['#c9a55c', '#b02a1e']));
+test('色票只讀正本第 2 節的表格，#六碼和 rgba 都認', () => assert.deepEqual([...PAL.keys()], ['#c9a55c', '#b02a1e', '#0c0604']));
 
 test('S1 抓得到各種寫法的色碼，註解不算，行號對', () => {
   const src = ['<style>', '/* #abcdef */', 'a { color: #C9A55C; background: rgba(176, 42, 30, .5) }', 'b { color: #12ab34 }', ':root { --torch-rgb: 1, 2, 3; }', '</style>', '<!-- #fedcba --><i style="color:#0a0"></i>', '<script>', "const u = 'https://x.y/#z'; // #aaaaaa", "x.fillStyle = 'rgba(9, 9, 9, ' + a + ')'; const C = '7,8,9';", 'const r = /[\'"]/; y = `p{color:#445566}${ f("#778899") }`;', '</script>'].join('\n');
