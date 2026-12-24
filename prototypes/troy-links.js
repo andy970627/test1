@@ -122,6 +122,11 @@
         { k: '戊 空白鍵＋F', q: FORMAL + '&gate=hits&startZone=2&keys=thumb', note: '左手空白鍵左腳、F 右腳；屏息改按住右鍵' },
         { k: '甲 現在的預設', q: RUN + '&startZone=2', note: 'D F 走路，D＋F 一起按衝刺' },
       ] },
+    { id: 'shortdrum', name: '鼓聲新做法', test: '新舊鼓聲聽起來一不一樣；新做法是為了修玩一分鐘後畫面停住', what: '走著走著按 <kbd>G</kbd> 切換新舊，畫面上方會寫現在是哪一種。被追那版先按住 <kbd>S</kbd> 倒退、再加 <kbd>Shift</kbd> 跑，比較不會馬上被抓', look: '鼓聲的厚度、清脆度、大小有沒有變；被追時鼓最密，最容易聽出差別',
+      vers: [
+        { k: '平常走路', q: RUN + '&startZone=3&shortdrum=1' },
+        { k: '被追', q: FORMAL + '&lab=hunt&shortdrum=1', rec: true, note: '鼓最密' },
+      ] },
     { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>D</kbd>＋<kbd>F</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
       vers: [
         { k: '丙 正面被抓、背後被追', q: RUN + '&startZone=5&contact=mix', rec: true, note: '已選定' },
