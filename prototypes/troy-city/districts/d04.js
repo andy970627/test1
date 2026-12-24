@@ -1,6 +1,6 @@
 /*
  * 大城 d04 衛城坡道（樣板區，2026-12-25）。純資料：只寫「哪裡有什麼、多大」，長相由 kit.js、音色由 audio.js 決定。
- * 載入：瀏覽器掛 window.TroyCityDistricts.d04；Node 用 module.exports。範圍、接口、坡面高度的正本是 ../city-master.js。
+ * 載入：瀏覽器掛 window.TroyDistricts.d04；Node 用 module.exports。範圍、接口、坡面高度的正本是 ../city-master.js。
  *
  * 地形：整區是往東下降 12 公尺的斜面（x 110 → 170）。三道擋土平台把斜面切成四段路，缺口南、北、南交錯，走起來是之字：
  *   上段（觀景）→ 南缺口 → 二段（無衛兵，隔著石階口觀察）→ 北缺口 → 三段（衛兵來回）→ 南缺口 → 坡腳 → 東口 d05／南口 d12。
@@ -19,7 +19,7 @@
  */
 (function (root, data) {
   if (typeof module === 'object' && module.exports) module.exports = data;
-  else (root.TroyCityDistricts = root.TroyCityDistricts || {})[data.id] = data;
+  else (root.TroyDistricts = root.TroyDistricts || {})[data.id] = data;
 })(typeof self !== 'undefined' ? self : this, {
   "id": "d04",
   "name": "衛城坡道",
