@@ -32,10 +32,12 @@
     faceSeen: '這次追殺的原因是正面貼臉被認出',
     searching: '有衛兵在搜索（失去玩家位置後）',
     guardNear: '5 公尺內有巡邏中的衛兵',
+    guardSeen: '離開木馬後第一次看到衛兵',
   };
 
   // 不是玩法、不用登記的功能檔
-  const EXEMPT = ['feat-lobby.js', 'feat-frieze.js', 'feat-stills.js', 'feat-report.js', 'feat-review.js', 'feat-guide.js'];
+  const EXEMPT = ['feat-lobby.js', 'feat-frieze.js', 'feat-stills.js', 'feat-report.js', 'feat-review.js', 'feat-guide.js',
+    'feat-pack.js', 'feat-shortdrum.js', 'feat-chasetest.js', 'feat-read.js'];   // 換版按鈕、鼓聲新舊對照、試玩輔助、提示字大小與停留
 
   const LIST = [
     { id: 'feet', name: '左右腳', since: '12-22', status: 'test', on: { probe: 'firstStep' }, hint: 'step',
@@ -66,6 +68,16 @@
       do: '閉眼聽他在哪一邊，再睜眼對照', look: '聽得出左右和遠近；不蓋過鼓', off: 'hear=1', zone: 3, files: ['feat-hear.js'] },
     { id: 'gate', name: '城門三擊', since: '12-18', status: 'test', on: { event: 'latch_hit' }, hint: 'gate',
       do: '最響一擊落下時按 E，三次', look: '門閂刻痕亮到第三格；其他時候按會響', off: 'gate=hold', zone: 7, files: [] },
+    { id: 'basics', name: '基本操作引導', since: '12-24', status: 'test', on: { probe: 'inBelly' }, hint: 'world',
+      do: '照畫面一次做一個動作：轉頭、左腳、右腳、跟鼓走四步', look: '做到就打勾、換下一個；按 Enter 全部略過', off: 'basics=0', zone: 0, files: ['feat-basics.js'] },
+    { id: 'etip', name: '互動鍵貼物件', since: '12-23', status: 'test', on: { probe: 'nearTrapdoor' }, hint: 'world',
+      do: '走近暗門、門閂或衛兵背後', look: '按鍵貼在那個東西旁邊，句子在底部', off: 'etip=old', zone: 0, files: ['feat-etip.js'] },
+    { id: 'soundviz', name: '格子傳聲', since: '12-24', status: 'test', on: { event: 'step_loud' }, hint: 'world',
+      do: '在木馬外故意踩歪一步', look: '腳下格子亮橘色，亮到哪聲音就傳到哪', off: 'sv=0', zone: 2, files: ['feat-soundviz.js'] },
+    { id: 'front', name: '正面易被發現', since: '12-24', status: 'test', on: { probe: 'guardSeen' }, hint: 'world',
+      do: '第一次看到衛兵時，繞著他走半圈', look: '右側小圖裡你的點跟著移動；走進扇形，下面那句就變', off: 'front=0', zone: 2, files: ['feat-front.js'] },
+    // 只有帶網址參數才開，還沒進整關
+    { id: 'solid', name: '柱子會擋路', since: null, status: 'off', on: null, hint: null, do: '', look: '', files: ['feat-solid.js'] },
     // 還沒上線：PR 92（?jump=1、jump=feet）合併時由那條串把欄位補齊、status 改 test
     { id: 'jump', name: '影子跳點', since: null, status: 'off', on: null, hint: null, do: '', look: '', files: [] },
   ];

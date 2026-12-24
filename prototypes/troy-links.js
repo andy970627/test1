@@ -100,6 +100,11 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'read', name: '提示字放大', test: '提示看不看得清楚、來不來得及讀完，知不知道正面會被看見', what: '從第 3 區開始往前走，看到衛兵後停一下看右邊的小圖；再故意走到他正面、繞到他背後各一次', look: '坐遠一點還讀得到嗎；字會不會擋住路；小圖看一次懂不懂',
+      vers: [
+        { k: '字放大、停久、加小圖', q: FORMAL + '&gate=hits&pack=all&startZone=3&read=1', rec: true, note: '右側小圖標出他看得見的範圍' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&pack=all&startZone=3', note: '字較小，沒有小圖' },
+      ] },
     { id: 'huntcap', name: '被追時連按', test: '被追時 D、F 按很快，還會不會跑贏追兵', what: '開始兩秒後就有人追。先用滑鼠往右轉四分之一圈，<kbd>D</kbd>、<kbd>F</kbd> 輪流按到最快往前跑；再試一次照平常的速度踩', look: '左上角兩個數字：你和追兵誰快；正常踩的時候腳步有沒有變怪',
       vers: [
         { k: '上限 2.5', q: RUN + '&startZone=3&chase=1&huntcap=2.5', rec: true, note: '按再快也跑不贏' },

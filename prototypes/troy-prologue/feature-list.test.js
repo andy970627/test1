@@ -70,10 +70,10 @@ test('登記表：文字裡沒有寫死的腳鍵，佔位字只用那五個', ()
 });
 
 test('登記表：入口頁用的預設鍵名和主檔 left 那一套一樣；列出還缺玩家提示的功能', (t) => {
-  const kl = /const KL = KEYS_Q === 'left' \? \{ L: '([^']+)', R: '([^']+)', pair: '([^']+)', chord: '([^']+)' \}/.exec(html);
+  const kl = /KEYS_Q === 'left' \? \{ L: '([^']+)', R: '([^']+)', pair: '([^']+)', chord: '([^']+)' \}/.exec(html);
   assert.ok(kl, '找不到 index.html 的 KL（left）');
   assert.deepEqual([FL.KEYS_DEFAULT.L, FL.KEYS_DEFAULT.R, FL.KEYS_DEFAULT.pair, FL.KEYS_DEFAULT.chord], kl.slice(1, 5));
-  const br = /const BREATH_KEYS = KEYS_Q === 'mouse' \? '[^']+' : '([^']+)'/.exec(html);
+  const br = /const BREATH_KEYS = .* : '([^']+)';/.exec(html);
   assert.ok(br, '找不到 index.html 的 BREATH_KEYS'); assert.equal(FL.KEYS_DEFAULT.breath, br[1]);
   const missing = FL.toTest().filter((f) => f.hint === null).map((f) => f.name + (f.hintPlan ? '（打算補 ' + f.hintPlan + '）' : ''));
   t.diagnostic('還缺玩家提示：' + (missing.join('、') || '沒有'));

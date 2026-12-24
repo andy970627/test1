@@ -696,6 +696,8 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-solid.js"></script>   <!-- 12/23 棚柱、火盆、木馬腿輪會擋路：只在 ?solid=1 開（規則串） -->
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
 <script src="feat-basics.js"></script>    <!-- 12/24 最開始的基本操作引導：一次教一個，只在 ?basics=1（全部融合版）開 -->
+<script src="feat-read.js"></script>    <!-- 12/24 提示字放大、停久一點：只在 ?read=1（或 ?bigtext=1、?hold=1）開；主檔的提示排隊也讀它（畫面串） -->
+<script src="feat-front.js"></script>    <!-- 12/24 教「正面較容易被發現」的俯視小圖：只在 ?read=1 或 ?front=1 開（畫面串） -->
 <script src="feat-shortdrum.js"></script>    <!-- 12/23 鼓聲短音新舊對照：只在 ?shortdrum=1 開，遊戲中按 G 切換（聲音串） -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
 <script src="feat-bellytalk.js"></script>  <!-- 12/18 腹中「按 E 聽同伴說」三句（可選看） -->
@@ -736,6 +738,7 @@ const num = (...v) => v.find(x => Number.isFinite(x));
 //             音訊環境照常建立，因為規則用音訊時鐘推進，關掉它遊戲就不會動
 //   ?nolock=1 不呼叫 requestPointerLock，不鎖使用者的滑鼠
 const URLQ = window.TROY_Q;
+const READ = window.TroyRead || {};                                  // 12/24 ?read=1：big 字放大、hold 停久一點、front 正面引導（feat-read.js、feat-front.js）；沒開都是 false
 const DIRECT_Q = URLQ.get('direct') === '1';                         // 12/22 ?direct=1：跳過開始頁與火把大廳，載入完直接開局
 const DIRECT_SKIP_PROLOGUE = DIRECT_Q && URLQ.get('prologue') !== '1';   // ?direct=1 時序（開場字卡）也略過；要看字卡加 &prologue=1
 const MUTE = URLQ.get('mute') === '1', NOLOCK = URLQ.get('nolock') === '1';
@@ -3707,6 +3710,7 @@ const INTRO_TEXT = { listen: '聽。', tap: '跟著他敲。', walk: '踩著它�
 //   最短停留 = max(MIN_MS, 中文字數 × PER_CHAR_MS)；還沒停滿就排隊，停滿才淡出（FADE_MS）、換下一段淡入（FADE_MS）。
 //   「踩著它走到暗門。」一直留到玩家開始踩（腹中第一個腳步事件）或暗門打開。「他點點頭。」停滿最短時間自動往下，空白鍵可提早（停 NOD_SKIP_MS 之後才收，免得跟拍的最後一下直接跳過）。
 const INTRO_PACE = { MIN_MS: 2500, PER_CHAR_MS: 250, FADE_MS: 300, NOD_SKIP_MS: 600 };
+if (READ.hold) { INTRO_PACE.MIN_MS = 4000; INTRO_PACE.PER_CHAR_MS = 300; }   // 12/24 ?read=1：停久一點
 document.documentElement.style.setProperty('--pace-fade', INTRO_PACE.FADE_MS / 1000 + 's');
 function paceMs(text) { const n = (String(text || '').match(/[\u3400-\u9fff]/g) || []).length; return Math.max(INTRO_PACE.MIN_MS, n * INTRO_PACE.PER_CHAR_MS); }
 function introPacing() { return INTRO_NEW && INTRO.step >= 1 && !!(game && game.player && game.player.inBelly); }
@@ -3849,7 +3853,7 @@ function teachBoxFrame(dt) {
   TB.wasBlind = blind;
 }
 const TEACH_LAND = '踩鼓點走。', TEACH_RETURN = '想再練一次：在木馬底下按 E 爬回去。';
-const TEACH_LAND_MS = 6000, TEACH_LAND_STEPS = 3, TEACH_QUIET_S = 60;
+const TEACH_LAND_MS = READ.hold ? 9000 : 6000, TEACH_LAND_STEPS = READ.hold ? 6 : 3, TEACH_QUIET_S = 60;
 const TEACH_PROACTIVE = new Set(['blind', 'dash', 'step', 'breath', 'listen', 'radius', 'fake']);   // 60 秒後不再主動教的提示
 const TEACH = { land: null };   // land：{ t 落地的規則時間, steps 踩準幾步, timer, returnShown }
 function teachDropHint(text) {   // 把排隊中、正在顯示的某些句子拿掉
@@ -4286,7 +4290,7 @@ function hintStaleFrame(g) {
   // 12/23 換區：正在顯示的那一則是上一區的，停滿 HINT_MIN 就收，不等 HINT_LAST；還在排隊的教學不丟，免得走得快的人沒看到
   if (HS.zone !== g.zone) { if (HS.zone != null && hintCur != null) HS.old = hintCur; HS.zone = g.zone; }
   if (HS.old != null && HS.old !== hintCur) HS.old = null;
-  if (HS.old != null && !hintFading && !introPacing() && !/^hunt/.test(HINT_KEY.get(HS.old) || '') && performance.now() - hintAt >= HINT_MIN) { HS.old = null; nextHint(); }
+  if (HS.old != null && !hintFading && !introPacing() && !/^hunt/.test(HINT_KEY.get(HS.old) || '') && performance.now() - hintAt >= (READ.hold ? hintMin() : HINT_MIN)) { HS.old = null; nextHint(); }
   const bad = t => { const k = HINT_KEY.get(t), f = k && HINT_VALID[k]; return !!f && !f(g); };
   for (let i = hintQ.length - 1; i >= 0; i--) if (bad(hintQ[i])) hintQ.splice(i, 1);
   if (hintCur != null && !hintFading && performance.now() - hintAt >= HINT_STALE && bad(hintCur)) nextHint();
@@ -4303,22 +4307,33 @@ function queueHint(text) {
   if (!text) return;
   text = String(text);
   if (text === hintCur || hintQ.includes(text)) return;
+  if (READ.hold && READ.URGENT.has(HINT_KEY.get(text)) && !introPacing()) { hintJump(text); return; }
   hintQ.push(text);
   if (introHold()) return;   // 腹中第 1、2 步：規則的提示先排隊，等「踩著它走到暗門。」之後再出
   if (hintCur == null) nextHint();
   else hintRearm();
 }
+/** 12/24 停久一點時：馬上要用的提示（被查看、被追……）不排在教學句後面，直接換上去；被打斷的教學句還沒看滿一半就排回去 */
+function hintJump(text) {
+  const urgent = t => READ.URGENT.has(HINT_KEY.get(t));
+  let i = 0; while (i < hintQ.length && urgent(hintQ[i])) i++;
+  hintQ.splice(i, 0, text);
+  if (hintCur == null) { nextHint(); return; }
+  if (urgent(hintCur)) { hintRearm(); return; }
+  if (performance.now() - hintAt < hintMin() / 2) hintQ.splice(i + 1, 0, hintCur);
+  nextHint();
+}
 function introHold() { return introPacing() && (INTRO.step === 1 || INTRO.step === 2); }
 // 目前這則最少要停多久：腹中照 INTRO_PACE（「踩著它走到暗門。」在玩家開始踩之前不走＝Infinity）；其他地方照 HINT_MIN
 function hintMin() {
-  if (!introPacing() || hintCur == null) return HINT_MIN;
+  if (!introPacing() || hintCur == null) return READ.hold ? READ.holdMs(hintCur) : HINT_MIN;
   if (hintCur === INTRO_TEXT.walk && !INTRO.walkGo) return Infinity;
   return paceMs(hintCur);
 }
 function hintRearm() {   // 依目前這則已經顯示多久，重排下一次換字
   clearTimeout(hintTimer);
   const min = hintMin(); if (!Number.isFinite(min)) return;
-  const wait = (hintQ.length ? min : Math.max(min, HINT_LAST)) - (performance.now() - hintAt);
+  const wait = (hintQ.length ? min : Math.max(min + (READ.hold ? READ.LAST_MS : 0), HINT_LAST)) - (performance.now() - hintAt);
   if (wait <= 0) nextHint(); else hintTimer = setTimeout(nextHint, wait);
 }
 let hintPace = null, hintFading = false;
@@ -4352,7 +4367,8 @@ function showHint(text) {
   const h = $('hint');
   h.innerHTML = '';
   // 把「按 Q」「按住 E」裡的鍵名框起來
-  keyText(h, text);
+  if (READ.big) for (const part of String(text).split(/(?<=[；，：])/)) { const s = document.createElement('span'); s.style.display = 'inline-block'; keyText(s, part); h.appendChild(s); }   // 12/24 字放大後會折成兩行：只在標點後面折
+  else keyText(h, text);
   paceOff(hintPace); hintPace = introPacing() ? paceOn('hint', text) : null;
   if (introPacing()) { h.style.transition = 'none'; h.style.opacity = 0; void h.offsetWidth; h.style.transition = 'opacity ' + INTRO_PACE.FADE_MS + 'ms'; }   // 腹中：淡入
   else h.style.transition = '';
@@ -4365,7 +4381,8 @@ function hintState() { return { cur: hintCur, queue: hintQ.slice(), shownMs: hin
 }
 function showMsg(text, color) {
   const d = document.createElement('div'); d.textContent = text; if (color) d.style.color = color;
-  $('msgs').appendChild(d); setTimeout(() => d.remove(), 5100);
+  const ms = READ.hold ? Math.max(8000, READ.holdMs(text)) : 5000; if (READ.hold) d.style.animationDuration = ms + 'ms';
+  $('msgs').appendChild(d); setTimeout(() => d.remove(), ms + 100);
   while ($('msgs').children.length > 1) $('msgs').firstChild.remove();   // 12/3：最多一則，新的頂掉舊的（設計席審查 4.3）
 }
 // ---------- 4A 行動回饋（設計：2026-11-09-core-mechanics-review.md M2、M3、M4、M8） ----------
@@ -5108,7 +5125,7 @@ function caption(who, text, ms) {
   el.innerHTML = ''; const i = document.createElement('i'); i.textContent = who; el.appendChild(i); el.appendChild(document.createTextNode('「' + text + '」'));
   el.style.opacity = 1;
   placeWhisper();
-  clearTimeout(HW.capTimer); HW.capTimer = setTimeout(() => { el.style.opacity = 0; }, ms || 1800);
+  clearTimeout(HW.capTimer); HW.capTimer = setTimeout(() => { el.style.opacity = 0; }, READ.hold ? Math.max(3500, (ms || 1800) * 1.8) : ms || 1800);
 }
 // 同伴教學在哪一區（M9 教學重排；對照 risset.js enterZone 的教學順序）：
 //   殘響掩護版：區 2 第一個掩護窗教最響的一擊（「就是現在」），區 3 之後節奏快時教屏息（「別動」）
