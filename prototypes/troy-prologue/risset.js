@@ -774,7 +774,7 @@
         : '節奏斷掉的瞬間按 Shift，可以快速衝出一小段。平常按沒有用。',
       panic: '有衛兵起疑了！別跟著急促的節奏亂按。聽最底下那聲很慢的低音，每響一下按一次 Q，對準 ' + num(K.CALM_NEED) + ' 次；' + num(K.CALM_TIMEOUT) + ' 秒內要完成。' +
         (moves ? '同一個人 ' + num(K.CALM_MEMORY) + ' 秒內騙不了第' + cnNum(K.CALM_MEMORY_N) + '次。' : ''),
-      alerted: '衛兵高度警覺了！' + num(K.ALERTED_DURATION) + ' 秒內別再動、別出聲，否則就會被追殺。',
+      alerted: '衛兵高度警覺了！先別動、別出聲，再被聽見就會被追殺。',
       hunted: moves ? (K.HUNT_NO_RUN ? '被發現了！跑不贏他——踩著低鼓點空白鍵小衝，躲進陰影。' : '被發現了！按住 Shift 跑開，躲進陰影。')   // 第 17.4 節：分兩次出現，這是第一次被追殺（畫面角色定稿）
         : '被發現了！躲進陰影不動 ' + num(K.ESCAPE_STILL) + ' 秒，或連續 ' + num(K.HUNT_STEP_ESCAPE) + ' 步踩在鼓點上甩開他。',
       takedown: cover ? '最響的那一擊落下時，從衛兵背後靠近按 E，可以把他放倒。時機不對，他會起疑。'
@@ -948,18 +948,18 @@
       move_high: cover ? { text: '鼓聲最急的時候先停下，等最響的那一擊再走', keys: feet ? 'F J 鼓聲最急時先別踩，最響的那一擊落下再踩' : 'W A S D 鼓聲最急時放開，最響的那一擊落下再按' }
         : { text: '鼓聲最急的時候站著別動，等鼓聲斷掉再走', keys: feet ? 'F J 鼓聲最急時先別踩，鼓聲斷掉再踩' : 'W A S D 鼓聲最急時放開，鼓聲斷掉再按' },
       breath: { text: '衛兵靠近時屏住呼吸，站著別動', keys: '空白鍵 衛兵靠近時按住屏息，他走遠再放開' },
-      gasp: cover ? { text: '憋氣有上限，' + hit + '落下就換氣', keys: '空白鍵 ' + hit + '落下就放開換氣，一次最多撐約 ' + num(K.BREATH_MAX) + ' 秒' }
-        : { text: '憋氣有上限，鼓聲慢下來就換氣', keys: '空白鍵 鼓聲慢下來就放開換氣，一次最多撐約 ' + num(K.BREATH_MAX) + ' 秒' },
+      gasp: cover ? { text: '憋氣有上限，' + hit + '落下就換氣', keys: '空白鍵 ' + hit + '落下就放開換氣，憋不住之前先換氣' }
+        : { text: '憋氣有上限，鼓聲慢下來就換氣', keys: '空白鍵 鼓聲慢下來就放開換氣，憋不住之前先換氣' },
       latch: K.GATE_MODE === 'hits' ? { text: '等最響的那一擊落下，再推門閂', keys: 'E 在最響的那一擊落下時按一下，其他時候別碰' }
         : cover ? { text: '最響的那一擊落下後才推門閂，鼓聲變密就放手', keys: 'E 最響的那一擊落下後按住，鼓聲變密就放開' }
         : { text: '鼓聲慢的時候才推門閂，快起來就放手', keys: 'E 鼓聲慢時按住推門閂，一快就放開' },
       loud: { text: '大的聲響要等' + hit + '才蓋得住', keys: (feet ? 'F＋J' : 'Shift') + '、E 這類大動作，等' + hit + '落下再按' },
       run: { text: K.HUNT_NO_RUN ? '平常用走的，' + hit + '時才跑；被追時跑不了' : '平常用走的，' + hit + '或被追的時候才跑', keys: 'Shift 只在' + hit + '落下時點一下，平常放開' },
-      takedown: { text: '等' + hit + '落下，再從背後出手', keys: 'E 在' + hit + '落下時按，人要在他背後 ' + num(K.TAKEDOWN_R) + ' 公尺內' },
+      takedown: { text: '等' + hit + '落下，再從背後出手', keys: 'E 在' + hit + '落下時按，人要貼到他背後' },
       fake: { text: '沒聽到那聲預告的輕響，就不要動', keys: feet ? 'F J 先別踩，聽到預告的輕響、鼓聲真的斷掉再踩' : 'W A S D 先放開，聽到預告的輕響、鼓聲真的斷掉再按' },
       calm_fast: { text: '跟著最低的那聲慢慢按，不要連按', keys: 'Q 最低的那聲每響一下按一次，不要連按' },
       calm_off: { text: '等最低的那聲響起再按', keys: 'Q 最低的那聲響起的那一下才按' },
-      calm_slow: { text: '最低的那聲一響就按，別等', keys: 'Q 每響一聲按一下，' + num(K.CALM_TIMEOUT) + ' 秒內對準 ' + num(K.CALM_NEED) + ' 次' },
+      calm_slow: { text: '最低的那聲一響就按，別等', keys: 'Q 每響一聲按一下，在他喊人之前，對準' + (['零', '一', '兩', '三', '四', '五', '六'][K.CALM_NEED] || num(K.CALM_NEED)) + '次' },
       noise: { text: '等' + hit + '再拉弓弦', keys: 'V 在' + hit + '落下時才彈弓弦' },
       bump: { text: '和衛兵隔開一步，大衝也穿不過他', keys: go + '繞開衛兵至少一步，衝刺前先看他站在哪' },
       face: { text: '別從正面走近衛兵，兩步以內他一眼就認得出來', keys: go + '從衛兵背後或陰影繞過去，別走到他面前' }
@@ -2680,7 +2680,7 @@
             q.lastKnown = { x: pl.x, z: pl.z };
             if (K.MOVES_MODE) { q.knownAt = t; g.huntKnownAt = t; if (q.search) { q.search = null; q.stuckT = 0; } }
             g.huntKnownIdx = c.index;
-            if (mgs() && g.huntPhase === 'search') { g.huntPhase = 'hunt'; emit('sfx', 'hunt_resume', { id: q.id, x: pl.x, z: pl.z }); emit('msg', '又被發現了——警戒從頭算。'); }
+            if (mgs() && g.huntPhase === 'search') { g.huntPhase = 'hunt'; emit('sfx', 'hunt_resume', { id: q.id, x: pl.x, z: pl.z }); emit('msg', '又被發現了，他們重新找起。'); }
           }
           continue;
         }
@@ -3050,7 +3050,7 @@
       if (lab === 'beatkey') setupBeatkeyLab();
       if (lab === 'gate') setupGateLab();
       // 循環時鐘不重設：相位保持連續（聲音已排好的拍不會錯位），長度自己平滑逼近新目標
-      emit('msg', '從「' + level.zones[z].name + '」重新開始。');
+      emit('msg', '回到' + level.zones[z].name + '。');
       g.alarm = 0;
       return g;
     };

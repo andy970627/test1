@@ -146,7 +146,7 @@
           h.textContent = '操作'; sub.textContent = '要鍵盤和滑鼠，戴耳機效果最好。';
           const keys = intro.querySelector('dl.keys'); if (keys) body.appendChild(keys.cloneNode(true));
         } else if (k === 'set') {
-          h.textContent = '設定'; sub.textContent = '只留玩家會用到的。'; body.className = 'lbSet';
+          h.textContent = '設定'; sub.textContent = ''; body.className = 'lbSet';
           const dev = host.$('telBox') && host.$('telBox').querySelector('.mrow'); if (dev && !host.$('telBox').hidden) borrow(dev, body);
           for (const id of SET_IDS) { const el = host.$(id); borrow(el && el.closest('label'), body); }
           const note = document.createElement('p'); note.className = 'note'; note.textContent = '音量、視覺輔助馬上生效；難度從下一局開始套用。'; body.appendChild(note);
