@@ -35,7 +35,7 @@ public class DebugPanel : MonoBehaviour
     {
         var parts = new System.Collections.Generic.List<string>();
         foreach (var sc in PlaytestDriver.Shortcuts)
-            parts.Add($"{sc.Key} {sc.Label}");
+            parts.Add($"{sc.Key.ToString().Replace("Digit", "")} {sc.Label}");
         return "實測捷徑：" + string.Join("・", parts);
     }
     int cachedFontSize = -1;
@@ -66,6 +66,7 @@ public class DebugPanel : MonoBehaviour
         CyclopsState.Eat => OdysseyPalette.DebugMap.Eat,
         CyclopsState.Pray => OdysseyPalette.DebugMap.Pray,
         CyclopsState.Stagger => OdysseyPalette.DebugMap.Stagger,
+        CyclopsState.Drink => OdysseyPalette.DebugMap.Drink,
         _ => OdysseyPalette.DebugMap.Idle,
     };
 
@@ -97,6 +98,7 @@ public class DebugPanel : MonoBehaviour
         CyclopsState.Eat => "吃同伴",
         CyclopsState.Pray => "禱告",
         CyclopsState.Stagger => "踉蹌",
+        CyclopsState.Drink => "喝酒",
         _ => "聆聽",
     };
 

@@ -211,7 +211,9 @@ public partial class BlindGameLoop : MonoBehaviour
         gameObject.AddComponent<SoundCueOverlay>().Init(this, body, Cyclops, () => menus.Open);
         sounds.Init(Cyclops, () => Slide.Opening / BoulderSlide.FullOpen);
         InitZeus();
-        gameObject.AddComponent<CaveAtmosphere>().Init(Layout, Cyclops, body, () => Slide.Opening / BoulderSlide.FullOpen, seed);
+        var atmosphere = gameObject.AddComponent<CaveAtmosphere>();
+        atmosphere.Init(Layout, Cyclops, body, () => Slide.Opening / BoulderSlide.FullOpen, seed);
+        InitWine(atmosphere.Wineskin);
 
         // 洞外的海風從巨石後面傳來：整個洞都聽得到，越接近洞口越大聲、左右聲道分得清；
         // 縫旁再加一道從縫鑽進來的細呼嘯聲。
@@ -292,6 +294,7 @@ public partial class BlindGameLoop : MonoBehaviour
         State.Restart();
         Nights.Clear();
         Favor.Reset();
+        Wine.Reset();
         BeginIntro();
     }
 
@@ -360,6 +363,7 @@ public partial class BlindGameLoop : MonoBehaviour
         State.Restart();
         Nights.Clear();
         Favor.Reset();
+        Wine.Reset();
         ResetNight();
     }
 
@@ -407,6 +411,7 @@ public partial class BlindGameLoop : MonoBehaviour
     void ResetNight()
     {
         ZeusNewNight();
+        WineNewNight();
         Slide.Reset();
         milestones.Reset();
         settleFlash = 0f;
@@ -484,6 +489,7 @@ public partial class BlindGameLoop : MonoBehaviour
         Dawn.Tick(Time.deltaTime);
         UpdatePrayer();
         UpdateZeus();
+        UpdateWine(Time.deltaTime);
         Layout.Boulder.SetDawn(Dawn.Fraction);
         if (Dawn.IsDawn)
             Fail(FailReason.Dawn);
@@ -826,6 +832,8 @@ public partial class BlindGameLoop : MonoBehaviour
     /// <summary>黑畫面時：玩家站到縫外看回洞裡，巨人睡在巨石內側、靠月光看得到輪廓；海浪聲。</summary>
     void SetupShore()
     {
+        // 酒囊留在洞裡，不帶到岸邊。
+        PlaceWineskin(wineskinHome);
         Vector3 gap = Layout.Boulder.GapPoint;
         var ground = new Vector3(gap.x, gap.y - 1f, gap.z);
         Vector3 outside = ground + Vector3.forward * (Boulder.Depth + 2f);

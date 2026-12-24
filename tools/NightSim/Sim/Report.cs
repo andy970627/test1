@@ -71,6 +71,11 @@ namespace Odyssey.Sim
                     foreach (var s in zeus)
                         sb.AppendLine($"| {s.Bot} | {s.FairHits} | {s.Ambushes} | {s.ThunderDeaths} |");
                 }
+                foreach (var s in rows.Where(s => s.Pours > 0))
+                {
+                    sb.AppendLine();
+                    sb.AppendLine($"馬戎的酒（{s.Bot}，整批 {s.Runs} 場加總）：倒 {s.Pours} 次，巨人喝到 {s.Drinks} 次。");
+                }
                 sb.AppendLine();
             }
 
@@ -89,6 +94,7 @@ namespace Odyssey.Sim
             sb.AppendLine("- 沒有模擬：羊與羊叫遮聲、羊圈、奶桶、乳酪架、木樁、地形高低、岩壁擋路；箭射出就不撿回。");
             sb.AppendLine("- 機器人是寫死的策略，比真人笨也比真人準（反應零延遲、不會手滑）。看的是**趨勢和相對差距**，不是真人的確切勝率。");
             sb.AppendLine("- 彈弓打中巨人的機率假設為 8 m 內 70%；雅典娜的眷顧（縫光）與手抖不影響機器人。");
+            sb.AppendLine("- 倒酒只模擬一種用法（隔著 5～9 m、站著倒在兩人之間）；遊戲裡可以邊走邊倒，真人也可能用得更好，例如先把他引到遠處再倒。");
             return sb.ToString();
         }
     }

@@ -35,6 +35,7 @@ namespace Odyssey.Core
             new("wedge", GuidePage.Controls, "楔子", "右鍵 塞石子當楔子（按住 拔回）。"),
             new("crew", GuidePage.Controls, "同伴", "E 帶他走・F 隊伍蹲下或跟上。"),
             new("stakekeys", GuidePage.Controls, "木樁", "E 拿起木樁・G 插進縫裡或放下。"),
+            new("winekeys", GuidePage.Controls, "酒囊", "E 拿起酒囊・按住 G 倒酒。木樁和酒囊一次只能拿一樣。"),
             new("pause", GuidePage.Controls, "暫停", "Tab 暫停，翻閱這本紀事。"),
 
             new("law", GuidePage.SoundLight, "聲音就是光", "在波呂斐摩斯的洞裡，聲音就是光。照亮了哪裡，他就聽得到哪裡。"),
@@ -60,6 +61,7 @@ namespace Odyssey.Core
             new("fairhit", GuidePage.Giant, "正面出手", "先出聲，再出手。被正面打中的他會踉蹌兩秒半，聽不見也不動，之後走向你出手的地方。"),
             new("ambush", GuidePage.Giant, "偷襲", "打中正在禱告、吃人、守著巨石，或根本沒聽見你的他，宙斯就降下雷鳴：雷光照亮整個洞一瞬，他衝向你，雷殛落在一名跟著你的同伴身上；沒人跟著時，巨石滑回。那一夜，你的手會一直發抖。"),
             new("athena", GuidePage.Giant, "雅典娜的眷顧", "灰眼的女神看顧守法的人：巨石邊的月光、詩人的吟唱，都是她的眷顧。偷襲就會失去；之後一次正面出手，她會回過頭來。"),
+            new("wine", GuidePage.Giant, "馬戎的酒", "那只酒囊裝的是奧德修斯帶來的烈酒，馬戎所贈，只夠倒兩次。倒在地上，酒香會把十公尺內的他引過去喝；醉了的他腳步沉重、東倒西歪，摸不準，也舉不起岩石。"),
             new("prayer", GuidePage.Giant, "禱告", "波呂斐摩斯偶爾停下，向父親波塞頓禱告。禱告時他什麼都聽不見，正是猛推巨石的時候；但整個洞會跟著震動。"),
 
             new("whimper", GuidePage.Crew, "嗚咽", "同伴躲在洞裡各處，偶爾嗚咽。找到他，E 帶他走。"),
@@ -154,6 +156,8 @@ namespace Odyssey.Core
             HintKind.Ambush => "ambush",
             HintKind.FavorRegained => "athena",
             HintKind.Horse => "ambush",
+            HintKind.HitNoThunder => "ambush",
+            HintKind.Drunk => "wine",
             _ => null,
         };
     }

@@ -5,6 +5,23 @@ namespace Odyssey.Core.Tests
     public class HintQueueTests
     {
         [Test]
+        public void ShowNow_ReplacesCurrentAtOnce_KeepsTheRestWaiting_AndOnlyOnce()
+        {
+            var q = new HintQueue();
+            q.Trigger(HintKind.Ambush);
+            q.Tick(0.1f, false);
+            q.Tick(1.2f, false);
+            q.ShowNow(HintKind.HitNoThunder);
+            Assert.AreEqual(HintKind.HitNoThunder, q.Current);
+            q.Trigger(HintKind.Horse);
+            for (int i = 0; i < 52; i++)
+                q.Tick(0.1f, false);
+            Assert.AreEqual(HintKind.Horse, q.Current, "後面的提示照常出現");
+            q.ShowNow(HintKind.HitNoThunder);
+            Assert.AreEqual(HintKind.Horse, q.Current, "整場只講一次");
+        }
+
+        [Test]
         public void ShowsOneAtATime_ForFiveSeconds()
         {
             var q = new HintQueue();

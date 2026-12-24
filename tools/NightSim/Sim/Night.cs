@@ -43,6 +43,8 @@ namespace Odyssey.Sim
         public Vector2? SlingAt;
         /// <summary>彈弓瞄準巨人本人（宙斯法則判定）。</summary>
         public bool SlingAtGiant;
+        /// <summary>按住 G 倒酒（按滿 1 秒；遊戲裡可以邊走邊倒，機器人一律站著倒；規格第 34 節 C）。</summary>
+        public bool Pour;
     }
 
     /// <summary>機器人知道的事：只來自回聲照亮、聽得到的距離、嗚咽與禱告聲。</summary>
@@ -53,6 +55,7 @@ namespace Odyssey.Sim
         public float CyclopsSeenAt = -999f;
         public Vector2 CyclopsPrevPos;
         public bool Praying;
+        public bool WineKnown;
         public readonly HashSet<SimCrew> KnownCrew = new();
         public readonly HashSet<int> KnownStones = new();
 
@@ -73,6 +76,7 @@ namespace Odyssey.Sim
         public float SecondsKnown;
         public int Claps, Arrows, Wedges, StonesPicked;
         public int Slings, FairHits, Ambushes, ThunderDeaths;
+        public int Pours, Drinks;
         public float MaxOpening;
         public int Guards;
     }
@@ -99,6 +103,15 @@ namespace Odyssey.Sim
         public readonly ZeusThunder Thunder = new();
         /// <summary>彈弓打中巨人的機率（瞄準誤差、他在動），8 m 內。</summary>
         public const float SlingHitChance = 0.7f, SlingHitRange = 8f;
+        /// <summary>馬戎的酒：整場一囊，由 Campaign 傳進來跨夜共用。沒有模擬木樁，所以不用二選一。</summary>
+        public readonly WineSkin Wine;
+        public readonly Vector2 WineAt;
+        public bool CarryingWine;
+        /// <summary>同 BlindGameLoop.Wine：拿得到、不靠回聲也會發現酒囊的距離，倒在身前多遠。</summary>
+        public const float WineReach = 1.2f, WineSight = 2.5f, PourAhead = 0.8f;
+        readonly List<(int Id, Vector2 At, float Left)> puddles = new();
+        float pourHeld;
+        int nextPuddle;
         public int ArrowsLeft = 3;
         public float Time;
         public bool Running;
@@ -115,8 +128,11 @@ namespace Odyssey.Sim
         CyclopsState lastState;
         readonly NightResult result = new();
 
-        public Night(SimConfig config, int seed, DecoyMemory memory, IReadOnlyList<Vector2> crewSpots, int crewCount, IReadOnlyList<Vector2> stoneSpots)
+        public Night(SimConfig config, int seed, DecoyMemory memory, IReadOnlyList<Vector2> crewSpots, int crewCount, IReadOnlyList<Vector2> stoneSpots,
+            WineSkin wine = null, Vector2 wineAt = default)
         {
+            Wine = wine;
+            WineAt = wineAt;
             Config = config;
             Rng = new Random(seed);
             Brain = new CyclopsBrain(CaveMap.CyclopsSeat, memory, Rng.NextDouble) { Level = config.Difficulty };
@@ -132,6 +148,11 @@ namespace Odyssey.Sim
                 StoneOnFloor.Add(true);
             }
             lastState = Brain.State;
+            Brain.Drank += id =>
+            {
+                puddles.RemoveAll(p => p.Id == id);
+                result.Drinks++;
+            };
         }
 
         public IEnumerable<SimCrew> Followers()
@@ -165,6 +186,7 @@ namespace Odyssey.Sim
                 UpdatePrayer();
                 UpdateBoulder(dt);
                 UpdateProjectiles(dt);
+                UpdateWine(dt);
 
                 var crewPos = new List<Vector2>();
                 var crewRefs = new List<SimCrew>();
@@ -214,6 +236,8 @@ namespace Odyssey.Sim
             Know.Praying = Brain.State == CyclopsState.Pray;
             if (Vector2.Distance(Player, Brain.Position) <= Config.Awareness)
                 SeeCyclops();
+            if (Wine != null && Vector2.Distance(Player, WineAt) <= WineSight)
+                Know.WineKnown = true;
         }
 
         void SeeCyclops()
@@ -238,6 +262,8 @@ namespace Odyssey.Sim
             float r = SoundRules.Radius(e.Loudness);
             if (Vector2.Distance(at, Brain.Position) <= r)
                 SeeCyclops();
+            if (Wine != null && Vector2.Distance(at, WineAt) <= r)
+                Know.WineKnown = true;
             foreach (var c in Crew)
                 if (c.Mode == CrewMode.Hiding && Vector2.Distance(at, c.Pos) <= r)
                     Know.KnownCrew.Add(c);
@@ -264,6 +290,18 @@ namespace Odyssey.Sim
                 float flight = Vector2.Distance(Player, aim) / 25f;
                 arrows.Add((CaveMap.Clamp(aim), flight));
             }
+
+            if (it.Pour && CarryingWine)
+            {
+                Pushing = PushMode.None;
+                Running = Stamina.Tick(dt, false);
+                stepTimer = wedgeTimer = 0f;
+                pourHeld += dt;
+                if (pourHeld >= WineSkin.PourHoldSeconds)
+                    Pour(it.MoveTo);
+                return;
+            }
+            pourHeld = 0f;
 
             Pushing = PushMode.None;
             bool atBoulder = AtBoulder;
@@ -313,6 +351,8 @@ namespace Odyssey.Sim
 
             PickUpStones();
             Recruit();
+            if (Wine != null && !Wine.Empty && !CarryingWine && Vector2.Distance(Player, WineAt) <= WineReach)
+                CarryingWine = true;
 
             if (Slide.IsOpen && Vector2.Distance(Player, CaveMap.GapPoint) <= CaveMap.PushReach && it.MoveTo is Vector2 g && Vector2.Distance(g, CaveMap.GapPoint) < 0.5f)
             {
@@ -385,6 +425,36 @@ namespace Odyssey.Sim
             Vector2 at = CaveMap.Clamp(it.SlingAt.Value);
             AddFloorStone(at);
             Emit(SoundKind.Stone, at);
+        }
+
+        /// <summary>倒在面向的那一邊（bot 用 MoveTo 指方向，沒指就倒在腳邊）。</summary>
+        void Pour(Vector2? toward)
+        {
+            pourHeld = 0f;
+            Wine.Pour();
+            CarryingWine = !Wine.Empty;
+            result.Pours++;
+            Vector2 at = Player;
+            if (toward is Vector2 t && Vector2.Distance(t, Player) > 0.05f)
+                at = CaveMap.Clamp(Player + Vector2.Normalize(t - Player) * PourAhead);
+            puddles.Add((nextPuddle++, at, WineSkin.ScentSeconds));
+            Emit(SoundKind.Pour, at);
+        }
+
+        void UpdateWine(float dt)
+        {
+            for (int i = puddles.Count - 1; i >= 0; i--)
+            {
+                var p = puddles[i];
+                p.Left -= dt;
+                if (p.Left <= 0f)
+                {
+                    puddles.RemoveAt(i);
+                    continue;
+                }
+                puddles[i] = p;
+                Brain.Smell(p.Id, p.At);
+            }
         }
 
         void PickUpStones()

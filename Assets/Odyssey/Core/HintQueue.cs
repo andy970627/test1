@@ -8,7 +8,7 @@ namespace Odyssey.Core
         Decoy, Guard, PulledWedge, Catch, Heavy, RockWindup, Whimper, CrewEaten,
         Stake, Pail, Pen, Pant, Dawn, Rush, SheepStuck, Prayer, Slip,
         Notch, Footstep, HearingRing, ArrowClutter, FindExit, Brace,
-        FirstStone, FairHit, Ambush, FavorRegained, Horse,
+        FirstStone, FairHit, Ambush, FavorRegained, Horse, HitNoThunder, Drunk,
     }
 
     /// <summary>
@@ -39,6 +39,22 @@ namespace Odyssey.Core
                 if (w.Kind == kind)
                     return;
             waiting.Add((kind, 0f));
+        }
+
+        /// <summary>
+        /// 對玩家剛才那一下的回應，晚了就看不懂：直接取代正在顯示的那一則，不排隊。一樣整場只講一次；
+        /// 被取代的若出現不到 1 秒，不算講過。
+        /// </summary>
+        public void ShowNow(HintKind kind)
+        {
+            if (paused || said.Contains(kind))
+                return;
+            if (current is HintKind cut && ShowSeconds - Remaining < CutGrace)
+                said.Remove(cut);
+            waiting.RemoveAll(w => w.Kind == kind);
+            current = kind;
+            said.Add(kind);
+            Remaining = ShowSeconds;
         }
 
         /// <summary>
@@ -120,6 +136,8 @@ namespace Odyssey.Core
             HintKind.Ambush => "他沒聽見你，雷聲卻響了",
             HintKind.FavorRegained => "月光又照在巨石邊上",
             HintKind.Horse => "岩壁上，木馬燒成了灰",
+            HintKind.HitNoThunder => "打中了他，雷沒有再落下",
+            HintKind.Drunk => "他喝醉了",
             _ => null,
         };
     }

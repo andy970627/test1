@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// 遊戲內的操作提示（規格第 26 節 A）：必要的「製造聲音 → 推 → 塞楔子 → 鑽出去」一次一行畫在下方中央；
-/// 非必要的只在靠近同伴、木樁時浮在它們上方，其他讓玩家自己探索。
+/// 非必要的只在靠近同伴、木樁、酒囊時浮在它們上方，其他讓玩家自己探索。
 /// 同一種提示看到後做到 3 次就不再出現（PromptTracker）。文字加陰影、不加背景（規格第 19 節 D）。
 /// 必要引導在「詩句」風格且有雅典娜的眷顧時，改成吟遊詩人的兩行詩、一行一行淡入、每行撥一聲里拉琴，
 /// 下面一行小字是按鍵（規格第 31 節 D）；沒有眷顧或「簡潔」風格時只有按鍵那一行。
@@ -100,6 +100,14 @@ public class WorldPrompts : MonoBehaviour
         if (!(player.AtBoulder && !loop.Slide.IsOpen) && !player.CarryingStake && Flat(stake.transform.position - me).magnitude <= EchoPlayer.StakeReach)
             Add(PromptKind.TakeStake, "E 拿起木樁");
         DrawAt(stake.transform.position + Vector3.up * StakeLift);
+
+        // 酒囊（規格第 34 節 C）
+        lines.Clear();
+        if (loop.WinePrompt() is (PromptKind kind, string text, Vector3 at))
+        {
+            Add(kind, text);
+            DrawAt(at);
+        }
 
         // 同伴
         lines.Clear();

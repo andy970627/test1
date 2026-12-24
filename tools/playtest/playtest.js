@@ -36,6 +36,13 @@ const SCENES = [
   { name: 'shore', shots: [2, 5] },
   { name: 'death', shots: [1, 2.5] },
   { name: 'dawn', shots: [0.5, 1.5, 3] },
+  { name: 'thunderhit', shots: [], marks: ['horse'] },
+  { name: 'wine', shots: [1], marks: ['drunk'], actions: async (page) => {
+      await page.keyboard.down('KeyG');              // 按住倒酒：測試機很慢，按久一點
+      await page.waitForTimeout(15000);
+      await page.keyboard.up('KeyG');
+      await shot(page, 'wine', 'poured');
+    } },
 ];
 const only = args.scenes ? new Set(args.scenes.split(',')) : null;
 

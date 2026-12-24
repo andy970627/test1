@@ -18,6 +18,8 @@ public enum PlaytestScene
     Shore,      // 直接鑽出去到岸邊
     Death,      // 被巨人摸到（死亡畫面）
     Verse,      // 宙斯法則的吟遊詩句提示
+    ThunderHit, // 偷襲後 1 秒，雷鳴過場中再打中他一次：悶響、悶哼、提示
+    Wine,       // 手上拿著酒囊，站在巨人前 8 m：按住 G 倒酒
 }
 
 public partial class BlindGameLoop
@@ -74,6 +76,15 @@ public partial class BlindGameLoop
             case PlaytestScene.Verse:
                 Hint(HintKind.FirstStone);
                 break;
+            case PlaytestScene.Wine:
+                Wine.Reset();
+                StandFacingGiant(8f);
+                if (!carryingWine)
+                    TakeWine();
+                break;
+            case PlaytestScene.ThunderHit:
+                StartCoroutine(ThunderHitTest(new System.Numerics.Vector2(p.x, p.z)));
+                break;
         }
         Debug.Log($"[PLAYTEST] ran {scene}");
         return true;
@@ -87,7 +98,14 @@ public partial class BlindGameLoop
         string hint = Hints.Current?.ToString() ?? "-";
         return $"phase={State.Phase} t={Dawn.Elapsed:0.0} player=({p.x:0.0},{p.z:0.0}) giant=({g.X:0.0},{g.Y:0.0}) " +
                $"state={Cyclops?.Brain.State} open={Slide.Opening:0.00} favor={Favor.Has} tremble={Favor.Tremble} " +
-               $"terror={Terror.Layer} hint={hint} essential={Essential.Step} onShore={onShore}";
+               $"terror={Terror.Layer} drunk={Cyclops?.Brain.DrunkLeft:0.0} pours={Wine.PoursLeft} hint={hint} essential={Essential.Step} onShore={onShore}";
+    }
+
+    System.Collections.IEnumerator ThunderHitTest(System.Numerics.Vector2 playerAt)
+    {
+        Ambush(playerAt);
+        yield return new WaitForSeconds(1f);
+        OnCyclopsHit(Cyclops.HeadPosition);
     }
 
     bool EnsureNight()
@@ -125,16 +143,21 @@ public partial class BlindGameLoop
     /// <summary>站到巨人前 5 m 面向他、拍一下讓他聽見，再算打中他：照宙斯法則應判正面出手。</summary>
     void FairHitTest()
     {
+        StandFacingGiant(5f);
+        SoundBus.Emit(SoundKind.Clap, body.CameraTransform.position);
+        OnCyclopsHit(Cyclops.HeadPosition);
+    }
+
+    void StandFacingGiant(float meters)
+    {
         var g = Cyclops.Brain.Position;
         var giant = new Vector3(g.X, 0f, g.Y);
         Vector3 dir = body.transform.position - giant;
         dir.y = 0f;
         if (dir.sqrMagnitude < 0.01f)
             dir = Vector3.back;
-        Vector3 at = giant + dir.normalized * 5f;
+        Vector3 at = giant + dir.normalized * meters;
         at.y = CaveBuilder.GroundHeight(at);
         body.Teleport(at + Vector3.up * 0.05f, Quaternion.LookRotation(-dir).eulerAngles.y);
-        SoundBus.Emit(SoundKind.Clap, body.CameraTransform.position);
-        OnCyclopsHit(Cyclops.HeadPosition);
     }
 }

@@ -7,9 +7,10 @@ namespace Odyssey.Core
     /// <summary>
     /// Listen＝原地聆聽；Investigate＝走向聲音（或遊走、走回巨石）；Search＝雙手掃摸；Guard＝聽到巨石，跑回洞口；
     /// Throw＝蓄力朝遠處的聲音丟岩石；Eat＝吃掉摸到的同伴；Pray＝向父親波塞頓禱告（聽不到、不動）；
-    /// Stagger＝被石頭或箭打到的僵直（不動、聽不到），結束後去查來襲的方向。
+    /// Stagger＝被石頭或箭打到的僵直（不動、聽不到），結束後去查來襲的方向；
+    /// Drink＝喝倒在地上的酒（不動，只有巨石的聲音叫得走他）。
     /// </summary>
-    public enum CyclopsState { Listen, Investigate, Search, Guard, Throw, Eat, Pray, Stagger }
+    public enum CyclopsState { Listen, Investigate, Search, Guard, Throw, Eat, Pray, Stagger, Drink }
 
     /// <summary>巨人這一幀的結果。</summary>
     public readonly struct CyclopsTick
@@ -70,6 +71,8 @@ namespace Odyssey.Core
         public const float ChargeMultiplier = 1.3f;
         /// <summary>衝刺目標的「聲量」：比箭、石子、腳步都大，只有巨石的聲音會改變他。</summary>
         const float ChargeHoldLoudness = 1f;
+        /// <summary>酒香引他過去時當成這麼大聲的目標：更大聲的聲音能把他叫走。</summary>
+        const float WineTargetLoudness = 0.3f;
 
         readonly DecoyMemory memory;
         readonly Func<double> roll;
@@ -87,6 +90,11 @@ namespace Odyssey.Core
         bool returning;
         bool wandering;
         Vector2 staggerFrom;
+
+        // headingToWine＝正循著酒香走過去；任何狀態轉換都會清掉（見 Enter）。
+        bool headingToWine;
+        int winePuddle;
+        readonly HashSet<int> smelledPuddles = new();
 
         public CyclopsState State { get; private set; }
         public Vector2 Position { get; private set; }
@@ -110,6 +118,16 @@ namespace Odyssey.Core
         /// </summary>
         public bool ThunderDriven { get; private set; }
 
+        /// <summary>還醉多久（馬戎的酒，規格第 34 節 C）。</summary>
+        public float DrunkLeft { get; private set; }
+        public bool Drunk => DrunkLeft > 0f;
+
+        /// <summary>摸索範圍：醉的時候縮小。</summary>
+        public float CurrentSearchRadius => Drunk ? WineSkin.DrunkSearchRadius : SearchRadius;
+
+        /// <summary>他喝完一灘酒（哪一灘），開始醉。</summary>
+        public event Action<int> Drank;
+
         /// <summary>守住巨石中（摸完巨石之後到 15 秒或被引開為止）。</summary>
         public bool HoldingBoulder { get; private set; }
 
@@ -124,11 +142,11 @@ namespace Odyssey.Core
 
         /// <summary>
         /// 開始向父親波塞頓禱告（規格第 20 節 B）：停下、什麼都聽不到，8 秒後回到聆聽。
-        /// 守石、蓄力、吃人、已在禱告時不行（回傳 false，等一下再試）。
+        /// 守石、蓄力、吃人、喝酒或醉了、已在禱告時不行（回傳 false，等一下再試）。
         /// </summary>
         public bool TryPray()
         {
-            if (State is CyclopsState.Guard or CyclopsState.Throw or CyclopsState.Eat or CyclopsState.Pray or CyclopsState.Stagger || OnGuard)
+            if (State is CyclopsState.Guard or CyclopsState.Throw or CyclopsState.Eat or CyclopsState.Pray or CyclopsState.Stagger or CyclopsState.Drink || OnGuard || Drunk || headingToWine)
                 return false;
             wandering = false;
             Enter(CyclopsState.Pray);
@@ -189,6 +207,8 @@ namespace Odyssey.Core
             TargetIsPlayerSound = false;
             SecondsSinceHeardPlayer = 999f;
             ThrowCooldownLeft = 0f;
+            DrunkLeft = 0f;
+            smelledPuddles.Clear();
             Enter(CyclopsState.Listen);
         }
 
@@ -226,7 +246,7 @@ namespace Odyssey.Core
                 Enter(CyclopsState.Guard);
                 return;
             }
-            if (State == CyclopsState.Throw || State == CyclopsState.Eat)
+            if (State == CyclopsState.Throw || State == CyclopsState.Eat || State == CyclopsState.Drink)
                 return;
 
             bool lure = e.Kind == SoundKind.Arrow || e.Kind == SoundKind.Stone || e.Kind == SoundKind.Bleat;
@@ -263,10 +283,39 @@ namespace Odyssey.Core
             Investigate(e);
         }
 
+        /// <summary>
+        /// 聞到酒香（規格第 34 節 C）：10 m 內、手上沒有更要緊的事時走過去喝。每一灘（puddle 是它的編號）只引他一次，
+        /// 忙著追聲、摸索、守石、衝刺時不算聞過，忙完還聞得到。回傳他是不是被引過去了。
+        /// </summary>
+        public bool Smell(int puddle, Vector2 at)
+        {
+            if (OnGuard || Charging || ThunderDriven || headingToWine || Vector2.Distance(at, Position) > WineSkin.SmellReach)
+                return false;
+            bool idle = State == CyclopsState.Listen
+                || (State == CyclopsState.Investigate && (wandering || (!TargetIsPlayerSound && targetLoudness <= WineTargetLoudness)));
+            if (!idle || !smelledPuddles.Add(puddle))
+                return false;
+            wandering = false;
+            Target = Sway(at);
+            targetLoudness = WineTargetLoudness;
+            targetKind = SoundKind.Pour;
+            TargetIsPlayerSound = false;
+            Enter(CyclopsState.Investigate);
+            headingToWine = true;
+            winePuddle = puddle;
+            return true;
+        }
+
+        /// <summary>醉的時候目標隨機偏一點（每軸最多 ±1 m）。</summary>
+        Vector2 Sway(Vector2 target) => Drunk
+            ? target + new Vector2((float)(roll() * 2 - 1), (float)(roll() * 2 - 1)) * WineSkin.DrunkSway
+            : target;
+
         /// <summary>推進時間並判斷是否抓到玩家或同伴；碰撞優先於摸到，玩家優先於同伴。</summary>
         public CyclopsTick Tick(float dt, Vector2 player, IReadOnlyList<Vector2> crew = null)
         {
             SecondsSinceHeardPlayer += dt;
+            DrunkLeft = Math.Max(0f, DrunkLeft - dt);
             if (Vector2.Distance(player, Position) <= BumpDistance)
                 return new CyclopsTick(FailReason.Bumped, -1, false, default, false);
 
@@ -303,6 +352,14 @@ namespace Odyssey.Core
                     if (StateElapsed >= PraySeconds)
                         Enter(CyclopsState.Listen);
                     break;
+                case CyclopsState.Drink:
+                    if (StateElapsed >= WineSkin.DrinkSeconds)
+                    {
+                        DrunkLeft = WineSkin.DrunkSeconds;
+                        Enter(CyclopsState.Listen);
+                        Drank?.Invoke(winePuddle);
+                    }
+                    break;
                 case CyclopsState.Stagger:
                     if (StateElapsed >= StaggerSeconds && ThunderDriven)
                     {
@@ -332,7 +389,7 @@ namespace Odyssey.Core
 
             if (State == CyclopsState.Search)
             {
-                if (Vector2.Distance(player, Position) <= SearchRadius)
+                if (Vector2.Distance(player, Position) <= CurrentSearchRadius)
                     return new CyclopsTick(FailReason.Touched, -1, false, default, false);
                 if (StateElapsed >= searchDuration)
                     pull = EndSearch();
@@ -343,7 +400,7 @@ namespace Odyssey.Core
                 for (int i = 0; i < crew.Count; i++)
                 {
                     float d = Vector2.Distance(crew[i], Position);
-                    if (d <= BumpDistance || (State == CyclopsState.Search && d <= SearchRadius))
+                    if (d <= BumpDistance || (State == CyclopsState.Search && d <= CurrentSearchRadius))
                     {
                         if (State == CyclopsState.Throw)
                             ThrowCooldownLeft = 0f;
@@ -382,6 +439,11 @@ namespace Odyssey.Core
                 // 遊走到了不摸索，直接再聽。
                 wandering = false;
                 Enter(CyclopsState.Listen);
+                return;
+            }
+            if (headingToWine)
+            {
+                Enter(CyclopsState.Drink);
                 return;
             }
             searchDuration = State == CyclopsState.Guard ? GuardSearchSeconds : SearchSeconds;
@@ -454,7 +516,8 @@ namespace Odyssey.Core
 
         bool TryThrow(SoundEvent e)
         {
-            if (ThrowCooldownLeft > 0f || Vector2.Distance(e.Position, Position) <= ThrowMinDistance)
+            // 醉了舉不起岩石。
+            if (Drunk || ThrowCooldownLeft > 0f || Vector2.Distance(e.Position, Position) <= ThrowMinDistance)
                 return false;
             if (roll() >= ThrowChance)
                 return false;
@@ -485,7 +548,7 @@ namespace Odyssey.Core
         {
             returning = false;
             wandering = false;
-            SetTarget(e.Position, e);
+            SetTarget(Sway(e.Position), e);
             Enter(CyclopsState.Investigate);
         }
 
@@ -508,9 +571,9 @@ namespace Odyssey.Core
             ThunderDriven = false;
         }
 
-        /// <summary>石子、箭、奶桶、乳酪：落點在別處的誘餌，不是你所在的位置。</summary>
+        /// <summary>石子、箭、奶桶、乳酪、倒酒聲：引他過去的誘餌，不是你所在的位置。</summary>
         static bool IsLure(SoundKind kind) =>
-            kind is SoundKind.Stone or SoundKind.Arrow or SoundKind.Clatter or SoundKind.Cheese;
+            kind is SoundKind.Stone or SoundKind.Arrow or SoundKind.Clatter or SoundKind.Cheese or SoundKind.Pour;
 
         /// <summary>
         /// 這個聲音算不算「聽見你」（宙斯法則的 3 秒）：玩家這邊的聲音，但不含誘餌的落點、
@@ -523,6 +586,7 @@ namespace Odyssey.Core
         {
             State = state;
             StateElapsed = 0f;
+            headingToWine = false;
         }
     }
 }

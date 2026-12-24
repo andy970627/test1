@@ -44,6 +44,9 @@ public class CaveAtmosphere : MonoBehaviour
     readonly Vector3[] dustVelocity = new Vector3[DustPool];
     int nextDust;
 
+    /// <summary>地上的酒囊，玩家拿得起來（規格第 34 節 C）。</summary>
+    public Transform Wineskin { get; private set; }
+
     Texture2D grain, vignette;
     Rect grainUv = new(0f, 0f, 3f, 2f);
 
@@ -209,7 +212,7 @@ public class CaveAtmosphere : MonoBehaviour
             Prim(root, PrimitiveType.Sphere, "ClayBowl", bowl + Vector3.up * 0.15f, new Vector3(0.9f, 0.3f, 0.9f), Quaternion.identity, clay, false);
         }
         Vector3 skin = Place(0.3f, 0.7f, 0.8f);
-        Prim(root, PrimitiveType.Sphere, "Wineskin", skin + Vector3.up * 0.25f, new Vector3(0.5f, 0.45f, 0.8f), Quaternion.Euler(0f, 30f, 15f), clay, false);
+        Wineskin = Prim(root, PrimitiveType.Sphere, "Wineskin", skin + Vector3.up * 0.25f, new Vector3(0.5f, 0.45f, 0.8f), Quaternion.Euler(0f, 30f, 15f), clay, false);
     }
 
     /// <summary>找一個空著的位置（避開玩法用的東西），並把它也記進避開清單。</summary>

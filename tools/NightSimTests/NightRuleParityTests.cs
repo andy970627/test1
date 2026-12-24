@@ -169,5 +169,42 @@ namespace Odyssey.Sim.Tests
             night.Run(new PushBot());
             Assert.AreEqual(2, pants);
         }
+
+        /// <summary>隔著 7 m 倒酒，倒完退開。</summary>
+        sealed class PourBot : IBot
+        {
+            public CyclopsBrain Brain;
+            public bool WasDrunk;
+            public string Name => "test-pour";
+            public string Blurb => "";
+
+            public void NewNight(Night n)
+            {
+                Brain = n.Brain;
+                n.Player = CaveMap.Clamp(n.Brain.Position + new Vector2(-6f, -3.6f));
+                n.CarryingWine = true;
+            }
+
+            public Intent Decide(Night n)
+            {
+                WasDrunk |= n.Brain.Drunk;
+                return n.Wine.PoursLeft == WineSkin.Pours
+                    ? new Intent { Pour = true, MoveTo = n.Brain.Position }
+                    : new Intent { MoveTo = new Vector2(-12f, -3f) };
+            }
+        }
+
+        [Test]
+        public void Wine_PouredAcrossTheCave_GiantDrinksAndGetsDrunk()
+        {
+            var bot = new PourBot();
+            var wine = new WineSkin();
+            var night = new Night(new SimConfig { NightSeconds = 20f }, 1, new DecoyMemory(), new List<Vector2>(), 0, new List<Vector2>(), wine);
+            NightResult r = night.Run(bot);
+            Assert.AreEqual(1, r.Pours);
+            Assert.AreEqual(1, r.Drinks);
+            Assert.IsTrue(bot.WasDrunk);
+            Assert.AreEqual(1, wine.PoursLeft);
+        }
     }
 }

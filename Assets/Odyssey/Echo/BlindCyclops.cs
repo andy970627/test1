@@ -15,6 +15,7 @@ public class BlindCyclops : MonoBehaviour
     const float IdleBreathSeconds = 4f;
     const float EatChewSeconds = 0.5f;
     const float SoundHeight = 1.5f;
+    const float DrunkLeanDegrees = 8f;
 
     Vector3 seat;
     Transform player;
@@ -22,6 +23,7 @@ public class BlindCyclops : MonoBehaviour
     Transform rightArm;
     AudioSource roar;
     float soundTimer;
+    Quaternion facing = Quaternion.identity;
 
     public CyclopsBrain Brain { get; private set; }
     public bool Active { get; set; }
@@ -34,7 +36,7 @@ public class BlindCyclops : MonoBehaviour
     public event Action<int> AteCrew;
     public event Action<Vector3> RockLanded;
     public event Action PulledWedge;
-    /// <summary>巨人自己發出聲音的那一刻（腳步、掃摸、嚼食、呼吸），帶著當時的狀態；SoundPlayer 依狀態播音效。</summary>
+    /// <summary>巨人自己發出聲音的那一刻（腳步、掃摸、嚼食、喝酒、呼吸），帶著當時的狀態；SoundPlayer 依狀態播音效。</summary>
     public event Action<CyclopsState> Sounded;
 
     /// <summary>飛行中岩石的落點（給除錯面板）；沒有為 null。</summary>
@@ -89,7 +91,7 @@ public class BlindCyclops : MonoBehaviour
         if (rock != null)
             Destroy(rock.gameObject);
         rock = null;
-        transform.rotation = Quaternion.identity;
+        facing = Quaternion.identity;
         SyncTransform();
         SetMoonlit(false);
     }
@@ -192,7 +194,10 @@ public class BlindCyclops : MonoBehaviour
         transform.position = p;
         NVector2 dir = Brain.Target - Brain.Position;
         if (Brain.IsMoving && dir.LengthSquared() > 1e-4f)
-            transform.rotation = Quaternion.LookRotation(new Vector3(dir.X, 0f, dir.Y));
+            facing = Quaternion.LookRotation(new Vector3(dir.X, 0f, dir.Y));
+        // 醉了東倒西歪（規格第 34 節 C）：左右慢慢晃。
+        float sway = Brain.Drunk ? Mathf.Sin(Time.time * 1.7f) * DrunkLeanDegrees : 0f;
+        transform.rotation = facing * Quaternion.Euler(0f, 0f, sway);
     }
 
     void AnimateArms()
@@ -224,8 +229,9 @@ public class BlindCyclops : MonoBehaviour
                 break;
             }
             case CyclopsState.Eat:
+            case CyclopsState.Drink:
             {
-                // 嚼食：手捧在巨口前
+                // 嚼食、喝酒：手捧在巨口前
                 leftArm.localRotation = Quaternion.Euler(35f, -30f, 0f);
                 rightArm.localRotation = Quaternion.Euler(35f, 30f, 0f);
                 break;
@@ -256,13 +262,15 @@ public class BlindCyclops : MonoBehaviour
             CyclopsState.Investigate => MoveStepSeconds,
             CyclopsState.Search => MoveStepSeconds,
             CyclopsState.Eat => EatChewSeconds,
+            CyclopsState.Drink => EatChewSeconds,
             _ => IdleBreathSeconds,
         };
         soundTimer += Time.deltaTime;
         if (soundTimer < interval)
             return;
         soundTimer = 0f;
-        SoundBus.Emit(SoundKind.Cyclops, transform.position + Vector3.up * SoundHeight);
+        // 醉了腳步更重：聲量 ×2。
+        SoundBus.Emit(SoundKind.Cyclops, transform.position + Vector3.up * SoundHeight, Brain.Drunk ? WineSkin.DrunkStepScale : 1f);
         Sounded?.Invoke(Brain.State);
     }
 
