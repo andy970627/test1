@@ -100,7 +100,7 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'newbie', name: '新手最容易卡住的五處', test: '第一次玩的人知不知道現在要做什麼', what: '從木馬裡開始：故意踩歪幾下，看練習沒做完會不會掉下去；再走到衛兵背後、走到城門門閂旁各試一次', look: '背後那句「按住空白鍵別出聲」來不來得及看；區名下面的目標和「路在左邊」會不會太囉嗦',
+    { id: 'newbie', name: '新手最容易卡住的五處', test: '第一次玩的人知不知道現在要做什麼', what: '從木馬裡開始：故意踩歪幾下，看練習沒做完會不會掉下去；再走到衛兵背後、走到城門門閂旁各試一次', look: '背後那兩句「先蹲著等」「憋氣、站起來」來不來得及照做；區名下面的目標和「路在左邊」會不會太囉嗦',
       vers: [
         { k: '改過的 從木馬開始', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=1', rec: true, note: '練習沒做完，暗門不會自己開；按了會等最響一擊才下去' },
         { k: '改過的 衛兵背後', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=5', note: '衛兵在左前方，背對你' },

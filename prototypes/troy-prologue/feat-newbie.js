@@ -1,7 +1,7 @@
 // 新功能檔：第一次玩最容易卡住的五個地方（試玩版，12/25）。約定：docs/process/architecture.md 第 6 節。
 //   來源：新手卡關檢查「班展前先修的五項」。只在 ?newbie=1 開；沒帶＝什麼都不做。字句都還沒經使用者確認，清單在 docs/design/2026-12-25-新手卡關試玩版.md。
 //   (1) 練習沒做完，暗門不會自己打開；清單做完也由玩家自己按鍵下去。
-//   (2) 走到衛兵背後，馬上說要屏息、鍵變亮再按；蹲著時先說要站起來。
+//   (2) 走到衛兵背後，分兩步教：先蹲著等；鼓快起來才憋氣、站起來、鍵變亮就按（太早憋會撐不到最響一擊）。
 //   (3) 剛落地幾秒不收「爬回木馬」那一下，牌子把動作寫出來；爬回去只重做練習清單，不重播最前面的四步。
 //   (4) 區名下面一行寫這一區要去哪；路不在眼前、或連著幾步頂著牆，就說往哪邊轉。
 //   (5) 走到門閂旁才說怎麼推；推早了、推慢了分開講。
@@ -12,7 +12,7 @@
   // 每一區要去哪：照關卡資料的出口寫（第 1 區在木馬裡，由練習清單帶）
   const GOALS = { 2: '沿著牆，走到神殿廣場', 3: '穿過廣場，走到慶宴的街', 4: '穿過街上，走進城牆下的窄巷', 5: '走到窄巷的另一頭', 6: '摸黑走到城門', 7: '推開門閂，打開城門' };
   const TXT = {
-    kill: '按住 空白鍵 別出聲，E 變亮再按', stand: '先放開 Alt 站起來，才能從背後放倒他',
+    crouch: '先按住 Alt 蹲著等，鼓快起來再憋氣', hold: '按住 空白鍵 憋氣，放開 Alt 站起來，E 變亮就按',
     latch: '等最響一擊落下，按 E 推門閂', early: '太早了，等最響一擊落下再按', late: '慢了一點，等下一次最響一擊',
     skip: '想先走也行：走到前端的暗門，按 E 爬下去', done: '都會了。走到前端的暗門，按 E 爬下去。', horse: '爬回木馬',
     wait: '同伴握住木栓了，等最響一擊落下就開',
@@ -22,6 +22,7 @@
   const SIDE = .9, BACK = 2.3;                       // 路偏離正前方多少算「在旁邊」「在後面」（弧度，約 50 度、130 度）
   const REACH = 2.2;                                 // 離路上的轉角這麼近，就換看下一個
   const BUMP_STEPS = 3, BUMP_M = .2;                 // 連著幾步、每步移動不到這麼多，當作頂著牆
+  const HOLD_P = .5;                                 // 鼓速到這裡才叫人憋氣：離最響一擊約 6 秒，留約 2 秒反應；再早會憋不住，再晚會先被聽見
   const LATE_S = .8;                                 // 最響一擊過去這麼久以內才按＝慢了；再久＝按早了下一次
 
   /** 目標在玩家的哪邊。yaw 照規則的約定（前方＝(−sin, −cos)）；回傳 '左邊'｜'右邊'｜'後面'，就在前面＝null */
@@ -39,9 +40,11 @@
     let at = null, n = 0;
     return { step(p) { const stuck = at && Math.hypot(p.x - at.x, p.z - at.z) < BUMP_M; at = { x: p.x, z: p.z }; n = stuck ? n + 1 : 0; return n > 0 && n % BUMP_STEPS === 0; }, reset() { at = null; n = 0; } };
   }
+  /** 在衛兵背後該說哪一步：crouch 蹲著等｜hold 憋氣站起來。最響一擊當下不換句 */
+  const killStep = (p, blind, last) => (blind ? last : p > HOLD_P ? 'hold' : 'crouch');
   const missText = sinceBlind => (sinceBlind >= 0 && sinceBlind <= LATE_S ? TXT.late : TXT.early);
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { GOALS, TXT, LAND_S, BUMP_STEPS, sideOf, advance, makeBump, missText }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { GOALS, TXT, LAND_S, BUMP_STEPS, sideOf, advance, makeBump, missText, HOLD_P, killStep }; return; }
 
   const TF = window.TroyFeatures = window.TroyFeatures || {};
   TF.newbie = {
@@ -117,11 +120,10 @@
           const n = g.feet && g.feet.n;
           if (n != null && n !== steps) { steps = n; if (bump.step(P)) tellWay(g, true); }
 
-          const k = near(), crouchBehind = P.crouching && host.rules.hintSignals(g).guards.some(q => q.inZone);
-          const now = crouchBehind ? 'stand' : k === 'kill' || k === 'latch' ? k : '';
-          if (now && now !== last && !(now === 'kill' && kills >= 2)) {              // 放倒過兩次就會了，不再說
-            if (now === 'stand') say('stand', TXT.stand, q => q.player.crouching);
-            if (now === 'kill') say('kill', TXT.kill, () => near() === 'kill');
+          const k = near(), behind = q => near() === 'kill' || (q.player.crouching && host.rules.hintSignals(q).guards.some(o => o.inZone));
+          const now = k === 'latch' ? k : behind(g) ? killStep(g.cycle.p, blind, last) : '';
+          if (now && now !== last && !(now !== 'latch' && kills >= 2)) {             // 放倒過兩次就會了，不再說
+            if (now === 'crouch' || now === 'hold') say('kill', TXT[now], behind, true);
             if (now === 'latch') say('latch', TXT.latch, q => near() === 'latch' && !(q.gate && q.gate.open));
           }
           last = now;
