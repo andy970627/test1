@@ -8,7 +8,7 @@ namespace Odyssey.Core
         Decoy, Guard, PulledWedge, Catch, Heavy, RockWindup, Whimper, CrewEaten,
         Stake, Pail, Pen, Pant, Dawn, Rush, SheepStuck, Prayer, Slip,
         Notch, Footstep, HearingRing, ArrowClutter, FindExit, Brace,
-        FirstStone, FairHit, Ambush, FavorRegained, Horse, HitNoThunder,
+        FirstStone, FairHit, Ambush, FavorRegained, Horse, HitNoThunder, Drunk,
     }
 
     /// <summary>
@@ -121,6 +121,7 @@ namespace Odyssey.Core
             HintKind.FavorRegained => "月光又照在巨石邊上",
             HintKind.Horse => "岩壁上，木馬燒成了灰",
             HintKind.HitNoThunder => "打中了他，雷沒有再落下",
+            HintKind.Drunk => "他喝醉了",
             _ => null,
         };
     }

@@ -20,6 +20,7 @@ public class SoundPlayer : MonoBehaviour
     readonly AudioLowPassFilter[] voiceFilters = new AudioLowPassFilter[Voices];
     AudioLowPassFilter giantFilter;
     AudioSource giantVoice, local;
+    BlindCyclops cyclops;
     Func<float> openingFraction;
     AudioClip giantStep, giantSweep, chew, giantGrunt, footStep, heavyStep, pant, rockImpact;
     AudioClip slingSnap, slingStretch, thunder, owl, wings, fire, cries, lowChord, gust;
@@ -38,6 +39,7 @@ public class SoundPlayer : MonoBehaviour
     public void Init(BlindCyclops cyclops, Func<float> openingFraction)
     {
         this.openingFraction = openingFraction;
+        this.cyclops = cyclops;
         giantStep = ProceduralAudio.GiantStep();
         giantSweep = ProceduralAudio.GiantSweep();
         chew = ProceduralAudio.Chew();
@@ -125,6 +127,8 @@ public class SoundPlayer : MonoBehaviour
     /// <summary>巨人的聲音依狀態：走＝腳步、守石（跑）＝較快較重的腳步、掃摸、嚼食；聆聽時只有呼吸（已在他身上循環）。</summary>
     void OnGiant(CyclopsState state)
     {
+        // 醉了腳步更重：聲道音量已經到頂，改把衰減起點拉遠，同樣距離聽起來大聲一倍。
+        giantVoice.minDistance = cyclops.Brain.Drunk ? GiantMin * WineSkin.DrunkStepScale : GiantMin;
         switch (state)
         {
             case CyclopsState.Investigate:
@@ -138,6 +142,10 @@ public class SoundPlayer : MonoBehaviour
                 break;
             case CyclopsState.Eat:
                 PlayGiant(chew, Random.Range(0.9f, 1.1f), 0.8f);
+                break;
+            // 大口灌酒：把嚼食壓低。
+            case CyclopsState.Drink:
+                PlayGiant(chew, Random.Range(0.55f, 0.65f), 0.9f);
                 break;
         }
     }
@@ -182,6 +190,8 @@ public class SoundPlayer : MonoBehaviour
             case SoundKind.Wicker: Play(hay, at, v, 1.2f, 1f, 8f); break;
             case SoundKind.Drag: Play(scrape, at, v, Random.Range(0.9f, 1.1f), 1f, 8f); break;
             case SoundKind.Twang: Play(twang, at, 0.5f, Random.Range(0.97f, 1.03f), 1f, 6f); break;
+            // 酒倒在地上：悶悶的水聲。
+            case SoundKind.Pour: Play(soft, at, v, 0.6f, 1f, 8f); break;
             case SoundKind.Arrow: Play(arrowHit, at, v, Random.Range(0.9f, 1.1f), 2f, 20f); break;
         }
     }

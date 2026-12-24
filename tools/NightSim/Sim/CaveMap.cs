@@ -44,6 +44,19 @@ namespace Odyssey.Sim
             return p * k;
         }
 
+        /// <summary>酒囊的位置：洞半徑的 0.3～0.7，離巨石 5 m、離巨人座位 2.5 m、離玩家起點 2 m 以上（同 CaveAtmosphere）。</summary>
+        public static Vector2 PickWineSpot(Random rng)
+        {
+            while (true)
+            {
+                double a = rng.NextDouble() * Math.PI * 2;
+                float r = 0.3f + 0.4f * (float)rng.NextDouble();
+                var p = new Vector2((float)Math.Cos(a) * RadiusX * r, (float)Math.Sin(a) * RadiusZ * r);
+                if (Vector2.Distance(p, PushPoint) >= 5f && Vector2.Distance(p, CyclopsSeat) >= 2.5f && Vector2.Distance(p, PlayerSpawn) >= 2f)
+                    return p;
+            }
+        }
+
         /// <summary>同 BlindCaveBuilder.PickSpots：在地板範圍內隨機挑點，彼此相隔 spacing、離巨石至少 clearance。</summary>
         public static List<Vector2> PickSpots(Random rng, int count, float spacing, float clearance)
         {

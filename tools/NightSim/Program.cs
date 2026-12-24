@@ -37,6 +37,8 @@ static class Program
             ("rescue", () => new CarefulBot(decoy: true, rescue: true)),
             ("slingdecoy", () => new CarefulBot(decoy: false, rescue: false, slingDecoy: true)),
             ("slinggiant", () => new CarefulBot(decoy: false, rescue: false, slingGiant: true)),
+            ("wine", () => new CarefulBot(decoy: false, rescue: false, wine: true)),
+            ("decoywine", () => new CarefulBot(decoy: true, rescue: false, wine: true)),
         };
         var levels = new[] { DifficultyLevel.Familiar, DifficultyLevel.Normal, DifficultyLevel.Hard };
 

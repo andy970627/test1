@@ -23,12 +23,15 @@ namespace Odyssey.Sim
             }
             var stoneSpots = CaveMap.PickSpots(new Random(seed * 31 + 7), 6, 2f, 3f);
             var roster = new CrewRoster();
+            // 酒囊：整場一囊，位置同 CaveAtmosphere 的範圍（洞半徑的 0.3～0.7）；自己一個亂數，不影響其他擺放。
+            var wine = new WineSkin();
+            Vector2 wineAt = CaveMap.PickWineSpot(new Random(seed * 31 + 97));
             IBot bot = makeBot();
             while (!roster.Wiped && nights.Count < maxNights)
             {
                 // 每夜躲藏點換一個順序（同 ShuffledCrewSpots）。
                 var spots = crewSpots.OrderBy(_ => layoutRng.Next()).ToList();
-                var night = new Night(config, seed * 1000 + roster.Night, new DecoyMemory(), spots, roster.Remaining, stoneSpots);
+                var night = new Night(config, seed * 1000 + roster.Night, new DecoyMemory(), spots, roster.Remaining, stoneSpots, wine, wineAt);
                 NightResult r = night.Run(bot);
                 nights.Add(r);
                 for (int i = 0; i < r.CrewLost; i++)
@@ -59,6 +62,7 @@ namespace Odyssey.Sim
         public double KnownShare;
         public double SlingsPerNight;
         public int FairHits, Ambushes, ThunderDeaths;
+        public int Pours, Drinks;
         public double ClapsPerNight, ArrowsPerNight, GuardsPerNight, WedgesPerNight;
         public double FailedMaxOpening;
         public readonly Dictionary<FailReason, int> Fails = new();
@@ -88,6 +92,8 @@ namespace Odyssey.Sim
             s.FairHits = all.Sum(n => n.FairHits);
             s.Ambushes = all.Sum(n => n.Ambushes);
             s.ThunderDeaths = all.Sum(n => n.ThunderDeaths);
+            s.Pours = all.Sum(n => n.Pours);
+            s.Drinks = all.Sum(n => n.Drinks);
             s.GuardsPerNight = all.Average(n => n.Guards);
             s.WedgesPerNight = all.Average(n => n.Wedges);
             var failed = all.Where(n => !n.Escaped).ToList();

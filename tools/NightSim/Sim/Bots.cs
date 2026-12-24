@@ -46,24 +46,30 @@ namespace Odyssey.Sim
     /// </summary>
     public sealed class CarefulBot : IBot
     {
-        readonly bool decoy, rescue, slingDecoy, slingGiant;
+        readonly bool decoy, rescue, slingDecoy, slingGiant, wine;
         readonly int rescueGoal;
         float lastClap = -999f, lastArrow = -999f;
         float lastWedgeOpening;
         int wedgingFrom = -1;
+        int pouringFrom = -1;
+        float nextPour, leaveUntil;
+        const float LeaveSeconds = 4f;
 
-        public CarefulBot(bool decoy, bool rescue, int rescueGoal = 4, bool slingDecoy = false, bool slingGiant = false)
+        public CarefulBot(bool decoy, bool rescue, int rescueGoal = 4, bool slingDecoy = false, bool slingGiant = false, bool wine = false)
         {
             this.decoy = decoy;
             this.rescue = rescue;
             this.slingDecoy = slingDecoy;
             this.slingGiant = slingGiant;
+            this.wine = wine;
             this.rescueGoal = rescueGoal;
         }
 
-        public string Name => slingGiant ? "正面出手" : slingDecoy ? "彈弓引開" : rescue ? "帶人" : decoy ? "引開" : "謹慎";
+        public string Name => wine ? (decoy ? "引開＋倒酒" : "倒酒") : slingGiant ? "正面出手" : slingDecoy ? "彈弓引開" : rescue ? "帶人" : decoy ? "引開" : "謹慎";
 
-        public string Blurb => slingGiant
+        public string Blurb => wine
+            ? (decoy ? "「引開」" : "「謹慎」") + "再加上：看到酒囊就去拿，巨人在 5～9 m 時倒在自己和他之間，再退開"
+            : slingGiant
             ? "「謹慎」再加上：巨人朝你逼近到 6 m 內時，用彈弓直接打他（宙斯法則判定）"
             : slingDecoy
             ? "「謹慎」再加上：巨人靠近巨石時，用彈弓把石子射到他另一邊引開（不用箭）"
@@ -77,7 +83,8 @@ namespace Odyssey.Sim
         {
             lastClap = lastArrow = -999f;
             lastWedgeOpening = 0f;
-            wedgingFrom = -1;
+            wedgingFrom = pouringFrom = -1;
+            nextPour = leaveUntil = 0f;
         }
 
         public Intent Decide(Night n)
@@ -132,6 +139,21 @@ namespace Odyssey.Sim
             if (sling.HasValue || slingGiantNow)
                 return new Intent { SlingAt = sling, SlingAtGiant = slingGiantNow, Brace = n.AtBoulder };
 
+            // 倒酒：他在聞得到、但還走不到你面前的距離時，朝他那邊倒，按滿 1 秒；倒完馬上退開，不留在酒旁邊。
+            if (wine && pouringFrom >= 0 && n.Wine.PoursLeft < pouringFrom)
+            {
+                pouringFrom = -1;
+                leaveUntil = now + LeaveSeconds;
+                nextPour = now + WineSkin.DrinkSeconds + WineSkin.DrunkSeconds;
+            }
+            if (now < leaveUntil)
+                return new Intent { MoveTo = Away(n.Player, k.CyclopsPos, 4f), ShootAt = shoot };
+            if (wine && n.CarryingWine && fresh && dist > 5f && dist < 9f && now >= nextPour)
+            {
+                pouringFrom = n.Wine.PoursLeft;
+                return new Intent { Pour = true, MoveTo = k.CyclopsPos };
+            }
+
             // 太近了：退開（離他遠一點的方向）。
             if (fresh && dist < 3f && approaching)
                 return new Intent { MoveTo = Away(n.Player, k.CyclopsPos, 3f), Clap = false, ShootAt = shoot };
@@ -157,6 +179,10 @@ namespace Odyssey.Sim
                     return new Intent { MoveTo = Wander(n), Clap = look, ShootAt = shoot };
                 }
             }
+
+            // 看到酒囊就去拿（前 90 秒）。
+            if (wine && k.WineKnown && !n.CarryingWine && !n.Wine.Empty && now < 90f)
+                return new Intent { MoveTo = n.WineAt, Clap = clap, ShootAt = shoot };
 
             // 順路撿石子。
             int stone = NearestStone(n, 5f);

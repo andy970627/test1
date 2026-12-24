@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// 實測捷徑的入口：
-/// - 手動（Unity 編輯器與開發版）：夜晚中按 F2～F10 或數字鍵 1 直接跳到要測的情況，F1 面板下方列出按鍵。
+/// - 手動（Unity 編輯器與開發版）：夜晚中按 F2～F10 或數字鍵 1、2 直接跳到要測的情況，F1 面板下方列出按鍵。
 /// - 自動（網頁版畫面測試）：網址加 ?playtest=名稱（例如 ?playtest=ambush），開場就跳過去，並每秒在主控台寫一行 [PLAYTEST] 狀態。
 /// </summary>
 public class PlaytestDriver : MonoBehaviour
@@ -23,6 +23,7 @@ public class PlaytestDriver : MonoBehaviour
         (Key.F10, PlaytestScene.Death, "被摸到"),
         // F11、F12 在瀏覽器是全螢幕與開發者工具，改用數字鍵。
         (Key.Digit1, PlaytestScene.ThunderHit, "雷鳴中再打中"),
+        (Key.Digit2, PlaytestScene.Wine, "拿著酒囊"),
     };
 
     /// <summary>自動畫面測試時，過場在關鍵瞬間停住這麼久（真實秒數），讓截圖拍得到。</summary>

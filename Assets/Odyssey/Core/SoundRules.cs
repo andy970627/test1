@@ -38,6 +38,7 @@ namespace Odyssey.Core
             SoundKind.Twang => 0.1f,
             SoundKind.SnapShot => 0.4f,
             SoundKind.Stretch => 0.1f,
+            SoundKind.Pour => 0.3f,
             _ => 0f,
         };
 
