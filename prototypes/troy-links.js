@@ -100,6 +100,13 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'newbie', name: '新手最容易卡住的五處', test: '第一次玩的人知不知道現在要做什麼', what: '從木馬裡開始：故意踩歪幾下，看練習沒做完會不會掉下去；再走到衛兵背後、走到城門門閂旁各試一次', look: '背後那句「按住空白鍵別出聲」來不來得及看；區名下面的目標和「路在左邊」會不會太囉嗦',
+      vers: [
+        { k: '改過的 從木馬開始', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=1', rec: true, note: '練習沒做完，暗門不會自己開' },
+        { k: '改過的 衛兵背後', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=5', note: '衛兵在左前方，背對你' },
+        { k: '改過的 城門', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=7', note: '走到門閂旁才說怎麼推' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&pack=all&read=1&startZone=1', note: '踩歪幾次或等一陣子就掉下去' },
+      ] },
     { id: 'startfar', name: '第 2 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 40 秒左右看衛兵走動，再照平常的方式走過這一區', look: '站著看字安不安心；衛兵走遠一點後，這一區會不會太輕鬆',
       vers: [
         { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=2&startfar=1', rec: true, note: '早 4 公尺回頭' },

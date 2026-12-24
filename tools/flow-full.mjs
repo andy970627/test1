@@ -89,6 +89,13 @@ export function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEver
     }
     if (g.phase !== 'play' || g.time == null) return;
     if (S.zones[S.zones.length - 1] !== g.zone) S.zones.push(g.zone);
+    // 12/25 ?newbie=1：暗門不會自己開，玩家要自己走到暗門旁按鍵。站定練 20 秒後照做
+    if (g.player.inBelly && /[?&]newbie=1/.test(location.search) && g.time > 20) {
+      D.V.yaw = -Math.PI / 2;
+      if (g.nearTrapdoor()) { if (g.time - lastE > 0.5) { lastE = g.time; tap('KeyE'); } }
+      else if (frames % 30 === 0) { dashFoot = dashFoot === 'L' ? 'R' : 'L'; tap(FOOT[dashFoot]); }
+      return;
+    }
     if (!player) player = makePlayer(seed + lives++, { sigma, avoid: true, kill: true, waitP: 0.6 });
     const inp = player(g) || {};
     if (inp.mx || inp.mz) D.V.yaw = Math.atan2(-inp.mx, -inp.mz);

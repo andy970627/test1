@@ -73,7 +73,8 @@
       const el = document.createElement('div'); el.className = 'et';
       el.innerHTML = '<kbd>' + (FITK ? '左鍵' : 'E') + '</kbd><i></i>';
       host.layer.appendChild(el);
-      const arrow = el.lastChild;
+      const arrow = el.lastChild, cap = el.firstChild, KEY = cap.textContent;
+      const newbie = () => (TF.newbie && TF.newbie.api) || null;   // 12/25 ?newbie=1：爬回木馬的鍵寫出動作，剛落地幾秒先不出
       const ST = { kind: null, id: null, x: 0, y: 0, off: false, mate: 0, said: {}, lost: 0 };
       window.TroyEtip = ST;                          // 自動驗證讀；不是給別的功能用的介面
       const closed = id => { const e = host.$(id); return !e || e.hidden; };
@@ -111,12 +112,15 @@
         const g = host.game(), bt = window.TroyBellyTalk;
         const can = playing && g && g.phase === 'play' && closed('story') && closed('calib') && !host.cam.active();
         let t = can ? target(g, host.rules, !!(bt && bt.shown && !bt.used)) : null;
+        if (t && t.kind === 'horse' && newbie() && newbie().landed()) t = null;
         if (t) ST.lost = 0;
         else if (can && (ST.kind === 'latch' ? !g.gate.open : ST.kind === 'kill' && g.guards.some(q => q.id === ST.id && q.state !== 'down')) && (ST.lost += dt) < HOLD_S) t = { kind: ST.kind, id: ST.id };
         const p = t && spotOf(t);
         if (!p) { hide(); return; }
         const fresh = ST.kind !== t.kind, jump = fresh || ST.id !== t.id;
         ST.kind = t.kind; ST.id = t.id;
+        const label = t.kind === 'horse' && newbie() ? KEY + ' ' + newbie().horseText : KEY;
+        if (cap.textContent !== label) { cap.textContent = label; cap.style.whiteSpace = 'nowrap'; }
         const cam = host.view().camera; cam.updateMatrixWorld();
         const at = place(toCam(p), Math.tan(cam.fov * Math.PI / 360), cam.aspect);
         if (at.off && at.x < .3) at.y = Math.min(at.y, .62);   // 左下角是屏息條和腳步說明，指向畫面外的鍵不壓上去
