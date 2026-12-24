@@ -5,7 +5,7 @@
 //   只讀規則狀態，不擋操作（站在暗門上按 E 照樣能走）、不改玩法數值、不加新聲音。
 (function () {
   'use strict';
-  const LOOK_RAD = .35, WALK_NEED = 4, KNOWS = 8, DONE_MS = 700, NUDGE_S = 7;   // 往左、往右各轉約 20 度；做到後停一下再換；這麼久沒動作就把提醒放大一次。KNOWS：不理引導、自己左右輪流踩了這麼多步＝本來就會走，直接收掉，不然暗門一直不開
+  const LOOK_RAD = .35, WALK_NEED = 4, KNOWS = 8, DONE_MS = typeof window !== 'undefined' && window.TroyRead && window.TroyRead.hold ? 1800 : 700, NUDGE_S = 7;   // 往左、往右各轉約 20 度；做到後停一下再換；這麼久沒動作就把提醒放大一次。KNOWS：不理引導、自己左右輪流踩了這麼多步＝本來就會走，直接收掉，不然暗門一直不開
 
   /** 只管進度，不碰畫面：look(弧度)、foot('L'|'R')、beat() 各自回報這一下有沒有算到。 */
   function makeFlow() {

@@ -100,7 +100,7 @@ test('教學 A 畫面：開始踩之後接分段短句，按 Enter 送 bellyOpen
   assert.match(ev, /teachDropHint\(TEACH_BELLY\)/, '下馬時把腹中的句子收掉');
 });
 test('教學 B 畫面：落地一行踩準 3 步或 6 秒就退；落地 60 秒後主動教的提示不出，「又錯了」那一層照出', () => {
-  assert.match(html, /const TEACH_LAND_MS = 6000, TEACH_LAND_STEPS = 3, TEACH_QUIET_S = 60;/);
+  assert.match(html, /const TEACH_LAND_MS = READ\.hold \? 9000 : 6000, TEACH_LAND_STEPS = READ\.hold \? 6 : 3, TEACH_QUIET_S = 60;/, '沒開 ?hold 時照舊 6 秒、3 步');
   const m = body('teachMuted');
   assert.match(m, /num\(e\.level, 0\) >= 2\) return false/);
   assert.match(html, /if \(!teachMuted\(e\)\) \{ const ht = trimHint\(e\)/);

@@ -8,6 +8,7 @@
   'use strict';
   const TF = window.TroyFeatures = window.TroyFeatures || {};
   const EDGE = { l: .04, r: .96, t: .14, b: .8 };   // 鍵能放的範圍（畫面比例）：避開上下回紋條與底部提示列
+  if (typeof window !== 'undefined' && window.TroyRead && window.TroyRead.big) EDGE.b = .68;   // 12/24 字放大時左下角的腳步說明比較高，鍵停在它上面
   const AIM_R = .085;                                // 準星周圍這麼大（畫面高的比例）不放鍵
   const SLIDE = 14;                                  // 鍵追目標位置的快慢（每秒）；越大越貼
   const HOLD_S = .2;                                 // 條件剛斷掉時鍵多留這麼久：站在距離邊緣、衛兵轉身時才不會一閃一閃
