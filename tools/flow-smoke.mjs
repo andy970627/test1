@@ -5,6 +5,7 @@
  *   node tools/flow-smoke.mjs --headed                 # 開視窗看它跑
  *   node tools/flow-smoke.mjs --only lobby,fail
  *   node tools/flow-smoke.mjs --only full --pack safe   # 報告候選版（feat-pack.js）：safe、low、all 各跑一遍
+ *   node tools/flow-smoke.mjs --only full --human       # full 項改用像真人的程式玩家（human-player.js，12/25）
  *   node tools/flow-smoke.mjs --only full --pack all --query read=1   # full 項再補網址參數（12/25）
  *   node tools/flow-smoke.mjs --strict                 # 已知問題也算失敗（12/18 兩個舊 bug 與每人重校已修，CI 用這個）
  *   node tools/flow-smoke.mjs --chrome                 # 用裝好的 Google Chrome（有 H.264）
@@ -283,7 +284,7 @@ for (const k of RUN) {
     else if (k === 'tap') await tTap();
     else if (k === 'demo') await tDemo();
     else if (k === 'keys') await runKeys({ open, rec, shot, close });
-    else if (k === 'full') await runFull({ open, rec, shot, close, pack: opt('pack', ''), query: opt('query', '') });
+    else if (k === 'full') await runFull({ open, rec, shot, close, pack: opt('pack', ''), query: opt('query', ''), human: process.argv.includes('--human') });
   } catch (e) { rec(k, '腳本例外', 'fail', String(e && e.message || e).split('\n')[0]); }
 }
 if (lobbyPage) await lobbyPage.context().close();

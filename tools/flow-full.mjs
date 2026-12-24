@@ -15,6 +15,7 @@
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { makeFeetWorld, PAGE_T } = require('./telemetry/feet-player.js');
+const { makeHumanWorld } = require('./telemetry/human-player.js');
 const R = require('../prototypes/troy-prologue/risset.js');
 const { makeBot, forBotLevel } = require('../prototypes/troy-prologue/bot.js');
 
@@ -56,10 +57,10 @@ export function installClock() {
 }
 
 /** 頁面裡的玩家與記錄：window.__full.run(幀數) 跑一段、回報狀態。 */
-export function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, pageKeys }) {
+export function installDriver({ humanSrc, worldSrc, botSrc, blSrc, sigma, seed, renderEvery, pageKeys }) {
   const R = window.RissetRules, D = window.TroyDebug, load = (s, ...n) => new Function(...n, 'return (' + s + ')');
   const makeBot = load(botSrc, 'R')(R), level = R.resolveLevel(window.TroyLevelFinal), BO = load(blSrc)()(level);
-  const makePlayer = load(worldSrc)()(R, makeBot, level, BO);
+  const basePlayer = load(worldSrc)()(R, makeBot, level, BO), makePlayer = humanSrc ? load(humanSrc)()(R, level, basePlayer) : basePlayer;   // 12/25 --human：像真人的版本
   const held = new Set();
   const ev = (type, code) => document.body.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
   const down = (c) => { if (!held.has(c)) { held.add(c); ev('keydown', c); S.keys[c] = (S.keys[c] || 0) + 1; } };
@@ -89,9 +90,10 @@ export function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEver
     }
     if (g.phase !== 'play' || g.time == null) return;
     if (S.zones[S.zones.length - 1] !== g.zone) S.zones.push(g.zone);
-    if (!player) player = makePlayer(seed + lives++, { sigma, avoid: true, kill: true, waitP: 0.6 });
+    if (!player) player = makePlayer(seed + lives++, { sigma, avoid: true, kill: true, waitP: 0.6, human: !!humanSrc });
     const inp = player(g) || {};
-    if (inp.mx || inp.mz) D.V.yaw = Math.atan2(-inp.mx, -inp.mz);
+    if (inp.yaw != null) D.V.yaw = inp.yaw;
+    else if (inp.mx || inp.mz) D.V.yaw = Math.atan2(-inp.mx, -inp.mz);
     const t = g.time;
     if (inp.dash) { tap('KeyD'); tap('KeyF'); }
     else if (inp.foot) tap(FOOT[inp.foot]);
@@ -123,7 +125,7 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {
   const T = 'full', t0 = Date.now();
   // 發表入口的參數，加 lobby=1（自動化瀏覽器預設不開大廳）、nolock=1（不鎖滑鼠）
   const page = await h.open(T, 'map=final&art=3&clean=1&aid=on&lobby=1&nolock=1' + (h.pack ? '&pack=' + h.pack : '') + (h.query ? '&' + h.query : ''), { init: installClock, viewport: { width: 640, height: 360 } });
-  await page.evaluate(installDriver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY, pageKeys: [...Object.keys(PAGE_T), 'HUNT_MASH_CAP'] });
+  await page.evaluate(installDriver, { humanSrc: h.human ? makeHumanWorld.toString() : null, worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY, pageKeys: [...Object.keys(PAGE_T), 'HUNT_MASH_CAP'] });
   await page.evaluate(() => window.__full.idle(60));
   const torches = await page.evaluate(() => document.querySelectorAll('.lbTorches .torch').length);
   await page.keyboard.press('Enter');

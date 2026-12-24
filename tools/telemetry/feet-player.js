@@ -94,6 +94,7 @@ function makeFeetWorld(R, makeBot, level, BO) {
       // 一步約 0.9 公尺，踩不到正中間：離路線點 1.1 公尺內就算到了（門閂那點要到 0.8 公尺內）
       while (wi < W.length - 1 && Math.hypot(W[wi].x - pl.x, W[wi].z - pl.z) < 1.1) wi++;
       if (gate && wi === W.length - 1 && Math.hypot(W[wi].x - pl.x, W[wi].z - pl.z) < 0.8) wi = W.length;
+      if (P.human && wi >= W.length && Math.hypot(W[wi - 1].x - pl.x, W[wi - 1].z - pl.z) > 1.3) wi = W.length - 1;   // 12/25 被趕離門閂要走回去；只給像真人的版本，舊玩家的數字才不會變
       if (wi >= W.length) {   // 門閂旁：每個最響一擊推一下，其他時候等
         if (g.cycle.blind && t - hitT > 1.2) { hitT = t; return { takedown: true }; }
         press = null; return { breath: breath() };
@@ -146,6 +147,7 @@ function makeFeetWorld(R, makeBot, level, BO) {
         if (!inp.dash) { inp.foot = foot; inp.footAt = t; }
         lastPress = t; press = null;
       }
+      if (press != null && lat) { inp.want = lat; inp.next = press; }   // 12/25 只給 human-player.js 看：下一步想往哪走、打算什麼時候踩（人要先轉頭才踩得過去）；規則和頁面都不讀
       return inp;
     }
   }
