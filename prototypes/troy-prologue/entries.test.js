@@ -52,6 +52,7 @@ test('12/22 待試清單：每題寫清楚、只推薦一版、直接開局，�
     assert.equal(new Set(t.vers.map((v) => v.k)).size, t.vers.length, `${t.id} 版本名稱重複`);
     for (const v of t.vers) {
       const u = new URL(TL.trialUrl(t, v), 'http://local/');
+      if (v.lobby) { assert.ok(!u.searchParams.has('go') && !u.searchParams.has('from'), `${t.id} ${v.k} 看大廳的不能跳過大廳`); continue; }
       assert.equal(u.searchParams.get('go'), '1', `${t.id} ${v.k} 要按了就開始`);
       assert.ok(u.searchParams.get('startZone') || u.searchParams.get('lab'), `${t.id} ${v.k} 要直接落在某一區或試驗場`);
       if (t.branch) assert.ok(/^trojan-horse-night-git-[a-z0-9-]+\.vercel\.app$/.test(u.hostname), `${t.id} 沒合併的要連預覽網址`);

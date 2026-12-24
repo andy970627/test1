@@ -67,7 +67,7 @@ test('遊戲頁分兩條路線：不帶參數就是展示，測試入口的連�
   for (const q of ['?lab=run', '?level=local', '?from=test']) assert.equal(isShow(q), false, q);
   const qs = (u) => '?' + (u.split('?')[1] || '');
   for (const id of Object.keys(T.LABS)) assert.match(T.labUrl(id), /[?&]from=test(&|$)/, id);
-  for (const t of T.TRIALS) for (const v of t.vers || []) assert.match(T.trialUrl(t, v), /[?&]from=test(&|$)/, t.id + ' ' + v.k);
+  for (const t of T.TRIALS) for (const v of (t.vers || []).filter((x) => !x.lobby)) assert.match(T.trialUrl(t, v), /[?&]from=test(&|$)/, t.id + ' ' + v.k);
   assert.equal(isShow(qs(T.formal('startZone=2'))), false);
   assert.equal(isShow(qs(T.show(T.FORMAL + '&clean=1&aid=on'))), true);
   assert.equal(isShow(qs(T.show(''))), true);

@@ -96,24 +96,46 @@
   //   每題直接落在最快遇到那個情況的位置；同一題的版本並排、可以互相切換，rec 標推薦的那一版。
   //   branch：還沒合進進度分支的版本，連到那條分支的公開預覽網址；PR 合併後把 branch 那行刪掉，就會改連同一站。
   //   picks：版本在遊戲裡按鍵切換、只需要一個連結時，另外列出可以選的版本。
+  //   lobby：這個版本要看的是大廳，網址不加 go、from（加了會跳過大廳直接開局）。
   //   wait：還沒做好，只留位置不連；做好後換成 vers。試完定案的題目整筆刪掉。
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'startfar', name: '第 2 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 40 秒左右看衛兵走動，再照平常的方式走過這一區', look: '站著看字安不安心；衛兵走遠一點後，這一區會不會太輕鬆',
+    // 12/25 一批（tonight：排最上面、照順序試；mins：大約幾分鐘）。各版在不同分支，合併一條就刪掉那題的 branch
+    { id: 'lowdrum', tonight: true, mins: 4, name: '鼓聲改低沉', test: '哪一種鼓最像神殿前守夜的祭鼓', what: '戴耳機，從廣場邊走邊按 <kbd>G</kbd> 換鼓、<kbd>L</kbd> 換撥弦，畫面上方會寫現在是哪一種。想並排比，先開<a href="https://claude.ai/artifact/Eo1YnNFp2L2o29EaCCk9Rm" target="_blank" rel="noopener">試聽頁</a>', look: '聽起來像哪個地方、哪個年代；拍子還跟不跟得上',
+      branch: 'thread/low-drum-1225',
       vers: [
-        { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=2&startfar=1', rec: true, note: '早 4 公尺回頭' },
-        { k: '現在的版本', q: FORMAL + '&gate=hits&startZone=2', note: '站著約 40 秒後可能被聽見呼吸' },
+        { k: '大皮鼓', q: RUN + '&startZone=3&drum=1', rec: true, note: '低沉，拍點仍清楚' },
+        { k: '遠處祭鼓', q: RUN + '&startZone=3&drum=2', note: '最沉、餘音最長' },
+        { k: '木身鼓', q: RUN + '&startZone=3&drum=3', note: '最短促' },
+        { k: '放大的框鼓', q: RUN + '&startZone=3&drum=4', note: '和現在最接近' },
+        { k: '現在的鼓', q: RUN + '&startZone=3&drum=0' },
       ] },
-    { id: 'startfarb', name: '第 6 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 30 秒左右，再照平常的方式走過這一區', look: '站著看字安不安心；這一區會不會太輕鬆',
+    { id: 'beat', tonight: true, mins: 6, name: '踩拍有沒有用', test: '照鼓點踩會變快、亂踩會變慢又引來衛兵，像不像靠鼓聲在移動', what: '從廣場先照鼓點踩十步，再不管鼓點亂踩十步，然後照平常的方式走過這一區', look: '踩準三步後有沒有變快；踩歪罰得剛好、太重還是太輕',
+      branch: 'thread/beat-matters-1225',
       vers: [
-        { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=6&startfar=1', rec: true, note: '牆外的衛兵早 2.5 公尺回頭' },
-        { k: '現在的版本', q: FORMAL + '&gate=hits&startZone=6', note: '站著約 30 秒後可能被抓' },
+        { k: '較寬容', q: RUN + '&startZone=3&beat=soft', rec: true, note: '踩歪罰得輕，連錯第三步聲音才傳遠' },
+        { k: '較嚴格', q: RUN + '&startZone=3&beat=both', note: '踩歪馬上變慢，聲音也較快傳遠' },
+        { k: '現在的版本', q: RUN + '&startZone=3' },
       ] },
-    { id: 'read', name: '提示字放大', test: '提示看不看得清楚、來不來得及讀完，知不知道正面會被看見', what: '從第 3 區開始往前走，看到衛兵後停一下看右邊的小圖；再故意走到他正面、繞到他背後各一次', look: '坐遠一點還讀得到嗎；字會不會擋住路；小圖看一次懂不懂',
+    { id: 'startfar', tonight: true, mins: 3, name: '第 2 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 40 秒左右看衛兵走動，再照平常的方式走過這一區', look: '站著看字安不安心；衛兵走遠一點後，這一區會不會太輕鬆',
+      branch: 'thread/rerun-1225',
       vers: [
-        { k: '字放大、停久、加小圖', q: FORMAL + '&gate=hits&pack=all&startZone=3&read=1', rec: true, note: '右側小圖標出他看得見的範圍' },
-        { k: '現在的版本', q: FORMAL + '&gate=hits&pack=all&startZone=3', note: '字較小，沒有小圖' },
+        { k: '衛兵走遠一點', q: RUN + '&startZone=2&startfar=1', rec: true, note: '早 4 公尺回頭' },
+        { k: '現在的版本', q: RUN + '&startZone=2', note: '站著約 40 秒後可能被聽見呼吸' },
+      ] },
+    { id: 'startfarb', tonight: true, mins: 3, name: '第 6 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 30 秒左右，再照平常的方式走過這一區', look: '站著看字安不安心；這一區會不會太輕鬆',
+      branch: 'thread/rerun-1225',
+      vers: [
+        { k: '衛兵走遠一點', q: RUN + '&startZone=6&startfar=1', rec: true, note: '牆外的衛兵早 2.5 公尺回頭' },
+        { k: '現在的版本', q: RUN + '&startZone=6', note: '站著約 30 秒後可能被抓' },
+      ] },
+    { id: 'read', tonight: true, mins: 4, name: '選單和提示字放大', test: '坐遠一點，選單和提示還讀不讀得到', what: '從廣場走幾步看提示，按 <kbd>P</kbd> 看暫停選單，再故意被抓一次看失敗畫面。大廳那版打開「操作」和「設定」看', look: '字夠不夠大；會不會太擠、擋住路或蓋到別的東西',
+      branch: 'thread/menus-style-1225',
+      vers: [
+        { k: '遊戲中放大', q: FORMAL + '&gate=hits&pack=all&startZone=3&read=1', rec: true, note: '提示、暫停、失敗畫面' },
+        { k: '大廳放大', q: FORMAL + '&gate=hits&pack=all&read=1', lobby: true, note: '操作、設定面板' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&pack=all&startZone=3' },
       ] },
     { id: 'huntcap', name: '被追時連按', test: '被追時 D、F 按很快，還會不會跑贏追兵', what: '開始兩秒後就有人追。先用滑鼠往右轉四分之一圈，<kbd>D</kbd>、<kbd>F</kbd> 輪流按到最快往前跑；再試一次照平常的速度踩', look: '左上角兩個數字：你和追兵誰快；正常踩的時候腳步有沒有變怪',
       vers: [
@@ -177,8 +199,8 @@
       ] },
   ];
   function trialUrl(t, v) {
-    if (!t.branch) return game(v.q);
-    return PREVIEW(t.branch) + '?' + v.q + '&go=1&from=test';
+    if (!t.branch) return v.lobby ? GAME + '?' + v.q : game(v.q);
+    return PREVIEW(t.branch) + '?' + v.q + (v.lobby ? '' : '&go=1&from=test');
   }
 
   g.TroyLinks = { FORMAL: FORMAL, bundle: bundle, GAME: GAME, game: game, show: show, formal: formal, LABS: LABS, labUrl: labUrl, ZONES: ZONES, LEVELS: LEVELS, MECH: MECH, TRIALS: TRIALS, trialUrl: trialUrl };
