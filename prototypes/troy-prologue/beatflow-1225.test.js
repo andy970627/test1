@@ -141,3 +141,12 @@ test('補畫的橘線：只在超過平常距離時出現，從平常的邊緣�
   assert.deepEqual(far(ev({ r: 10 }), K), { from: 4, to: 10 });
   assert.deepEqual(far(ev({ r: 13, mash: true }), K), { from: K.MANUAL_MASH_R, to: 13 });
 });
+
+test('較寬容版（?beat=soft）：踩歪那步 0.8 倍，前兩步照平常距離、第三步才傳遠；原來的數值沒動', () => {
+  const { SOFT } = require('./feat-beatflow.js');
+  assert.equal(K.FLOW_MISS_LEN, 0.6); assert.deepEqual(K.FAR_R, [4, 7, 10, 13]);
+  assert.equal(SOFT.FLOW_MISS_LEN, 0.8); assert.deepEqual(SOFT.FAR_R, [K.MANUAL_STEP_R, K.MANUAL_STEP_R, 7, 10, 13]);
+  assert.ok(SOFT.FLOW_MISS_LEN < 1, '踩歪仍比平常短');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.match(html, /if \(bq === 'soft'\) Object\.assign\(opts\.T, TroyFeatures\.beatflow\.SOFT\)/);
+});

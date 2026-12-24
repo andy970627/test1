@@ -1,5 +1,5 @@
 // 新功能檔：踩拍影響過關的試玩輔助（12/25，規則串）。約定：docs/process/architecture.md 第 6 節。
-//   規則在 risset.js 的 FLOW_MODE（合拍層）、FAR_MODE（踩歪傳遠）；index.html 讀 ?beat=flow｜far｜both 轉給規則，沒帶＝照舊。
+//   規則在 risset.js 的 FLOW_MODE（合拍層）、FAR_MODE（踩歪傳遠）；index.html 讀 ?beat=flow｜far｜both｜soft 轉給規則，沒帶＝照舊。
 //   這裡只讀規則，兩個都沒開時什麼都不做：
 //   1. 踩歪傳遠開著時，超過平常距離的那一段聲音畫成地上一圈往外走的橘線，走到真的傳得到的地方就淡掉（平常那一段由格子傳聲畫）。
 //   2. 試驗場 ?lab=flow 的面板文字（api.lines）：層數、這一步離拍幾秒、步長、聲音傳幾公尺、最近的平均速度。
@@ -8,6 +8,8 @@
   const ROOT = typeof window !== 'undefined' ? window : globalThis;
   const TF = ROOT.TroyFeatures = ROOT.TroyFeatures || {};
   const WAVE_V = 6, FADE = 0.7, SPAN = 4;   // 橘線每秒走幾公尺（和格子傳聲同速）、到了之後幾秒淡掉、平均速度取最近幾秒
+  // 較寬容版（?beat=soft，12/25 第二輪）：兩個都開，踩歪那步 0.6 → 0.8 倍，連續踩歪前兩步照平常的 4 公尺、第三步起才傳遠
+  const SOFT = { FLOW_MISS_LEN: 0.8, FAR_R: [4, 4, 7, 10, 13] };
   const on = T => !!(T && (T.FLOW_MODE || T.FAR_MODE));
   /** 離 at 最近的可聽拍差幾秒（正＝踩早、負＝踩晚）；前後 0.6 秒內沒有拍回 null。 */
   function offBeat(R, g, at) {
@@ -23,7 +25,7 @@
   }
   const api = { lines: () => [] };
   TF.beatflow = {
-    api, _t: { offBeat, farRing },
+    api, SOFT, _t: { offBeat, farRing },
     init(host) {
       let rings = [], steps = [], last = null, warned = 0;
       const clear = () => { for (const r of rings) { host.group.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); } rings = []; };
@@ -37,7 +39,7 @@
       api.lines = () => {
         const g = host.game(), out = ['踩拍影響過關試驗場（?lab=flow）']; if (!g || !g.T) return out;
         const T = g.T, F = g.feet || {}, q = (g.guards || []).find(o => o.id === g.labGuard);
-        out.push('現在開著：' + ([T.FLOW_MODE ? '合拍層' : '', T.FAR_MODE ? '踩歪傳遠' : ''].filter(Boolean).join('＋') || '都沒開（現在的正式版）'));
+        out.push('現在開著：' + ([T.FLOW_MODE ? '合拍層' : '', T.FAR_MODE ? '踩歪傳遠' : ''].filter(Boolean).join('＋') || '都沒開（現在的正式版）') + (on(T) && T.FLOW_MISS_LEN === SOFT.FLOW_MISS_LEN ? '（較寬容）' : ''));
         if (T.FLOW_MODE) out.push('合拍層 ' + g.flow + ' / ' + T.FLOW_MAX + '  ' + '■'.repeat(g.flow) + '□'.repeat(T.FLOW_MAX - g.flow) + '（步長 ' + T.FLOW_LEN[g.flow] + ' 倍）');
         if (T.FAR_MODE) out.push('連續踩歪 ' + g.missRun + ' 步');
         out.push('上一步：' + (last ? (last.ok ? '踩準' : last.mash ? '亂按' : '踩歪') + '，' + (last.off == null ? '附近沒有拍' : (Math.abs(last.off) < 0.005 ? '正中' : (last.off > 0 ? '早 ' : '晚 ') + Math.abs(last.off).toFixed(2) + ' 秒')) : '還沒踩'));
