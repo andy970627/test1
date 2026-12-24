@@ -89,6 +89,7 @@
 | `shortdrum=1` | 鼓聲改成先錄短音再播（修玩約一分鐘後的畫面停頓），遊戲中按 G 切換新舊；沒帶＝舊做法，等使用者聽過再決定（12/23，`feat-shortdrum.js`） |
 | `read=1` | 提示字放大＋停久一點＋「正面容易被發現」小圖；單項用 `bigtext`、`hold`、`front`＝0 或 1 蓋過（例 `read=1&front=0`）。沒帶＝照舊（12/24，`feat-read.js`、`feat-front.js`） |
 | `startfar=1` | 第 2、6 區起點旁的衛兵提早折返，站著看字不會被抓；沒帶＝照舊，等使用者試過再決定（12/25，`feat-startfar.js`） |
+| `beat=flow｜far｜both` | 踩拍影響過關試玩版：`flow` 連續踩準步子變大、踩歪變短；`far` 連續踩歪聲音傳更遠；`both` 都開。沒帶＝照舊。試驗場 `lab=flow`（沒帶 beat＝都開，`beat=off`＝都關）（12/25，`feat-beatflow.js`） |
 | `startZone=N` | 從第 N 段開始 |
 | `level=local` | 玩關卡編輯器存在本機的關卡 |
 | `moves=0` | 退回報告版（關搭配動作）；`drums=old` 用舊鼓聲；`drive=0` 關越來越急的層 |

@@ -308,6 +308,18 @@
     //   這一下的長度 ≤ 上限 × 離上一下的秒數。按得再快只是步子變碎，不吃掉按鍵。踩準的小衝、最響一擊的大衝不受限。
     //   0＝關（規則預設，逐幀照舊）；頁面 ?huntcap= 開。數值要使用者試過才定。
     HUNT_MASH_CAP: 0,
+    // 12/25 踩拍影響過關試玩版（docs/design/2026-12-24-踩拍影響過關.md 第 6 節；使用者 12/25 同意先做試玩版，要不要變預設等試過）。規則預設關，頁面 ?beat=flow｜far｜both 開。
+    //   只看自己踩的步。被追、木馬腹中、最響一擊那 0.6 秒（沒有拍可以踩）都凍結：不加不減，步長與半徑照舊。
+    // 甲 合拍層：g.flow 0～FLOW_MAX。踩準 +1；踩歪 −1；亂按、同腳連踩歸零。停著、躲著、屏息不變。
+    //   踩在拍上但離上一步不到 MANUAL_MASH_GAP 秒：第一下不加不減，連著第二下起當亂按（不然每秒狂按 8～10 下總有幾下碰到拍，會比照拍踩還快）。
+    //   步長 × FLOW_LEN[這一步之後的層]，沒踩準的步再 × FLOW_MISS_LEN。按住自動走（?ctl=old）每步都準，所以固定在 1 層（步長照舊），不會累積。
+    FLOW_MODE: false,
+    FLOW_MAX: 3,
+    FLOW_LEN: [0.8, 1.0, 1.15, 1.3],   // 【假設】
+    FLOW_MISS_LEN: 0.6,                // 【假設】
+    // 乙 踩歪傳遠：g.missRun 連續踩歪幾步（踩準一步、停超過 FEET_RESET 秒歸零）；巡邏、起疑的衛兵聽得到 FAR_R[missRun − 1] 公尺，亂按取下一級。查看、追殺中的耳朵照舊。
+    FAR_MODE: false,
+    FAR_R: [4, 7, 10, 13],             // 【假設】
     // 12/15 追殺脫身（題 C，參考《潛龍諜影 V》四點）：'old'＝現行；'mgs'＝四點全開：
     //   1 方向提示：hintSignals().alertDirs 給每名燈亮衛兵相對玩家的方向（畫面畫邊緣弧形）；
     //   2 補救拍：第一次被發現時不立刻追，下一下低鼓（至少 REFLEX_LEAD 秒後）前後 REFLEX_WIN 秒內踩一步或點空白鍵＝壓下騷動；
@@ -1142,8 +1154,9 @@
     //     g.labBeat({cycle, dist, clearTaps}) 切：cycle 'fixed' 固定 CYCLE／'dynamic' 照新節奏、最近衛兵距離換成假的 dist（公尺）。追殺用 labDriveHunt(true)。空白鍵每按一下記離拍毫秒；g.beatInfo 每幀給畫面
     //     （欄位見 docs/process/rule-events.md「試驗場資料」）。
     //   ?lab=walk 另有 g.labWalkMode('glide'|'hop'|'stride'|'manual')：同一條街、同一名衛兵切四種走法（走法對照，缺 2），切了從起點重來。
-    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2, gate: -1, beat: 2 };
+    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2, gate: -1, beat: 2, flow: 2 };
     const lab = LABS[opts.lab] ? opts.lab : null;
+    if (lab === 'flow') { if (oT.FLOW_MODE == null) K.FLOW_MODE = true; if (oT.FAR_MODE == null) K.FAR_MODE = true; }   // 12/25 ?lab=flow：踩拍影響過關，沒指定就甲乙都開
     const BLAB = lab === 'beat' ? { cycle: 'dynamic', dist: 20, taps: [] } : null;
     // 12/14 新節奏的狀態：tier 現在哪一階、why 白話原因、sT 平滑後的一圈目標秒數、sv 平滑後的 DRIVE（null＝還沒開始，用段的算法起頭）
     const paceOn = () => K.PACE_MODE !== 'old';
@@ -1185,6 +1198,7 @@
       walk: { px: 19, pz: 21, gx: 26, gz0: 19, gz1: 23 },   // 玩家往東走到廣場東牆，衛兵在路中間南北來回
       backstab: { gx: 32.5, gz: 20, xMin: 18 },             // 衛兵站在東端面朝東；玩家在他正後方（太遠就停在廣場西緣）
       beatkey: { px: 19, pz: 20 },          // 廣場西端面朝東，衛兵全部放倒
+      flow: { px: 19, pz: 20 },             // 廣場西端面朝東；衛兵在正前方 9 公尺站崗、背對玩家（只靠耳朵）
     };
     const altScene = !labOld && lab && LAB_SCENES_ALT[lab] && level.zones[LAB_SCENES_ALT.zone] ? LAB_SCENES_ALT[lab] : null;
     const labGuard = altScene ? LAB_SCENES_ALT.guard : 'g2b';
@@ -1209,6 +1223,7 @@
       belly: freshBelly(),
       phase: startZone === 0 ? 'intro' : 'play',
       zone: startZone,
+      flow: 0, missRun: 0, rushRun: 0,   // 12/25 合拍層、連續踩歪幾步、連續幾步踩得比鼓還密（FLOW_MODE、FAR_MODE 關著時不動）
       feet: { last: null, gap: null, len: null, n: 0, ok: 0, stumble: 0 },   // 12/21 左右腳（FEET_MODE）：上一腳、間隔、步長、步數、踩準數、踩錯腳幾次（試驗場面板讀）
       manual: { on: false, why: null, offAt: null },   // 12/15 走法看燈號（MANUAL_TRIGGER 'light'）：現在是否自己踩、原因、何時切回
       checkpoint: startZone,   // 12/15 地形甲：重來從這一區開始（只在沒被追時往前推；'zones' 模式永遠等於 zone）
@@ -1524,6 +1539,16 @@
       for (const q of g.guards) { q.state = 'down'; q.active = false; }
     }
     if (lab === 'beatkey') setupBeatkeyLab();
+    /** 12/25 ?lab=flow 的場景：一名站崗衛兵在正前方 9 公尺、背對玩家，其他放倒。 */
+    function setupFlowLab() {
+      const A = altScene || { px: 14, pz: 20 }, face = yawTo(1, 0);
+      g.player.x = A.px; g.player.z = A.pz; g.player.yaw = face;
+      for (const q of g.guards) {
+        if (q.id === labGuard) Object.assign(q, { x: A.px + 9, z: A.pz, route: [{ x: A.px + 9, z: A.pz }], wp: 0, baseYaw: face, yaw: face, state: 'patrol', susp: 0, check: null, suspHist: [] });
+        else { q.state = 'down'; q.active = false; }
+      }
+    }
+    if (lab === 'flow') setupFlowLab();
     /** 12/08 ?lab=gate：玩家站在門閂旁（往區起點方向退 0.6 公尺，在 LATCH_R 內）、面向門閂；衛兵照常巡邏。 */
     function setupGateLab() {
       const L = level.gate && level.gate.latch;
@@ -2225,6 +2250,30 @@
         pl.huntMoveT = t;
         return Math.min(len, K.HUNT_MASH_CAP * gap);
       };
+      /**
+       * 12/25 踩拍影響過關：一步踏出時更新合拍層與連續踩歪，回傳這一步 {mul 步長倍數, r 踩歪聲音傳幾公尺（沒開或沒踩歪 = null）}。
+       * S = {masked, mash, auto}；gap = 離上一步幾秒。凍結時（被追、腹中、最響一擊）什麼都不改。
+       */
+      const beatEffect = (S, gap) => {
+        const out = { mul: 1, r: null };
+        if (!(K.FLOW_MODE || K.FAR_MODE) || g.hunted || pl.inBelly || blind) return out;
+        g.rushRun = !S.auto && gap < K.MANUAL_MASH_GAP - 1e-9 ? g.rushRun + 1 : 0;
+        const crammed = S.masked && g.rushRun >= 2, mash = !!S.mash || crammed, hit = S.masked && !mash, gain = hit && !g.rushRun;
+        if (K.FLOW_MODE) {
+          const prev = g.flow, why = S.auto ? 'auto' : hit ? 'hit' : mash ? 'mash' : 'miss';
+          g.flow = S.auto ? 1 : hit ? Math.min(K.FLOW_MAX, prev + (gain ? 1 : 0)) : mash ? 0 : Math.max(0, prev - 1);
+          if (g.flow !== prev) emit('sfx', 'flow', { level: g.flow, prev, why });
+          out.mul = K.FLOW_LEN[g.flow] * (hit || S.auto ? 1 : K.FLOW_MISS_LEN) * (crammed ? K.MANUAL_MASH_LEN_MUL : 1);   // 規則原本不把踩在拍上的算亂按，crammed 在這裡補上
+        }
+        if (K.FAR_MODE) {
+          if (hit) g.missRun = 0;
+          else if (!S.masked && !S.auto) {   // 連著狂按時碰巧落在拍上的那幾下：照舊被鼓聲蓋住，但不會把前面的踩歪洗掉
+            g.missRun = (gap > K.FEET_RESET + 1e-9 ? 0 : g.missRun) + 1;
+            out.r = K.FAR_R[Math.min(K.FAR_R.length - 1, g.missRun - 1 + (mash ? 1 : 0))];
+          }
+        }
+        return out;
+      };
       const RB = g.runBind;
       RB.mode = K.MOVES_MODE && K.RUN_BIND_MODE ? K.RUN_BIND_MODE : 'off';
       if (beatKey) {
@@ -2293,12 +2342,14 @@
             let L = K.STRIDE_LEN * (crouching ? K.CROUCH_SPEED_MUL : 1);
             if (!fresh) L *= Math.min(K.FEET_LEN_MAX, Math.max(K.FEET_LEN_MIN, Math.sqrt(gap / K.FEET_REF_GAP)));
             if (mash) L *= K.MANUAL_MASH_LEN_MUL;
-            L = huntCap(L);
+            const beatT = masked ? nearestMaskBeat(footT, g, stepWin) : null, BE = beatEffect({ masked, mash }, gap);
+            L = huntCap(L * BE.mul);
             let fx = mx, fz = mz;
             if (Math.hypot(fx, fz) < 1e-6) { const yw = inp.yaw != null ? inp.yaw : pl.yaw || 0; fx = -Math.sin(yw); fz = -Math.cos(yw); }   // 沒給方向：朝鏡頭正前方
-            strideStepNow = { masked, beatT: masked ? nearestMaskBeat(footT, g, stepWin) : null, start: true, manual: true, foot: footNow, len: L };
+            strideStepNow = { masked, beatT, start: true, manual: true, foot: footNow, len: L, farR: BE.r };
             if (mash) strideStepNow.mash = true;
             const F = g.feet; F.last = footNow; F.gap = fresh ? null : gap; F.len = L; F.n++; if (masked) F.ok++; if (stumble) F.stumble++;
+            if (K.FLOW_MODE || K.FAR_MODE) { F.at = footT; F.r = BE.r; F.masked = masked; }   // 試驗場面板讀
             pl.slide = { dx: fx * L, dz: fz * L, t0: t, k: 0 };
             pl.lastStrideT = t; pl.lastFoot = footNow;
             const nx = nextStepAt(t, g);
@@ -2319,6 +2370,8 @@
               const masked = start ? stepMasked(judgeT, g, stepWin) : pl.nextStrideBeat != null;
               strideStepNow = { masked, beatT: masked ? (start ? nearestMaskBeat(judgeT, g, stepWin) : pl.nextStrideBeat) : null, start, manual: tapOnly };
               if (mashGap && !masked) { L *= K.MANUAL_MASH_LEN_MUL; strideStepNow.mash = true; }   // 踩在拍上的不算亂按
+              const BE = beatEffect({ masked, mash: !!strideStepNow.mash, auto: !(tapOnly || edge) }, t - pl.lastStrideT);
+              L *= BE.mul; strideStepNow.farR = BE.r;
               pl.slide = { dx: mx * L, dz: mz * L, t0: t, k: 0 };
               pl.lastStrideT = t;
               const nx = nextStepAt(t, g);
@@ -2360,6 +2413,7 @@
           }
         }
       }
+      if (g.missRun && t - pl.lastStrideT > K.FEET_RESET + 1e-9) g.missRun = 0;   // 12/25 停下來就重新算
       const moved = Math.hypot(pl.x - ox, pl.z - oz) > 1e-4;
       pl.moving = moved;
       pl.hidden = isHidden(pl);
@@ -2412,7 +2466,7 @@
               emit('sfx', 'step_loud', stepX({ x: pl.x, z: pl.z, beatT: null, start: false }));
             }
           } else
-          emit('sfx', stepNow.masked ? 'step_masked' : 'step_loud', stepX(strideMode ? Object.assign({ x: pl.x, z: pl.z, beatT: stepNow.beatT, stride: true, manual: !!stepNow.manual }, stepNow.mash && !stepNow.masked ? { mash: true } : {}, stepNow.foot ? { foot: stepNow.foot, len: stepNow.len } : {}) : { x: pl.x, z: pl.z, beatT: stepNow.beatT }));
+          emit('sfx', stepNow.masked ? 'step_masked' : 'step_loud', stepX(strideMode ? Object.assign({ x: pl.x, z: pl.z, beatT: stepNow.beatT, stride: true, manual: !!stepNow.manual }, stepNow.mash && !stepNow.masked ? { mash: true } : {}, stepNow.foot ? { foot: stepNow.foot, len: stepNow.len } : {}, K.FLOW_MODE ? { flow: g.flow } : {}, stepNow.farR != null ? { r: stepNow.farR * (crouching ? K.CROUCH_R / K.MOVES_STEP_R : 1), missRun: g.missRun } : {}) : { x: pl.x, z: pl.z, beatT: stepNow.beatT }));
           if (g.hunted && !K.MOVES_MODE) {   // 第 16.2 節：開關開著時拿掉「連續踩準三步讓追兵減速」（走路是自動對齊鼓點的，不算玩家的技巧）
             if (stepNow.masked) {
               g.huntSteps++;
@@ -2654,7 +2708,8 @@
         // 快的時候不再是整個 r(p) 內都聽得到；後果照舊（快的時候進查看、慢的時候加疑心）
         const manualEar = K.STEP_MODE === 'manual';
         const crouchK = crouching ? K.CROUCH_R / K.MOVES_STEP_R : 1;
-        const manualStepR = K.MANUAL_STEP_R * crouchK;
+        const farR = stepLoud && strideStepNow ? strideStepNow.farR : null;   // 12/25 踩歪傳遠（FAR_MODE）：沒開是 null
+        const manualStepR = (farR != null ? farR : K.MANUAL_STEP_R) * crouchK;
         // 12/18 亂按（MANUAL_MASH）：這一步傳 MANUAL_MASH_R，巡邏的衛兵任何相位都進警覺
         const stepMash = stepLoud && !!(strideStepNow && strideStepNow.mash);
         const mashR = K.MANUAL_MASH_R * crouchK;
@@ -3037,6 +3092,7 @@
       g.phase = 'play'; g.retries++;
       g.manual = { on: false, why: null, offAt: null };
       g.feet = { last: null, gap: null, len: null, n: 0, ok: 0, stumble: 0 };
+      g.flow = 0; g.missRun = 0; g.rushRun = 0;
       g.reflex = null; g.reflexLeft = K.REFLEX_MAX; g.huntPhase = null; g.huntCount = null;
       latchNoiseAt = -1e9; latchLockAt = -1e9;
       resetRunState();
@@ -3048,6 +3104,7 @@
       if (lab === 'drive' || lab === 'beat') setupDriveLab();
       if (lab === 'backstab') setupBackstabLab();
       if (lab === 'beatkey') setupBeatkeyLab();
+      if (lab === 'flow') setupFlowLab();
       if (lab === 'gate') setupGateLab();
       // 循環時鐘不重設：相位保持連續（聲音已排好的拍不會錯位），長度自己平滑逼近新目標
       emit('msg', '從「' + level.zones[z].name + '」重新開始。');

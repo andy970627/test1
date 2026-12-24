@@ -49,6 +49,7 @@
     walkP0:   { name: '走法 P0 現狀', final: true, q: 'lab=walk&step=glide', what: '按住滑著走', test: '現行走法：按住就滑著走', look: '「按住走的步」踩準幾步、出聲幾步' },
     walkP1:   { name: '走法 P1 步子跟著鼓', final: true, q: 'lab=walk&step=stride', what: '按住走，一步落在一個鼓點', test: '步子跟著鼓，手感比現行好嗎', look: '「按住走的步」踩準幾步、出聲幾步' },
     walkP2:   { name: '走法 P2 圈內自己踩', final: true, q: 'lab=walk&step=manual', what: '靠近衛兵時一步按一下', test: '靠近衛兵時自己一步按一下，會不會太忙', look: '「圈內自己踩的步」踩準幾步' },
+    flow:     { name: '踩拍影響過關', final: true, q: 'lab=flow', what: '<kbd>D</kbd>、<kbd>F</kbd> 輪流按；先照鼓點踩，再亂踩；加 beat=off 對照現在的版本', test: '踩準變快、踩歪變慢又引來衛兵', look: '面板的「合拍層」「聲音傳幾公尺」' },
     gate:     { name: '城門三擊落閂', final: true, q: 'lab=gate', what: '<kbd>E</kbd> 在拍上敲三下落閂；加 gate=hold 對照舊的按住推', test: '最響一擊按 E，三下推開城門', look: '門閂刻痕亮到第幾個、「已推 n / 3」' },
   };
   function labUrl(id, extra) {
@@ -78,7 +79,7 @@
     { no: 1, name: '節奏本體', what: '一圈多長、動態循環、最響一擊與掩護窗、DRIVE', why: '第 2～7 層的時機都靠它',
       labs: [['beat', ''], ['belly', '最響一擊好不好認、第一步能不能踩上'], ['drive', '越來越急：各段夠不夠急'], ['flash', '最響一擊照亮場景']] },
     { no: 2, name: '踩拍動作與回饋', what: '走路落拍、衝刺、跑、蹲、屏息、小衝、步子跟鼓', why: '設計題 A（走路手上要不要有事做）還沒定',
-      sheet: 'L1', labs: ['walkCmp', 'beatkey', 'walkP1', 'walkP2', 'walkP0', 'listen', 'run', 'crouch'] },
+      sheet: 'L1', labs: ['walkCmp', 'flow', 'beatkey', 'walkP1', 'walkP2', 'walkP0', 'listen', 'run', 'crouch'] },
     { no: 3, name: '衛兵感知', what: '感知半徑跟著節奏長大、視野、呼吸聽力、過來查看', why: '玩家知不知道為什麼被聽到',
       labs: [['check', '讓他過來查看、躲過他'], ['listen', '屏息聽方向']],
       todo: ['感知圈顯示（把衛兵此刻聽得到的範圍畫在地上）'] },
@@ -100,6 +101,15 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'beat', name: '踩拍有沒有用', test: '照鼓點踩變快、亂踩變慢又會引來衛兵，像不像靠鼓聲在移動', what: '從廣場開始，先照鼓點踩十步，再不管鼓點亂踩十步，然後照平常的方式走過這一區', look: '踩準三步後有沒有變快；踩歪會不會被罰得太重',
+      branch: 'thread/beat-matters-1225',
+      vers: [
+        { k: '兩個都開', q: RUN + '&startZone=3&beat=both', rec: true, note: '踩準變快、踩歪變慢又傳得遠' },
+        { k: '甲 合拍層', q: RUN + '&startZone=3&beat=flow', note: '連續踩準，步子變大；踩歪變短' },
+        { k: '乙 踩歪傳遠', q: RUN + '&startZone=3&beat=far', note: '連續踩歪，聲音傳到 7、10、13 公尺' },
+        { k: '現在的版本', q: RUN + '&startZone=3' },
+        { k: '試驗場', q: FORMAL + '&lab=flow&keys=left', note: '一名衛兵，旁邊顯示層數和速度' },
+      ] },
     { id: 'startfar', name: '第 2 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 40 秒左右看衛兵走動，再照平常的方式走過這一區', look: '站著看字安不安心；衛兵走遠一點後，這一區會不會太輕鬆',
       vers: [
         { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=2&startfar=1', rec: true, note: '早 4 公尺回頭' },
