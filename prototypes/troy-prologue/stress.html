@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-Hant">
+<title>木馬之夜｜地圖能放多大</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  地圖規模壓力測試（12/25 量測角色）。獨立頁，不載入也不改遊戲；用同一份 three.js、同一套分階光影與描邊做法，擺一座程式產生的灰模城。
+  每次只加大一樣東西（面積、物件、三角形、同時亮的燈、衛兵、看得多遠），量「畫一格要多久」；再比四種省法各省多少。
+  網址參數：auto=1 不等人按｜only=area,lights 只跑幾項｜cap=毫秒 畫一格超過多少就不再加大（預設 33）｜res=0.5 畫面倍率｜n=每個角度畫幾格
+  結果：window.STRESS_RESULT，「複製結果」可貼回對話。沒有聲音。測試時畫面不直接播放（一秒最多換一張縮圖），避免快速換景閃爍。
+-->
+<link rel="stylesheet" href="../ui-tokens.css">
+<style>
+  html, body { margin: 0; min-height: 100%; background: #0E1322; color: #F2ECDD; font: 16px/1.7 "Noto Sans TC", "PingFang TC", system-ui, sans-serif; }
+  #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; opacity: 0; pointer-events: none; }
+  main { position: relative; max-width: 1000px; margin: 0 auto; padding: 40px 24px 60px; box-sizing: border-box; }
+  h1 { font-size: 28px; line-height: 1.35; margin: 0 0 12px; text-wrap: balance; }
+  h2 { font-size: 19px; margin: 32px 0 8px; }
+  p { margin: 0 0 12px; max-width: 42em; }
+  .dim { color: rgba(242, 236, 221, .7); font-size: 14px; }
+  button { font: inherit; padding: 10px 22px; background: #C9A55C; color: #0E1322; border: 0; border-radius: 2px; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.sub { background: transparent; color: #F2ECDD; border: 1px solid rgba(242, 236, 221, .35); }
+  button:focus-visible, a:focus-visible { outline: 2px solid #6FB3A6; outline-offset: 3px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; align-items: center; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid rgba(242, 236, 221, .14); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 500; color: rgba(242, 236, 221, .7); }
+  .good { color: #6FB3A6; } .mid { color: #E8B25A; } .bad { color: #FF8A73; }
+  a { color: #C9A55C; }
+  progress { width: 100%; height: 8px; accent-color: #C9A55C; }
+  #shot { width: 100%; max-width: 640px; aspect-ratio: 16 / 9; background: #060403; display: block; }
+  [hidden] { display: none !important; }
+</style>
+<canvas id="gl"></canvas>
+<main id="body">
+  <h1>地圖能放多大，讓你的電腦試一次</h1>
+  <p>按下開始後不用操作，約 2 分鐘，沒有聲音。它會把一座灰色的城越放越大，記下每一種東西加到多少會開始變慢。</p>
+  <p class="dim">請接上電源、視窗放到最大，跑的時候不要切到別的分頁。跑完按「複製結果」，貼回對話就好。</p>
+  <div class="row"><button id="go">開始（約 2 分鐘）</button><a href="../switch.html">回測試入口</a></div>
+</main>
+<script src="vendor/three.min.js"></script>
+<script>
+(() => {
+  'use strict';
+  const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+  const AUTO = Q.get('auto') === '1', CAP = +Q.get('cap') || 33, NF = +Q.get('n') || 10, ONLY = (Q.get('only') || '').split(',').filter(Boolean);
+  const RES = +Q.get('res') || 1, BUILD_CAP = +Q.get('bcap') || 6000, MAX_S = +Q.get('max') || (AUTO ? 1e9 : 150);   // 最多跑幾秒，超過就把剩下的加大步驟略過
+  const CH = 32;                                  // 一塊街區的邊長（公尺）
+  const NOW = { m2: 2700, guards: 11, lights: 9 };   // 現在的遊戲：90×30 公尺、11 名衛兵、同時亮 9 盞
+  const R = window.STRESS_RESULT = { v: 1, when: new Date().toISOString(), done: false, env: {}, base: null, ramps: {}, saves: [], errors: [] };
+  addEventListener('error', (e) => R.errors.push(String(e.message)));
+
+  // ---------- 畫面設定，照遊戲 ----------
+  const cv = $('gl'), ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+  ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * RES); ren.setSize(innerWidth, innerHeight, false);
+  const gl = ren.getContext(), cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .05, 220);
+  const SKY = 0x060403;
+  const px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);   // 讀一個點＝等顯示卡真的畫完
+  let gpu = ''; try { const x = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {}
+  const SOFT = /swiftshader|llvmpipe|software|basic render/i.test(gpu);
+  R.env = { gpu, soft: SOFT, ua: navigator.userAgent, px: [cv.width, cv.height], maxFragUniform: gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) };
+
+  // 分階光影：照 index.html 的 A3_STEP_GLSL（牆面石縫線沒有放，這裡會比遊戲略輕）
+  const U = { a3T: { value: new THREE.Vector3(.3, .55, .9) }, a3S: { value: new THREE.Vector3(.35, .7, 1) }, a3Amb: { value: .09 }, a3G: { value: new THREE.Vector3(.1, .46, .3) } };
+  const EDGE = 'float a3w = max(fwidth(a3li) * 1.25, 1e-4);\n#define A3E(t) smoothstep((t) - a3w * .5, (t) + a3w * .5, a3li)\n';
+  const STEP = ['float a3li = dot(reflectedLight.directDiffuse, vec3(.3333)) / max(dot(diffuseColor.rgb, vec3(.3333)), 1e-4);',
+    EDGE + 'float a3lo = a3G.y > a3G.x + 1e-4 ? smoothstep(a3G.x, a3G.y, a3li) : A3E(a3T.x);', 'float a3hw = max(a3w * .5, a3G.z * .5);',
+    'float a3st = mix(mix(mix(0., a3S.x, a3lo), a3S.y, smoothstep(a3T.y - a3hw, a3T.y + a3hw, a3li)), a3S.z, A3E(a3T.z));',
+    'reflectedLight.directDiffuse = diffuseColor.rgb * a3st;', 'reflectedLight.indirectDiffuse = diffuseColor.rgb * a3Amb;'].join('\n');
+  const grad = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255, 80, 80, 80, 255, 170, 170, 170, 255, 255, 255, 255, 255]), 4, 1, THREE.RGBAFormat);
+  grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+  const toon = (hex) => { const m = new THREE.MeshToonMaterial({ color: hex, gradientMap: grad });
+    m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U); sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', STEP + '\n#include <aomap_fragment>'); };
+    m.customProgramCacheKey = () => 'a3toon'; m.extensions = { derivatives: true }; return m; };
+  const basic = (hex, side) => new THREE.MeshBasicMaterial({ color: hex, side: side || THREE.FrontSide });
+  const M = { wall: toon(0xe2682a), wood: toon(0xb04a1e), floor: toon(0xd05a24), dark: basic(0x0c0604), hull: basic(0x120804, THREE.BackSide), flame: basic(0xffb24a), cream: basic(0xe6dcc4), red: basic(0x7a2a1e, THREE.DoubleSide) };
+
+  // ---------- 一塊街區裡放什麼（固定亂數，每次都一樣） ----------
+  const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const PAD = .055;
+  // 回傳 [種類, 材質, x, y, z, 寬, 高, 深, 要不要描邊, 遠看留不留]
+  function plan(cx, cz, dens) {
+    const r = rng(cx * 73856093 ^ cz * 19349663), L = [], add = (...a) => L.push(a);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) {                       // 8 間屋子，中間留街
+      const w = 6 + r() * 5, h = 4 + r() * 5, d = 4.5 + r() * 1.6, x = 7.5 + i * 17 + (r() - .5) * 2, z = 4 + j * 8;
+      add('box', 'wall', x, h / 2, z, w, h, d, 1, 1); add('box', 'dark', x, h + .12, z, w + .5, .24, d + .5, 1, 1);
+      for (const k of [-.3, .12]) add('box', 'dark', x + k * w, h * .68, z, .55, .7, d + .04, 0, 0);
+      add('box', 'dark', x + .36 * w, .9, z, .9, 1.8, d + .04, 0, 0);
+    }
+    const n = Math.round(30 * dens);
+    for (let i = 0; i < n; i++) {                                                  // 街上的東西：陶罐、木箱、柱子
+      const k = r(), x = r() * CH, z = r() * CH;
+      if (k < .45) add('jar', 'wood', x, 0, z, .5 + r() * .3, .7 + r() * .5, .5 + r() * .3, 1, 0);
+      else if (k < .8) { const s = .5 + r() * .7; add('box', 'wood', x, s / 2, z, s, s, s, 1, 0); }
+      else { const h = 2.5 + r() * 2; add('box', 'wood', x, h / 2, z, .2, h, .2, 1, 0); }
+    }
+    const f = [];
+    for (let i = 0; i < 2; i++) { const x = 15 + r() * 3, z = 6 + i * 16 + r() * 4;  // 兩座火盆
+      for (let a = 0; a < 3; a++) add('box', 'wood', x + Math.sin(a * 2.1) * .25, .55, z + Math.cos(a * 2.1) * .25, .05, 1.1, .05, 1, 0);
+      add('box', 'flame', x, 1.4, z, .4, .6, .4, 0, 1); f.push([x, 1.7, z]); }
+    return { L, f };
+  }
+  const jarGeo = {};
+  function jar(poly) {                                                              // 陶罐：poly 越大越圓滑
+    if (jarGeo[poly]) return jarGeo[poly];
+    const s = Math.round(10 * Math.sqrt(poly)), v = Math.round(6 * Math.sqrt(poly)), P = [];
+    for (let i = 0; i <= v; i++) { const t = i / v; P.push(new THREE.Vector2(.12 + .38 * Math.sin(Math.PI * Math.min(1, .15 + t * .8)), t)); }
+    return (jarGeo[poly] = new THREE.LatheGeometry(P, s));
+  }
+  const unit = new THREE.BoxGeometry(1, 1, 1);
+
+  // ---------- 蓋城 ----------
+  let S = null;
+  const tracked = new Set();
+  const keep = (g) => { tracked.add(g); return g; };
+  const bytes = () => { let b = 0; for (const g of tracked) { for (const k in g.attributes) b += g.attributes[k].array.byteLength; if (g.index) b += g.index.array.byteLength; } return b + (S ? S.instBytes : 0); };
+  function mergeInto(items, withN, pad) {                                           // 把一堆方塊合成一個形狀
+    const nv = unit.attributes.position.count, ni = unit.index.count, pos = new Float32Array(items.length * nv * 3), nor = withN ? new Float32Array(items.length * nv * 3) : null, idx = new Uint32Array(items.length * ni);
+    const up = unit.attributes.position.array, un = unit.attributes.normal.array, ui = unit.index.array; let o = 0, q = 0, base = 0;
+    for (const a of items) {
+      const w = a[5] + pad * 2, h = a[6] + pad * 2, d = a[7] + pad * 2;
+      for (let i = 0; i < nv; i++) { pos[o + i * 3] = up[i * 3] * w + a[2]; pos[o + i * 3 + 1] = up[i * 3 + 1] * h + a[3]; pos[o + i * 3 + 2] = up[i * 3 + 2] * d + a[4]; }
+      if (nor) nor.set(un, o);
+      for (let i = 0; i < ni; i++) idx[q++] = ui[i] + base; base += nv; o += nv * 3;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (nor) g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); return keep(g);
+  }
+  const mtx = new THREE.Matrix4();
+  function fill(grp, items, merge, poly) {
+    if (!merge) {                                                                   // 現在的做法：一個東西一個物件，描邊再一個
+      for (const a of items) {
+        const jarQ = a[0] === 'jar', g = jarQ ? jar(poly) : keep(new THREE.BoxGeometry(a[5], a[6], a[7])), m = new THREE.Mesh(g, M[a[1]]);
+        m.position.set(a[2], a[3], a[4]); if (jarQ) m.scale.set(a[5], a[6], a[7]); grp.add(m);
+        if (a[8]) { const h = new THREE.Mesh(g, M.hull); h.scale.set((a[5] + 2 * PAD) / a[5], (a[6] + 2 * PAD) / a[6], (a[7] + 2 * PAD) / a[7]); m.add(h); }
+      }
+      return;
+    }
+    const by = {}; for (const a of items) if (a[0] === 'box') (by[a[1]] = by[a[1]] || []).push(a);
+    for (const k in by) { const lit = k !== 'dark' && k !== 'flame'; grp.add(new THREE.Mesh(mergeInto(by[k], lit, 0), M[k])); }
+    const hs = items.filter((a) => a[0] === 'box' && a[8]); if (hs.length) grp.add(new THREE.Mesh(mergeInto(hs, false, PAD), M.hull));
+    const js = items.filter((a) => a[0] === 'jar');
+    if (js.length) for (const p of [0, PAD]) {                                       // 陶罐：同一個形狀只存一份，一次畫一整批
+      const g = jar(poly).clone(), im = new THREE.InstancedMesh(g, p ? M.hull : M.wood, js.length);
+      js.forEach((a, i) => { mtx.makeScale(a[5] + 2 * p, a[6] + 2 * p, a[7] + 2 * p).setPosition(a[2], a[3] - p, a[4]); im.setMatrixAt(i, mtx); });
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(CH / 2, 1, CH / 2), CH * .75); keep(g); im.frustumCulled = true; /* 這版 three 的 InstancedMesh 預設不裁切，看不到的也會畫 */ grp.add(im); S.instBytes += js.length * 64;
+    }
+  }
+  function build(o) {                                                               // o：side 邊長、dens、poly、lights、guards、far、merge、lod、chunk、bg
+    drop();
+    const t0 = performance.now(), sc = new THREE.Scene(); S = { o, sc, chunks: [], fires: [], guards: null, instBytes: 0, hitch: 0 };
+    const nC = Math.max(1, Math.round(o.side / CH)), half = nC * CH / 2, seen = o.bg ? Math.min(o.far, 120) : o.far;
+    sc.background = new THREE.Color(SKY); sc.fog = new THREE.FogExp2(SKY, 1.5 / Math.max(o.far, 50)); cam.far = Math.max(220, o.far * 1.2); cam.updateProjectionMatrix();
+    const fl = new THREE.Mesh(keep(new THREE.PlaneGeometry(nC * CH, nC * CH)), M.floor); fl.rotation.x = -Math.PI / 2; sc.add(fl);
+    for (let i = 0; i < nC; i++) for (let j = 0; j < nC; j++) {
+      const ox = i * CH - half, oz = j * CH - half, dist = Math.max(0, Math.hypot(ox + CH / 2, oz + CH / 2) - CH * .7);
+      const full = o.chunk ? dist < 64 : true, farOnly = o.chunk && !full;
+      if (farOnly && !o.lod) continue;                                              // 只載入附近：遠的根本不蓋
+      if (o.bg && dist > seen) continue;                                            // 遠處用畫的：超過 120 公尺不蓋
+      const P = plan(i, j, o.dens), c = { x: ox + CH / 2, z: oz + CH / 2, near: null, far: null };
+      if (full) { const t = performance.now(); c.near = new THREE.Group(); c.near.position.set(ox, 0, oz); fill(c.near, P.L, o.merge, o.poly); sc.add(c.near); S.hitch = Math.max(S.hitch, performance.now() - t); }
+      if (o.lod) { c.far = new THREE.Group(); c.far.position.set(ox, 0, oz); const it = P.L.filter((a) => a[9]).map((a) => { const b = a.slice(); b[8] = 0; return b; }); fill(c.far, it, o.merge, 1); sc.add(c.far); }
+      for (const f of P.f) S.fires.push([f[0] + ox, f[1], f[2] + oz]);
+      S.chunks.push(c);
+    }
+    if (o.bg) {                                                                     // 遠景：一圈畫好的城市剪影
+      const c = document.createElement('canvas'); c.width = 4096; c.height = 512; const x = c.getContext('2d'), r = rng(7); x.fillStyle = '#1c0f08';
+      for (let k = 0; k < 260; k++) { const w = 16 + r() * 60, h = 60 + r() * 150; x.fillRect(r() * 4096, 512 - h, w, h); }
+      const t = new THREE.CanvasTexture(c), g = keep(new THREE.CylinderGeometry(130, 130, 60, 48, 1, true)), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.BackSide, fog: false })); m.position.y = 20; sc.add(m); S.tex = t; S.instBytes += 4096 * 512 * 4 * 1.33;
+    }
+    S.fires.sort((a, b) => Math.hypot(a[0], a[2]) - Math.hypot(b[0], b[2]));         // 只點最近的幾盞，其餘只畫火焰
+    const moon = new THREE.DirectionalLight(0x9fb4e8, .12); moon.position.set(5, 20, 8); sc.add(moon); S.moon = moon;
+    for (let i = 0; i < o.lights - 1; i++) { const f = S.fires[i] || [Math.sin(i) * 14, 1.7, Math.cos(i * 1.7) * 14], l = new THREE.PointLight(0xff9040, 2.2, 14, 2); l.position.set(...f); sc.add(l); }
+    guards(o.guards, o.merge);
+    S.buildMs = performance.now() - t0; return S;
+  }
+  // 衛兵：身體零件數照遊戲（一個人 33 件、約 570 個三角形，含描邊），分五塊會動
+  const PART = [];
+  { const seg = (joint, n, w, h, d, y, m) => { for (let i = 0; i < n; i++) PART.push([joint, m, w * (1 - i * .12), h / n, d * (1 - i * .08), y + (i - n / 2) * h / n]); };
+    seg(0, 6, .5, 1, .3, 1.2, 'cream'); seg(1, 3, .14, .6, .14, -.3, 'red'); seg(2, 3, .14, .6, .14, -.3, 'red'); seg(3, 2, .18, .8, .18, -.4, 'cream'); seg(4, 2, .18, .8, .18, -.4, 'cream'); }
+  const JOINT = [[0, 0, 0], [-.33, 1.6, 0], [.33, 1.6, 0], [-.14, .8, 0], [.14, .8, 0]];
+  function guards(n, merge) {
+    S.guards = { n, merge, list: [], im: [] }; if (!n) return;
+    const r = rng(99); for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 4 + Math.sqrt(i) * 3.2; S.guards.list.push({ x: Math.sin(a) * d, z: Math.cos(a) * d, ry: r() * 6.283, ph: r() * 6 }); }
+    const cyl = (w, h, d, p) => keep(new THREE.CylinderGeometry(w / 2 + p, w / 2 + p, h + 2 * p, 6));
+    if (!merge) {
+      for (const G of S.guards.list) { const g = new THREE.Group(); G.j = JOINT.map((q) => { const k = new THREE.Group(); k.position.set(...q); g.add(k); return k; });
+        for (const p of PART) { const geo = cyl(p[2], p[3], p[4], 0), m = new THREE.Mesh(geo, M[p[1]]); m.position.y = p[5]; const h = new THREE.Mesh(geo, M.hull); h.scale.setScalar(1.12); m.add(h); G.j[p[0]].add(m); }
+        G.g = g; S.sc.add(g); }
+      return;
+    }
+    for (let j = 0; j < 5; j++) for (const hull of [0, 1]) {                         // 省法：同一塊身體，全部衛兵一次畫完
+      const ps = PART.filter((p) => p[0] === j), gs = ps.map((p) => { const g = cyl(p[2], p[3], p[4], hull ? .02 : 0); g.translate(0, p[5], 0); return g; });
+      let nv = 0, ni = 0; for (const g of gs) { nv += g.attributes.position.count; ni += g.index.count; }
+      const pos = new Float32Array(nv * 3), idx = new Uint16Array(ni); let a = 0, b = 0; for (const g of gs) { pos.set(g.attributes.position.array, a * 3); for (let i = 0; i < g.index.count; i++) idx[b++] = g.index.array[i] + a; a += g.attributes.position.count; tracked.delete(g); }
+      const G = keep(new THREE.BufferGeometry()); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setIndex(new THREE.BufferAttribute(idx, 1));
+      const im = new THREE.InstancedMesh(G, hull ? M.hull : M[ps[0][1]], n); im.frustumCulled = false; im.userData.j = j; S.sc.add(im); S.guards.im.push(im); S.instBytes += n * 64;
+    }
+  }
+  const dum = new THREE.Object3D(), jm = new THREE.Matrix4(), e = new THREE.Euler();
+  function animate(t) {
+    const G = S.guards; if (!G.n) return;
+    const swing = (g, j) => j === 0 ? 0 : Math.sin(t * 5 + g.ph) * (j === 1 || j === 4 ? .5 : -.5);
+    if (!G.merge) { for (const g of G.list) { g.g.position.set(g.x, 0, g.z); g.g.rotation.y = g.ry; for (let j = 1; j < 5; j++) g.j[j].rotation.x = swing(g, j); } return; }
+    G.list.forEach((g, i) => { dum.position.set(g.x, 0, g.z); dum.rotation.y = g.ry; dum.updateMatrix(); for (const im of G.im) { const j = im.userData.j; jm.makeRotationFromEuler(e.set(swing(g, j), 0, 0)).setPosition(...JOINT[j]).premultiply(dum.matrix); im.setMatrixAt(i, jm); } });
+    for (const im of G.im) im.instanceMatrix.needsUpdate = true;
+  }
+  function lodSwitch() { if (!S.o.lod) return; for (const c of S.chunks) { const near = c.near && Math.hypot(c.x - cam.position.x, c.z - cam.position.z) < 48; if (c.near) c.near.visible = near; c.far.visible = !near; } }
+  function drop() {
+    if (!S) return; for (const g of tracked) g.dispose(); tracked.clear(); if (S.tex) S.tex.dispose(); S.sc.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); ren.renderLists.dispose(); S = null;
+  }
+
+  // ---------- 量 ----------
+  const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; }, r1 = (x) => Math.round(x * 10) / 10;
+  const VIEWS = []; for (let i = 0; i < 4; i++) VIEWS.push({ x: 0, y: 1.6, z: 1, yaw: i * Math.PI / 2 + .3, p: -.05 }); for (let i = 0; i < 2; i++) VIEWS.push({ x: 0, y: 11, z: 0, yaw: i * Math.PI + .8, p: -.18, high: 1 });   // 街上四個方向，城牆高度兩個方向
+  const tick = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
+  let lastShot = 0;
+  function shot() { const c = $('shot'); if (!c || performance.now() - lastShot < 1000) return; lastShot = performance.now(); S.moon.intensity = 1.2; ren.render(S.sc, cam); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); S.moon.intensity = .12; }   // 縮圖把月光調亮才看得清楚，不算進量測
+  async function measure(o) {
+    build(o);
+    const out = { ...o, ms: 0, msHigh: 0, cpu: 0, calls: 0, callsHigh: 0, tris: 0, geoMB: 0, heapMB: null, buildMs: Math.round(S.buildMs), chunkMs: r1(S.hitch), firstMs: 0 };
+    const street = [], high = [], cpu = [];
+    for (const v of VIEWS) {
+      cam.position.set(v.x, v.y, v.z); cam.rotation.set(v.p, v.yaw, 0, 'YXZ'); lodSwitch();
+      const T = [], C = [];
+      for (let i = 0; i < NF + 2; i++) { sync(); const a = performance.now(); animate(i / 60); ren.render(S.sc, cam); const b = performance.now(); sync(); const c = performance.now(); if (v === VIEWS[0] && i === 0) out.firstMs = Math.round(c - a); if (i >= 2) { T.push(c - a); C.push(b - a); } if ((i >= 2 && c - a > 200) || (i === 1 && c - a > 1000 && (T.push(c - a), C.push(b - a)))) break; }
+      (v.high ? high : street).push(med(T)); cpu.push(med(C));
+      const k = ren.info.render; if (v.high) out.callsHigh = Math.max(out.callsHigh, k.calls); else out.calls = Math.max(out.calls, k.calls); out.tris = Math.max(out.tris, k.triangles);
+      if (v === VIEWS[4]) shot(); await tick();
+      if (Math.max(...street) > CAP * 3) { if (!high.length) high.push(0); break; }                       // 已經慢到不用再看別的角度
+    }
+    out.ms = r1(Math.max(...street)); out.msHigh = r1(Math.max(...high)); out.cpu = r1(Math.max(...cpu)); out.geoMB = r1(bytes() / 1048576);
+    out.heapMB = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
+    return out;
+  }
+  const ON = { merge: 1, lod: 1, chunk: 1, bg: 1 }, OFF = { merge: 0, lod: 0, chunk: 0, bg: 0 };
+  const B0 = { side: 64, dens: 1, poly: 1, lights: 9, guards: 11, far: 60 };        // 接近現在的遊戲
+  const RAMPS = {
+    area: { t: '場地面積', u: (o) => Math.round(o.side * o.side / NOW.m2) + ' 倍（邊長 ' + o.side + ' 公尺）', k: 'side', base: { far: 250 }, plain: [64, 128, 192, 256, 384, 512], all: [128, 256, 512, 1024, 2048] },
+    objects: { t: '街上的東西', u: (o) => o.dens + ' 倍密', k: 'dens', base: { side: 128, far: 120 }, plain: [1, 2, 4, 8, 16], all: [1, 4, 16, 32, 64] },
+    tris: { t: '三角形', u: (o) => '陶罐 ' + o.poly + ' 倍細', k: 'poly', base: { side: 128, far: 120, dens: 8 }, plain: [], all: [1, 8, 32, 128, 512] },
+    lights: { t: '同時照亮的燈', u: (o) => o.lights + ' 盞', k: 'lights', base: { side: 256, far: 120 }, plain: [], all: [5, 9, 16, 24, 32, 48, 64] },
+    guards: { t: '衛兵', u: (o) => o.guards + ' 名', k: 'guards', base: { side: 128, far: 120 }, plain: [11, 25, 50, 100, 200], all: [25, 100, 200, 500, 1000] },
+    far: { t: '看得多遠', u: (o) => o.far + ' 公尺', k: 'far', base: { side: 1024 }, plain: [], lod: [60, 120, 250, 500, 1000] },
+  };
+  const SAVE_AT = { side: 256, dens: 2, poly: 4, lights: 9, guards: 40, far: 250 };
+  const SAVES = [['都不省（現在的做法）', {}], ['相同的東西合併畫', { merge: 1 }], ['遠處簡化', { lod: 1 }], ['只載入附近', { chunk: 1 }], ['遠處用畫的背景', { bg: 1 }], ['合併＋遠處簡化', { merge: 1, lod: 1 }], ['四種全開', ON]];
+
+  async function run() {
+    $('body').innerHTML = '<h1 id="st">準備中</h1><progress id="pg" max="100" value="0"></progress><p class="dim" id="sub">不用操作，也不要切走。</p><canvas id="shot" width="1280" height="720" aria-label="測試中的灰模城"></canvas>';
+    const jobs = []; const want = (k) => !ONLY.length || ONLY.includes(k);
+    for (const k in RAMPS) if (want(k)) for (const mode of ['plain', 'all', 'lod']) if ((RAMPS[k][mode] || []).length) jobs.push([k, mode]);
+    const total = jobs.reduce((a, [k, m]) => a + RAMPS[k][m].length, 0) + (want('saves') ? SAVES.length : 0) + 2; let n = 0;
+    const step = (t) => { n++; $('st').textContent = '正在試：' + t; $('pg').value = n / total * 100; };
+    const t0 = performance.now();
+    step('現在的大小'); await measure({ ...B0, ...OFF }); R.base = await measure({ ...B0, ...OFF });
+    if (want('saves')) for (const [name, on] of SAVES) { step(name); const m = await measure({ ...SAVE_AT, ...OFF, ...on }); m.label = name; R.saves.push(m); }
+    for (const [k, mode] of jobs) {
+      const D = RAMPS[k], out = (R.ramps[k + '.' + mode] = []);
+      for (let i = 0; i < D[mode].length; i++) {
+        if (performance.now() - t0 > MAX_S * 1000) { (R.skipped = R.skipped || []).push(k + '.' + mode + ' 從 ' + D.u({ ...B0, ...D.base, [D.k]: D[mode][i] }) + ' 起'); n += D[mode].length - i; break; }
+        const v = D[mode][i], o = { ...B0, ...D.base, ...(mode === 'plain' ? OFF : mode === 'lod' ? { merge: 1, lod: 1, chunk: 0, bg: 0 } : ON), [D.k]: v };
+        step(D.t + ' ' + D.u(o)); const m = await measure(o); m.label = D.u(o); out.push(m);
+        if (Math.max(m.ms, m.msHigh) > CAP || m.buildMs > BUILD_CAP) { m.stop = true; n += D[mode].length - 1 - i; break; }   // 已經太慢，不再加大
+      }
+    }
+    step('再量一次現在的大小'); R.again = await measure({ ...B0, ...OFF });                      // 和開頭差很多＝中途有別的程式在搶，或電腦變燙
+    drop(); R.sec = Math.round((performance.now() - t0) / 1000); R.done = true; show();
+  }
+
+  // ---------- 結果 ----------
+  const LIM = 12;                                                                   // 一格 16.7 毫秒，留約 5 毫秒給規則、聲音和介面
+  const cls = (x) => SOFT ? '' : x <= LIM ? 'good' : x <= 16.7 ? 'mid' : 'bad';
+  function show() {
+    const row = (m) => '<tr><td>' + m.label + '</td><td class="' + cls(m.ms) + '">' + m.ms + '</td><td class="' + cls(m.msHigh) + '">' + m.msHigh + '</td><td>' + r1(m.ms / R.base.ms) + '</td><td>' + m.calls + '</td><td>' + Math.round(m.tris / 1000) + ' 千</td><td>' + m.geoMB + '</td><td>' + m.buildMs + '</td></tr>';
+    const head = '<tr><th></th><th>街上看，畫一格（毫秒）</th><th>高處看</th><th>是現在的幾倍</th><th>繪製次數</th><th>三角形</th><th>形狀資料（MB）</th><th>蓋好要（毫秒）</th></tr>';
+    let h = '<h1>' + (SOFT ? '跑完了，這台沒有顯示卡，毫秒數只能比高低' : '跑完了，請按「複製結果」貼回對話') + '</h1><p>畫一格在 ' + LIM + ' 毫秒以內是綠色，表示還有餘力；超過 16.7 毫秒就不到每秒 60 格。</p><div class="row"><button id="cp">複製結果</button><button class="sub" onclick="location.reload()">再跑一次</button><a href="../switch.html">回測試入口</a></div><p class="dim" id="cpd" role="status"></p>';
+    const names = { plain: '現在的做法', all: '四種省法全開', lod: '合併＋遠處簡化' };
+    h += '<h2>現在的大小</h2><div class="scroll"><table>' + head + row({ ...R.base, label: '約等於現在的遊戲' }) + row({ ...R.again, label: '最後再量一次' }) + '</table></div>';
+    for (const k in R.ramps) { const [a, b] = k.split('.'); h += '<h2>' + RAMPS[a].t + '（' + names[b] + '）</h2><div class="scroll"><table>' + head + R.ramps[k].map(row).join('') + '</table></div>'; }
+    if (R.saves.length) h += '<h2>省法比較（同一座 256 公尺見方的城）</h2><div class="scroll"><table>' + head + R.saves.map(row).join('') + '</table></div>';
+    h += '<p class="dim">花了 ' + R.sec + ' 秒・' + R.env.px.join('×') + '・' + R.env.gpu + (R.errors.length ? '・錯誤 ' + R.errors.length + ' 個' : '') + '</p>';
+    $('body').innerHTML = h;
+    $('cp').onclick = async () => {
+      const t = text(); try { await navigator.clipboard.writeText(t); $('cpd').textContent = '複製好了，貼回對話就可以。'; }
+      catch (e) { const a = document.createElement('textarea'); a.value = t; a.rows = 10; a.style.width = '100%'; $('cpd').textContent = '瀏覽器不讓自動複製，請全選下面這段：'; $('cpd').after(a); a.select(); }
+    };
+  }
+  function text() {
+    const L = ['木馬之夜 地圖規模測試', R.when, R.env.gpu, R.env.px.join('×') + ' ' + R.sec + ' 秒', '欄位：街上毫秒／高處毫秒／送出毫秒／街上繪製／高處繪製／三角形／形狀MB／蓋好毫秒／單塊毫秒／第一格毫秒'];
+    const f = (m) => m.label + '：' + [m.ms, m.msHigh, m.cpu, m.calls, m.callsHigh, m.tris, m.geoMB, m.buildMs, m.chunkMs, m.firstMs].join('／') + (m.stop ? '（太慢，停）' : '');
+    L.push(f({ ...R.base, label: '現在' })); for (const k in R.ramps) { L.push('[' + k + ']'); R.ramps[k].forEach((m) => L.push(f(m))); } if (R.saves.length) { L.push('[省法]'); R.saves.forEach((m) => L.push(f(m))); }
+    L.push(f({ ...R.again, label: '最後再量一次現在' })); if (R.skipped) L.push('時間到，略過：' + R.skipped.join('；')); if (R.hidden) L.push('注意：中途切走過分頁'); L.push('資料版 ' + R.v);
+    if (R.errors.length) L.push('錯誤：' + R.errors.join('；')); return L.join('\n');
+  }
+  window.STRESS = { measure, build, text, RAMPS, SAVES, B0, plan, get S() { return S; }, cam, ren };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !R.done) R.hidden = true; });
+  $('go').onclick = run; if (AUTO) run();
+})();
+</script>
+</html>

@@ -15,6 +15,8 @@ flowchart TD
   H -->|今晚待試・還沒合併的版本，開新分頁| PV["那條分支的 Vercel 預覽"]
   H -->|試玩清單| S["playtest-1211-L0／L1.html"]
   H -->|加速感試聽| AU["audio-test.html"]
+  H -->|量順暢度、量地圖上限| PF["perf.html／stress.html"]
+  PF -->|回測試入口| H
   G -->|首頁的試驗場連結| L
   G -->|返回鈕、反斜線鍵（from=test）| H
   L -->|返回鈕、反斜線鍵| H
