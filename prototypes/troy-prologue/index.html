@@ -794,7 +794,12 @@ const BREATH_KEYS = KEYS_Q === 'mouse' ? '空白鍵' : SPACE_FOOT ? '右鍵' : '
 const WASD_DIR = KEYS_Q !== 'left' && KEYS_Q !== 'kbd' && KEYS_Q !== 'hit';
 // 12/24 ?keys=fit：D、F 雙腳不變（KEYS_Q 照舊落在 left），其他功能照手指重配（docs/design/2026-12-24-按鍵人因配置.md 第 8 節）：
 //   滑鼠左鍵＝E（背刺、門閂、上下馬、聽同伴說），A／S 往左往右、X 後退、Z 蹲
-const FIT = FEET_Q && URLQ.get('keys') === 'fit';
+// 12/24 ?keys=sd｜dfas（使用者：「SD 打拍 AF 轉向這種更好按的」）：四指不離開 A S D F。sd＝S 左腳、D 右腳，A 左轉、F 右轉；dfas（對照）＝D、F 雙腳，A 左轉、S 右轉。
+//   其他照 fit（左鍵背刺、X 後退、Z 蹲）；A、S 讓給踩拍或轉向，所以沒有側移。滑鼠照樣能轉。遊戲中按 K 換配置（fit → sd → dfas，重新載入）
+const ERGO = FEET_Q && ['sd', 'dfas'].includes(URLQ.get('keys')) ? URLQ.get('keys') : null;
+if (ERGO === 'sd') { delete FEET_KEYS.KeyF; FEET_KEYS.KeyS = 'L'; FEET_KEYS.KeyD = 'R'; Object.assign(KL, { L: 'S', R: 'D', pair: 'S D', chord: 'S＋D' }); }
+const ERGO_TURN = ERGO === 'sd' ? { KeyA: 1, KeyF: -1 } : ERGO === 'dfas' ? { KeyA: 1, KeyS: -1 } : null, ERGO_TK = ERGO === 'sd' ? 'A F' : 'A S';
+const FIT = FEET_Q && (URLQ.get('keys') === 'fit' || !!ERGO);
 const ACT_KEY = FIT ? '左鍵' : 'E', CROUCH_KEY = FIT ? 'Z' : 'Alt';   // 畫面上的鍵名跟著配置換   // D 當腳或轉頭時，A、D 不管左右（側走用方向鍵）；W、S 不撞鍵，照舊管前後（被追時按住 W 照拍子走還能用）
 let feetLast = null;                               // 上一下腳鍵 {code, at（performance.now）}
 // 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：12/18 起整關預設 hits（和地形、走法、追殺一樣由頁面打開）；?gate=hold 回到按住推門；試驗場沒帶就交給規則（規則預設 hold）
@@ -3765,6 +3770,7 @@ const TEACH_ITEMS = [
 if (FIT) TEACH_ITEMS.splice(1, 1,
   { id: 'side', need: 2, label: 'A S 按住一個再踩：往旁邊走', sub: 'A 往左、S 往右；都不按就朝你看的方向' },
   { id: 'dash', need: 1, label: '最響一擊落下，' + KL.chord + ' 一起按：大衝', sub: '木魚一響就準備，下一擊一落就按；慢了會沒反應' });
+if (typeof ERGO !== 'undefined' && ERGO) Object.assign(TEACH_ITEMS.find(x => x.id === 'side'), { label: ERGO_TK + ' 按住一個再踩：邊走邊轉', sub: ERGO_TK[0] + ' 往左轉、' + ERGO_TK[2] + ' 往右轉；滑鼠也能轉' });   // 12/24 ?keys=sd｜dfas：沒有側移，改練按住轉向
 const TB = { on: false, i: 0, n: {}, el: null, breathT: 0, wasBlind: false, demoTimer: 0, doneAll: false };
 function teachBoxEl() {
   if (TB.el) return TB.el;
@@ -3852,6 +3858,7 @@ function teachEvent(e) {
     teachBoxGot('step');
     if (game.cycle && game.cycle.blind) teachBoxGot('loud');
     if (FIT && (keys.KeyA || keys.KeyS)) teachBoxGot('side');
+    if (typeof ERGO !== 'undefined' && ERGO === 'sd' && (keys.KeyA || keys.KeyF)) teachBoxGot('side');
   } else if (FIT && e.a === 'dash' && game.player && game.player.inBelly) { teachBoxGot('dash');
   } else if (e.a === 'belly_hush') teachDemo();               // 起步踩歪：同伴示範下一個鼓點
   if (e.a === 'trapdoor') {                                   // 爬下暗門：腹中的句子收掉，換落地那一行
@@ -4169,8 +4176,8 @@ function curP() { return game && game.cycle ? game.cycle.p || 0 : 0; }
 const desync = () => game && game.cycle && (game.cycle.desync != null ? !!game.cycle.desync : curP() > num(K().DESYNC_P, .8));
 function lag(fn) { if (desync()) { const g0 = game, e0 = playEpoch; setTimeout(() => { if (game === g0 && playEpoch === e0) fn(); }, num(K().DESYNC_LAG, .15) * 1000); } else fn(); }   // 延遲期間換局（R 重來、從頭開始）就不顯示舊提示
 
-const KEYNAMES = { ...(FIT ? { 'A S': 'A S' } : {}), [KL.pair]: KL.pair, [KL.chord]: KL.chord, 'E': 'E', 'Q': 'Q', 'V': 'V', 'Shift': 'Shift', 'Alt': 'Alt', '空白鍵': '空白鍵', 'W A S D': 'W A S D', 'Enter': 'Enter' };
-const KEY_RE = new RegExp('(' + KL.chord + '|' + KL.pair + '|空白鍵|Shift|Alt|W A S D|' + (FIT ? 'A S|' : '') + 'Enter|\\bE\\b|\\bQ\\b|\\bV\\b)');   // V：彈弓弦（失敗畫面第 3 階）
+const KEYNAMES = { ...(FIT ? { 'A S': 'A S', 'A F': 'A F' } : {}), [KL.pair]: KL.pair, [KL.chord]: KL.chord, 'E': 'E', 'Q': 'Q', 'V': 'V', 'Shift': 'Shift', 'Alt': 'Alt', '空白鍵': '空白鍵', 'W A S D': 'W A S D', 'Enter': 'Enter' };
+const KEY_RE = new RegExp('(' + KL.chord + '|' + KL.pair + '|空白鍵|Shift|Alt|W A S D|' + (FIT ? 'A S|A F|' : '') + 'Enter|\\bE\\b|\\bQ\\b|\\bV\\b)');   // V：彈弓弦（失敗畫面第 3 階）
 // 提示排隊：一次一則，每則至少 HINT_MIN 秒；排隊中有下一則時，顯示滿 HINT_SKIP 秒後按任意鍵可提早換
 // （避免一進區就連發的提示互相覆蓋，屏息提示一定看得到）；同一則已在顯示或排隊中就不再排
 const HINT_MIN = 4000, HINT_SKIP = 2500, HINT_LAST = 7000;   // 12/22 Andy：提示切太快看不到，提早換從 1.2 秒拉到 2.5 秒
@@ -4215,6 +4222,7 @@ if (FIT) {
   HINT_SHORT.takedown = () => ['E 從背後放倒（等最響一擊）', 'E 背後放倒', '他身上的 E 變亮，就是可以按的時候'];
   HINT_SHORT.check = () => ['A S 按住再踩，往旁邊讓開；他走近就按住 空白鍵', '讓開或按 空白鍵'];
 }
+if (typeof ERGO !== 'undefined' && ERGO) HINT_SHORT.check = () => [ERGO_TK + ' 按住轉開再踩，讓開；他走近就按住 空白鍵', '讓開或按 空白鍵'];
 if (parseFloat(URLQ.get('huntcap')) > 0) { const h0 = HINT_SHORT.hunted; HINT_SHORT.hunted = () => h0().slice(0, 2).concat('連按跑不贏他，柱子也擋不住他，要躲進暗處'); }
 // 格子傳聲：第一次在外面踩歪、腳下格子亮橘色時說一次
 const SOUND_GRID_HINT = '橘色格子亮到哪，你的腳步聲就傳到哪';
@@ -4552,7 +4560,7 @@ function readInput() {
   };
   // 規則要世界座標的移動方向：前方 (−sin yaw, −cos yaw)、右方 (cos yaw, −sin yaw)
   const fwd = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k(FIT ? 'KeyX' : 'KeyS') || k('ArrowDown') ? 1 : 0);   // 12/22 ?keys=left｜kbd：A、D 不管方向（下一行）
-  const str = ((WASD_DIR && k('KeyD')) || k('ArrowRight') || (FIT && k('KeyS')) ? 1 : 0) - ((WASD_DIR && k('KeyA')) || k('ArrowLeft') || (FIT && k('KeyA')) ? 1 : 0);   // 12/24 ?keys=fit：A 左、S 右（小指、無名指的原位鍵），後退改 X
+  const str = ((WASD_DIR && k('KeyD')) || k('ArrowRight') || (FIT && !ERGO && k('KeyS')) ? 1 : 0) - ((WASD_DIR && k('KeyA')) || k('ArrowLeft') || (FIT && !ERGO && k('KeyA')) ? 1 : 0);   // 12/24 ?keys=fit：A 左、S 右（小指、無名指的原位鍵），後退改 X
   const sy = Math.sin(V.yaw), cy = Math.cos(V.yaw);
   I.mx = str * cy - fwd * sy; I.mz = -str * sy - fwd * cy;
   if (game && game.phase === 'intro') I.start = true;
@@ -4575,7 +4583,8 @@ function loopFrame() {
   document.body.classList.toggle('playing', playing);
   if (playing) {
     freeLookEdge(dt);
-    if (TURN_KEYS) for (const c in TURN_KEYS) if (keys[c]) V.yaw += TURN_KEYS[c] * KBD_TURN * dt;   // 12/22 ?keys=kbd：D、K 按住轉頭
+    if (TURN_KEYS) for (const c in TURN_KEYS) if (keys[c]) V.yaw += TURN_KEYS[c] * KBD_TURN * dt;
+    if (ERGO_TURN) for (const c in ERGO_TURN) if (keys[c]) V.yaw += ERGO_TURN[c] * KBD_TURN * dt;   // 12/24 ?keys=sd｜dfas：按住轉向   // 12/22 ?keys=kbd：D、K 按住轉頭
     const t = audio.now();
     if (game.player) { prePos.x = game.player.x; prePos.z = game.player.z; }   // 追殺殘影用：這一步之前的位置
     game.step(t, game.story ? { yaw: V.yaw, mx: 0, mz: 0 } : readInput());   // 序、終字卡開著：遊戲照跑、不收輸入
@@ -6987,6 +6996,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') pend.dash = true;
   if (e.code === 'Space' && !SPACE_FOOT) { pend.beatTap = true; pend.beatTapAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }   // 12/2 節拍鍵：按下那一刻
   if (FEET_Q && FEET_KEYS[e.code]) footPress(e.code);
+  if (FIT && e.code === 'KeyK' && !LAB) { const q = new URLSearchParams(location.search), order = ['fit', 'sd', 'dfas']; q.set('keys', order[(order.indexOf(URLQ.get('keys')) + 1) % 3]); location.search = '?' + q; }   // 12/24：K 換按鍵配置（重新載入，回到這一局的起點）
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();   // Windows 的 Chrome／Edge 是放開 Alt 時才把焦點移到選單，放開也要擋
@@ -7067,7 +7077,7 @@ if (FEET_Q) {
   const sd = $('kShiftDt'); if (sd) { sd.innerHTML = KL_KBD(KL.chord) + ' ' + (KL.tog || '一起按'); if (sd.nextElementSibling) sd.nextElementSibling.textContent = '衝刺，只在最響的那一擊落下時有用'; }
   const kl = document.querySelector('#pause .keysLine');
   if (kl) kl.innerHTML = '<span>' + KL_KBD(KL.pair) + ' 輪流踩＝走</span><span>' + KL_KBD(KL.chord) + (FIT ? ' 大衝</span>' : ' 衝刺</span>') + (TURN_KEYS ? '<span><kbd>D</kbd> <kbd>K</kbd> 轉頭</span>' : '') + '<span><kbd>' + (SPACE_FOOT ? '右鍵' : '空白鍵') + '</kbd> 屏息</span><span><kbd>' + ACT_KEY + '</kbd> 暗殺、推門閂、上下馬</span>' + (FIT ? '<span><kbd>A</kbd> <kbd>S</kbd> 側移</span><span><kbd>Z</kbd> 蹲</span>' : '');
-  if (FIT) document.querySelectorAll('dl.keys dt').forEach(dt => { const kb = dt.querySelector('kbd'); if (!kb) return; if (kb.textContent === 'E') { kb.textContent = '左鍵'; const dd = dt.nextElementSibling; dd.textContent = '走到衛兵背後，最響的一擊落下時按：放倒他；在城門，最響的一擊落下時按一下：推門閂；暗門、木馬旁也是這個鍵（E 也可以）'; dd.insertAdjacentHTML('afterend', '<dt><kbd>A</kbd> <kbd>S</kbd>・<kbd>W</kbd> <kbd>X</kbd></dt><dd>按住再踩：往左、往右側移；往前、後退。不按＝朝你看的方向</dd>'); } else if (kb.textContent === 'Alt') kb.textContent = 'Z'; });
+  if (FIT) document.querySelectorAll('dl.keys dt').forEach(dt => { const kb = dt.querySelector('kbd'); if (!kb) return; if (kb.textContent === 'E') { kb.textContent = '左鍵'; const dd = dt.nextElementSibling; dd.textContent = '走到衛兵背後，最響的一擊落下時按：放倒他；在城門，最響的一擊落下時按一下：推門閂；暗門、木馬旁也是這個鍵（E 也可以）'; dd.insertAdjacentHTML('afterend', ERGO ? '<dt>' + KL_KBD(ERGO_TK) + '・<kbd>W</kbd> <kbd>X</kbd></dt><dd>按住：往左轉、往右轉（滑鼠也能轉）；按住再踩：往前、後退。遊戲中按 K 換按鍵配置</dd>' : '<dt><kbd>A</kbd> <kbd>S</kbd>・<kbd>W</kbd> <kbd>X</kbd></dt><dd>按住再踩：往左、往右側移；往前、後退。不按＝朝你看的方向</dd>'); } else if (kb.textContent === 'Alt') kb.textContent = 'Z'; });
   if (FIT) {   // 這一版多了側移那一列，跑和蹲寫短，操作頁在 720 高的畫面放得下
     $('kRun').textContent = '配 W A S X 跑，速度快一倍，但很吵；最響的一擊才蓋得住';
     $('kCrouch').textContent = '蹲走，速度慢一半，水缸、貨堆擋得住視線；放倒、推門閂要先站起來';
@@ -7076,7 +7086,7 @@ if (FEET_Q) {
 }
 if (FEET_Q) {
   const d = document.createElement('div'); d.id = 'feetKeys';
-  d.textContent = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : FIT ? '・左鍵背刺・A S 側移・Z 蹲' : '');
+  d.textContent = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺・A S 側移・Z 蹲・K 換配置' : '');
   $('breath').appendChild(d);   // 12/23 掛進屏息欄：暫停、失敗、字卡、過關時跟著 HUD 收起來
 }
 // 返回鈕：從哪個入口進來就回哪個入口（../nav.js 決定去處，也負責換按鈕上的名稱）；沒載到或沒有入口可去就隱藏
