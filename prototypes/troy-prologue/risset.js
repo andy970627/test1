@@ -303,6 +303,11 @@
     FEET_REF_GAP: 0.5,    // 間隔這麼長時步長＝STRIDE_LEN【假設】
     FEET_LEN_MIN: 0.65,   // 最碎的步（間隔約 0.21 秒以下）× STRIDE_LEN【假設】
     FEET_LEN_MAX: 1.5,    // 最大的步 × STRIDE_LEN【假設】
+    // 12/24 被追時連按（使用者 12/24 要修）：每一步最少有 STRIDE_LEN × FEET_LEN_MIN 那麼長，踩在拍上又不算亂按，
+    //   所以 D、F 每秒按 8 下會比追兵快；空白鍵踩歪的小衝也一樣。> 0 時，被追中的踩步與踩歪的小衝合起來每秒最多這麼多公尺：
+    //   這一下的長度 ≤ 上限 × 離上一下的秒數。按得再快只是步子變碎，不吃掉按鍵。踩準的小衝、最響一擊的大衝不受限。
+    //   0＝關（規則預設，逐幀照舊）；頁面 ?huntcap= 開。數值要使用者試過才定。
+    HUNT_MASH_CAP: 0,
     // 12/15 追殺脫身（題 C，參考《潛龍諜影 V》四點）：'old'＝現行；'mgs'＝四點全開：
     //   1 方向提示：hintSignals().alertDirs 給每名燈亮衛兵相對玩家的方向（畫面畫邊緣弧形）；
     //   2 補救拍：第一次被發現時不立刻追，下一下低鼓（至少 REFLEX_LEAD 秒後）前後 REFLEX_WIN 秒內踩一步或點空白鍵＝壓下騷動；
@@ -2212,6 +2217,13 @@
       }
       // 12/2 節拍鍵的動作：跑著點＝跑的踩拍（按下那一刻就判）；其餘有方向鍵的點＝小衝（按下時在窗內就滑；窗外等放開才算踩歪）
       let hopLoud = false, runTapLoud = false;
+      /** 被追時連按的上限：這一下最多能走多長（HUNT_MASH_CAP 關著、沒被追時原樣傳回）。 */
+      const huntCap = (len) => {
+        if (!(K.HUNT_MASH_CAP > 0) || !g.hunted) return len;
+        const gap = pl.huntMoveT == null ? Infinity : t - pl.huntMoveT;
+        pl.huntMoveT = t;
+        return Math.min(len, K.HUNT_MASH_CAP * gap);
+      };
       const RB = g.runBind;
       RB.mode = K.MOVES_MODE && K.RUN_BIND_MODE ? K.RUN_BIND_MODE : 'off';
       if (beatKey) {
@@ -2237,7 +2249,9 @@
           if (press && !J.ok) continue;   // 窗外：等放開（放開算踩歪；按住不放就變屏息）
           tp.done = true;
           if (J.ok && pl.hopBeat === J.beatT) continue;   // 同一拍只算一次
-          const ok = J.ok, len = (ok ? K.HOP_LEN : K.HOP_LEN_MISS) * (crouching ? K.CROUCH_SPEED_MUL : 1);
+          const ok = J.ok;
+          let len = (ok ? K.HOP_LEN : K.HOP_LEN_MISS) * (crouching ? K.CROUCH_SPEED_MUL : 1);
+          if (!ok) len = huntCap(len);
           if (ok) pl.hopBeat = J.beatT; else hopLoud = true;
           const H = g.hop; H.combo = ok ? H.combo + 1 : 0; H.lastErr = J.err; H.lastLen = len;
           pl.hopSlide = { dx: hx / dirLen * len, dz: hz / dirLen * len, t0: t, k: 0 };
@@ -2278,6 +2292,7 @@
             let L = K.STRIDE_LEN * (crouching ? K.CROUCH_SPEED_MUL : 1);
             if (!fresh) L *= Math.min(K.FEET_LEN_MAX, Math.max(K.FEET_LEN_MIN, Math.sqrt(gap / K.FEET_REF_GAP)));
             if (mash) L *= K.MANUAL_MASH_LEN_MUL;
+            L = huntCap(L);
             let fx = mx, fz = mz;
             if (Math.hypot(fx, fz) < 1e-6) { const yw = inp.yaw != null ? inp.yaw : pl.yaw || 0; fx = -Math.sin(yw); fz = -Math.cos(yw); }   // 沒給方向：朝鏡頭正前方
             strideStepNow = { masked, beatT: masked ? nearestMaskBeat(footT, g, stepWin) : null, start: true, manual: true, foot: footNow, len: L };

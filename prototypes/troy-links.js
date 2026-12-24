@@ -100,7 +100,17 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'fit', name: 'D、F 手位配順', test: '雙腳還是 D、F，把背刺、側移、蹲改到不跟雙腳搶手指的鍵', what: '從第 2 區開始走一小段，繞到衛兵背後出手；左下角寫著這套的按鍵', look: '踩拍中用滑鼠左鍵背刺順不順；A、S 側移用不用得上；Z 蹲按不按得到', branch: 'claude/project-thread-47v3xd',
+    { id: 'huntcap', name: '被追時連按', test: '被追時 D、F 按很快，還會不會跑贏追兵', what: '開始兩秒後就有人追。先用滑鼠往右轉四分之一圈，<kbd>D</kbd>、<kbd>F</kbd> 輪流按到最快往前跑；再試一次照平常的速度踩', look: '左上角兩個數字：你和追兵誰快；正常踩的時候腳步有沒有變怪',
+      vers: [
+        { k: '上限 2.5', q: RUN + '&startZone=3&chase=1&huntcap=2.5', rec: true, note: '按再快也跑不贏' },
+        { k: '現在的版本', q: RUN + '&startZone=3&chase=1&huntcap=0', note: '每秒按 6 下以上就跑贏' },
+      ] },
+    { id: 'ringfit', name: '大圈的長度', test: '大圈還在的時候，大衝是不是都按得出來', what: '站著等最響一擊，腳下冒出大圈後 <kbd>D</kbd>＋<kbd>F</kbd> 一起按；早一點、晚一點各試幾次', look: '圈還看得到時按，有沒有衝出去',
+      vers: [
+        { k: '圈和時機一樣長', q: RUN + '&startZone=2&ring=fit', rec: true, note: '0.6 秒擴完就消失' },
+        { k: '現在的版本', q: RUN + '&startZone=2', note: '圈亮 1.5 秒，後 0.9 秒按了沒反應' },
+      ] },
+    { id: 'fit', name: 'D、F 手位配順', test: '雙腳還是 D、F，把背刺、側移、蹲改到不跟雙腳搶手指的鍵', what: '從第 2 區開始走一小段，繞到衛兵背後出手；左下角寫著這套的按鍵', look: '踩拍中用滑鼠左鍵背刺順不順；A、S 側移用不用得上；Z 蹲按不按得到',
       vers: [
         { k: '新 配順版', q: FORMAL + '&gate=hits&startZone=2&keys=fit', rec: true, note: '左鍵＝背刺、門閂、上下馬（E 也可以）；A S 側移、X 後退、Z 蹲' },
         { k: '現在的預設', q: RUN + '&startZone=2', note: 'E 背刺、Alt 蹲、不能側移' },
