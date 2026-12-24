@@ -8,6 +8,7 @@
  *
  * 區檔格式：Node 用 module.exports；瀏覽器掛 window.TroyDistricts.dNN；欄位 id、start、walls、shadows、guards、fires、botRoute，
  *   寫法同 level-troy-final.js，座標用全城座標。區界的牆和接口通道由 city-loader.js 產生，區檔不寫，也不算進牆的數量。
+ *   選填：entries（從各接口進來的落點 { port, x, z }，和 start 同標準）、sideRoutes（其他走法 { id, route }，和 botRoute 同標準）。
  *   fires、botRoute 放最外層或放在 zones[] 裡都讀得到。
  * 結果：errors＝不合格（要改），warnings＝提醒（不擋）。每一筆有 code（哪一條檢查）、msg（白話）、at（位置）。
  *
@@ -85,6 +86,9 @@ function check(file, master) {
   guards.forEach((g, i) => { if (!g || !Array.isArray(g.route) || !g.route.length || !g.route.every(isPt)) err('format', `${nameOf(g || {}, i, '衛兵')} 的 route 至少要一點，每點有 x、z`); });
   fires.forEach((q, i) => { if (!isPt(q)) err('format', `第 ${i + 1} 個火沒有 x、z`); });
   if (route.length < 2 || !route.every(isPt)) err('format', 'botRoute 至少要兩點，每點有 x、z');
+  const entries = file.entries || [], sideRoutes = file.sideRoutes || [];
+  if (!Array.isArray(entries) || !entries.every(isPt)) err('format', 'entries 要是陣列，每個有 x、z');
+  if (!Array.isArray(sideRoutes) || !sideRoutes.every((q) => q && Array.isArray(q.route) && q.route.length > 1 && q.route.every(isPt))) err('format', 'sideRoutes 要是陣列，每條的 route 至少兩點、有 x、z');
   if (errors.length) return done();
   const ids = new Set();
   for (const g of guards) {
@@ -105,7 +109,8 @@ function check(file, master) {
   for (const g of guards) for (const p of g.route) if (!inRect(R, p.x, p.z)) err('range', `衛兵 ${g.id} 的路線點 ${pt(p)} 超出 ${file.id} 的範圍`, p);
   fires.forEach((q, i) => { if (!inRect(R, q.x, q.z)) err('range', `第 ${i + 1} 個火 ${pt(q)} 超出 ${file.id} 的範圍`, q); });
   // 路線可以從接口走出去一小段（和現有七區的寫法一樣），其他地方不行
-  for (const p of route) if (!inRect(R, p.x, p.z) && !sides.some((s) => inRect(s.clear, p.x, p.z))) err('range', `botRoute 的點 ${pt(p)} 在區外，也不在接口裡`, p);
+  const routes = [{ name: 'botRoute', pts: route }, ...sideRoutes.map((q, i) => ({ name: `sideRoutes「${q.name || q.id || i + 1}」`, pts: q.route }))];
+  for (const { name, pts } of routes) for (const p of pts) if (!inRect(R, p.x, p.z) && !sides.some((s) => inRect(s.clear, p.x, p.z))) err('range', `${name} 的點 ${pt(p)} 在區外，也不在接口裡`, p);
 
   // ── 擋路判定：區內的牆加總圖的大量體（高度規則照灰模） ──
   const solids = master.solids.filter((s) => hits(s, R));
@@ -197,25 +202,27 @@ function check(file, master) {
   if (guards.length > RULES.activeGuards) warn('density', `衛兵 ${guards.length} 名，超過每區同時啟用 ${RULES.activeGuards} 名的上限，要確認載入器會分批啟用`);
 
   // ── 程式玩家路線、主線空檔 ──
-  let run = 0, runFrom = null, prev = null, hitWall = null;
   const gaps = [];
-  const closeRun = () => { if (runFrom && run > RULES.coverDist) gaps.push({ from: runFrom, len: run }); run = 0; runFrom = null; };
-  for (let s = 0; s + 1 < route.length; s++) {
-    const a = route[s], b = route[s + 1], L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(L / RULES.sample));
-    for (let k = s ? 1 : 0; k <= n; k++) {
-      const p = { x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n };
-      if (!inRect(R, p.x, p.z)) { prev = null; continue; }
-      const by = blockName(p.x, p.z), y = city.heightAt(p.x, p.z);
-      if (by && by !== hitWall) err('route', `botRoute 第 ${s + 1} 段在 ${pt(p)} 撞到${by}`, p);
-      else if (!by && prev && Math.abs(y - prev.y) > GB.STEP_MAX) err('route', `botRoute 第 ${s + 1} 段在 ${pt(p)} 高差 ${f1(Math.abs(y - prev.y))} 公尺，跨不過去`, p);
-      hitWall = by;
-      if (cover.some((c) => distTo(c, p.x, p.z) <= GB.COVER_R)) closeRun();
-      else { if (runFrom && prev) run += Math.hypot(p.x - prev.x, p.z - prev.z); else if (!runFrom) runFrom = p; }
-      prev = { x: p.x, z: p.z, y };
+  for (const { name, pts } of routes) {
+    let run = 0, runFrom = null, prev = null, hitWall = null;
+    const closeRun = () => { if (runFrom && run > RULES.coverDist) gaps.push({ name, from: runFrom, len: run }); run = 0; runFrom = null; };
+    for (let s = 0; s + 1 < pts.length; s++) {
+      const a = pts[s], b = pts[s + 1], L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(L / RULES.sample));
+      for (let k = s ? 1 : 0; k <= n; k++) {
+        const p = { x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n };
+        if (!inRect(R, p.x, p.z)) { prev = null; continue; }
+        const by = blockName(p.x, p.z), y = city.heightAt(p.x, p.z);
+        if (by && by !== hitWall) err('route', `${name} 第 ${s + 1} 段在 ${pt(p)} 撞到${by}`, p);
+        else if (!by && prev && Math.abs(y - prev.y) > GB.STEP_MAX) err('route', `${name} 第 ${s + 1} 段在 ${pt(p)} 高差 ${f1(Math.abs(y - prev.y))} 公尺，跨不過去`, p);
+        hitWall = by;
+        if (cover.some((c) => distTo(c, p.x, p.z) <= GB.COVER_R)) closeRun();
+        else { if (runFrom && prev) run += Math.hypot(p.x - prev.x, p.z - prev.z); else if (!runFrom) runFrom = p; }
+        prev = { x: p.x, z: p.z, y };
+      }
     }
+    closeRun();
   }
-  closeRun();
-  for (const q of gaps) warn('beat', `主線從 ${pt(q.from)} 起連續 ${f1(q.len)} 公尺旁邊 ${GB.COVER_R} 公尺內沒有影子或矮掩體，可能只是在走路`, q.from);
+  for (const q of gaps) warn('beat', `${q.name} 從 ${pt(q.from)} 起連續 ${f1(q.len)} 公尺旁邊 ${GB.COVER_R} 公尺內沒有影子或矮掩體，可能只是在走路`, q.from);
   const nearPort = (p) => sides.some((s) => distTo(s.clear, p.x, p.z) <= 1);
   const ends = [route[0], route[route.length - 1]].filter((p) => !nearPort(p));
   if (ends.length) warn('route', `botRoute 有一端不在接口旁：${ends.map(pt).join('、')}（起點區和終點區可以忽略）`);
@@ -233,12 +240,14 @@ function check(file, master) {
 
   // ── 起點：在區內、不卡牆、站在影子裡 ──
   if (!isPt(file.start)) err('start', '缺 start（進這區的落點，要有 x、z）');
-  else if (!inRect(R, file.start.x, file.start.z)) err('start', `start ${pt(file.start)} 在區外`, file.start);
-  else {
-    const by = blockName(file.start.x, file.start.z);
-    if (by) err('start', `start ${pt(file.start)} 卡在${by}`, file.start);
-    if (!shadows.some((q) => inRect(q, file.start.x, file.start.z))) err('start', `start ${pt(file.start)} 不在影子裡`, file.start);
+  for (const q of [file.start && { name: 'start', p: file.start }, ...entries.map((e) => ({ name: `從 ${e.port || '？'} 進來的落點`, p: e }))]) {
+    if (!q || !isPt(q.p)) continue;
+    if (!inRect(R, q.p.x, q.p.z)) { err('start', `${q.name} ${pt(q.p)} 在區外`, q.p); continue; }
+    const by = blockName(q.p.x, q.p.z);
+    if (by) err('start', `${q.name} ${pt(q.p)} 卡在${by}`, q.p);
+    if (!shadows.some((h) => inRect(h, q.p.x, q.p.z))) err('start', `${q.name} ${pt(q.p)} 不在影子裡`, q.p);
   }
+  for (const e of entries) if (!sides.some((s) => s.id === e.port)) err('start', `entries 的接口「${e.port}」不是這一區的`);
 
   // ── 其他約定 ──
   walls.forEach((w, i) => {

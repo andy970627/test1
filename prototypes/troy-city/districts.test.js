@@ -43,6 +43,8 @@ const MORE = {
     d.walls.push({ x0: 200, z0: 209, x1: 206, z1: 210, name: '北封' }, { x0: 200, z0: 230, x1: 206, z1: 231, name: '南封' }, { x0: 206, z0: 214, x1: 207, z1: 226, name: '東封' });
   }],
   '起點不在影子裡': ['start', (d) => { d.start = { x: 241, z: 176 }; }],
+  '別的接口落點不在影子裡': ['start', (d) => { d.entries = [{ port: 'p06-08', x: 288, z: 220 }]; }],
+  '其他走法撞牆': ['route', (d) => { d.sideRoutes = [{ id: 'x', route: [{ x: 203, z: 220 }, { x: 220, z: 208 }] }]; }],
   '沒有起點': ['start', (d) => { delete d.start; }],
   '缺欄位': ['format', (d) => { delete d.shadows; }],
   '座標不是數字': ['format', (d) => { d.walls[0].x1 = NaN; }],
