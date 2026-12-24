@@ -100,6 +100,14 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'lowdrum', name: '鼓聲改低沉', test: '哪一種鼓最像神殿前守夜的祭鼓，低沉、不像日本小鼓', what: '走著走著按 <kbd>G</kbd> 換鼓，畫面上方會寫現在是哪一種；按 <kbd>L</kbd> 換撥弦。建議戴耳機，再用筆電喇叭聽一次', look: '聽起來像哪個地方、哪個年代的聲音；拍子還跟不跟得上',
+      vers: [
+        { k: '大皮鼓', q: RUN + '&startZone=3&drum=1', rec: true, note: '低沉、拍點仍清楚；按 G 輪流換四種和現在的鼓' },
+        { k: '遠處祭鼓', q: RUN + '&startZone=3&drum=2', note: '最沉、餘音最長' },
+        { k: '木身鼓', q: RUN + '&startZone=3&drum=3', note: '最短促，拍點最清楚' },
+        { k: '放大的框鼓', q: RUN + '&startZone=3&drum=4', note: '和現在最接近，只是降低' },
+        { k: '現在的鼓', q: RUN + '&startZone=3&drum=0', note: '老師聽成日本小鼓的那版' },
+      ] },
     { id: 'startfar', name: '第 2 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 40 秒左右看衛兵走動，再照平常的方式走過這一區', look: '站著看字安不安心；衛兵走遠一點後，這一區會不會太輕鬆',
       vers: [
         { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=2&startfar=1', rec: true, note: '早 4 公尺回頭' },
