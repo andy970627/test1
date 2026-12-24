@@ -100,12 +100,20 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'etipkill', name: '背後放倒的 E 鍵', test: 'E 鍵要不要幫你提示「現在按」的時機', what: '衛兵背對你站著。走到他背後，等最響的一擊落下按 <kbd>E</kbd>', look: '鍵一直亮著會不會害你太早按；只在那一下才亮，來不來得及反應',
+    { id: 'huntcap', name: '被追時連按', test: '被追時 D、F 按很快，還會不會跑贏追兵', what: '開始兩秒後就有人追。先用滑鼠往右轉四分之一圈，<kbd>D</kbd>、<kbd>F</kbd> 輪流按到最快往前跑；再試一次照平常的速度踩', look: '左上角兩個數字：你和追兵誰快；正常踩的時候腳步有沒有變怪',
       vers: [
-        { k: '平常半透明，最響一擊變亮', q: FORMAL + '&lab=backstab&etipkill=glow', rec: true },
-        { k: '一直亮著', q: FORMAL + '&lab=backstab', note: '現在的預設' },
-        { k: '只在最響一擊出現', q: FORMAL + '&lab=backstab&etipkill=beat', note: '只亮約 0.6 秒' },
-        { k: '舊版 沒有鍵', q: FORMAL + '&lab=backstab&etip=old' },
+        { k: '上限 2.5', q: RUN + '&startZone=3&chase=1&huntcap=2.5', rec: true, note: '按再快也跑不贏' },
+        { k: '現在的版本', q: RUN + '&startZone=3&chase=1&huntcap=0', note: '每秒按 6 下以上就跑贏' },
+      ] },
+    { id: 'ringfit', name: '大圈的長度', test: '大圈還在的時候，大衝是不是都按得出來', what: '站著等最響一擊，腳下冒出大圈後 <kbd>D</kbd>＋<kbd>F</kbd> 一起按；早一點、晚一點各試幾次', look: '圈還看得到時按，有沒有衝出去',
+      vers: [
+        { k: '圈和時機一樣長', q: RUN + '&startZone=2&ring=fit', rec: true, note: '0.6 秒擴完就消失' },
+        { k: '現在的版本', q: RUN + '&startZone=2', note: '圈亮 1.5 秒，後 0.9 秒按了沒反應' },
+      ] },
+    { id: 'fit', name: 'D、F 手位配順', test: '雙腳還是 D、F，把背刺、側移、蹲改到不跟雙腳搶手指的鍵', what: '從第 2 區開始走一小段，繞到衛兵背後出手；左下角寫著這套的按鍵', look: '踩拍中用滑鼠左鍵背刺順不順；A、S 側移用不用得上；Z 蹲按不按得到',
+      vers: [
+        { k: '新 配順版', q: FORMAL + '&gate=hits&startZone=2&keys=fit', rec: true, note: '左鍵＝背刺、門閂、上下馬（E 也可以）；A S 側移、X 後退、Z 蹲' },
+        { k: '現在的預設', q: RUN + '&startZone=2', note: 'E 背刺、Alt 蹲、不能側移' },
       ] },
     { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '直接從第 2 區開始，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
       vers: [
@@ -130,10 +138,22 @@
       ] },
     { id: 'report', name: '暫停時試看試聽', pr: 106, test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
+    { id: 'solid', name: '柱子、火盆會不會擋路', test: '帳篷柱、火盆、木馬的腿改成會擋路，走起來順不順、會不會礙事', what: '從窄巷開始，貼著布篷的柱子走，再正對柱子走一次；想看火盆就按「廣場」那版', look: '碰到柱子會從旁邊滑過去，不會穿過去，也不該整個人頂住',
+      vers: [
+        { k: '會擋路 窄巷', q: RUN + '&startZone=5&solid=1', rec: true, note: '柱子最多的一區' },
+        { k: '會擋路 廣場', q: RUN + '&startZone=3&solid=1', note: '廣場那名衛兵改走火盆北邊' },
+        { k: '現況 穿得過', q: RUN + '&startZone=5' },
+      ] },
+    { id: 'soundviz', name: '踩歪的聲音傳多遠', pr: 152, test: '地面格線亮起往外傳，看不看得懂聲音傳到哪裡', what: '從廣場開始，故意不照拍子踩一步，再照拍子踩一步比較', look: '看得出聲音有沒有傳到衛兵腳下嗎？會不會太搶眼',
+      vers: [
+        { k: '有格子傳聲', q: RUN + '&startZone=3', rec: true, note: '現在的預設' },
+        { k: '原本 沒有', q: RUN + '&startZone=3&sv=0' },
+      ] },
     { id: 'huntnav', name: '追你的衛兵會不會繞路', pr: 116, test: '躲到建築另一側時，追你的衛兵該被擋住，還是繞過來', what: '故意踩錯拍讓衛兵追你，再繞著酒館或車子跑', look: '他頂在牆邊，還是從旁邊繞過來',
       vers: [
-        { k: '現況 不會繞', q: RUN + '&startZone=4', rec: true, note: '躲到建築後面常能甩掉他' },
-        { k: '會繞', q: RUN + '&startZone=4&nav=hunt', note: '難很多，幾乎都追得到' },
+        { k: '原本 不會繞', q: RUN + '&startZone=4&nav=patrol', note: '躲到東西後面，他會頂著牆走不過來' },
+        { k: '會繞，繞路時慢一點', q: RUN + '&startZone=4', rec: true, note: '現在的預設；不會再卡牆；躲進影子還是甩得掉' },
+        { k: '會繞，全速', q: RUN + '&startZone=4&nav=hunt', note: '同樣會繞，追得再緊一點' },
       ] },
   ];
   function trialUrl(t, v) {
