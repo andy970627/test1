@@ -5,7 +5,8 @@
 //   (3) 剛落地幾秒不收「爬回木馬」那一下，牌子把動作寫出來；爬回去只重做練習清單，不重播最前面的四步。
 //   (4) 區名下面一行寫這一區要去哪；路不在眼前、或連著幾步頂著牆，就說往哪邊轉。
 //   (5) 走到門閂旁才說怎麼推；推早了、推慢了分開講。
-//   全部在畫面層：暗門用規則原本就有的 bellyHold，沒有動規則和玩法數值。
+//   前五項都在畫面層：暗門用規則原本就有的 bellyHold，沒有動玩法數值。
+//   (6) 按鍵下木馬時，同伴等下一次最響一擊才開門（規則 BELLY_HAND_WAIT，主檔開），這裡說一句在等什麼；?dropwait=0 退回立刻開。
 (function () {
   'use strict';
   // 每一區要去哪：照關卡資料的出口寫（第 1 區在木馬裡，由練習清單帶）
@@ -14,6 +15,7 @@
     kill: '按住 空白鍵 別出聲，E 變亮再按', stand: '先放開 Alt 站起來，才能從背後放倒他',
     latch: '等最響一擊落下，按 E 推門閂', early: '太早了，等最響一擊落下再按', late: '慢了一點，等下一次最響一擊',
     skip: '想先走也行：走到前端的暗門，按 E 爬下去', done: '都會了。走到前端的暗門，按 E 爬下去。', horse: '爬回木馬',
+    wait: '同伴握住木栓了，等最響一擊落下就開',
   };
   const LAND_S = 4;                                  // 落地後這麼久，左鍵不會把人送回木馬
   const SKIP_S = 40;                                 // 練習做這麼久還沒做完，說一次可以先走
@@ -54,11 +56,11 @@
 
       const cur = {}, ids = [];
       /** 同一組只留最新的一句（「太早了」還在畫面上時按慢了，就換成「慢了一點」） */
-      function say(group, text, valid) {
+      function say(group, text, valid, now) {   // now＝腹中的開場節奏也不等，馬上換上去
         cur[group] = text; if (!ids.includes(text)) ids.push(text);
         const id = String(ids.indexOf(text)), h = host.hint.state(), hold = !!(READ && READ.hold);
         if (hold) READ.URGENT.add('feat-newbie-' + id);                 // 停久一點開著時：直接換上去，不排在教學句後面
-        if (h.cur !== text && !h.queue.includes(text)) host.hint.say(text, g => cur[group] === text && valid(g), !hold, id);
+        if (h.cur !== text && !h.queue.includes(text)) host.hint.say(text, g => cur[group] === text && valid(g), now || !hold, id);
       }
       const bump = makeBump();
       let landAt = null, listT = 0, skipSaid = false, zone = null, way = 0, lookT = 0, steps = null, blindEnd = -9, wasBlind = false, kills = 0, last = '';
@@ -94,6 +96,7 @@
           const g = host.game();
           if (e.a === 'trapdoor') landAt = g.time;
           else if (e.a === 'horse_return') { landAt = null; listT = 0; }
+          else if (e.a === 'belly_ready' && e.hand) say('skip', TXT.wait, q => q.player.inBelly && !(q.belly && q.belly.open), true);   // 按了要等幾秒，不說會像沒反應
           else if (e.a === 'takedown') kills++;
           else if (e.a === 'latch' && near() === 'latch') { say('miss', missText(g.time - blindEnd), q => near() === 'latch' && !(q.gate && q.gate.open)); }
         },

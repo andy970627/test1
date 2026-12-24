@@ -102,7 +102,7 @@
   var TRIALS = [
     { id: 'newbie', name: '新手最容易卡住的五處', test: '第一次玩的人知不知道現在要做什麼', what: '從木馬裡開始：故意踩歪幾下，看練習沒做完會不會掉下去；再走到衛兵背後、走到城門門閂旁各試一次', look: '背後那句「按住空白鍵別出聲」來不來得及看；區名下面的目標和「路在左邊」會不會太囉嗦',
       vers: [
-        { k: '改過的 從木馬開始', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=1', rec: true, note: '練習沒做完，暗門不會自己開' },
+        { k: '改過的 從木馬開始', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=1', rec: true, note: '練習沒做完，暗門不會自己開；按了會等最響一擊才下去' },
         { k: '改過的 衛兵背後', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=5', note: '衛兵在左前方，背對你' },
         { k: '改過的 城門', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=7', note: '走到門閂旁才說怎麼推' },
         { k: '現在的版本', q: FORMAL + '&gate=hits&pack=all&read=1&startZone=1', note: '踩歪幾次或等一陣子就掉下去' },

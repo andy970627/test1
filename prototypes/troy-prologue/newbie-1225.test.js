@@ -49,3 +49,38 @@ test('feat-read.js 要先載入，基本引導打勾才會停久一點', () => {
   const h = read('index.html'); assert.ok(h.indexOf('src="feat-read.js"') < h.indexOf('src="feat-basics.js"'));
 });
 test('字句不出現秒數、公尺', () => { for (const t of [...Object.values(N.TXT), ...Object.values(N.GOALS)]) assert.doesNotMatch(t, /\d|秒|公尺/); });
+
+// ---- 按鍵下木馬：等下一次最響一擊才開門（規則 BELLY_HAND_WAIT，頁面 ?newbie=1 開） ----
+function atDoor(T) {
+  const g = R.createLevel({ level: R.resolveLevel(JSON.parse(JSON.stringify(LV))), startZone: 1, T: { COVER_MODE: true, HORSE_MODE: true, ...T } });
+  const ex = LV.zones[1].exit, o = { g, t: 0, ev: [], step(inp) { g.step(o.t, inp); o.ev.push(...g.drain()); o.t += 1 / 60; } };
+  o.step({}); g.player.x = ex.x; g.player.z = ex.z;
+  while (g.cycle.blind || o.t < 3) o.step({ bellyHold: true });
+  return o;
+}
+test('按鍵下木馬：預設關，按了立刻開', () => {
+  assert.equal(R.createLevel({}).T.BELLY_HAND_WAIT, false);
+  const o = atDoor({}); o.step({ bellyHold: true, takedown: true }); assert.equal(o.g.belly.open, true);
+});
+test('按鍵下木馬：開了之後等最響一擊才開；引導的「先別開門」不會把這次按鍵洗掉，連按只算一次', () => {
+  const o = atDoor({ BELLY_HAND_WAIT: true });
+  o.step({ bellyHold: true, takedown: true }); assert.equal(o.g.belly.open, false, '按了先不開');
+  let n = 0;
+  while (!o.g.belly.open && n++ < 60 * 15) { o.step({ bellyHold: true, takedown: n === 30 }); if (!o.g.cycle.blind) assert.equal(o.g.belly.open, false, '最響一擊以外不開'); }
+  assert.equal(o.g.belly.open, true, '15 秒內一定等得到'); assert.equal(o.g.cycle.blind, true);
+  assert.equal(o.ev.filter(e => e.a === 'belly_ready' && e.hand).length, 1);
+});
+test('按鍵下木馬：Enter 略過照舊立刻開，等到一半也可以', () => {
+  const o = atDoor({ BELLY_HAND_WAIT: true }); o.step({ bellyHold: true, takedown: true }); o.step({ bellyOpen: true }); assert.equal(o.g.belly.open, true);
+});
+test('落地後 2 秒內不會被注意：每 5 秒按一次、共 18 次，立刻開 4 次會、等鼓 0 次', () => {
+  const { PAGE_T } = require('../../tools/telemetry/feet-player.js'), lv = R.resolveLevel(JSON.parse(JSON.stringify(LV))), ex = lv.zones[1].exit;
+  const run = wait => { let bad = 0; for (let at = 5; at <= 90; at += 5) {
+    const g = R.createLevel({ seed: 1, t0: 0, level: lv, T: { ...PAGE_T, BELLY_HAND_WAIT: wait }, startZone: 1 }); let t = 0, land = null; g.step(0, {});
+    while (t < at + 20 && !(land != null && t - land > 2)) { t += 1 / 60; if (g.player.inBelly) { g.player.x = ex.x; g.player.z = ex.z; }
+      g.step(t, { bellyHold: g.player.inBelly && !g.belly.open, takedown: t >= at && t - 1 / 60 < at }); for (const e of g.drain()) if (e.a === 'trapdoor') land = t; }
+    assert.ok(land != null, '第 ' + at + ' 秒按，要下得去'); if (g.guards.some(q => q.active && q.state !== 'patrol')) bad++;
+  } return bad; };
+  assert.equal(run(false), 4); assert.equal(run(true), 0);
+});
+test('頁面：?newbie=1 才開等鼓，?dropwait=0 退回', () => { assert.match(read('index.html'), /get\('newbie'\) === '1' && URLQ\.get\('dropwait'\) !== '0'\) opts\.T\.BELLY_HAND_WAIT = true/); });
