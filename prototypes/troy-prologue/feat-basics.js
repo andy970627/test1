@@ -1,4 +1,4 @@
-// 新功能檔：最開始的基礎操作引導（使用者 12/24：「教學部分最一開始有更互動式的引導，在偏最基礎的操作」）。約定：docs/process/architecture.md 第 6 節。
+// 新功能檔：最開始的基本操作引導（使用者 12/24：「教學部分最一開始有更互動式的引導，在偏最基本的操作」）。約定：docs/process/architecture.md 第 6 節。
 //   腹中練習清單（index.html 的 TEACH_ITEMS）之前，先一次教一個動作：轉頭看左右 → 左腳踩一下 → 右腳踩一下 → 兩腳輪流跟著鼓走四步。
 //   做到了當場打勾、響一聲，才換下一個；按 Enter 全部略過。做完或略過才接原本的練習清單，走出木馬就自己收掉。
 //   只在 ?basics=1 開（?pack=all 會補上），?basics=0 或沒帶＝照舊直接進練習清單。鍵名由主檔給，換按鍵配置會跟著變。
@@ -31,7 +31,7 @@
         return pass(want === 'L' ? '左腳踏出去了。' : '右腳也會了。');
       }
       if (F.step !== 3) return false;
-      if (side === F.last) { F.note = '同一隻腳了，換另一隻。'; return false; }
+      if (side === F.last) { F.note = '同一邊的腳了，換另一腳。'; return false; }
       F.last = side; F.n++; F.on.push(false); F.note = '';
       if (F.n >= WALK_NEED) pass('會走了。');
       return true;

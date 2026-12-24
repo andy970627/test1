@@ -1,4 +1,4 @@
-// 12/24 最開始的基礎操作引導與測試入口的版本切換
+// 12/24 最開始的基本操作引導與測試入口的版本切換
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const { makeFlow, WALK_NEED } = require('./feat-basics.js'), { apply } = require('./feat-pack.js');
 const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
@@ -10,7 +10,7 @@ test('一次一個：左右都看過、左腳、右腳、輪流四步，做到�
   assert.equal(F.foot('R'), false); assert.match(F.note, /右腳/); assert.equal(F.wait, false);
   F.foot('L'); assert.ok(F.wait); F.next();
   F.foot('R'); assert.ok(F.wait); F.next();
-  F.foot('L'); F.foot('L'); assert.equal(F.n, 1, '同一隻腳不算');
+  F.foot('L'); F.foot('L'); assert.equal(F.n, 1, '同一邊的腳不算');
   assert.ok(F.beat()); assert.equal(F.beat(), false, '一步只亮一次');
   for (const s of ['R', 'L', 'R']) F.foot(s);
   assert.equal(F.n, WALK_NEED); assert.ok(F.wait); F.next(); assert.ok(F.done);
