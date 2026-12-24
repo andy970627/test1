@@ -26,6 +26,11 @@ test('字級：暫停、大廳、失敗後快問、過關也有放大', () => {
   for (const sel of ['#pause .dkBox', '.dkBox #survey', '.feat-lobby .lbPanel', '.feat-lobby .torch b', ':is(#pause, #fail, #win) .dkBox .btns button']) assert.ok(READ.CSS.includes('html.bigText body ' + sel), sel);
 });
 
+test('大廳：面板開著時標題讓到面板右邊，讓的距離等於面板寬', () => {
+  const w = READ.CSS.match(/\.lbPanel \{ width: (min\([^;]+\));/)[1];
+  assert.ok(READ.CSS.includes('.feat-lobby:has(.lbPanel:not([hidden])) .lbTitle { left: calc(4% + ' + w + '); }'));
+});
+
 test('停留：最少 6 秒、字越多越久', () => {
   assert.equal(READ.holdMs('空白鍵 屏息'), 6000);
   assert.equal(READ.holdMs('連按跑不贏他，柱子也擋不住他，要躲進暗處'), 2500 + 300 * 18);

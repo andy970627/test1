@@ -70,6 +70,10 @@ html.bigText body .dkBox #survey :is(textarea, .row button) { font-size: max(16p
 html.bigText body .feat-lobby .lbTitle p, html.bigText body .feat-lobby .lbFoot, html.bigText body .feat-lobby .lbSkip { font-size: max(15px, ${vh(30)}); }
 html.bigText body .feat-lobby .torch b { font-size: max(20px, ${vh(42)}); }
 html.bigText body .feat-lobby .lbPanel { width: min(max(440px, ${vh(960)}), 92vw); max-height: calc(100vh - ${vh(64)}); }
+html.bigText body .feat-lobby .lbPanel { background: rgb(18,22,36); }   /* 不透明：放大後會疊到火把，免得火把的字透上來 */
+/* 面板開著時，標題讓到面板右邊置中；畫面不夠寬放不下就先收起標題 */
+html.bigText body .feat-lobby:has(.lbPanel:not([hidden])) .lbTitle { left: calc(4% + min(max(440px, ${vh(960)}), 92vw)); }
+@media (max-aspect-ratio: 149/100), (max-width: 900px) { html.bigText body .feat-lobby:has(.lbPanel:not([hidden])) .lbTitle { visibility: hidden; } }
 html.bigText body .feat-lobby .lbPanel h2 { font-size: max(28px, ${vh(50)}); }
 html.bigText body .feat-lobby .lbPanel :is(.sub, dt, dd, .note), html.bigText body .feat-lobby .lbSet > :is(label, .mrow), html.bigText body .feat-lobby .lbSet :is(label, select, .mlabel) { font-size: max(15px, ${vh(28)}); line-height: 1.45; }
 html.bigText body .feat-lobby .lbPanel input[type=range] { width: min(${vh(320)}, 100%); }
