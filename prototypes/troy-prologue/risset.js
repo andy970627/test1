@@ -2941,7 +2941,7 @@
       }
       // 12/15 地形甲：區號跟著玩家位置。往前踏進還沒到過的區（而且沒被追）才算進區（區名、存檔點、教學）；回頭或被追時只換區號
       if (openTerrain() && !pl.inBelly && g.phase === 'play') {
-        const zx = zoneOfX(pl.x, pl.z), fresh = NAV ? !visited.has(zx) : zx > g.checkpoint;   // 大城有岔路，「新的區」看有沒有去過，不看區號大小
+        const zx = zoneOfX(pl.x, pl.z), fresh = NAV ? !visited.has(zx) : zx > g.checkpoint;   // 大城不只一條路，「新的區」看有沒有去過，不看區號大小
         if (zx != null && zx >= (NAV ? 1 : 2)) {
           if (fresh && !g.hunted) enterZone(zx);
           else if (zx !== g.zone) { g.zone = zx; setActive(); refreshAid(); emit('sfx', 'zone_walk', { from: g.checkpoint, zone: zx }); }
