@@ -171,6 +171,25 @@ public static partial class ProceduralAudio
         return Make("GiantStep", data);
     }
 
+    /// <summary>巨人被打中的悶哼：0.45 秒、閉著嘴往下掉的低音（泛音讓筆電喇叭也聽得到），比怒吼短很多。</summary>
+    public static AudioClip GiantGrunt()
+    {
+        const float seconds = 0.45f;
+        var data = new float[(int)(SampleRate * seconds)];
+        var rng = new System.Random(23);
+        float phase = 0f, breath = 0f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            phase += 2f * Mathf.PI * Mathf.Lerp(105f, 68f, t / seconds) / SampleRate;
+            breath += 0.12f * ((float)rng.NextDouble() * 2f - 1f - breath);
+            float envelope = Mathf.Clamp01(t / 0.03f) * Mathf.Clamp01((seconds - t) / 0.2f);
+            float voice = 0.4f * Mathf.Sin(phase) + 0.25f * Mathf.Sin(2f * phase) + 0.15f * Mathf.Sin(3f * phase);
+            data[i] = envelope * (voice + 0.5f * breath);
+        }
+        return Make("GiantGrunt", data);
+    }
+
     /// <summary>巨人雙手掃過地面：0.6 秒、先強後弱的粗糙摩擦。</summary>
     public static AudioClip GiantSweep()
     {

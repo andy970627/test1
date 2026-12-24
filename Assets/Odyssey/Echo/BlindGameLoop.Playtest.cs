@@ -18,6 +18,7 @@ public enum PlaytestScene
     Shore,      // 直接鑽出去到岸邊
     Death,      // 被巨人摸到（死亡畫面）
     Verse,      // 宙斯法則的吟遊詩句提示
+    ThunderHit, // 偷襲後 1 秒，雷鳴過場中再打中他一次：悶響、悶哼、提示
 }
 
 public partial class BlindGameLoop
@@ -74,6 +75,9 @@ public partial class BlindGameLoop
             case PlaytestScene.Verse:
                 Hint(HintKind.FirstStone);
                 break;
+            case PlaytestScene.ThunderHit:
+                StartCoroutine(ThunderHitTest(new System.Numerics.Vector2(p.x, p.z)));
+                break;
         }
         Debug.Log($"[PLAYTEST] ran {scene}");
         return true;
@@ -88,6 +92,13 @@ public partial class BlindGameLoop
         return $"phase={State.Phase} t={Dawn.Elapsed:0.0} player=({p.x:0.0},{p.z:0.0}) giant=({g.X:0.0},{g.Y:0.0}) " +
                $"state={Cyclops?.Brain.State} open={Slide.Opening:0.00} favor={Favor.Has} tremble={Favor.Tremble} " +
                $"terror={Terror.Layer} hint={hint} essential={Essential.Step} onShore={onShore}";
+    }
+
+    System.Collections.IEnumerator ThunderHitTest(System.Numerics.Vector2 playerAt)
+    {
+        Ambush(playerAt);
+        yield return new WaitForSeconds(1f);
+        OnCyclopsHit(Cyclops.HeadPosition);
     }
 
     bool EnsureNight()

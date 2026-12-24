@@ -35,7 +35,7 @@ public class DebugPanel : MonoBehaviour
     {
         var parts = new System.Collections.Generic.List<string>();
         foreach (var sc in PlaytestDriver.Shortcuts)
-            parts.Add($"{sc.Key} {sc.Label}");
+            parts.Add($"{sc.Key.ToString().Replace("Digit", "")} {sc.Label}");
         return "實測捷徑：" + string.Join("・", parts);
     }
     int cachedFontSize = -1;

@@ -135,9 +135,14 @@ public partial class BlindGameLoop
     {
         if (State.Phase != LoopPhase.Night || !Cyclops.Active)
             return;
+        // 打中了一定有回應，不管接下來怎麼判。
+        sounds.PlayGiantHit(point);
         // 雷鳴過場中：命中不判定（不然又是一次偷襲、又降一次雷）。
         if (Time.time < thunderFrozenUntil)
+        {
+            Hint(HintKind.HitNoThunder);
             return;
+        }
         CyclopsBrain brain = Cyclops.Brain;
         // 過場之後的衝刺也不是循著你的聲音而來：brain.ThunderDriven 讓 ZeusLaw 判偷襲，補打不能贖回（期末修正總表 #2）。
         ZeusVerdict verdict = ZeusLaw.Judge(brain, Flags.ZeusLaw);

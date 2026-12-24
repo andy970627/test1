@@ -21,7 +21,7 @@ public class SoundPlayer : MonoBehaviour
     AudioLowPassFilter giantFilter;
     AudioSource giantVoice, local;
     Func<float> openingFraction;
-    AudioClip giantStep, giantSweep, chew, footStep, heavyStep, pant, rockImpact;
+    AudioClip giantStep, giantSweep, chew, giantGrunt, footStep, heavyStep, pant, rockImpact;
     AudioClip slingSnap, slingStretch, thunder, owl, wings, fire, cries, lowChord, gust;
     AudioSource seabirds;
     AudioClip clap, stone, grind, heavy, slip, wedge, pail, soft, hay, scrape, wedgePulled, twang, arrowHit;
@@ -41,6 +41,7 @@ public class SoundPlayer : MonoBehaviour
         giantStep = ProceduralAudio.GiantStep();
         giantSweep = ProceduralAudio.GiantSweep();
         chew = ProceduralAudio.Chew();
+        giantGrunt = ProceduralAudio.GiantGrunt();
         footStep = ProceduralAudio.FootStep();
         heavyStep = ProceduralAudio.HeavyStep();
         pant = ProceduralAudio.Gasp();
@@ -139,6 +140,16 @@ public class SoundPlayer : MonoBehaviour
                 PlayGiant(chew, Random.Range(0.9f, 1.1f), 0.8f);
                 break;
         }
+    }
+
+    /// <summary>
+    /// 石子或箭打中巨人：打中處一聲悶響，加他身上一聲悶哼。直接播、不經過 SoundBus：
+    /// 巨人不會因此「聽見你」，也不會照亮四周。
+    /// </summary>
+    public void PlayGiantHit(Vector3 at)
+    {
+        Play(soft, at, 0.7f, Random.Range(0.6f, 0.7f), 3f, GiantMax);
+        PlayGiant(giantGrunt, Random.Range(0.92f, 1.05f), 1f);
     }
 
     void PlayGiant(AudioClip clip, float pitch, float volume)

@@ -154,6 +154,7 @@ namespace Odyssey.Core
             HintKind.Ambush => "ambush",
             HintKind.FavorRegained => "athena",
             HintKind.Horse => "ambush",
+            HintKind.HitNoThunder => "ambush",
             _ => null,
         };
     }
