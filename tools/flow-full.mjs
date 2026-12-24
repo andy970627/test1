@@ -17,6 +17,7 @@ const require = createRequire(import.meta.url);
 const { makeFeetWorld, PAGE_T } = require('./telemetry/feet-player.js');
 const R = require('../prototypes/troy-prologue/risset.js');
 const { makeBot, forBotLevel } = require('../prototypes/troy-prologue/bot.js');
+const { overlaps, SEL, KNOWN } = require('./overlap-scan.js');
 
 const FPS = 60, CHUNK = 120, RENDER_EVERY = 12, MAX_FAILS = 8, MAX_GAME_S = 1500, STALL_S = 150;   // STALL_S：遊戲裡這麼久都沒進新的區、沒換畫面也沒被抓，就當卡死，不用等到逾時（正常一區不到 40 秒）
 
@@ -122,15 +123,22 @@ export const PACK_T = { final: PATROL, safe: PATROL, low: PATROL, all: { HUNT_MA
 export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {}) {
   const T = 'full', t0 = Date.now();
   // 發表入口的參數，加 lobby=1（自動化瀏覽器預設不開大廳）、nolock=1（不鎖滑鼠）
-  const page = await h.open(T, 'map=final&art=3&clean=1&aid=on&lobby=1&nolock=1' + (h.pack ? '&pack=' + h.pack : '') + (h.query ? '&' + h.query : ''), { init: installClock, viewport: { width: 640, height: 360 } });
+  // overlap：每半秒看一次畫面文字有沒有疊在一起；要用真的畫面大小，也不帶 clean=1（發表用的收起會少掉換版按鈕）
+  const page = await h.open(T, 'map=final&art=3&aid=on&lobby=1&nolock=1' + (h.overlap ? '' : '&clean=1') + (h.pack ? '&pack=' + h.pack : '') + (h.query ? '&' + h.query : ''), { init: installClock, viewport: h.overlap || { width: 640, height: 360 } });
   await page.evaluate(installDriver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY, pageKeys: [...Object.keys(PAGE_T), 'HUNT_MASH_CAP'] });
   await page.evaluate(() => window.__full.idle(60));
   const torches = await page.evaluate(() => document.querySelectorAll('.lbTorches .torch').length);
   await page.keyboard.press('Enter');
   let s = null, z0 = -1, far = '', farAt = 0;
+  const hit = {}, scan = () => page.evaluate(([f, sel]) => new Function('return ' + f)()(sel), [overlaps.toString(), SEL]);
   while (Date.now() - t0 < wallMs) {
     s = await page.evaluate((n) => window.__full.run(n), CHUNK);
     if (s.zone !== z0) { z0 = s.zone; await h.shot(page, 'full-第' + z0 + '區'); }
+    if (h.overlap) {
+      let found = await scan();
+      if (found.some((o) => !hit[o.k])) { await new Promise((r) => setTimeout(r, 700)); found = await scan(); }   // 淡入淡出走真的時間，等它停了再算
+      for (const o of found) if (!hit[o.k]) { hit[o.k] = `第 ${s.zone} 區 ${s.vt} 秒 ${o.k}：${o.d}`; await h.shot(page, 'full-疊字-' + Object.keys(hit).length); }
+    }
     const at = [s.zones.length, s.fails.length, s.phase, s.story].join();
     if (at !== far) { far = at; farAt = s.vt; }
     if (s.vt - farAt > STALL_S) break;
@@ -144,6 +152,11 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {
   h.rec(T, '整關跑的是定案的預設', !diff.length && s.hear === 2 ? 'pass' : 'fail', diff.length ? '和 PAGE_T 不同：' + diff.map((k) => `${k}＝${s.T && s.T[k]}（應為 ${want[k]}）`).join('、') : `${Object.keys(want).length} 個規則開關都對、衛兵腳步聲第 ${s.hear} 檔（應為 2 中）`);
   h.rec(T, '城門打開、過關', s.wonAt != null ? 'pass' : 'fail', s.wonAt != null ? `遊戲時間 ${s.wonAt} 秒，被抓 ${s.fails.length} 次${s.fails.length ? '（' + s.fails.map((f) => '第 ' + f.zone + ' 區 ' + f.code).join('、') + '）' : ''}` : where + `；被抓 ${s.fails.length} 次 ${JSON.stringify(s.fails.slice(-4))}`);
   h.rec(T, '過關後：終字卡 → 過關畫面 → 轉黑', s.winShown && s.winDark && s.cards.some((c) => c.startsWith('outro')) ? 'pass' : 'fail', where);
+  if (h.overlap) {
+    const fresh = Object.keys(hit).filter((k) => !KNOWN[k]), known = Object.keys(hit).filter((k) => KNOWN[k]);
+    h.rec(T, `畫面文字沒有疊在一起（${h.overlap.width}×${h.overlap.height}）`, fresh.length ? 'fail' : 'pass', fresh.map((k) => hit[k]).join('；'));
+    for (const k of known) h.rec(T, '等決定的疊字', 'info', hit[k]);
+  }
   await page.evaluate(() => window.__full.idle(120));
   await new Promise((r) => setTimeout(r, 2500));   // 轉黑是 CSS 動畫，走真的時間
   await h.shot(page, 'full-過關');
