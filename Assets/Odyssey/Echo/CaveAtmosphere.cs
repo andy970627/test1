@@ -129,14 +129,13 @@ public class CaveAtmosphere : MonoBehaviour
     void BuildCeiling(Transform root)
     {
         Material stone = EchoMaterials.Create(Limestone);
-        Mesh cone = ConeMesh(7);
         for (int i = 0; i < Stalactites; i++)
         {
             Vector3 p = RandomPoint(0.1f, 0.9f);
             float length = 0.6f + 1.2f * (float)rng.NextDouble();
             float top = CeilingAt(p) + 1f;
             // 尖端朝下，上面多埋 1 m 進岩頂，洞頂高低不平也不會浮在半空。
-            var t = Shape(root, "Stalactite", cone, stone, new Vector3(p.x, top, p.z), new Vector3(0.18f + 0.15f * (float)rng.NextDouble(), length + 1f, 0.18f + 0.15f * (float)rng.NextDouble()));
+            var t = Shape(root, "Stalactite", PropMeshes.Stalactite(i), stone, new Vector3(p.x, top, p.z), new Vector3(0.18f + 0.15f * (float)rng.NextDouble(), length + 1f, 0.18f + 0.15f * (float)rng.NextDouble()));
             t.localRotation = Quaternion.Euler(180f, (float)rng.NextDouble() * 360f, 0f);
         }
     }
@@ -144,7 +143,6 @@ public class CaveAtmosphere : MonoBehaviour
     void BuildFloorFormations(Transform root)
     {
         Material stone = EchoMaterials.Create(Limestone);
-        Mesh cone = ConeMesh(7);
         int placed = 0;
         for (int tries = 0; tries < 300 && placed < Stalagmites; tries++)
         {
@@ -153,7 +151,7 @@ public class CaveAtmosphere : MonoBehaviour
                 continue;
             float height = 0.8f + 1.4f * (float)rng.NextDouble();
             float width = 0.35f + 0.25f * (float)rng.NextDouble();
-            var t = Shape(root, "Stalagmite", cone, stone, p - Vector3.up * 0.1f, new Vector3(width, height, width));
+            var t = Shape(root, "Stalagmite", PropMeshes.Stalagmite(placed), stone, p - Vector3.up * 0.1f, new Vector3(width, height, width));
             t.localRotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
             var col = t.gameObject.AddComponent<CapsuleCollider>();
             col.radius = 0.4f;
@@ -162,6 +160,9 @@ public class CaveAtmosphere : MonoBehaviour
             t.gameObject.AddComponent<Stalagmite>();
             avoid.Add(p);
             avoidRadius.Add(width + 0.5f);
+            // 每三根石筍有一根正上方掛著鐘乳石（水從那裡滴下來長成的）。不用 rng，後面東西的擺放位置才不會變。
+            if (placed % 3 == 0)
+                Shape(root, "Stalactite", PropMeshes.Stalactite(placed), stone, new Vector3(p.x, CeilingAt(p) + 1f, p.z), new Vector3(0.3f, 1.9f, 0.3f)).localRotation = Quaternion.Euler(180f, placed * 40f, 0f);
             placed++;
         }
     }
@@ -411,32 +412,5 @@ public class CaveAtmosphere : MonoBehaviour
         go.transform.localScale = scale;
         go.GetComponent<Renderer>().sharedMaterial = mat;
         return go.transform;
-    }
-
-    /// <summary>底面在 y = 0、尖端在 y = 1 的低多邊形圓錐（半徑 0.5）。</summary>
-    static Mesh ConeMesh(int sides)
-    {
-        var vertices = new List<Vector3>();
-        var triangles = new List<int>();
-        var tip = new Vector3(0f, 1f, 0f);
-        for (int i = 0; i < sides; i++)
-        {
-            float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides;
-            var p0 = new Vector3(Mathf.Cos(a0) * 0.5f, 0f, Mathf.Sin(a0) * 0.5f);
-            var p1 = new Vector3(Mathf.Cos(a1) * 0.5f, 0f, Mathf.Sin(a1) * 0.5f);
-            int s = vertices.Count;
-            vertices.Add(p0);
-            vertices.Add(tip);
-            vertices.Add(p1);
-            triangles.Add(s);
-            triangles.Add(s + 1);
-            triangles.Add(s + 2);
-        }
-        var mesh = new Mesh { name = "Cone" };
-        mesh.SetVertices(vertices);
-        mesh.SetTriangles(triangles, 0);
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        return mesh;
     }
 }

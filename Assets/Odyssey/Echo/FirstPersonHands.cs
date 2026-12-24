@@ -18,7 +18,6 @@ public class FirstPersonHands : MonoBehaviour
     static readonly Color BowWood = OdysseyPalette.BowWood;
     static readonly Color StringColor = OdysseyPalette.BowString;
     static readonly Color ArrowWood = OdysseyPalette.ArrowWood;
-    static readonly Color FeatherWhite = OdysseyPalette.Feather;
     static readonly Color StoneColor = OdysseyPalette.HandStone;
 
     EchoPlayer player;
@@ -94,14 +93,7 @@ public class FirstPersonHands : MonoBehaviour
         rightArm.SetParent(transform, false);
 
         // 塞楔子時右手握著的花崗岩石子
-        var stone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        stone.name = "WedgeStone";
-        Destroy(stone.GetComponent<Collider>());
-        stone.transform.SetParent(rightArm, false);
-        stone.transform.localPosition = new Vector3(0f, 0.26f, 0f);
-        stone.transform.localScale = new Vector3(0.08f, 0.08f, 0.08f);
-        stone.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(StoneColor);
-        wedgeStone = stone.transform;
+        wedgeStone = PropMeshes.PebblePart(rightArm, StoneColor, new Vector3(0f, 0.26f, 0f), 0.09f);
         wedgeStone.gameObject.SetActive(false);
     }
 
@@ -190,32 +182,9 @@ public class FirstPersonHands : MonoBehaviour
         var root = new GameObject("ArrowModel").transform;
         root.SetParent(parent, false);
 
-        // 木桿
-        var shaft = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        Destroy(shaft.GetComponent<Collider>());
-        shaft.transform.SetParent(root, false);
+        // 和射出去的箭同一個外形；桿尾在 −len，箭頭伸到 len 前面 7 cm。
         float len = fullLength ? 0.35f : 0.18f;
-        shaft.transform.localScale = new Vector3(0.012f, len, 0.012f);
-        shaft.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        shaft.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(ArrowWood);
-
-        // 青銅箭頭
-        var tip = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        Destroy(tip.GetComponent<Collider>());
-        tip.transform.SetParent(root, false);
-        tip.transform.localScale = new Vector3(0.02f, 0.05f, 0.02f);
-        tip.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        tip.transform.localPosition = new Vector3(0f, 0f, len + 0.02f);
-        tip.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(BronzeMetal);
-
-        // 鷹羽箭翎（Fletching）
-        var fletch = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        Destroy(fletch.GetComponent<Collider>());
-        fletch.transform.SetParent(root, false);
-        fletch.transform.localScale = new Vector3(0.04f, 0.06f, 0.04f);
-        fletch.transform.localPosition = new Vector3(0f, 0f, -len + 0.04f);
-        fletch.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(FeatherWhite);
-
+        PropMeshes.ArrowParts(root, len * 2f + 0.07f, new Vector3(0f, 0f, len + 0.07f), ArrowWood);
         return root;
     }
 

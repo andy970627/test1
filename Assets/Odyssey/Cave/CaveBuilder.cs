@@ -135,6 +135,8 @@ public static class CaveBuilder
                 ? new Vector3(8f, 1.4f, 3.2f)
                 : new Vector3(1.2f + (float)rng.NextDouble(), 2.6f + (float)rng.NextDouble(), 1.4f + (float)rng.NextDouble());
             var go = Primitive(PrimitiveType.Cube, "TunnelRock", root, position, size, rock);
+            // 外形換成粗岩塊；碰撞仍是原本的方塊。
+            go.GetComponent<MeshFilter>().sharedMesh = PropMeshes.TunnelRock(i);
             go.transform.rotation = Quaternion.Euler((float)rng.NextDouble() * 10f, (float)rng.NextDouble() * 30f, (float)rng.NextDouble() * 10f);
         }
     }
