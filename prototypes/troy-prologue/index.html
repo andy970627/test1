@@ -609,7 +609,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
   <!-- 核心方向甲（docs/design/2026-11-10-core-direction-illusion.md 第 1 節）：設定規則的 T.COVER_MODE；規則檔還沒有這個常數時停用 -->
   <label>鼓聲 <select id="oCover"><option value="cover">不停（趁最響的一擊行動）</option><option value="gap">留空檔（舊版：趁安靜行動）</option></select> <span class="dim" id="oCoverNote" hidden>（規則檔還沒支援，先用舊版）</span></label>
   <!-- 試驗場入口（專案規則：每個機制都要有試驗場）：木馬第 1 批，docs/design/2026-11-11-trojan-horse-directions.md 方向 A -->
-  <div class="dim" id="labLinks">試驗場：<a href="?lab=belly" id="labBellyLink">木馬腹中練習</a>（只有腹中、沒有衛兵、循環固定）・<a href="?lab=horse" id="labHorseLink">木馬共鳴</a>（第 2 區自由走、沒有衛兵）・<a href="?lab=backstab" id="labBackstabLink">背刺</a>（第 3 區，一名衛兵背對你）・<a href="?lab=beatkey" id="labBeatkeyLink">節拍鍵</a>（第 3 區，空白鍵點一下小衝、按住屏息）・<a href="?lab=gate&amp;map=final&amp;art=3" id="labGateLink">城門三擊落閂</a>（終章城門，站在門閂旁）<span id="labMoves" hidden>・<a href="?lab=run" id="labRunLink">跑</a>（第 2 區）・<a href="?lab=crouch" id="labCrouchLink">蹲走與矮掩體</a>（第 3 區）・<a href="?lab=listen" id="labListenLink">屏息聽衛兵</a>（第 3 區）・<a href="?lab=hunt" id="labHuntLink">追殺</a>（第 3 區，追兵從背後追）・<a href="?lab=flash" id="labFlashLink">最響一擊照亮場景</a>（第 2 區，調暗）・<a href="?lab=check" id="labCheckLink">查看</a>（第 3 區，按 N 製造聲響）・<a href="?lab=drive" id="labDriveLink">越來越急（DRIVE）</a>（第 2 區，沒有衛兵）・<a href="?lab=beat" id="labBeatLink">節拍試驗場</a>（只有鼓，切一圈長度與急度）・走法 <a href="?lab=walk&amp;step=glide" id="labWalk0Link">P0</a>／<a href="?lab=walk&amp;step=stride" id="labWalk1Link">P1</a>／<a href="?lab=walk&amp;step=manual" id="labWalk2Link">P2</a>（第 3 區）</span></div>
+  <div class="dim" id="labLinks">試驗場：<a href="?lab=belly" id="labBellyLink">木馬腹中練習</a>（只有腹中、沒有衛兵、循環固定）・<a href="?lab=horse" id="labHorseLink">木馬共鳴</a>（第 2 區自由走、沒有衛兵）・<a href="?lab=backstab" id="labBackstabLink">背刺</a>（第 3 區，一名衛兵背對你）・<a href="?lab=beatkey" id="labBeatkeyLink">節拍鍵</a>（第 3 區，空白鍵點一下小衝、按住屏息）・<a href="?lab=gate&amp;map=final&amp;art=3" id="labGateLink">城門三擊落閂</a>（終章城門，站在門閂旁）<span id="labMoves" hidden>・<a href="?lab=run" id="labRunLink">跑</a>（第 2 區）・<a href="?lab=crouch" id="labCrouchLink">蹲走與矮掩體</a>（第 3 區）・<a href="?lab=listen" id="labListenLink">屏息聽衛兵</a>（第 3 區）・<a href="?lab=hunt" id="labHuntLink">追殺</a>（第 3 區，追兵從背後追）・<a href="?lab=flash" id="labFlashLink">最響一擊照亮場景</a>（第 2 區，調暗）・<a href="?lab=check" id="labCheckLink">查看</a>（第 3 區，按 N 製造聲響）・<a href="?lab=drive" id="labDriveLink">越來越急（DRIVE）</a>（第 2 區，沒有衛兵）・<a href="?lab=beat" id="labBeatLink">節拍試驗場</a>（只有鼓，切一圈長度與急度）・走法 <a href="?lab=walk&amp;step=glide" id="labWalk0Link">P0</a>／<a href="?lab=walk&amp;step=stride" id="labWalk1Link">P1</a>／<a href="?lab=walk&amp;step=manual" id="labWalk2Link">P2</a>（第 3 區）</span>・<a href="?lab=flow&amp;map=final&amp;art=3&amp;keys=left">踩拍影響過關</a>（踩準變快、踩歪變慢又傳得遠）</div>
   <div id="music" role="group" aria-label="音樂層">
     <div class="mrow">
       <span class="mlabel">音樂層</span>
@@ -708,6 +708,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-ground.js"></script>    <!-- 12/15 腳印、格子（一格一步、8 公尺粗縫）與聲圈（最響一擊、被追細波紋）（畫面串） -->
 <script src="feat-soundviz.js"></script>   <!-- 12/24 格子傳聲預設開（?sv=0 關）；其餘試做要 ?sv=abcde 才開：聲線、格子傳聲、格線往衛兵靠、疑心圈、最後聲音記號（設計串） -->
 <script src="feat-etip.js"></script>      <!-- 12/23 互動鍵 E 貼在物件旁、句子留在底部；?etip=old 切回固定位置（畫面串） -->
+<script src="feat-beatflow.js"></script>   <!-- 12/25 踩拍影響過關試玩版：只有 ?beat=flow｜far｜both｜soft 或 ?lab=flow 才有作用（規則串） -->
 <script src="feat-chasetest.js"></script>   <!-- 12/24 被追時連按上限的試玩輔助：只有 ?huntcap=、?chase=1 才出現（規則串） -->
 <script src="feat-report.js"></script>    <!-- 12/22 試玩紀錄與問題標記：只在 ?report=1 開（B 標問題、自動數值、自動錄影、一鍵匯出 zip） -->
 <script src="feat-review.js"></script>    <!-- 12/22 暫停時試看試聽素材並寫回饋：只在 ?report=1 開，點了才下載 -->
@@ -783,7 +784,7 @@ const STEP_Q = ['glide', 'stride', 'manual'].includes(URLQ.get('step')) ? URLQ.g
 // 12/21 操作方案 A「左右腳」（Andy 12/21 選；操作形式樹 A3＋C2＋D2＋E6）。12/22 Andy：直接當預設（整關、短展示都是）；
 //   ?ctl=old 退回按住方向鍵走；試驗場（?lab=）照舊各自的操作，要試左右腳帶 ?ctl=feet。
 //   F＝左腳、J＝右腳，輪流按一下就是一步；方向鍵只管方向，沒按方向鍵就朝鏡頭（滑鼠）正前方；兩鍵差不到 FEET_CHORD_MS 一起按＝衝刺（同 Shift 點一下）。
-const FEET_Q = URLQ.get('ctl') === 'feet' || (URLQ.get('ctl') !== 'old' && !URLQ.get('lab') && URLQ.get('moves') !== '0');
+const FEET_Q = URLQ.get('ctl') === 'feet' || (URLQ.get('ctl') !== 'old' && !URLQ.get('lab') && URLQ.get('moves') !== '0') || (URLQ.get('ctl') !== 'old' && URLQ.get('lab') === 'flow');
 // 12/22 按鍵試玩版（docs/design/2026-12-22-按鍵重新分配.md）：?keys=left｜mouse｜kbd｜fj。只在左右腳操作下有用。
 //   12/23 Andy 試過三套選甲（docs/decisions/2026-12-23-按鍵預設改左手雙腳.md）：沒帶參數＝left；?keys=fj 退回原本的 F、J。
 //   left 甲「左手雙腳」：D 左腳、F 右腳，右手留給滑鼠；A、D 不再管左右（D 是腳），側走用方向鍵，W、S 照舊
@@ -1112,7 +1113,7 @@ const LAB_HELP = {
       ]
     }
   };
-const HORSE_Q = URLQ.get('horse') === '1', LAB = ['belly', 'horse', 'flash', 'drive', 'backstab', 'beatkey', 'gate', 'beat', ...MOVES_LABS].includes(URLQ.get('lab')) ? URLQ.get('lab') : null;
+const HORSE_Q = URLQ.get('horse') === '1', LAB = ['belly', 'horse', 'flash', 'drive', 'backstab', 'beatkey', 'gate', 'beat', 'flow', ...MOVES_LABS].includes(URLQ.get('lab')) ? URLQ.get('lab') : null;
 const MOVES_OFF_Q = URLQ.get('moves') === '0';
 // ?level=local：玩關卡編輯器（../level-editor.html）存在這台電腦的關卡（localStorage 'troy-level-local'）。
 //   資料腹中高度寫字串 "BELLY_Y"，經規則的 resolveLevel 換成數字；規則還沒有 resolveLevel 時這裡自己換。沒帶參數時完全不碰。
@@ -3486,6 +3487,15 @@ LAB_HELP.gate = {   // 12/08 城門三擊落閂（gate-design-1207.md 第 7 節�
   questions: ['不看面板，你知不知道什麼時候可以按？', '推完一下到下一下之間，你會不會想躲衛兵？', '第三下城門打開那一刻，有沒有落在最響的一擊上的感覺？'],
   src: ['gate-design-1207.md 第 7 節', 'docs/process/rule-events.md latch_hit']
 };
+LAB_BRIEF.flow = [['測', '踩準有沒有好處、踩歪有沒有後果：連續踩準步子變大，連續踩歪聲音傳更遠'], ['操作', KL.pair + ' 輪流按；先照鼓點踩十步，再不管鼓點亂踩十步'], ['看', '「合拍層」「聲音傳幾公尺」和前方 9 公尺的衛兵有沒有轉頭']];
+LAB_HELP.flow = {   // 12/25 踩拍影響過關（docs/design/2026-12-24-踩拍影響過關.md 第 6 節）
+  title: '踩拍影響過關',
+  what: ['神殿廣場，前方 9 公尺一名站崗衛兵背對你，其他衛兵放倒。', '合拍層：連續踩準，步子一層一層變大；踩歪那一步很短又掉一層，亂按直接歸零。踩歪傳遠：連續踩歪，腳步聲傳 4、7、10、13 公尺。'],
+  watch: ['踩準三步後，有沒有感覺變快。', '踩歪時地上橘色一圈走多遠；走到衛兵腳下，他就會起疑。', '被追時兩個都不算，照原本的規則。'],
+  panel: [['合拍層', '現在第幾層、步長是平常的幾倍'], ['上一步', '踩準、踩歪還是亂按；離最近的鼓點幾秒'], ['聲音傳', '這一步衛兵在幾公尺內聽得到'], ['平均每秒走', '最近 4 秒的速度，拿來比照拍踩和亂按']],
+  questions: ['踩準三步後有沒有感覺變快？', '踩歪會不會被罰得太重？'],
+  src: ['2026-12-24-踩拍影響過關.md 第 6 節']
+};
 for (const k in LAB_BRIEF) if (LAB_HELP[k]) LAB_HELP[k].brief = LAB_BRIEF[k];
 function withBrief(lines) {                       // 面板：標題下面插開頭三行
   const b = LAB_BRIEF[LAB]; if (!b || !lines.length) return lines;
@@ -3617,6 +3627,9 @@ function newGame() {
       if (cr > 0 && cr <= 3) opts.T.CONTACT_R = cr; if (fr >= 0 && fr <= 6) opts.T.CONTACT_FACE_R = fr; } }
   if (FEET_Q) { opts.T.FEET_MODE = true; if (opts.T.STEP_MODE !== 'manual') opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_MASH = true; }   // 12/21 左右腳
   { const hc = parseFloat(URLQ.get('huntcap')); if (hc > 0 && hc <= 6) opts.T.HUNT_MASH_CAP = hc; }   // 12/24 試玩：?huntcap=2.5 被追時連按每秒最多走幾公尺；沒帶＝照舊
+  // 12/25 踩拍影響過關試玩版：?beat=flow 合拍層｜far 踩歪傳遠｜both 都開｜soft 都開但罰得較輕；整關沒帶＝照舊，?lab=flow 沒帶＝都開、?beat=off 都關
+  { const bq = URLQ.get('beat') || (LAB === 'flow' ? 'both' : ''); if (LAB === 'flow' || ['flow', 'far', 'both', 'soft'].includes(bq)) { opts.T.FLOW_MODE = ['flow', 'both', 'soft'].includes(bq); opts.T.FAR_MODE = ['far', 'both', 'soft'].includes(bq); if (bq === 'soft') Object.assign(opts.T, TroyFeatures.beatflow.SOFT); } }
+  if (URLQ.get('one') === '1') opts.T.ONE_MODE = true;   // 12/25 一聲鼓只算一步（試玩版，預設關）；可和任何 ?beat= 一起開
   if (LAB === 'walk' && STEP_Q && !FEET_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
   if (LAB) opts.lab = LAB === 'flash' ? 'run' : LAB;          // ?lab=flash（2026-11-14 發想第 4 節）只動畫面：借規則 run 試驗場的場景（第 2 區、衛兵照常、出口擋住）
@@ -6361,6 +6374,7 @@ function labHud() {
   if (lab === 'backstab') { setPanel(el, withBrief(bsLabLines())); return; }
   if (lab === 'beatkey') { setPanel(el, withBrief(bkLabLines())); return; }
   if (lab === 'gate') { setPanel(el, withBrief(gateLabLines())); return; }
+  if (lab === 'flow') { const b = window.TroyFeatures && TroyFeatures.beatflow; setPanel(el, withBrief(b ? b.api.lines() : ['踩拍影響過關試驗場'])); return; }
   if (MOVES_LABS.includes(lab)) { setPanel(el, withBrief(movesLabLines(lab))); return; }
   const Bs = g.belly || {}, need = num(Bs.need, 4), n = num(Bs.n, 0);
   const bar = Array.from({ length: need }, (_, i) => (Bs.ready || i < n ? '■' : '□')).join('');
