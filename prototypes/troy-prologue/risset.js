@@ -320,6 +320,9 @@
     // 乙 踩歪傳遠：g.missRun 連續踩歪幾步（踩準一步、停超過 FEET_RESET 秒歸零）；巡邏、起疑的衛兵聽得到 FAR_R[missRun − 1] 公尺，亂按取下一級。查看、追殺中的耳朵照舊。
     FAR_MODE: false,
     FAR_R: [4, 7, 10, 13],             // 【假設】
+    // 一聲鼓只算一步（12/25 第三輪試玩版，頁面 ?one=1；左右腳才有）：這一步離最近的那一聲鼓，和上一步是同一聲 → 這一步當亂按（步子縮短、聲音傳 MANUAL_MASH_R、合拍層歸零）。
+    //   例外：上一步踩歪、這一步踩準，照算踩準（那聲鼓還沒用掉）。停超過 FEET_RESET 秒重新算；被追、腹中、最響一擊不套用。
+    ONE_MODE: false,
     // 12/15 追殺脫身（題 C，參考《潛龍諜影 V》四點）：'old'＝現行；'mgs'＝四點全開：
     //   1 方向提示：hintSignals().alertDirs 給每名燈亮衛兵相對玩家的方向（畫面畫邊緣弧形）；
     //   2 補救拍：第一次被發現時不立刻追，下一下低鼓（至少 REFLEX_LEAD 秒後）前後 REFLEX_WIN 秒內踩一步或點空白鍵＝壓下騷動；
@@ -1223,7 +1226,7 @@
       belly: freshBelly(),
       phase: startZone === 0 ? 'intro' : 'play',
       zone: startZone,
-      flow: 0, missRun: 0, rushRun: 0,   // 12/25 合拍層、連續踩歪幾步、連續幾步踩得比鼓還密（FLOW_MODE、FAR_MODE 關著時不動）
+      flow: 0, missRun: 0, rushRun: 0, oneBeat: null,   // 12/25 合拍層、連續踩歪幾步、連續幾步踩得比鼓還密（FLOW_MODE、FAR_MODE 關著時不動）
       feet: { last: null, gap: null, len: null, n: 0, ok: 0, stumble: 0 },   // 12/21 左右腳（FEET_MODE）：上一腳、間隔、步長、步數、踩準數、踩錯腳幾次（試驗場面板讀）
       manual: { on: false, why: null, offAt: null },   // 12/15 走法看燈號（MANUAL_TRIGGER 'light'）：現在是否自己踩、原因、何時切回
       checkpoint: startZone,   // 12/15 地形甲：重來從這一區開始（只在沒被追時往前推；'zones' 模式永遠等於 zone）
@@ -2337,8 +2340,18 @@
             // 12/21 左右腳：每一下都照起步判定；同一腳連踩＝踩錯腳（亂按）；步長看離上一步多久
             const gap = t - pl.lastStrideT, fresh = gap > K.FEET_RESET + 1e-9;
             const stumble = !fresh && pl.lastFoot === footNow;
-            const masked = !stumble && stepMasked(footT, g, stepWin);
-            const mash = stumble || (!!K.MANUAL_MASH && !masked && gap < K.MANUAL_MASH_GAP - 1e-9);
+            const onBeat = !stumble && stepMasked(footT, g, stepWin);
+            let dup = false;   // 12/25 一聲鼓只算一步（ONE_MODE）
+            if (K.ONE_MODE) {
+              if (g.hunted || pl.inBelly || blind) g.oneBeat = null;
+              else {
+                const b = nearestMaskBeat(footT, g, 0.6), O = fresh ? null : g.oneBeat, same = b != null && O != null && Math.abs(O.t - b) < 0.05;
+                dup = same && !(onBeat && !O.hit);
+                g.oneBeat = b == null ? null : { t: b, hit: onBeat || (same && O.hit) };
+              }
+            }
+            const masked = onBeat && !dup;
+            const mash = stumble || dup || (!!K.MANUAL_MASH && !masked && gap < K.MANUAL_MASH_GAP - 1e-9);
             let L = K.STRIDE_LEN * (crouching ? K.CROUCH_SPEED_MUL : 1);
             if (!fresh) L *= Math.min(K.FEET_LEN_MAX, Math.max(K.FEET_LEN_MIN, Math.sqrt(gap / K.FEET_REF_GAP)));
             if (mash) L *= K.MANUAL_MASH_LEN_MUL;
@@ -2348,7 +2361,7 @@
             if (Math.hypot(fx, fz) < 1e-6) { const yw = inp.yaw != null ? inp.yaw : pl.yaw || 0; fx = -Math.sin(yw); fz = -Math.cos(yw); }   // 沒給方向：朝鏡頭正前方
             strideStepNow = { masked, beatT, start: true, manual: true, foot: footNow, len: L, farR: BE.r };
             if (mash) strideStepNow.mash = true;
-            const F = g.feet; F.last = footNow; F.gap = fresh ? null : gap; F.len = L; F.n++; if (masked) F.ok++; if (stumble) F.stumble++;
+            const F = g.feet; F.last = footNow; F.gap = fresh ? null : gap; F.len = L; F.n++; if (masked) F.ok++; if (stumble) F.stumble++; if (K.ONE_MODE) F.dup = dup;
             if (K.FLOW_MODE || K.FAR_MODE) { F.at = footT; F.r = BE.r; F.masked = masked; }   // 試驗場面板讀
             pl.slide = { dx: fx * L, dz: fz * L, t0: t, k: 0 };
             pl.lastStrideT = t; pl.lastFoot = footNow;
@@ -3092,7 +3105,7 @@
       g.phase = 'play'; g.retries++;
       g.manual = { on: false, why: null, offAt: null };
       g.feet = { last: null, gap: null, len: null, n: 0, ok: 0, stumble: 0 };
-      g.flow = 0; g.missRun = 0; g.rushRun = 0;
+      g.flow = 0; g.missRun = 0; g.rushRun = 0; g.oneBeat = null;
       g.reflex = null; g.reflexLeft = K.REFLEX_MAX; g.huntPhase = null; g.huntCount = null;
       latchNoiseAt = -1e9; latchLockAt = -1e9;
       resetRunState();

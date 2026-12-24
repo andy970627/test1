@@ -39,10 +39,10 @@
       api.lines = () => {
         const g = host.game(), out = ['踩拍影響過關試驗場（?lab=flow）']; if (!g || !g.T) return out;
         const T = g.T, F = g.feet || {}, q = (g.guards || []).find(o => o.id === g.labGuard);
-        out.push('現在開著：' + ([T.FLOW_MODE ? '合拍層' : '', T.FAR_MODE ? '踩歪傳遠' : ''].filter(Boolean).join('＋') || '都沒開（現在的正式版）') + (on(T) && T.FLOW_MISS_LEN === SOFT.FLOW_MISS_LEN ? '（較寬容）' : ''));
+        out.push('現在開著：' + ([T.FLOW_MODE ? '合拍層' : '', T.FAR_MODE ? '踩歪傳遠' : ''].filter(Boolean).join('＋') || '都沒開（現在的正式版）') + (T.ONE_MODE ? '＋一聲鼓只算一步' : '') + (on(T) && T.FLOW_MISS_LEN === SOFT.FLOW_MISS_LEN ? '（較寬容）' : ''));
         if (T.FLOW_MODE) out.push('合拍層 ' + g.flow + ' / ' + T.FLOW_MAX + '  ' + '■'.repeat(g.flow) + '□'.repeat(T.FLOW_MAX - g.flow) + '（步長 ' + T.FLOW_LEN[g.flow] + ' 倍）');
         if (T.FAR_MODE) out.push('連續踩歪 ' + g.missRun + ' 步');
-        out.push('上一步：' + (last ? (last.ok ? '踩準' : last.mash ? '亂按' : '踩歪') + '，' + (last.off == null ? '附近沒有拍' : (Math.abs(last.off) < 0.005 ? '正中' : (last.off > 0 ? '早 ' : '晚 ') + Math.abs(last.off).toFixed(2) + ' 秒')) : '還沒踩'));
+        out.push('上一步：' + (last ? (last.ok ? '踩準' : last.dup ? '亂按（同一聲鼓踩了兩步）' : last.mash ? '亂按' : '踩歪') + '，' + (last.off == null ? '附近沒有拍' : (Math.abs(last.off) < 0.005 ? '正中' : (last.off > 0 ? '早 ' : '晚 ') + Math.abs(last.off).toFixed(2) + ' 秒')) : '還沒踩'));
         out.push('這一步走 ' + (last ? last.len.toFixed(2) : '—') + ' 公尺・聲音傳 ' + (!last ? '—' : last.ok ? '0（被鼓聲蓋住）' : last.r + ' 公尺'));
         const now = g.time || 0; steps = steps.filter(s => now - s.t <= SPAN && s.t <= now);
         out.push('最近 ' + SPAN + ' 秒平均每秒走 ' + (steps.reduce((a, s) => a + s.len, 0) / SPAN).toFixed(2) + ' 公尺');
@@ -58,7 +58,7 @@
           if (e.a === 'alerted' || e.a === 'check_start') warned++;
           if (e.a !== 'step_loud' && e.a !== 'step_masked') return;
           const at = g.feet && g.feet.at != null ? g.feet.at : g.time;
-          last = { ok: e.a === 'step_masked', mash: !!e.mash, off: offBeat(host.rules, g, at), len: e.len || 0, r: Math.round((e.r != null ? e.r : e.mash ? g.T.MANUAL_MASH_R : g.T.MANUAL_STEP_R) * 10) / 10 };
+          last = { ok: e.a === 'step_masked', mash: !!e.mash, dup: !!(g.feet && g.feet.dup), off: offBeat(host.rules, g, at), len: e.len || 0, r: Math.round((e.r != null ? e.r : e.mash ? g.T.MANUAL_MASH_R : g.T.MANUAL_STEP_R) * 10) / 10 };
           steps.push({ t: g.time, len: last.len });
           const f = farRing(e, g.T); if (f) addRing(e.x, e.z, f);
         },

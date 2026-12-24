@@ -104,8 +104,9 @@
     { id: 'beat', name: '踩拍有沒有用', test: '照鼓點踩變快、亂踩變慢又會引來衛兵，像不像靠鼓聲在移動', what: '從廣場開始，先照鼓點踩十步，再不管鼓點亂踩十步，然後照平常的方式走過這一區', look: '踩準三步後有沒有變快；踩歪會不會被罰得太重',
       branch: 'thread/beat-matters-1225',
       vers: [
-        { k: '兩個都開', q: RUN + '&startZone=3&beat=both', rec: true, note: '踩準變快、踩歪變慢又傳得遠' },
-        { k: '較寬容', q: RUN + '&startZone=3&beat=soft', note: '兩個都開，踩歪罰得輕一點；連錯第三步聲音才傳遠' },
+        { k: '兩個都開', q: RUN + '&startZone=3&beat=both', note: '踩準變快、踩歪變慢又傳得遠' },
+        { k: '較寬容', q: RUN + '&startZone=3&beat=soft', rec: true, note: '兩個都開，踩歪罰得輕一點；連錯第三步聲音才傳遠' },
+        { k: '較寬容＋一聲一步', q: RUN + '&startZone=3&beat=soft&one=1', note: '同一聲鼓踩兩步就算亂按' },
         { k: '甲 合拍層', q: RUN + '&startZone=3&beat=flow', note: '連續踩準，步子變大；踩歪變短' },
         { k: '乙 踩歪傳遠', q: RUN + '&startZone=3&beat=far', note: '連續踩歪，聲音傳到 7、10、13 公尺' },
         { k: '現在的版本', q: RUN + '&startZone=3' },

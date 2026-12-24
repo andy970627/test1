@@ -51,7 +51,7 @@
 | 最高幾層 | `FLOW_MAX` | 3 | 調大＝要連續踩準更多步才到頂（`FLOW_LEN` 要一起加） |
 | 連續踩歪第 1～4 步傳多遠 | `FAR_R` | 4、7、10、13 公尺 | 調大＝亂踩更快引來遠處的衛兵 |
 
-較寬容版 `?beat=soft` 只改兩項（`feat-beatflow.js` 的 `SOFT`）：`FLOW_MISS_LEN` 0.8、`FAR_R` 4、4、7、10、13 公尺。
+較寬容版 `?beat=soft` 只改兩項（`feat-beatflow.js` 的 `SOFT`）：`FLOW_MISS_LEN` 0.8、`FAR_R` 4、4、7、10、13 公尺。`?one=1` 開 `ONE_MODE`（一聲鼓只算一步），沒有可調的數值。
 
 ## 2. 聲音（音量與音色）｜負責：聲音
 

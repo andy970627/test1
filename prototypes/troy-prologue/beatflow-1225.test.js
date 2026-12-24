@@ -150,3 +150,32 @@ test('較寬容版（?beat=soft）：踩歪那步 0.8 倍，前兩步照平常�
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.match(html, /if \(bq === 'soft'\) Object\.assign\(opts\.T, TroyFeatures\.beatflow\.SOFT\)/);
 });
+
+/** 找一聲前後都空得夠開的鼓，在它前後 d1、d2 秒各踩一步，回傳兩步的事件。 */
+function twoSteps(T, d1, d2) {
+  const g = lab(T); let b = null, prev = null;
+  for (let k = 0; k < 60 * 30 && !(prev && g.t >= b + d2); k++) {
+    g.t += DT;
+    if (b == null) {
+      const bs = R.beatsBetween(g.t - 0.6, g.t + 1.2, g, { minGain: K.MASK_GAIN }).map((o) => o.t), c = bs.find((x) => x > g.t + 0.35);
+      if (!g.cycle.blind && c != null && bs.every((x) => x === c || Math.abs(x - c) > 0.5)) b = c;
+    }
+    const at = b == null ? null : !prev ? b + d1 : b + d2, fire = at != null && g.t >= at;
+    if (fire) g.foot = g.foot === 'L' ? 'R' : 'L';
+    g.step(g.t, fire ? { mx: 1, mz: 0, foot: g.foot, footAt: at } : {});
+    const e = g.drain().find((o) => o.a === 'step_masked' || o.a === 'step_loud');
+    if (fire) { assert.ok(e); if (prev) return [prev, e, g]; prev = e; }
+  }
+  throw new Error('找不到空得夠開的鼓');
+}
+test('一聲鼓只算一步（?one=1）：同一聲的第二步當亂按；先踩歪再踩準不罰；沒開時照舊', () => {
+  const T = { FLOW_MODE: true, FAR_MODE: true };
+  let [a, b, g] = twoSteps(Object.assign({ ONE_MODE: true }, T), -0.06, 0.23);
+  assert.equal(a.a, 'step_masked'); assert.equal(b.a, 'step_loud'); assert.ok(b.mash); assert.ok(g.feet.dup); assert.equal(g.flow, 0);
+  [a, b] = twoSteps(T, -0.06, 0.23);
+  assert.equal(b.a, 'step_loud'); assert.ok(!b.mash, '沒開：只是踩歪');
+  [a, b, g] = twoSteps(Object.assign({ ONE_MODE: true }, T), -0.23, 0.06);
+  assert.equal(a.a, 'step_loud'); assert.equal(b.a, 'step_masked'); assert.ok(!g.feet.dup, '那聲鼓還沒用掉');
+  assert.equal(K.ONE_MODE, false);
+  assert.match(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), /if \(URLQ\.get\('one'\) === '1'\) opts\.T\.ONE_MODE = true;/);
+});
