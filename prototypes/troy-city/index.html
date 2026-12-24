@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大城灰模（草稿）｜木馬之夜</title>
+<meta name="claude:search" content="木馬之夜整座特洛伊城的可走動灰模草稿。用方塊蓋出 420 乘 300 公尺、十二區的夜晚城市，第一人稱用 WASD 走動，有小地圖、分區說明、主線路線與效能數字。關卡設計用的 blockout、greybox。">
+<style>
+  html, body { margin: 0; height: 100%; background: #0E1322; color: #F2ECDD; overflow: hidden;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  #view { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #topline { position: fixed; left: 0; right: 0; top: 0; height: 24px; line-height: 24px; padding: 0 10px; font-size: 12px;
+    background: rgba(8, 11, 20, 0.82); z-index: 6; white-space: nowrap; }
+  #topline a { color: #F2ECDD; margin-left: 14px; }
+  .panel { position: fixed; z-index: 5; background: rgba(8, 11, 20, 0.74); border: 1px solid rgba(242, 236, 221, 0.28);
+    border-radius: 0; padding: 8px 10px; font-size: 13px; line-height: 1.6; box-sizing: border-box; }
+  #info { left: 8px; top: 32px; width: 330px; }
+  #info .name { font-size: 17px; font-weight: 700; }
+  #info .sub { font-size: 12px; opacity: 0.82; }
+  #stats { left: 8px; bottom: 8px; width: 200px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #help { right: 8px; bottom: 8px; width: 318px; font-size: 12px; }
+  #mapbox { right: 8px; top: 32px; padding: 5px; line-height: 0; }
+  #mapbox.full { right: auto; left: 50%; top: 36px; transform: translateX(-50%); z-index: 7; background: rgba(8, 11, 20, 0.93); }
+  #toast { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 6; font-size: 22px; padding: 6px 18px;
+    background: rgba(8, 11, 20, 0.74); border: 1px solid rgba(242, 236, 221, 0.28); display: none; white-space: nowrap; }
+  #lockhint { position: fixed; left: 50%; bottom: 14%; transform: translateX(-50%); z-index: 5; font-size: 14px; padding: 5px 14px;
+    background: rgba(8, 11, 20, 0.74); border: 1px solid rgba(242, 236, 221, 0.28); white-space: nowrap; }
+  body.nohud .panel, body.nohud #topline, body.nohud #toast, body.nohud #lockhint { display: none !important; }
+  body.mapfull #info, body.mapfull #help, body.mapfull #lockhint { display: none; }
+</style>
+</head>
+<body>
+<div id="topline">大城灰模（草稿）。現有七區的正式版不受影響<a href="../switch.html">回測試入口</a></div>
+<canvas id="view"></canvas>
+<div id="info" class="panel"><div class="name" id="dname"></div><div class="sub" id="dpos"></div><div id="dfocus"></div></div>
+<div id="mapbox" class="panel"><canvas id="map"></canvas></div>
+<div id="stats" class="panel"></div>
+<div id="help" class="panel">
+  <b>操作</b>（按 H 開關這塊說明）<br>
+  點畫面鎖定滑鼠轉視角；W A S D 走，按住 Shift 加快<br>
+  F：飛行俯瞰（空白鍵上升、C 下降，不碰撞；俯瞰時霧變淡）<br>
+  1～9、0、-、=：跳到第 1～12 區的中心；R：回起點<br>
+  M：小地圖放大成全圖；G：開關地上的主線；V：開關區檔的影子與衛兵路線<br>
+  網址參數：size=m 只蓋上城版、fill=0～1 填充量、fog= 霧濃度、far= 看多遠、cull=1 隱藏不相鄰的區、at=d07 起點、fly=1 俯瞰、shot=1 藏介面
+</div>
+<div id="toast"></div>
+<div id="lockhint">點一下畫面開始走動（或按住滑鼠拖曳、方向鍵左右轉）</div>
+
+<script src="../troy-prologue/vendor/three.min.js"></script>
+<script src="city-master.js"></script>
+<!-- 區檔：d01～d12 有就載入，還沒蓋的區檔會載入失敗（404），不影響，該區照舊用灰模自動填 -->
+<script>
+(function () { for (var i = 1; i <= 12; i++) document.write('<script src="districts/d' + (i < 10 ? '0' : '') + i + '.js"><\/script>'); })();
+</script>
+<script src="city-greybox.js"></script>
+<script>
+// 大城灰模頁：第一人稱走動、小地圖、效能數字。完全沒有聲音。
+(function () {
+  'use strict';
+  var M = window.TroyCityMaster, GB = window.TroyCityGreybox;
+  var Q = new URLSearchParams(location.search);
+  function num(k, d) { var v = parseFloat(Q.get(k)); return isFinite(v) ? v : d; }
+  var OPT = {
+    size: Q.get('size') === 'm' ? 'm' : 'l',
+    fill: Math.max(0, Math.min(1, num('fill', M.scale.fillerDensity))),
+    fog: num('fog', M.scale.fogDensity), far: num('far', M.scale.drawDistance),
+    cull: Q.get('cull') === '1', fly: Q.get('fly') === '1', shot: Q.get('shot') === '1', at: Q.get('at')
+  };
+  var city = GB.build(M, { size: OPT.size, fill: OPT.fill, districts: /[?&]dist=0/.test(location.search) ? {} : (window.TroyDistricts || window.TroyCityDistricts || {}) });
+  var EYE = 1.6, WALK = 2.6, RUN = 5.2, FOG_COLOR = 0x0E1322, PARCH = '#F2ECDD', FIRE = 0xE0865A;
+  var byId = {}; M.districts.forEach(function (d) { byId[d.id] = d; });
+
+  // ── 場景 ──────────────────────────────────────────────────
+  var canvas = document.getElementById('view');
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, preserveDrawingBuffer: OPT.shot });
+  renderer.setPixelRatio(1);
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(FOG_COLOR);
+  scene.fog = new THREE.FogExp2(FOG_COLOR, OPT.fog);
+  var camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, OPT.far);
+  camera.rotation.order = 'YXZ';
+  scene.add(new THREE.AmbientLight(0xC8D2F0, 0.66));
+  var moon = new THREE.DirectionalLight(0xDCE4FF, 0.5);
+  moon.position.set(-0.45, 1, 0.6);
+  scene.add(moon);
+
+  // 每個群組（一區一個，加一個全城共用）合併成一個 BufferGeometry，用頂點色分灰階，一個群組只要畫一次
+  var groups = {}, triTotal = 0;
+  var matSolid = new THREE.MeshLambertMaterial({ vertexColors: true });
+  (function () {
+    var by = {};
+    city.blocks.forEach(function (b) { (by[b.g] = by[b.g] || []).push(b); });
+    Object.keys(by).forEach(function (g) {
+      var m = GB.mergeBlocks(by[g], city.palette), geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(m.color, 3));
+      var grp = new THREE.Group(); grp.name = g;
+      var mesh = new THREE.Mesh(geo, matSolid); mesh.frustumCulled = g !== 'global'; mesh.matrixAutoUpdate = false;
+      grp.add(mesh); scene.add(grp); groups[g] = grp; triTotal += m.triangles;
+    });
+  })();
+
+  // 火：陶土橘小方塊（吃霧）上面疊一個不吃霧的亮點。近處的火合併成兩個網格；far 地標的火各自一個，遠了會拉近、放大到看得見。
+  function cubeGeo(list, sizeMul, dy) {
+    var bl = list.map(function (f) { var s = f.s * sizeMul / 2; return { x0: f.x - s, x1: f.x + s, z0: f.z - s, z1: f.z + s, y: f.y - s + dy * f.s, h: s * 2, c: 'fire', float: true }; });
+    var m = GB.mergeBlocks(bl, { fire: '#ffffff' }), geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+    triTotal += m.triangles;
+    return geo;
+  }
+  var matFlame = new THREE.MeshBasicMaterial({ color: FIRE }), matBright = new THREE.MeshBasicMaterial({ color: 0xFFC79A, fog: false });
+  var nearFires = city.fires.filter(function (f) { return !f.far; }), farFires = city.fires.filter(function (f) { return f.far; });
+  (function () {
+    var by = {};
+    nearFires.forEach(function (f) { var k = OPT.cull ? f.g : 'global'; (by[k] = by[k] || []).push(f); });
+    Object.keys(by).forEach(function (k) {
+      var a = new THREE.Mesh(cubeGeo(by[k], 1, 0), matFlame), b = new THREE.Mesh(cubeGeo(by[k], 0.5, 0.7), matBright);
+      a.frustumCulled = b.frustumCulled = false;
+      (groups[k] || scene).add(a); (groups[k] || scene).add(b);
+    });
+  })();
+  var unitBox = new THREE.BoxGeometry(1, 1, 1);
+  var farMeshes = farFires.map(function (f) {
+    var m = new THREE.Mesh(unitBox, new THREE.MeshBasicMaterial({ color: f.id === 'lm-sea' ? FIRE : 0xFFC79A, fog: false }));
+    m.userData = f; m.frustumCulled = false; scene.add(m); triTotal += 12; return m;
+  });
+  // far 地標的剪影：烽火塔、城門雙塔、神殿內殿。離遠了真的量體會被霧吃掉或超出視距，改畫一個不吃霧的暗色方塊。
+  var silMeshes = M.solids.filter(function (s) { return /塔|神殿/.test(s.name); }).map(function (s) {
+    var m = new THREE.Mesh(unitBox, new THREE.MeshBasicMaterial({ color: 0x06080F, fog: false, transparent: true, opacity: 0, depthWrite: false }));
+    m.userData = { x: (s.x0 + s.x1) / 2, y: s.y + s.h / 2, z: (s.z0 + s.z1) / 2, sx: s.x1 - s.x0 + 0.1, sy: s.h + 0.1, sz: s.z1 - s.z0 + 0.1 };
+    m.frustumCulled = false; m.visible = false; scene.add(m); return m;
+  });
+  // 火光：最多 maxLitFires 盞點光源，分給離玩家最近的火（不是每個火都放）
+  var lights = [];
+  for (var li = 0; li < M.scale.maxLitFires; li++) { var L = new THREE.PointLight(FIRE, 0, 20, 2); scene.add(L); lights.push(L); }
+  function assignLights() {
+    var p = camera.position;
+    var near = city.fires.filter(function (f) { return f.id !== 'lm-sea'; }).map(function (f) { return { f: f, d: (f.x - p.x) * (f.x - p.x) + (f.z - p.z) * (f.z - p.z) + (f.y - p.y) * (f.y - p.y) }; })
+      .sort(function (a, b) { return a.d - b.d; });
+    lights.forEach(function (L, i) {
+      var n = near[i];
+      if (n && n.d < 70 * 70) { L.position.set(n.f.x, n.f.y + 0.3, n.f.z); L.intensity = 1.6; } else L.intensity = 0;
+    });
+  }
+  // 地上的主線
+  var routeLine = (function () {
+    var pts = [];
+    city.routePts.forEach(function (p) { pts.push(new THREE.Vector3(p.x, city.heightAt(p.x, p.z) + 0.12, p.z)); });
+    var l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xF2ECDD, fog: false }));
+    l.frustumCulled = false; scene.add(l); return l;
+  })();
+  // 區檔的影子（地上的暗色塊加米白細框）與衛兵路線（陶土橘的線），按 V 開關
+  var overlayGroup = (function () {
+    var g = new THREE.Group(), pos = [], edge = [], H = function (x, z) { return city.heightAt(x, z) + 0.07; };
+    city.overlays.shadows.forEach(function (q) {
+      var c = [[q.x0, q.z0], [q.x1, q.z0], [q.x1, q.z1], [q.x0, q.z1]].map(function (k) { return [k[0], H(k[0], k[1]), k[1]]; });
+      [0, 2, 1, 0, 3, 2].forEach(function (i) { pos.push(c[i][0], c[i][1], c[i][2]); });
+      for (var i = 0; i < 4; i++) { var a = c[i], b2 = c[(i + 1) % 4]; edge.push(a[0], a[1] + 0.02, a[2], b2[0], b2[1] + 0.02, b2[2]); }
+    });
+    if (pos.length) {
+      var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x05070D, side: THREE.DoubleSide })));
+      var eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(edge, 3));
+      g.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0xE6DCC4 })));
+    }
+    city.overlays.guardRoutes.forEach(function (q) {
+      var pts = [];
+      for (var i = 0; i + 1 < q.route.length; i++) {
+        var a = q.route[i], b2 = q.route[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b2.x - a.x, b2.z - a.z)));
+        for (var k = 0; k <= n; k++) { var x = a.x + (b2.x - a.x) * k / n, z = a.z + (b2.z - a.z) * k / n; pts.push(new THREE.Vector3(x, city.heightAt(x, z) + 0.2, z)); }
+      }
+      if (pts.length > 1) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xE0865A, fog: false })));
+    });
+    g.traverse(function (o) { o.frustumCulled = false; });
+    scene.add(g); return g;
+  })();
+
+  // ── 玩家 ──────────────────────────────────────────────────
+  var P = { x: M.start.x, z: M.start.z, y: 0, yaw: M.start.yaw, pitch: 0, fly: false, fx: 0, fy: 0, fz: 0, vy: 0 };
+  var cur = null, lastDist = null, curPort = null, toastUntil = 0, showRoute = true, mapFull = false, paused = OPT.shot;
+  function placeAt(x, z) {
+    var q = city.nearestFree(x, z, 30) || { x: M.start.x, z: M.start.z };
+    P.x = q.x; P.z = q.z; P.y = city.heightAt(q.x, q.z); P.vy = 0;
+    if (P.fly) { P.fx = q.x; P.fz = q.z; }
+    curPort = city.portAt(P.x, P.z);
+  }
+  function setFly(on, keep) {
+    P.fly = !!on;
+    if (P.fly) {
+      if (!keep) { P.fx = P.x; P.fz = P.z + 30; P.fy = P.y + 60; P.pitch = -0.9; P.yaw = 0; }
+      camera.far = Math.max(OPT.far, 2500); scene.fog.density = Math.min(OPT.fog, 0.0012);
+    } else { camera.far = OPT.far; scene.fog.density = OPT.fog; P.pitch = 0; }
+    camera.updateProjectionMatrix();
+  }
+  placeAt(P.x, P.z);
+  if (OPT.at && byId[OPT.at]) { var r0 = byId[OPT.at].rect; placeAt((r0.x0 + r0.x1) / 2, (r0.z0 + r0.z1) / 2); }
+  if (OPT.fly) { setFly(true); P.fx = 210; P.fy = 190; P.fz = 345; P.yaw = 0; P.pitch = -0.78; }
+
+  var keys = {};
+  addEventListener('keydown', function (e) {
+    if (e.repeat) { keys[e.code] = true; return; }
+    keys[e.code] = true;
+    var order = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'];
+    var k = order.indexOf(e.code);
+    if (k >= 0 && M.districts[k]) { var r = M.districts[k].rect; placeAt((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2); if (P.fly) P.fy = city.heightAt(P.x, P.z) + 60; }
+    if (e.code === 'KeyR') { placeAt(M.start.x, M.start.z); P.yaw = M.start.yaw; P.pitch = 0; }
+    if (e.code === 'KeyF') setFly(!P.fly);
+    if (e.code === 'KeyV') { overlayGroup.visible = !overlayGroup.visible; if (paused) renderOnce(); }
+    if (e.code === 'KeyG') { showRoute = !showRoute; routeLine.visible = showRoute; }
+    if (e.code === 'KeyM') setMap(!mapFull);
+    if (e.code === 'KeyH') { var h = document.getElementById('help'); h.style.display = h.style.display === 'none' ? '' : 'none'; }
+    if (e.code === 'Space') e.preventDefault();
+  });
+  addEventListener('keyup', function (e) { keys[e.code] = false; });
+  addEventListener('blur', function () { keys = {}; });
+  // 鎖定滑鼠被擋時（例如嵌在別的頁面裡）改成按住拖曳轉視角；方向鍵左右也能轉
+  var dragging = false;
+  canvas.addEventListener('click', function () { try { var r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(function () {}); } catch (e) {} });
+  canvas.addEventListener('mousedown', function () { dragging = true; });
+  addEventListener('mouseup', function () { dragging = false; });
+  document.addEventListener('pointerlockchange', function () { document.getElementById('lockhint').style.display = document.pointerLockElement === canvas ? 'none' : ''; });
+  document.addEventListener('mousemove', function (e) {
+    if (document.pointerLockElement !== canvas && !dragging) return;
+    P.yaw += e.movementX * 0.0024; P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - e.movementY * 0.0024));
+  });
+
+  function step(dt) {
+    P.yaw += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 1.8 * dt;
+    var f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    var fast = keys.ShiftLeft || keys.ShiftRight, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
+    var dx = sy * f + cy * s, dz = -cy * f + sy * s, len = Math.hypot(dx, dz);
+    if (len > 0) { dx /= len; dz /= len; }
+    if (P.fly) {
+      var v = fast ? 90 : 30;
+      P.fx += dx * v * dt; P.fz += dz * v * dt; P.fy = Math.max(2, P.fy + ((keys.Space ? 1 : 0) - (keys.KeyC ? 1 : 0)) * v * dt);
+      return;
+    }
+    var dist = (fast ? RUN : WALK) * dt, n = Math.max(1, Math.ceil(dist / 0.2));
+    for (var i = 0; i < n && len > 0; i++) { // 切小步走，x、z 分開試，撞到就沿著牆滑
+      var qx = P.x + dx * dist / n, qz = P.z + dz * dist / n;
+      if (city.canMove(P.x, P.z, qx, qz)) { P.x = qx; P.z = qz; }
+      else if (city.canMove(P.x, P.z, qx, P.z)) P.x = qx;
+      else if (city.canMove(P.x, P.z, P.x, qz)) P.z = qz;
+    }
+    // 高度跟地面：往上直接貼，往下用掉落（王宮水道滑下去）
+    var g = city.heightAt(P.x, P.z);
+    if (P.y <= g + 0.7) { P.y = g; P.vy = 0; } else { P.vy -= 30 * dt; P.y = Math.max(g, P.y + P.vy * dt); }
+    var d = city.districtAt(P.x, P.z);
+    if (d) lastDist = d;
+    cur = d;
+    var pt = city.portAt(P.x, P.z);
+    if (pt && pt !== curPort && lastDist) {
+      var other = byId[pt.a === lastDist.id ? pt.b : pt.a];
+      toast('→ ' + other.name);
+    }
+    curPort = pt;
+  }
+  function toast(t) { var el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; toastUntil = performance.now() + 1800; }
+
+  var tmp = new THREE.Vector3();
+  function syncCamera() {
+    if (P.fly) camera.position.set(P.fx, P.fy, P.fz); else camera.position.set(P.x, P.y + EYE, P.z);
+    camera.rotation.set(P.pitch, -P.yaw, 0);
+    camera.updateMatrixWorld();
+    var lim = camera.far * 0.9, cp = camera.position;
+    farMeshes.forEach(function (m) { // 遠地標的火：超過視距就沿視線拉近，並放大到至少幾個像素
+      var f = m.userData; tmp.set(f.x - cp.x, f.y - cp.y, f.z - cp.z);
+      var d = tmp.length(), dd = Math.min(d, lim), app = Math.max(f.s * 0.6, 0.009 * d);
+      m.position.copy(cp).addScaledVector(tmp, dd / d); m.scale.setScalar(app * dd / d);
+      // 城外海上的船火：視線在東城牆的位置比牆頂矮牆（9 公尺）低就看不到
+      if (f.id === 'lm-sea') m.visible = cp.x > M.size.w || cp.y + (M.size.w - 10 - cp.x) / (f.x - cp.x) * (f.y - cp.y) > 9;
+    });
+    silMeshes.forEach(function (m) {
+      var u = m.userData; tmp.set(u.x - cp.x, u.y - cp.y, u.z - cp.z);
+      var d = tmp.length(), a = Math.max(0, Math.min(1, (d - lim * 0.45) / (lim * 0.4)));
+      m.visible = a > 0.02 && !P.fly;
+      if (!m.visible) return;
+      var dd = Math.min(d, lim), k = dd / d;
+      m.material.opacity = a; m.position.copy(cp).addScaledVector(tmp, k); m.scale.set(u.sx * k, u.sy * k, u.sz * k);
+    });
+    if (OPT.cull) { // 只顯示所在區與相鄰的區（全城共用的地面與城牆一直顯示）
+      var here = (lastDist || {}).id, adj = city.adjacency[here] || {};
+      Object.keys(groups).forEach(function (g) { groups[g].visible = P.fly || g === 'global' || !here || !!adj[g]; });
+    }
+  }
+
+  // ── 小地圖 ─────────────────────────────────────────────────
+  var mapC = document.getElementById('map'), mctx = mapC.getContext('2d');
+  function setMap(full) {
+    mapFull = !!full;
+    document.getElementById('mapbox').classList.toggle('full', mapFull);
+    document.body.classList.toggle('mapfull', mapFull);
+    var s = mapFull ? Math.min((innerWidth - 60) / M.size.w, (innerHeight - 130) / M.size.h) : 0.56;
+    mapC.width = Math.round(M.size.w * s); mapC.height = Math.round(M.size.h * s) + (mapFull ? 44 : 0);
+    mapC.style.width = mapC.width + 'px'; mapC.style.height = mapC.height + 'px';
+    mapC._s = s; drawMap();
+  }
+  function lighten(hex, k) { var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return 'rgb(' + Math.min(255, Math.round(r * k + 14)) + ',' + Math.min(255, Math.round(g * k + 14)) + ',' + Math.min(255, Math.round(b * k + 16)) + ')'; }
+  function drawMap() {
+    var s = mapC._s, c = mctx, W = M.size.w * s, H = M.size.h * s, full = mapFull, FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    c.clearRect(0, 0, mapC.width, mapC.height);
+    c.fillStyle = '#0B0F1A'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#2B3142'; // 城牆
+    M.solids.forEach(function (o) { if (/城牆|塔/.test(o.name)) c.fillRect(o.x0 * s, o.z0 * s, (o.x1 - o.x0) * s, (o.z1 - o.z0) * s); });
+    c.strokeStyle = 'rgba(242,236,221,0.35)'; c.lineWidth = 1; c.setLineDash([3, 3]);
+    c.strokeRect(M.terrace.x0 * s + 0.5, M.terrace.z0 * s + 0.5, (M.terrace.x1 - M.terrace.x0) * s, (M.terrace.z1 - M.terrace.z0) * s);
+    c.setLineDash([]);
+    M.districts.forEach(function (d, i) {
+      var r = d.rect, on = city.built[d.id], here = cur && cur.id === d.id;
+      c.fillStyle = on ? lighten(city.palette[d.id], 1.7) : '#10141F';
+      c.fillRect(r.x0 * s, r.z0 * s, (r.x1 - r.x0) * s, (r.z1 - r.z0) * s);
+      c.strokeStyle = here ? PARCH : 'rgba(242,236,221,' + (on ? 0.55 : 0.2) + ')'; c.lineWidth = here ? 2 : 1;
+      c.strokeRect(r.x0 * s + 0.5, r.z0 * s + 0.5, (r.x1 - r.x0) * s - 1, (r.z1 - r.z0) * s - 1);
+      c.fillStyle = on ? PARCH : 'rgba(242,236,221,0.4)'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      var cx = (r.x0 + r.x1) / 2 * s, cz = (r.z0 + r.z1) / 2 * s;
+      if (!full) { c.font = '11px ' + FONT; c.textAlign = 'left'; if (r.x1 - r.x0 > 20) c.fillText(String(i + 1), r.x0 * s + 4, r.z0 * s + 9); return; } // 小地圖只寫區號，放左上角不壓到地標
+      if (r.x1 - r.x0 <= 20) { // 太窄的區（城牆走道）把字轉直
+        c.save(); c.translate(cx, cz + 62 * s); c.rotate(Math.PI / 2); c.font = '12px ' + FONT; c.fillText((i + 1) + ' ' + d.name, 0, 0); c.restore(); return;
+      }
+      // 全圖：區名放在框的左上角（地標多半在框的中間，名字寫在點的下方，兩邊才不會疊）
+      var title = (i + 1) + '　' + d.name, maxW = (r.x1 - r.x0) * s - 12, lx = r.x0 * s + 7, ly = r.z0 * s + 13;
+      c.textAlign = 'left'; c.font = '700 14px ' + FONT;
+      var lines = [title];
+      if (c.measureText(title).width > maxW) { var h2 = Math.ceil(title.length / 2); lines = [title.slice(0, h2), title.slice(h2)]; }
+      lines.forEach(function (t, k) { c.fillText(t, lx, ly + k * 17); });
+      c.font = '11px ' + FONT; c.fillStyle = 'rgba(242,236,221,0.7)';
+      c.fillText((on ? '' : '（沒蓋）') + (d.line === 'main' ? '主線' : '支線') + '・難度 ' + d.tier, lx, ly + lines.length * 17);
+    });
+    // 接口：開的畫亮、關的畫暗；drop 多畫一個往下的方向
+    city.ports.forEach(function (p) {
+      var ax = p.axis === 'x', x0 = (ax ? p.c0 : p.lat - p.w / 2) * s, z0 = (ax ? p.lat - p.w / 2 : p.c0) * s, w = (ax ? Math.max(p.c1 - p.c0, 2) : p.w) * s, h = (ax ? p.w : Math.max(p.c1 - p.c0, 2)) * s;
+      if (p.c1 - p.c0 < 2) { if (ax) x0 -= s; else z0 -= s; }
+      c.fillStyle = !p.open ? 'rgba(242,236,221,0.25)' : (p.kind === 'stairs' ? '#9FB2D8' : (p.kind === 'drop' ? '#6FA8B8' : PARCH));
+      c.fillRect(x0, z0, Math.max(w, 2), Math.max(h, 2));
+    });
+    // 主線
+    c.strokeStyle = 'rgba(242,236,221,0.9)'; c.lineWidth = full ? 2 : 1; c.setLineDash(full ? [6, 4] : [3, 2]); c.beginPath();
+    city.mainRoute.forEach(function (p, i) { if (i) c.lineTo(p.x * s, p.z * s); else c.moveTo(p.x * s, p.z * s); });
+    c.stroke(); c.setLineDash([]);
+    // 地標：火是橘色方點，不是火的是白色空心方框
+    M.landmarks.forEach(function (m) {
+      var x = Math.min(m.x, M.size.w - 2) * s, z = m.z * s, k = full ? 4 : 2.5;
+      if (m.fire) { c.fillStyle = '#E0865A'; c.fillRect(x - k, z - k, k * 2, k * 2); }
+      else { c.strokeStyle = PARCH; c.lineWidth = 1; c.strokeRect(x - k + 0.5, z - k + 0.5, k * 2 - 1, k * 2 - 1); }
+      if (full) {
+        c.font = '11px ' + FONT; c.fillStyle = m.fire ? '#E0865A' : PARCH;
+        var right = m.x > 330; c.textAlign = right ? 'right' : 'left'; c.textBaseline = 'middle';
+        c.fillText(m.name, x + (right ? 4 : -4), z + (m.x > M.size.w ? -13 : 13)); // 城外的船火寫在點的上方
+      }
+    });
+    // 玩家箭頭
+    var px = (P.fly ? P.fx : P.x) * s, pz = (P.fly ? P.fz : P.z) * s, a = P.yaw, R = full ? 9 : 6;
+    px = Math.max(3, Math.min(W - 3, px)); pz = Math.max(3, Math.min(H - 3, pz));
+    c.fillStyle = '#F2ECDD'; c.strokeStyle = '#0B0F1A'; c.lineWidth = 1; c.beginPath();
+    c.moveTo(px + Math.sin(a) * R, pz - Math.cos(a) * R);
+    c.lineTo(px + Math.sin(a + 2.5) * R * 0.75, pz - Math.cos(a + 2.5) * R * 0.75);
+    c.lineTo(px + Math.sin(a - 2.5) * R * 0.75, pz - Math.cos(a - 2.5) * R * 0.75);
+    c.closePath(); c.fill(); c.stroke();
+    if (full) { // 圖例
+      c.fillStyle = PARCH; c.font = '12px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
+      var y = H + 14;
+      c.fillText('全城總圖（' + (city.size === 'm' ? '上城版，只蓋六區' : '整座城版，十二區') + '）　北在上、一格字約 ' + Math.round(14 / s) + ' 公尺　按 M 縮回小地圖', 6, y);
+      y = H + 34; var x = 6;
+      [['#F2ECDD', '門洞'], ['#9FB2D8', '階梯'], ['#6FA8B8', '只能往下的水道'], ['#E0865A', '有火的地標']].forEach(function (q) {
+        c.fillStyle = q[0]; c.fillRect(x, y - 5, 10, 10); c.fillStyle = PARCH; c.fillText(q[1], x + 15, y); x += 15 + c.measureText(q[1]).width + 18;
+      });
+      c.strokeStyle = PARCH; c.strokeRect(x + 0.5, y - 4.5, 9, 9); c.fillText('不是火的地標', x + 15, y); x += 15 + c.measureText('不是火的地標').width + 18;
+      c.setLineDash([6, 4]); c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 26, y); c.stroke(); c.setLineDash([]); c.fillText('主線', x + 32, y); x += 32 + c.measureText('主線').width + 18;
+      c.setLineDash([3, 3]); c.lineWidth = 1; c.strokeStyle = 'rgba(242,236,221,0.6)'; c.strokeRect(x + 0.5, y - 5.5, 18, 11); c.setLineDash([]); c.fillText('衛城台地（高 12 公尺）', x + 24, y);
+    }
+  }
+
+  // ── 介面文字與每格更新 ───────────────────────────────────────
+  var fps = 0, frameMs = 0, acc = 0, frames = 0, lastT = performance.now(), sinceLight = 9, sinceHud = 9;
+  function hud() {
+    var d = cur, here = d || lastDist;
+    document.getElementById('dname').textContent = P.fly ? '飛行俯瞰' : (d ? (M.districts.indexOf(d) + 1) + '　' + d.name : (curPort ? '接口通道（' + byId[curPort.a].name + ' ↔ ' + byId[curPort.b].name + '）' : '分區之間'));
+    var x = P.fly ? P.fx : P.x, z = P.fly ? P.fz : P.z, y = P.fly ? P.fy : P.y;
+    document.getElementById('dpos').textContent = '座標　東 ' + x.toFixed(1) + '　南 ' + z.toFixed(1) + '　高度 ' + y.toFixed(1) + ' 公尺' + (city.size === 'm' ? '　｜上城版' : '');
+    document.getElementById('dfocus').textContent = P.fly ? '俯瞰時不碰撞、霧變淡。按 F 回到地面。' : (here ? '這區的玩法重點：' + here.focus : '');
+    var info = renderer.info.render;
+    document.getElementById('stats').innerHTML = '每秒 ' + fps.toFixed(0) + ' 格（每格 ' + frameMs.toFixed(1) + ' 毫秒）<br>繪製次數 ' + info.calls + '<br>三角形 ' + info.triangles + '（全場 ' + Math.round(triTotal) + '）<br>方塊 ' + city.blocks.length + '　火 ' + city.fires.length + '<br>霧 ' + scene.fog.density + '　視距 ' + camera.far + (OPT.cull ? '　隱藏遠區' : '');
+    drawMap();
+    if (toastUntil && performance.now() > toastUntil) { document.getElementById('toast').style.display = 'none'; toastUntil = 0; }
+  }
+  function resize() {
+    var w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    if (mapFull) setMap(true);
+  }
+  addEventListener('resize', resize);
+  var px1 = new Uint8Array(4);
+  function renderOnce() {
+    syncCamera(); assignLights();
+    var t0 = performance.now();
+    renderer.render(scene, camera);
+    var gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1); // 讀一個像素，逼顯示卡真的畫完再計時
+    var ms = performance.now() - t0;
+    frameMs = ms; hud();
+    return ms;
+  }
+  function loop(now) {
+    if (paused) return;
+    requestAnimationFrame(loop);
+    var dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    step(dt); syncCamera();
+    sinceLight += dt; if (sinceLight > 0.25) { assignLights(); sinceLight = 0; }
+    var t0 = performance.now(); renderer.render(scene, camera); frameMs += (performance.now() - t0 - frameMs) * 0.1;
+    acc += dt; frames++; if (acc >= 0.5) { fps = frames / acc; acc = 0; frames = 0; }
+    sinceHud += dt; if (sinceHud > 0.1) { hud(); sinceHud = 0; }
+  }
+
+  if (OPT.shot) document.body.classList.add('nohud');
+  resize(); setMap(false);
+  cur = city.districtAt(P.x, P.z); lastDist = cur;
+  renderOnce();
+  if (!paused) requestAnimationFrame(function (t) { lastT = t; loop(t); });
+
+  // 給自動檢查用的接口
+  window.__city = {
+    city: city, options: OPT,
+    stats: function () {
+      var i = renderer.info.render, d = city.districtAt(P.x, P.z);
+      return { calls: i.calls, triangles: i.triangles, sceneTriangles: Math.round(triTotal), blocks: city.blocks.length, fires: city.fires.length,
+        litFires: lights.filter(function (L) { return L.intensity > 0; }).length, fps: fps, frameMs: frameMs, size: city.size, fill: city.fill,
+        fog: scene.fog.density, far: camera.far, cull: OPT.cull, fly: P.fly, district: d ? d.id : null,
+        x: P.fly ? P.fx : P.x, y: P.fly ? P.fy : P.y, z: P.fly ? P.fz : P.z, yaw: P.yaw, pitch: P.pitch };
+    },
+    teleport: function (x, z) { placeAt(x, z); var d = city.districtAt(P.x, P.z); cur = d; if (d) lastDist = d; if (paused) renderOnce(); return { x: P.x, z: P.z, y: P.y }; },
+    setYaw: function (yaw, pitch) { P.yaw = yaw; if (pitch != null) P.pitch = pitch; if (paused) renderOnce(); },
+    fly: function (on, x, y, z, yaw, pitch) { setFly(on, true); if (on) { P.fx = x; P.fy = y; P.fz = z; P.yaw = yaw || 0; P.pitch = pitch == null ? -0.8 : pitch; } if (paused) renderOnce(); },
+    heightAt: city.heightAt, blocked: city.blocked,
+    renderOnce: renderOnce,
+    pause: function (on) { var was = paused; paused = !!on; if (was && !paused) requestAnimationFrame(function (t) { lastT = t; loop(t); }); },
+    setHud: function (on) { document.body.classList.toggle('nohud', !on); },
+    setMap: function (full) { setMap(full); },
+    setRoute: function (on) { showRoute = !!on; routeLine.visible = showRoute; if (paused) renderOnce(); }
+  };
+})();
+</script>
+</body>
+</html>
