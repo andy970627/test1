@@ -8,7 +8,7 @@
   const CHASE_AT = 2, SPAN = 1.5;   // 開局幾秒後開始追；速度取最近幾秒的平均
   TF.chasetest = {
     init(host) {
-      const CHASE = host.query.get('chase') === '1', SHOW = host.query.has('huntcap');
+      const CHASE = host.query.get('chase') === '1', SHOW = host.query.has('huntcap') && !host.query.has('pack');   // 報告候選版（?pack=）開著上限，但不出現量測小字
       if (!CHASE && !SHOW) return {};
       let el = null, seen = null, log = [];
       const nearest = (g) => {

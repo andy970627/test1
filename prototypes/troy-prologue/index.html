@@ -7,6 +7,7 @@
   document.documentElement.classList.add('odDirect');
   document.write('<style>html.odDirect #intro,html.odDirect .feat-lobby{display:none!important}html.odDirect body:not(.playing)::before{content:"";position:fixed;inset:0;background:#000;z-index:9000}</style>'); })();
 </script>
+<script src="feat-pack.js"></script>   <!-- 12/24 報告候選版：?pack=safe、low、all 把那一版的開關補進網址，要排在所有讀網址的程式前面 -->
 <script>   // 12/22 沒帶參數也是正式畫面（完整地圖＋陶瓶畫）：網址參數常被別的頁吃掉（從總首頁點進來、審查工具轉載），以前會退回舊地圖舊美術。
 // 舊版對照：?map=old（舊地圖）、?art=0（舊美術）；試驗場（?lab=）照網址自己帶的。之後讀參數一律用 TROY_Q，不要直接讀 location.search 的 map／art。
 window.TROY_Q = (function () { var q = new URLSearchParams(location.search), m = q.get('map'), a = q.get('art');

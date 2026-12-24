@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>木馬之夜・報告候選版</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&family=Noto+Sans+TC:wght@400;500&display=swap">
+<link rel="stylesheet" href="ui-tokens.css">
+<style>
+body { margin: 0; background: var(--night); color: var(--parchment); font: var(--fs-16)/var(--lh-body) var(--font-body); }
+main { max-width: 1160px; margin: 0 auto; padding: 32px var(--gutter-r) 48px var(--gutter-l); }
+h1 { margin: 0 0 4px; font: 900 var(--fs-44)/var(--lh-title) var(--font-title); }
+.lead { margin: 0 0 24px; color: var(--muted); }
+.cards { display: grid; gap: 16px; }
+@media (min-width: 900px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+.card { display: flex; flex-direction: column; background: var(--stone); border-radius: var(--r-panel); padding: 20px; }
+.card h2 { margin: 0; font: 900 var(--fs-28)/1.3 var(--font-title); }
+.card .sum { margin: 4px 0 12px; color: var(--muted); font-size: var(--fs-14); }
+.card h3 { margin: 8px 0 0; font-size: var(--fs-14); font-weight: 500; color: var(--muted); }
+.card ul { margin: 0 0 12px; padding-left: 1.2em; }
+.go { margin-top: auto; display: block; text-align: center; padding: 12px; border-radius: var(--r-btn); background: var(--bronze); color: var(--night); font-weight: 500; font-size: var(--fs-20); text-decoration: none; }
+.zones { margin: 12px 0 0; font-size: var(--fs-14); color: var(--muted); }
+.zones a { color: var(--bronze); margin-right: 12px; }
+a:focus-visible { outline: 2px solid var(--parchment); outline-offset: 2px; }
+kbd { font: 500 14px/1 var(--font-body); border: 1px solid currentColor; border-radius: 2px; padding: 1px 5px; }
+</style>
+</head>
+<body>
+<main>
+<h1>報告候選版</h1>
+<p class="lead">同一個遊戲，差在加了多少新東西。遊戲上方有四個按鈕可以直接換版，玩到一半按 <kbd>Esc</kbd> 就看得到；按 <kbd>H</kbd> 全部收起來。</p>
+<div class="cards">
+  <section class="card">
+    <h2>全部融合</h2>
+    <p class="sum">按鍵和被追時的規則都有改</p>
+    <h3>比低風險多了</h3>
+    <ul><li>追你的衛兵會繞過障礙物，繞路時慢一點</li><li>被追時狂按 <kbd>D</kbd> <kbd>F</kbd> 跑不贏追兵</li><li>滑鼠左鍵放倒衛兵，<kbd>A</kbd> <kbd>S</kbd> 側移、<kbd>X</kbd> 後退、<kbd>Z</kbd> 蹲</li></ul>
+    <a class="go" href="troy-prologue/index.html?map=final&art=3&gate=hits&pack=all">從大廳開始</a>
+    <p class="zones"><a href="troy-prologue/index.html?map=final&art=3&gate=hits&startZone=2&pack=all">直接到第 2 區</a><a href="troy-prologue/index.html?map=final&art=3&gate=hits&startZone=3&chase=1&pack=all">一開始就被追</a></p>
+  </section>
+  <section class="card">
+    <h2>保底融合</h2>
+    <p class="sum">按鍵、數值、衛兵都和定版一樣</p>
+    <h3>比定版多了</h3>
+    <ul><li>大圈還看得到時，衝刺就按得出來</li><li>大廳火把換成和遊戲裡一樣的尖角火焰</li></ul>
+    <a class="go" href="troy-prologue/index.html?map=final&art=3&gate=hits&pack=safe">從大廳開始</a>
+    <p class="zones"><a href="troy-prologue/index.html?map=final&art=3&gate=hits&startZone=2&pack=safe">直接到第 2 區</a></p>
+  </section>
+  <section class="card">
+    <h2>低風險融合</h2>
+    <p class="sum">按鍵、數值、衛兵照舊，只多提示</p>
+    <h3>比保底多了</h3>
+    <ul><li>發出聲音時，地上的格子會亮，看得到聲音傳多遠</li><li>衛兵背後的 <kbd>E</kbd> 平常半透明，最響那一擊才變亮</li></ul>
+    <a class="go" href="troy-prologue/index.html?map=final&art=3&gate=hits&pack=low">從大廳開始</a>
+    <p class="zones"><a href="troy-prologue/index.html?map=final&art=3&gate=hits&startZone=2&pack=low">直接到第 2 區</a></p>
+  </section>
+</div>
+<p class="zones">對照用：<a href="troy-prologue/index.html?map=final&art=3&gate=hits&pack=final">定版</a>（新東西全部關掉）</p>
+</main>
+</body>
+</html>
