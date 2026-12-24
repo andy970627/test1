@@ -249,6 +249,7 @@ body.promo.promoFilm canvas:not(#cv), body.promo.promoFilm #stepRing, body.promo
           while (c.k - base < want) step1(c);
           st.look(c.V); st.sky(c.shot.cine ? c.shot.sky(kOf(c)) : null);
         }
+        else if (P.cur && P.cur.shot.cine) st.sky(P.cur.shot.sky(kOf(P.cur)));   // 黑畫面時天色停住，不然開場動畫會在黑幕後演完、換一次燈，卡一下
         drawCard(f); drawEnd(f);
       },
       view() {
