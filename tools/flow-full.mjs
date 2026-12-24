@@ -1,7 +1,7 @@
 /* 整關流程檢查：從大廳按 Enter，真的按 D、F 走到過關畫面，再按「再玩一次」回到腹中。（12/23）
  *
  * 給 tools/flow-smoke.mjs 的 full、keys 兩項用；也可以單獨跑：node tools/flow-smoke.mjs --only full
- *   keys：沒帶參數、?keys=left｜mouse｜kbd｜fj｜fit、亂填，七種都在真頁面按一遍（見檔尾 runKeys）
+ *   keys：沒帶參數、?keys=left｜mouse｜kbd｜fj｜fit｜sd｜dfas、亂填，九種都在真頁面按一遍（見檔尾 runKeys）
  *
  * 為什麼要有：規則測試直接餵 inp.foot，錄影工具直接按 W（左右腳預設開以後 W 不會走），
  *   都抓不到「按鍵沒接上、字卡卡住、過關畫面沒出來」這類只在真頁面發生的壞法。
@@ -21,7 +21,7 @@ const { makeBot, forBotLevel } = require('../prototypes/troy-prologue/bot.js');
 const FPS = 60, CHUNK = 120, RENDER_EVERY = 12, MAX_FAILS = 8, MAX_GAME_S = 1500, STALL_S = 150;   // STALL_S：遊戲裡這麼久都沒進新的區、沒換畫面也沒被抓，就當卡死，不用等到逾時（正常一區不到 40 秒）
 
 /** 虛擬時鐘：在頁面任何程式之前執行。window.__vc.tick(秒) 往前一幀。 */
-function installClock() {
+export function installClock() {
   let now = 0, id = 1; const raf = new Map(), timers = new Map();
   const EPOCH = Date.now();
   performance.now = () => now;
@@ -56,7 +56,7 @@ function installClock() {
 }
 
 /** 頁面裡的玩家與記錄：window.__full.run(幀數) 跑一段、回報狀態。 */
-function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, pageKeys }) {
+export function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, pageKeys }) {
   const R = window.RissetRules, D = window.TroyDebug, load = (s, ...n) => new Function(...n, 'return (' + s + ')');
   const makeBot = load(botSrc, 'R')(R), level = R.resolveLevel(window.TroyLevelFinal), BO = load(blSrc)()(level);
   const makePlayer = load(worldSrc)()(R, makeBot, level, BO);
@@ -116,13 +116,13 @@ function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, page
 
 /** 報告候選版（feat-pack.js）和 PAGE_T 不同的規則開關。 */
 const PATROL = { HUNT_NAV: false, HUNT_NAV_MUL: R.T.HUNT_NAV_MUL, HUNT_MASH_CAP: 0 };
-const PACK_T = { final: PATROL, safe: PATROL, low: PATROL, all: { HUNT_MASH_CAP: 2.5 } };
+export const PACK_T = { final: PATROL, safe: PATROL, low: PATROL, all: { HUNT_MASH_CAP: 2.5 } };
 
 /** flow-smoke 的 full 項。h＝flow-smoke 給的工具（open、rec、shot、close）。 */
 export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {}) {
   const T = 'full', t0 = Date.now();
   // 發表入口的參數，加 lobby=1（自動化瀏覽器預設不開大廳）、nolock=1（不鎖滑鼠）
-  const page = await h.open(T, 'map=final&art=3&clean=1&aid=on&lobby=1&nolock=1' + (h.pack ? '&pack=' + h.pack : ''), { init: installClock, viewport: { width: 640, height: 360 } });
+  const page = await h.open(T, 'map=final&art=3&clean=1&aid=on&lobby=1&nolock=1' + (h.pack ? '&pack=' + h.pack : '') + (h.query ? '&' + h.query : ''), { init: installClock, viewport: { width: 640, height: 360 } });
   await page.evaluate(installDriver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY, pageKeys: [...Object.keys(PAGE_T), 'HUNT_MASH_CAP'] });
   await page.evaluate(() => window.__full.idle(60));
   const torches = await page.evaluate(() => document.querySelectorAll('.lbTorches .torch').length);
@@ -164,7 +164,9 @@ const LAYOUTS = [
   { q: 'mouse', name: '乙 mouse', feet: ['Mouse0', 'Mouse2'], label: '左鍵 右鍵' },
   { q: 'kbd', name: '丙 kbd', feet: ['KeyF', 'KeyJ'], label: 'F J', turn: true },
   { q: 'fj', name: '舊 fj', feet: ['KeyF', 'KeyJ'], label: 'F J' },
-  { q: 'fit', name: '配順 fit', feet: ['KeyD', 'KeyF'], label: 'D F' },
+  { q: 'fit', name: '配順 fit', feet: ['KeyD', 'KeyF'], label: 'D F', skip: ['KeyK'] },   // K＝換按鍵配置，會重新載入頁面
+  { q: 'sd', name: '四指 sd', feet: ['KeyS', 'KeyD'], label: 'S D', skip: ['KeyK'] },
+  { q: 'dfas', name: '四指 dfas', feet: ['KeyD', 'KeyF'], label: 'D F', skip: ['KeyK'] },
   { q: 'xyz', name: '亂填 xyz（要回到甲）', feet: ['KeyD', 'KeyF'], label: 'D F' },
 ];
 export async function runKeys(h) {
@@ -190,7 +192,7 @@ export async function runKeys(h) {
     for (let i = 0; i < 4; i++) { await hit(L.feet[i % 2]); b = await st(); note(b.foot === 'LR'[i % 2], `第 ${i + 1} 下應該是${i % 2 ? '右' : '左'}腳，規則收到 ${b.foot}`); }
     note(b.n - a.n === 4 && b.bad === a.bad, `輪流踩 4 下，規則算 ${b.n - a.n} 步、踩錯腳 ${b.bad - a.bad} 次`);
     const moved = Math.hypot(b.x - a.x, b.z - a.z); note(moved > 1.5, `踩 4 下只走 ${moved.toFixed(2)} 公尺`);
-    for (const c of ALLKEYS.filter((k) => !L.feet.includes(k))) { a = await st(); await hit(c, 40); b = await st(); note(b.n === a.n, `${c} 不是這套的腳鍵卻踩了一步`); note(Math.hypot(b.x - a.x, b.z - a.z) < 0.01, `按 ${c} 竟然移動了`); }
+    for (const c of ALLKEYS.filter((k) => !L.feet.includes(k) && !(L.skip || []).includes(k))) { a = await st(); await hit(c, 40); b = await st(); note(b.n === a.n, `${c} 不是這套的腳鍵卻踩了一步`); note(Math.hypot(b.x - a.x, b.z - a.z) < 0.01, `按 ${c} 竟然移動了`); }
     a = await st(); await page.keyboard.down('ArrowUp'); await tick(60); await page.keyboard.up('ArrowUp'); b = await st(); note(b.n === a.n && Math.hypot(b.x - a.x, b.z - a.z) < 0.01, '按住 ↑ 自己走了（左右腳時方向鍵只管方向）');
     await page.keyboard.down('Space'); await tick(20); b = await st(); note(b.br, '空白鍵沒有屏息'); await page.keyboard.up('Space'); await tick(30);
     await press('Mouse2', true); await tick(20); b = await st(); await press('Mouse2', false); await tick(30); note(b.br === (L.q !== 'mouse'), L.q === 'mouse' ? '右鍵是右腳，卻也屏息了' : '右鍵沒有屏息');

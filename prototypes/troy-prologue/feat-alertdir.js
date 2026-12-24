@@ -63,7 +63,7 @@
         cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
         host.layer.appendChild(cv); ctx = cv.getContext('2d');
         label = document.createElement('div');
-        label.style.cssText = 'position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font:600 22px "Noto Serif TC",serif;color:#e6dcc4;text-shadow:0 0 6px #000,0 0 2px #000;display:none';
+        label.style.cssText = 'position:absolute;left:50%;bottom:max(17%,124px);transform:translateX(-50%);font:600 22px "Noto Serif TC",serif;color:#e6dcc4;text-shadow:0 0 6px #000,0 0 2px #000;display:none';
         label.textContent = '一步一步踩';
         host.layer.appendChild(label);
         // 兩側漸層另一張畫布，插在遊戲畫面（#stage）後面、介面文字前面，才不會蓋到區名和屏息條（接點登記在 architecture.md 6.5）

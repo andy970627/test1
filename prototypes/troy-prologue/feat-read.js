@@ -36,7 +36,7 @@ html.bigText body #story.seqCard .storyCard { width: min(${vh(1100)}, 100%); }
 html.bigText body #story.seqCard #storyText p { font-size: max(20px, ${vh(40)}); }
 html.bigText body #story #storySkip, html.bigText body #camSkip { font-size: max(16px, ${vh(28)}); }
 html.bigText body #gateBar, html.bigText body #gateBar.hits { bottom: calc(${vh(180)} + var(--sb, 0px)); }
-html.bigText body #teachBox { width: max(300px, ${vh(610)}); font-size: max(15px, ${vh(30)}); top: 24%; background: rgba(20, 14, 10, .85); }
+html.bigText body #teachBox { width: max(300px, ${vh(610)}); font-size: max(15px, ${vh(30)}); top: 18%; background: rgba(20, 14, 10, .85); }
 html.bigText body #teachBox h4 { font-size: max(16px, ${vh(32)}); }
 html.bigText body #teachBox :is(.sub, .ft) { font-size: max(14px, ${vh(28)}); opacity: .95; }
 html.bigText body #calib.inBelly .storyCard { width: min(${vh(900)}, 100%); }

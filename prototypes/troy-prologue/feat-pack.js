@@ -40,6 +40,7 @@
       + '#packBar button{font:inherit;cursor:pointer;padding:6px 12px;border:1px solid #C9A55C;border-radius:2px;background:rgba(14,19,34,.88);color:#C9A55C}'
       + '#packBar button[aria-pressed=true]{background:#C9A55C;color:#0E1322}#packBar button.hide{border-color:transparent;color:#F2ECDD}'
       + '#packBadge{position:fixed;top:10px;right:14px;z-index:8000;pointer-events:none;font:500 14px/1.4 "Noto Sans TC",sans-serif;color:#F2ECDD;opacity:.6;text-shadow:0 0 4px #000,0 0 2px #000}'
+      + 'body:has(#packBar:not([hidden])) #msgs{top:calc(52px + var(--st, 0px))}'   // 換版按鈕看得到時，上方旁白往下讓
       + '#packBar[hidden],#packBadge[hidden]{display:none}';
     document.head.appendChild(css);
     const bar = document.createElement('div'), badge = document.createElement('div');

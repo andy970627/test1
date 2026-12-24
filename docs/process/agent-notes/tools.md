@@ -508,3 +508,7 @@
 - 定版後重跑：`node tools/build-offline.mjs --video <備援影片>`，輸出 `dist/trojan-offline.zip`。兩頁的範本在 `tools/offline/`，版本號、各區連結由腳本填；發表入口的網址參數寫在腳本的 `QUERY`，要和 `switch.html` 的「發表入口」一致。
 - 打包後一定跑：`node tools/flow-smoke.mjs --only lobby,belly,fail,full --site dist/trojan-offline/game`。`--site` 會用 `file://` 開、斷網，有對外連線或讀不到檔案就算失敗。
 - 遊戲若開始用 `fetch`、`import()` 或 `type="module"`，直接開檔案會被瀏覽器擋，離線版就要改成附伺服器；加這類寫法前先跑上面那行。
+
+### 12/25 整關重跑（量測）
+- `flow-smoke.mjs` 加 `--query`，full 項可再補網址參數（例 `--pack all --query read=1`）。加新按鍵配置時，`flow-full.mjs` 的 `LAYOUTS` 要跟著加；會重新載入頁面的鍵寫進 `skip`。
+- 一次最多開 2～3 個無頭瀏覽器；1280×720 開 4 個並反覆截圖會記憶體不足。

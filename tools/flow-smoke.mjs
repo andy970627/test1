@@ -5,6 +5,7 @@
  *   node tools/flow-smoke.mjs --headed                 # 開視窗看它跑
  *   node tools/flow-smoke.mjs --only lobby,fail
  *   node tools/flow-smoke.mjs --only full --pack safe   # 報告候選版（feat-pack.js）：safe、low、all 各跑一遍
+ *   node tools/flow-smoke.mjs --only full --pack all --query read=1   # full 項再補網址參數（12/25）
  *   node tools/flow-smoke.mjs --strict                 # 已知問題也算失敗（12/18 兩個舊 bug 與每人重校已修，CI 用這個）
  *   node tools/flow-smoke.mjs --chrome                 # 用裝好的 Google Chrome（有 H.264）
  *   node tools/flow-smoke.mjs --repo ~/test1           # 從別的資料夾跑
@@ -18,7 +19,7 @@
  *   pause  腹中暫停（已知問題 3）：「聽。」那 4 秒內切走視窗暫停，等 6 秒看校準面板有沒有在暫停畫面底下打開
  *   fail   失敗畫面：?lab=hunt 站著不動讓追兵抓到 → 失敗畫面與原因文字 → 按 R 重來
  *   tap    踩拍／連按（量數字，不判對錯）：?lab=walk&step=manual，按住前進 1 秒 vs 1 秒內連按 10 下的位移
- *   keys   四套按鍵（12/23）：預設、?keys=left｜mouse｜kbd｜fj、亂填，各自按一遍腳步、衝刺、屏息、轉頭，別套的鍵不能動
+ *   keys   每套按鍵（12/23）：預設、?keys=left｜mouse｜kbd｜fj｜fit｜sd｜dfas、亂填，各自按一遍腳步、衝刺、屏息、轉頭，別套的鍵不能動
  *   full   整關（12/23，tools/flow-full.mjs）：大廳 → 序 → 腹中 → 真的按 D、F 走完七區 → 城門 → 過關畫面 → 再玩一次；用虛擬時鐘加速
  *   demo   短展示換人：第一位觀眾 → 暫停「從頭開始」換人 → 回到開場字卡 → 看第二位還有沒有校準（CAL.done 沒清）
  *
@@ -282,7 +283,7 @@ for (const k of RUN) {
     else if (k === 'tap') await tTap();
     else if (k === 'demo') await tDemo();
     else if (k === 'keys') await runKeys({ open, rec, shot, close });
-    else if (k === 'full') await runFull({ open, rec, shot, close, pack: opt('pack', '') });
+    else if (k === 'full') await runFull({ open, rec, shot, close, pack: opt('pack', ''), query: opt('query', '') });
   } catch (e) { rec(k, '腳本例外', 'fail', String(e && e.message || e).split('\n')[0]); }
 }
 if (lobbyPage) await lobbyPage.context().close();
