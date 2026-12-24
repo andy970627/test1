@@ -10,6 +10,9 @@
  *   guards 不寫 zone（這裡補）；區界牆、接口開口、通道兩側的牆由這裡從灰模產生，區檔不寫。
  *   只給幾區也能跑：鄰區沒給的接口會封起來（牆名「未蓋好的門」），zones[i].goal 仍記著主線出口在哪，測試用它判斷有沒有走到。
  *
+ * 分批啟用：每區只醒離玩家最近的 3 名（build 第四個參數 { maxAwake: 3 }，0＝整區都醒），其餘停在原地待命，不看也不聽。
+ *   正在起疑、查看、追人的一律醒著，也占名額；放倒的不占。
+ *
  * 分區找路：每區只用自己的牆建一張路口圖，第一次要用到那一區才建；跨區先選經過哪些接口，再把各區的路接起來。
  *   只能往下跳的接口（drop）衛兵不走。同一區裡走不到、但繞鄰區走得到的（例如城牆走道被城門塔切成兩段），會繞出去再回來。
  */
@@ -22,7 +25,9 @@
 
   const WALL_T = 0.6;       // 通道側牆、封門的厚度（同灰模的區界牆）
   const LOW_H = 1.45;       // 區界牆高出地面不到這麼多＝矮牆，站著看得過去
-  const AWAKE_R = 40;       // 別區的衛兵離玩家這麼近才醒著（公尺）；本區的、正在查看或追人的一律醒著
+  const AWAKE_R = 40;       // 別區的衛兵離玩家這麼近才醒著（公尺）；本區的不看距離
+  const MAX_AWAKE = 3;      // 每區同時醒著的衛兵上限（分工約定第 7 條），離玩家近的先醒；build 的 opts.maxAwake 可改，0＝不限
+  const AWAKE_KEEP = 3;     // 換人的緩衝：待命的要比醒著的近這麼多公尺才換，免得兩人一樣遠時每格輪流定住
 
   const inRect = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
   const rectDist = (r, x, z) => Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1));
@@ -52,7 +57,8 @@
     return out;
   }
 
-  function build(master, greybox, districts) {
+  function build(master, greybox, districts, opts) {
+    const maxAwake = opts && opts.maxAwake != null ? opts.maxAwake : MAX_AWAKE;
     const have = districts || {}, ids = orderOf(master, have);
     for (const k of Object.keys(have)) if (!ids.includes(k)) throw new Error('大城載入：總圖沒有 ' + k + ' 這一區');
     if (!ids.length) throw new Error('大城載入：一區都沒有給');
@@ -127,11 +133,11 @@
 
     const T = { TERRAIN_MODE: 'open', GUARD_NAV: true };
     if (!level.horse) T.HORSE_MODE = false;
-    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts) };
+    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake) };
   }
 
   /** 給 createLevel 的 opts.nav：收規則檔的幾何工具，回傳分區找路。每一局各有自己的快取。 */
-  function makeNav(regions, openPorts) {
+  function makeNav(regions, openPorts, maxAwake) {
     return function (tools) {
       const { makeGraph, pathIn, sweepClear, walls } = tools;
       const links = openPorts.filter((p) => p.kind !== 'drop'), stats = { graphs: 0, buildMs: 0 };
@@ -216,13 +222,29 @@
         zoneAt: (x, z) => regionAt(x, z).zone,
         crosses: (a, b) => regionAt(a.x, a.z) !== regionAt(b.x, b.z),
         rects: (a, b) => both(regionAt(a.x, a.z), regionAt(b.x, b.z)),
-        /** 別區的衛兵要不要醒著：離玩家夠近才醒。本區的和正在查看、追人的由規則檔決定，不問這裡。 */
-        awake: (q, pl) => Math.hypot(q.x - pl.x, q.z - pl.z) <= AWAKE_R,
+        /** 這一刻該醒著的衛兵（Set）。busy(q)＝正在起疑、查看、追人：一律醒著，並占掉自己那區的名額。 */
+        awake(guards, pl, zone, busy) {
+          const out = new Set(), wait = new Map(), used = new Map();
+          for (const q of guards) {
+            if (q.state === 'down') continue;
+            if (busy(q)) { out.add(q); used.set(q.zone, (used.get(q.zone) || 0) + 1); continue; }
+            const d = Math.hypot(q.x - pl.x, q.z - pl.z) - (q.active ? AWAKE_KEEP : 0);
+            if (q.zone !== zone && d > AWAKE_R) continue;
+            if (!wait.has(q.zone)) wait.set(q.zone, []);
+            wait.get(q.zone).push({ q, d });
+          }
+          for (const [z, list] of wait) {
+            const left = maxAwake > 0 ? Math.max(0, maxAwake - (used.get(z) || 0)) : list.length;
+            if (left < list.length) list.sort((a, b) => a.d - b.d);
+            for (const o of list.slice(0, left)) out.add(o.q);
+          }
+          return out;
+        },
         /** 先把某一區的路口圖建好（畫面可以在換區前、載入時叫，免得第一次繞路時頓一下）。 */
         warm: (zone) => { const r = R.find((o) => o.zone === zone); if (r) graphOf(r); }
       };
     };
   }
 
-  return { build, orderOf, AWAKE_R };
+  return { build, orderOf, AWAKE_R, MAX_AWAKE };
 });

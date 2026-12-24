@@ -1368,7 +1368,10 @@
     //   但別區的衛兵沒有被叫醒（只有查看、追殺中的才跨區），你走到他們旁邊他們也是定格的雕像。
     //   OPEN_ALL_ACTIVE 開著時，地形甲下了木馬之後全部衛兵照常巡邏、照常偵測（高牆擋視線照舊）；木馬腹中、開場照舊只有本區
     const allAwake = () => openTerrain() && !!K.OPEN_ALL_ACTIVE && g.zone > 0 && !(level.zones[g.zone] && level.zones[g.zone].belly) && !g.player.inBelly;
-    function setActive() { const all = allAwake(); g.guards.forEach((q) => { q.active = q.state !== 'down' && ((all && (!NAV || NAV.awake(q, g.player, g.zone))) || q.zone === g.zone || (openTerrain() && engaged(q))); }); }
+    function setActive() {
+      const all = allAwake(), up = NAV ? NAV.awake(g.guards, g.player, g.zone, (q) => openTerrain() && engaged(q)) : null;   // 大城：每區只醒離玩家近的幾名
+      g.guards.forEach((q) => { q.active = q.state !== 'down' && ((up ? up.has(q) && (all || q.zone === g.zone) : all || q.zone === g.zone) || (openTerrain() && engaged(q))); });
+    }
     /** 12/15 地形甲：x 落在哪一區（zone.area 的 x 範圍；兩區之間的隔牆算前一區）。腹中、開場不算；沒有 area 的地圖回 null。 */
     function zoneOfX(x, z) {
       if (NAV) return NAV.zoneAt(x, z);

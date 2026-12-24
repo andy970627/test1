@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const R = require('../troy-prologue/risset.js');
 const Bot = require('../troy-prologue/bot.js');
-const { PAGE_T } = require('../../tools/telemetry/feet-player.js');
+const { PAGE_T, makeFeetWorld } = require('../../tools/telemetry/feet-player.js');
 const master = require('./city-master.js');
 const GB = require('./city-greybox.js');
 const Loader = require('./city-loader.js');
@@ -139,6 +139,26 @@ test('d04 一區用現有規則跑程式玩家：有人走到出口，沒有人�
   assert.ok(n.到了 > 0 && n.逾時 === 0, JSON.stringify(n));
 });
 
+test('分批啟用：每區只醒離玩家最近的幾名，數量可調；正在追人的一定醒著並占名額', () => {
+  const D = fakeDistrict('d05', 0, 0), r = master.districts.find((d) => d.id === 'd05').rect, z = (r.z0 + r.z1) / 2;
+  D.guards = Array.from({ length: 6 }, (_, i) => ({ id: 'd05-g' + (i + 1), route: [{ x: 180 + i * 25, z }, { x: 180 + i * 25, z: z + 4 }] }));
+  const at = (g, x, t) => { g.player.x = x; g.player.z = z; g.player.y = 50; g.step(t, {}); g.drain(); return g.guards.filter((q) => q.active).map((q) => +q.id.slice(-1)).join(''); };
+  const make = (opt) => game(Loader.build(master, GB, { d05: D }, opt), 1);
+  let g = make();
+  assert.strictEqual(at(g, 180, 2.1), '123');
+  assert.strictEqual(at(g, 305, 2.2), '456');
+  assert.strictEqual(at(make({ maxAwake: 1 }), 230, 2.1), '3');
+  assert.strictEqual(at(make({ maxAwake: 0 }), 180, 2.1), '123456');
+  // 醒著的和待命的差不多遠時不換人；明顯比較近才換
+  g = make(); assert.strictEqual(at(g, 216, 2.1), '123');
+  assert.strictEqual(at(g, 218.5, 2.2), '123');
+  assert.strictEqual(at(g, 221, 2.3), '234');
+  // 走遠了，還在查看的那一名照樣醒著
+  g = make(); at(g, 180, 2.1); g.player.x = 305;
+  const up = g.nav.awake(g.guards, g.player, 1, (q) => q.id === 'd05-g1');
+  assert.deepStrictEqual([...up].map((q) => q.id).sort(), ['d05-g1', 'd05-g5', 'd05-g6']);
+});
+
 test('跨區：玩家從 d04 走進 d05 會換區並存檔；追兵跟著過接口，不卡牆', () => {
   const c = cityOf(['d04', 'd05'], [0, 1]), g = game(c, 1, { CATCH_R: 0, CONTACT_MODE: null, REFLEX_MAX: 0 }), q = g.guards.find((o) => o.id === 'd04-g1'), z5 = c.zoneOf.d05;
   let t = 2;
@@ -149,4 +169,25 @@ test('跨區：玩家從 d04 走進 d05 會換區並存檔；追兵跟著過接�
   assert.ok(Math.hypot(q.x - 176, q.z - 139) <= 1, `追兵停在（${q.x.toFixed(1)}, ${q.z.toFixed(1)}）`);
   g.retry(); assert.strictEqual(g.zone, z5);
   assert.ok(Math.hypot(g.player.x - c.level.zones[z5].start.x, g.player.z - c.level.zones[z5].start.z) < 0.01);
+});
+
+// 三區的區檔還在各自的分支上，合到一起以前這項會標「略過」
+const TRIO = ['d01', 'd04', 'd05'], trioFile = (id) => path.join(__dirname, 'districts', id + '.js');
+test('d01、d04、d05 接起來：程式玩家從木馬一路走到大街尾，被抓就從存檔點重來', { skip: !TRIO.every((id) => fs.existsSync(trioFile(id))) && '區檔還沒到齊' }, (t) => {
+  const c = Loader.build(master, GB, Object.fromEntries(TRIO.map((id) => [id, require(trioFile(id))]))), Z = c.level.zones;
+  const T = Object.assign({}, PAGE_T, c.T), level = R.resolveLevel(c.level), make = makeFeetWorld(R, Bot.makeBot, level, Bot.forBotLevel(level)), P = { sigma: 0.12, avoid: true, kill: true, waitP: 0.6 };
+  const goal = Z[3].botRoute[Z[3].botRoute.length - 1], lost = { d01: 0, d04: 0, d05: 0 };   // 下一區還沒蓋，走到大街尾往北的巷口就算到
+  for (let s = 1; s <= 4; s++) {
+    const g = R.createLevel({ t0: s * 1.37, seed: s, level, nav: c.nav, T, startZone: 1 });
+    let u = 2, me = make(s, P), ok = false; const seen = new Set([1]); g.step(u, {});
+    while (u < 1500 && !ok) {
+      u += 1 / 60; g.step(u, me(g)); g.drain(); seen.add(g.zone);
+      for (const z of Z) if (z.district) assert.ok(g.guards.filter((q) => q.active && q.zone === z.id).length <= Loader.MAX_AWAKE, z.district + ' 醒著的衛兵超過上限');
+      ok = Math.hypot(g.player.x - goal.x, g.player.z - goal.z) < 1.8;
+      if (g.phase !== 'play') { lost[Z[g.zone].district]++; g.retry(); me = make(s * 100 + g.retries, P); }
+    }
+    assert.ok(ok, `第 ${s} 局停在（${g.player.x.toFixed(1)}, ${g.player.z.toFixed(1)}）`);
+    assert.strictEqual(seen.size, 3); assert.strictEqual(g.checkpoint, 3);
+  }
+  t.diagnostic('4 局都走到底，途中被抓：' + JSON.stringify(lost));
 });
