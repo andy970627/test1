@@ -39,10 +39,13 @@ const gate = (g, D) => { const S = window.S, L = { x: 88.6, z: 15 }; turn(lookAt
   return { takedown: hit, breath: g.cycle.p > .45 }; };
 
 module.exports = { H, shots: {
-  // 低頭看腳：每隔一下鼓走一步，看得清楚「鼓響、落腳」
-  i04: { q: 'startZone=4', hold: 8, len: 12.5, setup: g => { put(g, 38.6, 17.2, -1); }, pre: .3, drive: (g, D, t) => { const r = path(g, [[43, 14.9], [47.2, 16.4], [47.9, 19.8], [51.5, 20], [54, 22]], { ahead: 1.2, k: .04 }); pitch(-.95, .2); return t < 1.3 ? {} : step1(g, r, { gap: .85 }); } },
+  // 低頭看腳：從一輪鼓的開頭錄起，每隔一下鼓走一步，看得清楚「鼓響、落腳」
+  i04: { q: 'startZone=4', hold: 8, len: 12.5, setup: g => { put(g, 44.5, 2.6, -1); }, until: g => g.time > 2 && g.cycle.p > .06 && g.cycle.p < .09, drive: (g, D) => { if (!window.__rec) return {}; if (!S.go) { S.go = 1; put(g, 38.6, 17.2, -1); D.V.pitch = -.95; } const r = path(g, [[43, 14.9], [47.2, 16.4], [47.9, 19.8], [51.5, 20], [54, 22]], { ahead: 1.2, k: .04 }); pitch(-.95, .2); return sec() < .9 ? { breath: true } : step1(g, r, { gap: .6 }); } },
   n1: { ...atG5, hold: 6, len: 9, drive: (g, D) => behind(g, D, false) },
   n2: { ...atG5, hold: 6, len: 9, drive: (g, D) => behind(g, D, true) },
+  // 左右並排用的慢動作：同一段時間，n1 踩準、n2 踩歪
+  n1s: { ...atG5, from: 1.6, len: 1.5, slow: 1, drive: (g, D) => behind(g, D, false) },
+  n2s: { ...atG5, from: 1.6, len: 1.5, slow: 1, drive: (g, D) => behind(g, D, true) },
   // 正面：每一步都踩在鼓上，還是被看見
   n4: { q: 'startZone=4', hold: 5, len: 11, setup: g => { put(g, 44.5, 2.6, 0); }, until: g => { const q = Q(g, 'g4a'), ok = g.cycle.p > .3 && g.cycle.p < .42 && q.x > 40 && q.x < 45 && S.px > q.x; S.px = q.x; return ok; },
     drive: (g, D) => { if (!window.__rec) return {}; const q = Q(g, 'g4b'), s = sec();
