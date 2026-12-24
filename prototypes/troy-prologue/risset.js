@@ -1368,9 +1368,10 @@
     //   但別區的衛兵沒有被叫醒（只有查看、追殺中的才跨區），你走到他們旁邊他們也是定格的雕像。
     //   OPEN_ALL_ACTIVE 開著時，地形甲下了木馬之後全部衛兵照常巡邏、照常偵測（高牆擋視線照舊）；木馬腹中、開場照舊只有本區
     const allAwake = () => openTerrain() && !!K.OPEN_ALL_ACTIVE && g.zone > 0 && !(level.zones[g.zone] && level.zones[g.zone].belly) && !g.player.inBelly;
-    function setActive() { const all = allAwake(); g.guards.forEach((q) => { q.active = q.state !== 'down' && (all || q.zone === g.zone || (openTerrain() && engaged(q))); }); }
+    function setActive() { const all = allAwake(); g.guards.forEach((q) => { q.active = q.state !== 'down' && ((all && (!NAV || NAV.awake(q, g.player, g.zone))) || q.zone === g.zone || (openTerrain() && engaged(q))); }); }
     /** 12/15 地形甲：x 落在哪一區（zone.area 的 x 範圍；兩區之間的隔牆算前一區）。腹中、開場不算；沒有 area 的地圖回 null。 */
-    function zoneOfX(x) {
+    function zoneOfX(x, z) {
+      if (NAV) return NAV.zoneAt(x, z);
       let best = null;
       for (let i = 0; i < level.zones.length; i++) {
         const A = level.zones[i].area;
@@ -1387,7 +1388,7 @@
     }
     /** 12/15 地形甲：衛兵從 (q.x, q.z) 要去 (tx, tz)，跨區時先對準缺口、穿過去（沒有尋路，只處理區界這一道牆）。 */
     function navPoint(q, tx, tz) {
-      if (!openTerrain()) return { x: tx, z: tz };
+      if (!openTerrain() || NAV) return { x: tx, z: tz };   // 大城：跨區的路由 NAV.path 整條算好
       const za = zoneOfX(q.x), zb = zoneOfX(tx);
       if (za == null || zb == null || za === zb) return { x: tx, z: tz };
       const step = zb > za ? 1 : -1, G = gapBetween(za, za + step);
@@ -1426,7 +1427,8 @@
     g.nearTrapdoor = () => nearTrapdoor();
     function enterZone(z, quiet) {
       g.zone = z;
-      if (z > g.checkpoint) g.checkpoint = z;
+      if (NAV ? !quiet : z > g.checkpoint) g.checkpoint = z;
+      visited.add(z);
       setActive();
       clearPanic();
       g.player.inBelly = !!level.zones[z].belly;
@@ -1452,6 +1454,11 @@
       }
     }
 
+    // 12/25 大城分區找路（預設關）：opts.nav 是 prototypes/troy-city/city-loader.js 給的函式，收這裡的幾何工具，回傳
+    //   { zoneAt, crosses, path, rects, awake }。沒給就是 null，下面所有路徑和以前逐幀相同。
+    const visited = new Set();
+    const NAV = typeof opts.nav === 'function' ? opts.nav({ makeGraph, pathIn, sweepClear, blocked, BODY_R: K.BODY_R, walls: level.walls }) : null;
+    g.nav = NAV;
     g.player = makePlayer(Math.max(1, startZone));
     resetGuards(0);
     setActive();
@@ -1570,7 +1577,7 @@
     /** 12/15 地形甲：衛兵走向 (tx, tz)，跨區時經過缺口（navPoint）；回傳離最終目標還剩多遠。'zones' 模式等於 moveToward。 */
     function moveNav(q, tx, tz, speed, dt) {
       let n = navPoint(q, tx, tz);
-      if (q.state === 'hunted' ? K.HUNT_NAV : K.GUARD_NAV) n = detour(q, n);
+      if ((q.state === 'hunted' ? K.HUNT_NAV : K.GUARD_NAV) || (NAV && NAV.crosses(q, n))) n = detour(q, n);
       if (n.x === tx && n.z === tz) return moveToward(q, tx, tz, speed, dt);
       moveToward(q, n.x, n.z, speed, dt);
       return Math.hypot(tx - q.x, tz - q.z);
@@ -1593,19 +1600,23 @@
     }
     function navGraph() {
       const open = openTerrain(), key = open ? 'open' : 'zones';
-      if (navGraphs[key]) return navGraphs[key];
-      const rects = level.walls.flatMap((w) => (open && w.walkCore ? w.walkCore : [w])), e = K.BODY_R + 0.06, nodes = [];
-      for (const w of rects) for (const [x, z] of [[w.x0 - e, w.z0 - e], [w.x1 + e, w.z0 - e], [w.x0 - e, w.z1 + e], [w.x1 + e, w.z1 + e]]) if (!blocked(x, z, K.BODY_R)) nodes.push({ x, z, to: [] });
+      return navGraphs[key] || (navGraphs[key] = makeGraph(level.walls.flatMap((w) => (open && w.walkCore ? w.walkCore : [w]))));
+    }
+    /** 用這些矩形的四角建路口圖；keep(x, z) 有給就只留它說可以的路口（大城：只留本區的）。 */
+    function makeGraph(rects, keep) {
+      const e = K.BODY_R + 0.06, nodes = [];
+      for (const w of rects) for (const [x, z] of [[w.x0 - e, w.z0 - e], [w.x1 + e, w.z0 - e], [w.x0 - e, w.z1 + e], [w.x1 + e, w.z1 + e]]) if ((!keep || keep(x, z)) && !blocked(x, z, K.BODY_R)) nodes.push({ x, z, to: [] });
       for (let i = 0; i < nodes.length; i++) for (let j = 0; j < i; j++) {
         const a = nodes[i], b = nodes[j];
         if (!sweepClear(a.x, a.z, b.x, b.z, rects)) continue;
         const d = Math.hypot(a.x - b.x, a.z - b.z); a.to.push([j, d]); b.to.push([i, d]);
       }
-      return (navGraphs[key] = { rects, nodes });
+      return { rects, nodes };
     }
     /** 從 a 到 b 的最短繞路：{ pts, len }；走不到（目標在牆裡、被圍住）回 null。 */
-    function findPath(a, b) {
-      const { rects, nodes } = navGraph();
+    function findPath(a, b) { return NAV ? NAV.path(a, b) : pathIn(navGraph(), a, b); }
+    function pathIn(graph, a, b) {
+      const { rects, nodes } = graph;
       if (sweepClear(a.x, a.z, b.x, b.z, rects)) return { pts: [b], len: Math.hypot(b.x - a.x, b.z - a.z) };
       if (blocked(b.x, b.z, K.BODY_R - 1e-3)) return null;
       const n = nodes.length, D = new Array(n).fill(Infinity), prev = new Array(n).fill(-1), done = new Array(n).fill(false);
@@ -1639,7 +1650,7 @@
       if (!K.GUARD_NAV) return w;
       const d = Math.hypot(w.x - q.x, w.z - q.z), P = findPath(q, w);
       if (P && P.len <= 2 * d + 0.5) return w;
-      let k = 1; const { rects } = navGraph();
+      let k = 1; const rects = NAV ? NAV.rects(q, w) : navGraph().rects;
       while (k > 0 && !sweepClear(q.x, q.z, q.x + (w.x - q.x) * k, q.z + (w.z - q.z) * k, rects)) k -= 0.05;
       k = Math.max(0, k);
       return { x: q.x + (w.x - q.x) * k, z: q.z + (w.z - q.z) * k };
@@ -2820,9 +2831,11 @@
             if (!(g.contactGraceUntil != null && t < g.contactGraceUntil) && dist2(q, pl) < K.CATCH_R) { fail((CZ[slipChain[0]] || CZ[huntCause] || CZ.seen) + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
             continue;
           }
+          const sx = q.x, sz = q.z;
           const stuckCheck = (d0, tx, tz) => {
             const d1 = Math.hypot(tx - q.x, tz - q.z);
-            q.stuckT = d0 - d1 < 0.005 ? (q.stuckT || 0) + dt : 0;
+            // 大城：跨區繞路時離目標會先變遠，改看有沒有真的在動
+            q.stuckT = (NAV ? Math.hypot(q.x - sx, q.z - sz) < 0.2 * K.PATROL_SPEED * dt : d0 - d1 < 0.005) ? (q.stuckT || 0) + dt : 0;
             return q.stuckT > 1.5;
           };
           if (!q.search) {
@@ -2928,11 +2941,11 @@
       }
       // 12/15 地形甲：區號跟著玩家位置。往前踏進還沒到過的區（而且沒被追）才算進區（區名、存檔點、教學）；回頭或被追時只換區號
       if (openTerrain() && !pl.inBelly && g.phase === 'play') {
-        const zx = zoneOfX(pl.x);
-        if (zx != null && zx >= 2) {
-          if (zx > g.checkpoint && !g.hunted) enterZone(zx);
+        const zx = zoneOfX(pl.x, pl.z), fresh = NAV ? !visited.has(zx) : zx > g.checkpoint;   // 大城有岔路，「新的區」看有沒有去過，不看區號大小
+        if (zx != null && zx >= (NAV ? 1 : 2)) {
+          if (fresh && !g.hunted) enterZone(zx);
           else if (zx !== g.zone) { g.zone = zx; setActive(); refreshAid(); emit('sfx', 'zone_walk', { from: g.checkpoint, zone: zx }); }
-          else if (g.zone > g.checkpoint && !g.hunted) enterZone(g.zone);
+          else if (fresh && !g.hunted) enterZone(g.zone);
         }
         setActive();
       }
