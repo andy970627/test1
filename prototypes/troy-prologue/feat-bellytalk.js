@@ -23,7 +23,7 @@
       document.head.appendChild(css);
       const tip = document.createElement('div');
       tip.className = 'bt-tip';
-      tip.innerHTML = '<kbd>E</kbd><span>聽同伴說</span>';
+      tip.innerHTML = '<kbd>' + ((typeof location !== 'undefined' && /[?&]keys=fit(&|$)/.test(location.search || '')) ? '左鍵' : 'E') + '</kbd><span>聽同伴說</span>';
       host.layer.appendChild(tip);
 
       const ST = { used: false, talking: false, i: -1, shown: false, timers: [] };

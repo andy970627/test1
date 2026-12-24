@@ -93,9 +93,11 @@
     OPEN_ALL_ACTIVE: true,
     // 12/23 衛兵繞路：直線被牆或東西擋住時，沿著牆角繞過去，不再頂著牆走。
     //   GUARD_NAV 管巡邏、查看、走回崗位（規則檔預設關、逐幀照舊；遊戲頁面一律打開，?nav=old 退回）；
-    //   HUNT_NAV 管追殺與搜索，會讓追兵更難甩，預設關（?nav=hunt 試）
+    //   HUNT_NAV 管追殺與搜索，會讓追兵更難甩（規則檔預設關；遊戲頁面 12/24 起打開、繞路時慢四分之一，?nav=patrol 退回、?nav=hunt 全速）
     GUARD_NAV: false,
     HUNT_NAV: false,
+    HUNT_NAV_MUL: 1,      // 追殺中繞路時的速度倍率（直線走得到時照原速）；1＝繞路也全速
+    HUNT_NAV_STALE: 0.5,  // 你移動不到幾公尺，追兵就沿用原本那條繞路，不重找
     // 12/20 支援（跑贏衛兵修正）：true＝被追時不能跑（Shift 按住只當走），被追時的移動只有走、踩低鼓小衝（HOP）、最響一擊衝刺（DASH_HUNT）。
     //   規則預設 false（舊測試照舊）；整關頁面打開（?huntrun=old 退回）
     HUNT_NO_RUN: false,
@@ -301,6 +303,11 @@
     FEET_REF_GAP: 0.5,    // 間隔這麼長時步長＝STRIDE_LEN【假設】
     FEET_LEN_MIN: 0.65,   // 最碎的步（間隔約 0.21 秒以下）× STRIDE_LEN【假設】
     FEET_LEN_MAX: 1.5,    // 最大的步 × STRIDE_LEN【假設】
+    // 12/24 被追時連按（使用者 12/24 要修）：每一步最少有 STRIDE_LEN × FEET_LEN_MIN 那麼長，踩在拍上又不算亂按，
+    //   所以 D、F 每秒按 8 下會比追兵快；空白鍵踩歪的小衝也一樣。> 0 時，被追中的踩步與踩歪的小衝合起來每秒最多這麼多公尺：
+    //   這一下的長度 ≤ 上限 × 離上一下的秒數。按得再快只是步子變碎，不吃掉按鍵。踩準的小衝、最響一擊的大衝不受限。
+    //   0＝關（規則預設，逐幀照舊）；頁面 ?huntcap= 開。數值要使用者試過才定。
+    HUNT_MASH_CAP: 0,
     // 12/15 追殺脫身（題 C，參考《潛龍諜影 V》四點）：'old'＝現行；'mgs'＝四點全開：
     //   1 方向提示：hintSignals().alertDirs 給每名燈亮衛兵相對玩家的方向（畫面畫邊緣弧形）；
     //   2 補救拍：第一次被發現時不立刻追，下一下低鼓（至少 REFLEX_LEAD 秒後）前後 REFLEX_WIN 秒內踩一步或點空白鍵＝壓下騷動；
@@ -1554,9 +1561,21 @@
       }
       const ex = b === g.player ? huntedExitRect() : null;
       const stop = (x, z) => blocked(x, z, K.BODY_R) || (ex && circleHitsRect(x, z, K.BODY_R, ex) && !circleHitsRect(b.x, b.z, K.BODY_R, ex));
+      const x0 = b.x, z0 = b.z;
       if (!stop(b.x + dx, b.z)) b.x += dx;
       if (!stop(b.x, b.z + dz)) b.z += dz;
+      // 12/23：正對著細柱、火盆走（slim）會整個人頂住。走不到一半就改成繞著它的邊滑過去；沒有 slim 的地圖不進這一段
+      const len = Math.hypot(dx, dz);
+      if (!slims.length || len < 1e-9 || Math.hypot(b.x - x0, b.z - z0) > len / 2) return;
+      const w = slims.find((o) => circleHitsRect(x0 + dx, z0 + dz, K.BODY_R, o));
+      if (!w) return;
+      const cx = x0 - (w.x0 + w.x1) / 2, cz = z0 - (w.z0 + w.z1) / 2, m = Math.hypot(cx, cz) || 1, side = cx * dz - cz * dx >= 0 ? 1 : -1;
+      for (const s of [side, -side]) {
+        const x = x0 - s * cz / m * len, z = z0 + s * cx / m * len;
+        if (!stop(x, z)) { b.x = x; b.z = z; return; }
+      }
     }
+    const slims = level.walls.filter((w) => w.slim);
     /**
      * 12/07：被追時，矩形出口（缺口）對玩家像一道牆。
      * 以前被追時可以穿過缺口躲到下一區，甩掉追兵後區號還停在這一區、下一區的衛兵全不動、下一區的出口也不會觸發（卡死）。
@@ -1570,7 +1589,8 @@
     /** 12/15 地形甲：衛兵走向 (tx, tz)，跨區時經過缺口（navPoint）；回傳離最終目標還剩多遠。'zones' 模式等於 moveToward。 */
     function moveNav(q, tx, tz, speed, dt) {
       let n = navPoint(q, tx, tz);
-      if (q.state === 'hunted' ? K.HUNT_NAV : K.GUARD_NAV) n = detour(q, n);
+      if (q.state === 'hunted') { if (K.HUNT_NAV) { const o = huntDetour(q, n, dt); n = o.to; speed *= o.mul; } }
+      else if (K.GUARD_NAV) n = detour(q, n);
       if (n.x === tx && n.z === tz) return moveToward(q, tx, tz, speed, dt);
       moveToward(q, n.x, n.z, speed, dt);
       return Math.hypot(tx - q.x, tz - q.z);
@@ -1623,6 +1643,14 @@
       const pts = [b]; for (let i = last; i >= 0; i = prev[i]) pts.unshift({ x: nodes[i].x, z: nodes[i].z });
       return { pts, len: best };
     }
+    /** 12/23 追殺與搜索的繞路：直線走得到就直走；走不到就繞，追殺中繞路可以放慢（HUNT_NAV_MUL）。 */
+    function huntDetour(q, n, dt) {
+      if (sweepClear(q.x, q.z, n.x, n.z, navGraph().rects)) { q.nav = null; return { to: n, mul: 1 }; }
+      const chase = !q.search;
+      const N = q.nav;
+      if (N && N.pts.length > 1 && (N.x !== n.x || N.z !== n.z) && Math.hypot(N.x - n.x, N.z - n.z) < K.HUNT_NAV_STALE) n = { x: N.x, z: N.z };
+      return { to: detour(q, n), mul: chase ? K.HUNT_NAV_MUL : 1 };
+    }
     /** 衛兵走向 n 時，這一刻該朝哪一點走（沒被擋＝n 本身）。路徑記在 q.nav，目標沒變就沿用。 */
     function detour(q, n) {
       let N = q.nav;
@@ -1672,7 +1700,7 @@
     /** 12/15 地形甲：衛兵到玩家之間有一道高牆（不是矮掩體）＝看不到。牆有 walkCore 時用 walkCore（神殿柱子之間看得穿）。 */
     function wallBlocksSight(q, pl) {
       for (const w of level.walls) {
-        if (w.low) continue;
+        if (w.low || w.slim) continue;               // slim＝細柱、火盆：擋身體，不擋視線
         const rs = w.walkCore || [w];
         for (const r of rs) if (segHitsRect(q.x, q.z, pl.x, pl.z, r)) return true;
       }
@@ -1926,7 +1954,8 @@
         sMax = Math.max(0, sMax);
         far = { x: c.x + dx * sMax, z: c.z + dz * sMax };
       }
-      return [{ x: v.x, z: v.z }, c, far];
+      const rt = [{ x: v.x, z: v.z }, c, far];
+      return K.HUNT_NAV ? rt.filter((w, i) => !i || !blocked(w.x, w.z, K.BODY_R)) : rt;   // 會繞路時，落在牆裡、走不到的點不去
     }
 
     // ----- 每幀 -----
@@ -2188,6 +2217,13 @@
       }
       // 12/2 節拍鍵的動作：跑著點＝跑的踩拍（按下那一刻就判）；其餘有方向鍵的點＝小衝（按下時在窗內就滑；窗外等放開才算踩歪）
       let hopLoud = false, runTapLoud = false;
+      /** 被追時連按的上限：這一下最多能走多長（HUNT_MASH_CAP 關著、沒被追時原樣傳回）。 */
+      const huntCap = (len) => {
+        if (!(K.HUNT_MASH_CAP > 0) || !g.hunted) return len;
+        const gap = pl.huntMoveT == null ? Infinity : t - pl.huntMoveT;
+        pl.huntMoveT = t;
+        return Math.min(len, K.HUNT_MASH_CAP * gap);
+      };
       const RB = g.runBind;
       RB.mode = K.MOVES_MODE && K.RUN_BIND_MODE ? K.RUN_BIND_MODE : 'off';
       if (beatKey) {
@@ -2213,7 +2249,9 @@
           if (press && !J.ok) continue;   // 窗外：等放開（放開算踩歪；按住不放就變屏息）
           tp.done = true;
           if (J.ok && pl.hopBeat === J.beatT) continue;   // 同一拍只算一次
-          const ok = J.ok, len = (ok ? K.HOP_LEN : K.HOP_LEN_MISS) * (crouching ? K.CROUCH_SPEED_MUL : 1);
+          const ok = J.ok;
+          let len = (ok ? K.HOP_LEN : K.HOP_LEN_MISS) * (crouching ? K.CROUCH_SPEED_MUL : 1);
+          if (!ok) len = huntCap(len);
           if (ok) pl.hopBeat = J.beatT; else hopLoud = true;
           const H = g.hop; H.combo = ok ? H.combo + 1 : 0; H.lastErr = J.err; H.lastLen = len;
           pl.hopSlide = { dx: hx / dirLen * len, dz: hz / dirLen * len, t0: t, k: 0 };
@@ -2254,6 +2292,7 @@
             let L = K.STRIDE_LEN * (crouching ? K.CROUCH_SPEED_MUL : 1);
             if (!fresh) L *= Math.min(K.FEET_LEN_MAX, Math.max(K.FEET_LEN_MIN, Math.sqrt(gap / K.FEET_REF_GAP)));
             if (mash) L *= K.MANUAL_MASH_LEN_MUL;
+            L = huntCap(L);
             let fx = mx, fz = mz;
             if (Math.hypot(fx, fz) < 1e-6) { const yw = inp.yaw != null ? inp.yaw : pl.yaw || 0; fx = -Math.sin(yw); fz = -Math.cos(yw); }   // 沒給方向：朝鏡頭正前方
             strideStepNow = { masked, beatT: masked ? nearestMaskBeat(footT, g, stepWin) : null, start: true, manual: true, foot: footNow, len: L };
@@ -2820,9 +2859,11 @@
             if (!(g.contactGraceUntil != null && t < g.contactGraceUntil) && dist2(q, pl) < K.CATCH_R) { fail((CZ[slipChain[0]] || CZ[huntCause] || CZ.seen) + '，之後被追上、抓住了。', 'caught_' + (huntCause || 'seen')); return g; }
             continue;
           }
+          const sx = q.x, sz = q.z;
           const stuckCheck = (d0, tx, tz) => {
             const d1 = Math.hypot(tx - q.x, tz - q.z);
-            q.stuckT = d0 - d1 < 0.005 ? (q.stuckT || 0) + dt : 0;
+            // 繞路時離目標可能先變遠，所以改看有沒有真的在動（和查看同一條）
+            q.stuckT = (K.HUNT_NAV ? Math.hypot(q.x - sx, q.z - sz) < 0.2 * K.PATROL_SPEED * dt : d0 - d1 < 0.005) ? (q.stuckT || 0) + dt : 0;
             return q.stuckT > 1.5;
           };
           if (!q.search) {
@@ -2854,7 +2895,9 @@
             for (let k = 0; k < 8; k++) {
               const a = rng() * Math.PI * 2, rr = 1.5 + rng() * (K.SEARCH_WANDER_R - 1.5);
               const w = { x: q.lastKnown.x + Math.cos(a) * rr, z: q.lastKnown.z + Math.sin(a) * rr };
-              if (!blocked(w.x, w.z, K.BODY_R + 0.1)) { q.search = { route: [w], i: 0, pause: K.SEARCH_PAUSE, done: false }; break; }
+              // 會繞路時多查一次走不走得到：牆後、地圖外、要繞很遠的點不去，不然會頂著牆走
+              const P = !blocked(w.x, w.z, K.BODY_R + 0.1) && (!K.HUNT_NAV || findPath(q, w));
+              if (P && !(P.len > 2 * K.SEARCH_WANDER_R)) { q.search = { route: [w], i: 0, pause: K.SEARCH_PAUSE, done: false }; break; }
             }
             q.yaw += K.SEARCH_TURN * dt;
           } else q.yaw += K.SEARCH_TURN * dt;

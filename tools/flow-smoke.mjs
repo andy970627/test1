@@ -4,6 +4,7 @@
  *   node tools/flow-smoke.mjs                          # 在 repo 根目錄跑：全部 8 項，無頭
  *   node tools/flow-smoke.mjs --headed                 # 開視窗看它跑
  *   node tools/flow-smoke.mjs --only lobby,fail
+ *   node tools/flow-smoke.mjs --only full --pack safe   # 報告候選版（feat-pack.js）：safe、low、all 各跑一遍
  *   node tools/flow-smoke.mjs --strict                 # 已知問題也算失敗（12/18 兩個舊 bug 與每人重校已修，CI 用這個）
  *   node tools/flow-smoke.mjs --chrome                 # 用裝好的 Google Chrome（有 H.264）
  *   node tools/flow-smoke.mjs --repo ~/test1           # 從別的資料夾跑
@@ -281,7 +282,7 @@ for (const k of RUN) {
     else if (k === 'tap') await tTap();
     else if (k === 'demo') await tDemo();
     else if (k === 'keys') await runKeys({ open, rec, shot, close });
-    else if (k === 'full') await runFull({ open, rec, shot, close });
+    else if (k === 'full') await runFull({ open, rec, shot, close, pack: opt('pack', '') });
   } catch (e) { rec(k, '腳本例外', 'fail', String(e && e.message || e).split('\n')[0]); }
 }
 if (lobbyPage) await lobbyPage.context().close();

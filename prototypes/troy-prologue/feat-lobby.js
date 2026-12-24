@@ -17,6 +17,10 @@
   const SET_IDS = ['oSynthVol', 'oAid', 'oMotion', 'oT'];   // 設定頁搬進來的四項（主檔 label 的 id）
   const STILL_MS = 5000, OUT_MS = 260;
 
+  // 12/24 火把造型對齊遊戲（使用者選甲「全部對齊」；原型 artifact KyeJft3eqSKGqXKsiTVa4C）：照主檔 flame() 三個尖角火焰的側影，平塗加黑邊，
+  //   選到的火把後面一個硬邊米白圓盤（同 A3HALO），桿、杯、地上光圈改赤陶平塗。火焰擺動的時間與幅度沒動。?ltorch=old 看舊的圓形火焰。
+  const FLAME = '<svg viewBox="0 0 51 73" aria-hidden="true"><path d="M19 5 25.500 21 30 14 35 29 40 23 50 64 37 66.500 29.500 70.500 19 72 0 69Z" fill="#120804" stroke="#120804" stroke-width="5" stroke-linejoin="miter" stroke-miterlimit="9"/><path d="M40 21 49.500 63 36.500 65.500 34.500 38Z" fill="#FFD890"/><path d="M30 12 37 38 37 66 28 70 26 22Z" fill="#D8602A"/><path d="M19 3 28.500 32 28.500 69.500 19 71 1 68Z" fill="#F0A85A"/></svg>';
+  const CUP = '<svg viewBox="0 0 38 20" aria-hidden="true"><path d="M2 2H36L28 18H10Z" fill="#B94F1F" stroke="#120804" stroke-width="3.500"/><path d="M22 3.700H33.300L27 16.300H22Z" fill="#54230E"/></svg>';
   const CSS = `
 .feat-lobby{position:fixed;inset:0;pointer-events:auto;color:#F2ECDD;font:16px/1.6 "Noto Sans TC","PingFang TC",sans-serif;background:#000;overflow:hidden;
  --lb-ink:#F2ECDD;--lb-mute:rgba(242,236,221,.7);--lb-bronze:#C9A55C;--lb-torch:#E8893B;--lb-clay:#B9542A;--lb-stone:#232838;--lb-beat:#6FB3A6}
@@ -69,6 +73,14 @@
 .feat-lobby .lbClose{margin-top:16px;background:var(--lb-clay);border:0;padding:10px 18px;border-radius:3px;cursor:pointer;font-weight:700;color:var(--lb-ink);box-shadow:none}
 .feat-lobby .tag{display:inline-block;font:400 12px/1.6 "Noto Sans TC",sans-serif;border:1px solid var(--lb-torch);color:var(--lb-torch);border-radius:3px;padding:0 6px;margin-left:6px;vertical-align:middle}
 .feat-lobby .lbDev #opts{display:grid;gap:8px;color:var(--lb-ink)}
+.feat-lobby.t3 .flame{width:36px;height:46px;background:none;border-radius:0;margin-bottom:-7px;position:relative;z-index:1}
+.feat-lobby.t3 .flame svg{display:block;width:100%;height:100%;overflow:visible}
+.feat-lobby.t3 .torch .glow{top:-74px;width:124px;height:124px;background:#E6DCC4;transform:scale(.4);transition:opacity .12s,transform .25s}
+.feat-lobby.t3 .torch.on .glow{transform:none}
+.feat-lobby.t3 .torch .cup{width:38px;height:20px;background:none;clip-path:none;position:relative;z-index:1}
+.feat-lobby.t3 .torch .cup svg{display:block;width:100%;height:100%;overflow:visible}
+.feat-lobby.t3 .torch .pole{width:15px;margin-top:-2px;border-radius:0;background:linear-gradient(90deg,#B94F1F 58%,#54230E 58%);border:3px solid #120804;box-sizing:border-box}
+.feat-lobby.t3 .torch .pool{background:#B94F1F;height:22px;width:170px;bottom:-30px}
 @media (max-width:700px){.feat-lobby .lbTorches{left:4%;right:4%;bottom:20%}.feat-lobby .torch .pole{height:16vh}}
 @media (prefers-reduced-motion:reduce){.feat-lobby *{animation:none!important;transition:none!important}}
 `;
@@ -83,6 +95,7 @@
 
       const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
       const root = host.layer; root.hidden = true;
+      const t3 = q.get('ltorch') !== 'old'; root.classList.toggle('t3', t3);
       const base = 'media/lobby/';
       root.innerHTML = `<div class="lbScene">
   <div class="lbBg"><video class="lbFly" muted playsinline preload="none"></video><img class="hold" alt=""></div>
@@ -113,7 +126,7 @@
         const p = fly.play(); if (p && p.catch) p.catch(endFly);
       };
 
-      box.innerHTML = ITEMS.map((it, i) => `<button type="button" class="torch${i ? '' : ' on'}" role="menuitem" data-i="${i}"><span class="glow"></span><span class="flame"></span><span class="cup"></span><span class="pole"></span><span class="pool"></span><b>${it.n}</b></button>`).join('');
+      box.innerHTML = ITEMS.map((it, i) => `<button type="button" class="torch${i ? '' : ' on'}" role="menuitem" data-i="${i}"><span class="glow"></span><span class="flame">${t3 ? FLAME : ''}</span><span class="cup">${t3 ? CUP : ''}</span><span class="pole"></span><span class="pool"></span><b>${it.n}</b></button>`).join('');
       const ts = [...box.children]; let cur = 0, busy = false, moved = [];
       const sel = i => { cur = (i + ts.length) % ts.length; ts.forEach((t, j) => t.classList.toggle('on', j === cur)); try { ts[cur].focus({ preventScroll: true }); } catch (e) {} };
 

@@ -1,7 +1,7 @@
 /* 整關流程檢查：從大廳按 Enter，真的按 D、F 走到過關畫面，再按「再玩一次」回到腹中。（12/23）
  *
  * 給 tools/flow-smoke.mjs 的 full、keys 兩項用；也可以單獨跑：node tools/flow-smoke.mjs --only full
- *   keys：沒帶參數、?keys=left｜mouse｜kbd｜fj、亂填，六種都在真頁面按一遍（見檔尾 runKeys）
+ *   keys：沒帶參數、?keys=left｜mouse｜kbd｜fj｜fit、亂填，七種都在真頁面按一遍（見檔尾 runKeys）
  *
  * 為什麼要有：規則測試直接餵 inp.foot，錄影工具直接按 W（左右腳預設開以後 W 不會走），
  *   都抓不到「按鍵沒接上、字卡卡住、過關畫面沒出來」這類只在真頁面發生的壞法。
@@ -15,6 +15,7 @@
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { makeFeetWorld, PAGE_T } = require('./telemetry/feet-player.js');
+const R = require('../prototypes/troy-prologue/risset.js');
 const { makeBot, forBotLevel } = require('../prototypes/troy-prologue/bot.js');
 
 const FPS = 60, CHUNK = 120, RENDER_EVERY = 12, MAX_FAILS = 8, MAX_GAME_S = 1500, STALL_S = 150;   // STALL_S：遊戲裡這麼久都沒進新的區、沒換畫面也沒被抓，就當卡死，不用等到逾時（正常一區不到 40 秒）
@@ -113,12 +114,16 @@ function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEvery, page
   S.idle = (n) => { for (let i = 0; i < n; i++) window.__vc.tick(1 / 60); };
 }
 
+/** 報告候選版（feat-pack.js）和 PAGE_T 不同的規則開關。 */
+const PATROL = { HUNT_NAV: false, HUNT_NAV_MUL: R.T.HUNT_NAV_MUL, HUNT_MASH_CAP: 0 };
+const PACK_T = { final: PATROL, safe: PATROL, low: PATROL, all: { HUNT_MASH_CAP: 2.5 } };
+
 /** flow-smoke 的 full 項。h＝flow-smoke 給的工具（open、rec、shot、close）。 */
 export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {}) {
   const T = 'full', t0 = Date.now();
   // 發表入口的參數，加 lobby=1（自動化瀏覽器預設不開大廳）、nolock=1（不鎖滑鼠）
-  const page = await h.open(T, 'map=final&art=3&clean=1&aid=on&lobby=1&nolock=1', { init: installClock, viewport: { width: 640, height: 360 } });
-  await page.evaluate(installDriver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY, pageKeys: Object.keys(PAGE_T) });
+  const page = await h.open(T, 'map=final&art=3&clean=1&aid=on&lobby=1&nolock=1' + (h.pack ? '&pack=' + h.pack : ''), { init: installClock, viewport: { width: 640, height: 360 } });
+  await page.evaluate(installDriver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), sigma, seed, renderEvery: RENDER_EVERY, pageKeys: [...Object.keys(PAGE_T), 'HUNT_MASH_CAP'] });
   await page.evaluate(() => window.__full.idle(60));
   const torches = await page.evaluate(() => document.querySelectorAll('.lbTorches .torch').length);
   await page.keyboard.press('Enter');
@@ -134,9 +139,9 @@ export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {
   const where = `停在第 ${s.zone} 區 (${s.x}, ${s.z})、${s.phase}、字卡 ${s.story || '沒開'}`;
   h.rec(T, '大廳 Enter → 序字卡 → 腹中校準', torches > 0 && s.cards.some((c) => c.startsWith('prologue')) && s.calib ? 'pass' : 'fail', `看到的字卡：${s.cards.join('、')}`);
   h.rec(T, '按 D、F 走完七區', new Set(s.zones.filter((z) => z >= 1)).size === 7 ? 'pass' : 'fail', `走過 ${s.zones.join('→')}；D ${s.keys.KeyD || 0} 下、F ${s.keys.KeyF || 0} 下`);
-  const diff = Object.keys(PAGE_T).filter((k) => !s.T || s.T[k] !== PAGE_T[k]);
+  const want = { ...PAGE_T, ...(PACK_T[h.pack] || {}) }, diff = Object.keys(want).filter((k) => !s.T || s.T[k] !== want[k]);
   h.rec(T, '左右腳沒有踩錯', s.steps >= 10 && s.stumble <= s.steps * 0.1 ? 'pass' : 'fail', `最後一命走 ${s.steps} 步、同一腳連踩 ${s.stumble} 次（一個腳鍵壞掉就會變多）`);
-  h.rec(T, '整關跑的是定案的預設', !diff.length && s.hear === 2 ? 'pass' : 'fail', diff.length ? '和 PAGE_T 不同：' + diff.map((k) => `${k}＝${s.T && s.T[k]}（應為 ${PAGE_T[k]}）`).join('、') : `${Object.keys(PAGE_T).length} 個規則開關都對、衛兵腳步聲第 ${s.hear} 檔（應為 2 中）`);
+  h.rec(T, '整關跑的是定案的預設', !diff.length && s.hear === 2 ? 'pass' : 'fail', diff.length ? '和 PAGE_T 不同：' + diff.map((k) => `${k}＝${s.T && s.T[k]}（應為 ${want[k]}）`).join('、') : `${Object.keys(want).length} 個規則開關都對、衛兵腳步聲第 ${s.hear} 檔（應為 2 中）`);
   h.rec(T, '城門打開、過關', s.wonAt != null ? 'pass' : 'fail', s.wonAt != null ? `遊戲時間 ${s.wonAt} 秒，被抓 ${s.fails.length} 次${s.fails.length ? '（' + s.fails.map((f) => '第 ' + f.zone + ' 區 ' + f.code).join('、') + '）' : ''}` : where + `；被抓 ${s.fails.length} 次 ${JSON.stringify(s.fails.slice(-4))}`);
   h.rec(T, '過關後：終字卡 → 過關畫面 → 轉黑', s.winShown && s.winDark && s.cards.some((c) => c.startsWith('outro')) ? 'pass' : 'fail', where);
   await page.evaluate(() => window.__full.idle(120));
@@ -159,6 +164,7 @@ const LAYOUTS = [
   { q: 'mouse', name: '乙 mouse', feet: ['Mouse0', 'Mouse2'], label: '左鍵 右鍵' },
   { q: 'kbd', name: '丙 kbd', feet: ['KeyF', 'KeyJ'], label: 'F J', turn: true },
   { q: 'fj', name: '舊 fj', feet: ['KeyF', 'KeyJ'], label: 'F J' },
+  { q: 'fit', name: '配順 fit', feet: ['KeyD', 'KeyF'], label: 'D F' },
   { q: 'xyz', name: '亂填 xyz（要回到甲）', feet: ['KeyD', 'KeyF'], label: 'D F' },
 ];
 export async function runKeys(h) {

@@ -3,7 +3,7 @@
 //   句子只在底部提示列出現，會了就不再出，鍵照樣在。門閂、放倒的句子是規則原本的教學句；暗門、木馬、同伴的句子由這裡排進同一列。
 //   出現條件沿用規則（nearTrapdoor、canReturnHorse、hintSignals 的 latch.near 與 inZone），不加新的距離數字。
 //   物件在畫面外：鍵滑到畫面邊緣，箭頭指向它。準星周圍不放。
-//   對照：?etip=old 切回原本的固定位置。?etipkill=glow｜beat 是背後放倒的試做：glow＝鍵一直在、最響一擊時變亮；beat＝只在最響一擊時出現。
+//   對照：?etip=old 切回原本的固定位置。背後放倒的鍵平常半透明、最響一擊時變亮（使用者 12/23 選）；?etipkill=on 一直亮著、beat 只在最響一擊時出現。
 (function () {
   'use strict';
   const TF = window.TroyFeatures = window.TroyFeatures || {};
@@ -11,6 +11,7 @@
   const AIM_R = .085;                                // 準星周圍這麼大（畫面高的比例）不放鍵
   const SLIDE = 14;                                  // 鍵追目標位置的快慢（每秒）；越大越貼
   const HOLD_S = .2;                                 // 條件剛斷掉時鍵多留這麼久：站在距離邊緣、衛兵轉身時才不會一閃一閃
+  const FITK = (typeof location !== 'undefined' && /[?&]keys=fit(&|$)/.test(location.search || ''));   // 12/24 ?keys=fit：互動改滑鼠左鍵，鍵貼跟著換
   const SAY = { door: '按 E 打開暗門，爬下去', horse: '按 E 爬回木馬，再練一次', talk: 'E 聽同伴說' };
   const SAY_MAX = 2, SAY_SEEN_MS = 2500;             // 句子最多出幾次；看滿這麼久就算看過，不再出
 
@@ -55,7 +56,7 @@
     place, target,
     init(host) {
       if (host.query.get('etip') === 'old') return {};
-      const KILL = ['glow', 'beat'].includes(host.query.get('etipkill')) ? host.query.get('etipkill') : 'on';
+      const KILL = ['on', 'beat'].includes(host.query.get('etipkill')) ? host.query.get('etipkill') : 'glow';
       const css = document.createElement('style');
       css.textContent = `
 #doorTip, #horseTip, .feat-bellytalk .bt-tip { display: none !important; }
@@ -69,7 +70,7 @@
 `;
       document.head.appendChild(css);
       const el = document.createElement('div'); el.className = 'et';
-      el.innerHTML = '<kbd>E</kbd><i></i>';
+      el.innerHTML = '<kbd>' + (FITK ? '左鍵' : 'E') + '</kbd><i></i>';
       host.layer.appendChild(el);
       const arrow = el.lastChild;
       const ST = { kind: null, id: null, x: 0, y: 0, off: false, mate: 0, said: {}, lost: 0 };
