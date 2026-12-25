@@ -136,14 +136,30 @@
     return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake) };
   }
 
+  /**
+   * 剛好一個身體寬的縫（區檔常把石塊放在離牆 0.6 公尺處）：找路的檢查放寬一點點，會說走得過，真的走卻擠不進去，追人的衛兵就定在縫口。
+   * 在縫的中段放一道只給找路看的橫線，路就會繞開；碰撞不變，玩家的走法不受影響。
+   */
+  function plugs(rects, width) {
+    const out = [];
+    for (let i = 0; i < rects.length; i++) for (let j = 0; j < i; j++) for (const [u, v] of [['x', 'z'], ['z', 'x']]) {
+      const a = rects[i], b = rects[j], lo = Math.min(a[u + '1'], b[u + '1']), hi = Math.max(a[u + '0'], b[u + '0']), gap = hi - lo;
+      const v0 = Math.max(a[v + '0'], b[v + '0']), v1 = Math.min(a[v + '1'], b[v + '1']);
+      if (gap < width - 0.01 || gap > width + 0.06 || v1 <= v0) continue;
+      const mid = (v0 + v1) / 2; out.push(u === 'x' ? { x0: lo, x1: hi, z0: mid, z1: mid } : { x0: mid, x1: mid, z0: lo, z1: hi });
+    }
+    return out;
+  }
+
   /** 給 createLevel 的 opts.nav：收規則檔的幾何工具，回傳分區找路。每一局各有自己的快取。 */
   function makeNav(regions, openPorts, maxAwake) {
     return function (tools) {
-      const { makeGraph, pathIn, sweepClear, walls } = tools;
+      const { makeGraph, pathIn, sweepClear, walls, BODY_R } = tools;
       const links = openPorts.filter((p) => p.kind !== 'drop'), stats = { graphs: 0, buildMs: 0 };
       const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
       const R = regions.map((r) => {
         const mine = walls.filter((w) => r.rects.some((q) => near(w, q, 0.7))).flatMap((w) => w.walkCore || [w]);
+        mine.push(...plugs(mine, 2 * BODY_R));
         return { zone: r.zone, rect: r.rect, rects: r.rects, walls: mine, graph: null, legs: new Map(), links: links.filter((p) => p.a === r.id || p.b === r.id) };
       });
       const ends = new Map(links.map((p) => [p.id, R.filter((r) => r.links.includes(p))]));

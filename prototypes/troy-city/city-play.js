@@ -18,6 +18,8 @@
 
   const city = window.TroyCityLoader.build(M, GB, { d01: FILES.d01, d04: FILES.d04, d05: FILES.d05 }, { maxAwake: awakeQ });
   const world = GB.build(M, { size: 'l', fill: M.scale.fillerDensity, districts: FILES });
+  // 追人的衛兵也會繞路：大城牆多，不開會頂著牆不動。三區的過關率（PR 186、187、189、190）都是開著量的；七區正式版的預設不變
+  const CITY_T = Object.assign({ HUNT_NAV: true }, city.T);
   const level = R.resolveLevel(city.level), Z = level.zones, H = (x, z) => world.heightAt(x, z);
   const lastRoute = Z[Z.length - 1].botRoute, GOAL = lastRoute[lastRoute.length - 1];
 
@@ -102,7 +104,7 @@
     actx.resume();
     const t0 = actx.currentTime + 0.1;
     audio = window.RissetAudio.createAudio(actx, { T: CYCLE, t0, blind: R.blindLen(), master: Q.get('mute') === '1' ? 0 : undefined });
-    game = R.createLevel({ t0, level, nav: city.nav, startZone: zone, visualAid: 'on', T: Object.assign({ CYCLE }, PAGE_T, city.T) });
+    game = R.createLevel({ t0, level, nav: city.nav, startZone: zone, visualAid: 'on', T: Object.assign({ CYCLE }, PAGE_T, CITY_T) });
     if (game.phase === 'intro' && game.start) game.start();
     for (const z of Z) if (z.district && game.nav && game.nav.warm) game.nav.warm(z.id);   // 路口圖先建好，免得走到一半頓一下
     tally = { from: zone, t0: null, caught: {}, enter: {} };
@@ -110,7 +112,7 @@
   }
   function look() { V.yaw = game.player.yaw || 0; V.pitch = -0.08; V.snap = true; }
   const only = (id) => { for (const s of ['start', 'pause', 'fail', 'done']) $(s).hidden = s !== id; $('hud').hidden = id === 'start'; };
-  function lock() { if (Q.get('nolock') === '1') return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* 嵌在別頁時鎖不了，改用拖曳 */ } }
+  function lock() { if (Q.get('nolock') === '1') return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* 嵌在別頁時鎖不了，改用自由看 */ } }
   function resume() { paused = false; only(null); actx.resume(); lock(); }
   function halt(id) { paused = true; for (const k in keys) keys[k] = false; mouseBreath = false; only(id); if (actx) actx.suspend(); if (document.pointerLockElement) document.exitPointerLock(); }
   function retry() { game.retry(); audio.resetHunt(); look(); resume(); }
@@ -147,10 +149,13 @@
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => { if (!playing()) return; if (e.button === 2) mouseBreath = true; else if (!document.pointerLockElement) lock(); });
   addEventListener('mouseup', (e) => { if (e.button === 2) mouseBreath = false; });
+  let edge = 0;   // 鎖不了滑鼠時（嵌在別的頁面裡）：游標移動就轉頭，貼到左右邊緣持續轉
+  document.addEventListener('mouseleave', (e) => { if (!document.pointerLockElement) edge = e.clientX <= 1 ? -1 : e.clientX >= innerWidth - 1 ? 1 : 0; });
   let skip = 0;   // 剛鎖住滑鼠時頭兩個事件常是跳值，丟掉
-  document.addEventListener('pointerlockchange', () => { skip = 2; if (!document.pointerLockElement && playing() && Q.get('nolock') !== '1') halt('pause'); });
+  document.addEventListener('pointerlockchange', () => { skip = 2; edge = 0; if (!document.pointerLockElement && playing() && Q.get('nolock') !== '1') halt('pause'); });
   addEventListener('mousemove', (e) => {
-    if (!playing() || !(document.pointerLockElement || (e.buttons & 1))) return;
+    if (!playing()) return;
+    if (!document.pointerLockElement) { const w = innerWidth, m = w * 0.1; edge = e.clientX < m ? -(1 - e.clientX / m) : e.clientX > w - m ? (e.clientX - (w - m)) / m : 0; }
     if (skip > 0) { skip--; return; }
     if (Math.max(Math.abs(e.movementX), Math.abs(e.movementY)) > 400) return;
     V.yaw -= e.movementX * 0.0024; V.pitch = Math.max(-1.45, Math.min(1.2, V.pitch - e.movementY * 0.0024));
@@ -182,6 +187,7 @@
     requestAnimationFrame(frame);
     const now = performance.now(), dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
     if (playing()) {
+      if (!document.pointerLockElement) V.yaw -= edge * 1.8 * dt;
       const t = actx.currentTime;
       game.step(t, readInput());
       const P = game.player;
@@ -277,6 +283,6 @@
   for (const b of ['bMenu', 'bMenu2', 'bMenu3']) $(b).onclick = () => only('start');
   $('bCopy').onclick = () => { const s = '大城三區試玩：' + result(); (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => { $('bCopy').textContent = '已複製'; }, () => { $('result').textContent = s + '（這裡不能自動複製，請自己選取）'; }); };
   // 檢查工具與除錯用
-  window.CityPlay = { get game() { return game; }, get paused() { return paused; }, get tally() { return tally; }, get audio() { return audio; }, V, level, city, world, renderer, camera, scene, figures, GOAL, PAGE_T, start, retry };
+  window.CityPlay = { get game() { return game; }, get paused() { return paused; }, get tally() { return tally; }, get audio() { return audio; }, V, level, city, world, renderer, camera, scene, figures, GOAL, CITY_T, start, retry };
   requestAnimationFrame(frame);
 })();

@@ -191,3 +191,10 @@ test('d01、d04、d05 接起來：程式玩家從木馬一路走到大街尾，�
   }
   t.diagnostic('4 局都走到底，途中被抓：' + JSON.stringify(lost));
 });
+
+// 12/25 在試玩頁抓到：衛城坡道的石塊離平台剛好 0.6 公尺，追人的衛兵想從縫裡過去，擠不進去就一直站著，玩家也一直算被追
+test('剛好一個身體寬的縫：追人的衛兵會繞過去，不會定在縫口', { skip: !fs.existsSync(trioFile('d04')) && '沒有 d04 區檔' }, () => {
+  const c = Loader.build(master, GB, { d04: require(trioFile('d04')) }), g = R.createLevel({ t0: 0, seed: 1, level: R.resolveLevel(c.level), nav: c.nav, T: Object.assign({}, PAGE_T, c.T, { HUNT_NAV: true }), startZone: 1 });
+  g.step(1, {}); const a = { x: 137.314, z: 136.1 }, b = { x: 137.314, z: 133.7 }, P = g.nav.path(a, b);
+  assert.ok(P && P.pts.length > 1 && P.len > 3, '應該繞過石塊，不是直直穿過縫：' + JSON.stringify(P));
+});
