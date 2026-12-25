@@ -17,10 +17,13 @@ namespace Odyssey.Core
         public const int Tufts = 14;
 
         /// <summary>低頭最多幾度。</summary>
-        public const float HeadDownDegrees = 58f;
+        public const float HeadDownDegrees = 65f;
 
         /// <summary>脖子轉軸（低頭時繞這裡轉）。</summary>
         public const float NeckHeight = 0.66f, NeckForward = 0.425f;
+
+        /// <summary>低頭到底時脖子轉軸的位置：光是轉頭嘴還差 0.2 公尺才到地，前半身也要跟著壓低。</summary>
+        public const float GrazeNeckHeight = 0.52f, GrazeNeckForward = 0.4f;
 
         /// <summary>頭離脖子轉軸多遠：轉軸藏在身體裡，低頭時脖子才不會從背上翹出來。</summary>
         static readonly Vector3 HeadAt = new(0f, 0.08f, 0.075f);

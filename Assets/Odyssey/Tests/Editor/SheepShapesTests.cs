@@ -73,15 +73,25 @@ namespace Odyssey.Core.Tests
         {
             var body = SheepShapes.Body(variant);
             var (width, height, length) = SheepShapes.Build(variant);
-            var neck = new Vector3(0f, SheepShapes.NeckHeight, SheepShapes.NeckForward);
+            var neck = Vector3.Lerp(
+                new(0f, SheepShapes.NeckHeight * height, SheepShapes.NeckForward * length),
+                new(0f, SheepShapes.GrazeNeckHeight, SheepShapes.GrazeNeckForward * length), down);
             var end = Vertices(SheepShapes.Head()).Where(v => v.Z < -0.09f).ToList();
             Assert.IsNotEmpty(end);
             foreach (var v in end)
             {
                 // 頭不跟著體型縮放，換回身體的座標再比。
-                var p = Vector3.Transform(v, HandsLayout.Euler(SheepShapes.HeadDownDegrees * down, 0f, 0f));
-                Assert.IsTrue(Inside(body, neck + new Vector3(p.X / width, p.Y / height, p.Z / length)));
+                var p = neck + Vector3.Transform(v, HandsLayout.Euler(SheepShapes.HeadDownDegrees * down, 0f, 0f));
+                Assert.IsTrue(Inside(body, new Vector3(p.X / width, p.Y / height, p.Z / length)));
             }
+        }
+
+        /// <summary>低頭到底時嘴要碰到地，但不能陷進去。</summary>
+        [Test]
+        public void Grazing_MouthTouchesTheGround()
+        {
+            float mouth = Vertices(SheepShapes.Head()).Min(v => Vector3.Transform(v, HandsLayout.Euler(SheepShapes.HeadDownDegrees, 0f, 0f)).Y);
+            Assert.AreEqual(0f, SheepShapes.GrazeNeckHeight + mouth, 0.015f);
         }
 
         static IEnumerable<Vector3> Vertices(LowPolyShape s) =>
