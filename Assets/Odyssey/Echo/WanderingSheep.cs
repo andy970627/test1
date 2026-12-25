@@ -8,6 +8,21 @@ public class WanderingSheep : MonoBehaviour
     const float MinBleat = 9f, MaxBleat = 20f;
     const float MinPause = 1f, MaxPause = 3f;
 
+    const float StrideMeters = 0.75f;
+    const float SwingDegrees = 24f;
+    const float HeadDownSeconds = 0.5f;
+    // 低頭、抬頭各要半秒，停太短會變成點頭。
+    const float GrazeMinPause = 2f;
+    const float GrazeChance = 0.8f;
+    const float DarkWoolChance = 0.3f;
+
+    System.Random look;
+    readonly Transform[] legs = new Transform[4];
+    Transform head;
+    LegSwing swing;
+    bool grazing;
+    float headDown;
+
     Bounds floor;
     System.Random rng;
     AudioSource voice;
@@ -23,7 +38,7 @@ public class WanderingSheep : MonoBehaviour
         this.floor = floor;
         IsRam = isRam;
         rng = new System.Random(seed);
-        BuildBody();
+        BuildBody(seed);
         Arrow.AddHitBox(gameObject, Vector3.up * 0.6f, 1.1f, 0.45f);
 
         voice = gameObject.AddComponent<AudioSource>();
@@ -81,22 +96,30 @@ public class WanderingSheep : MonoBehaviour
             Bleat();
         }
 
+        Animate(Walk(), Time.deltaTime);
+    }
+
+    /// <summary>朝目標走一步，回傳走了幾公尺。</summary>
+    float Walk()
+    {
         if (Time.time < pauseUntil)
-            return;
+            return 0f;
         Vector3 to = target - transform.position;
         to.y = 0f;
         if (to.magnitude < 0.2f)
         {
             // 湧向縫的羊到了就擠在那裡不走。
             if (rushing)
-                return;
+                return 0f;
             pauseUntil = Time.time + Range(MinPause, MaxPause);
             target = RandomPoint();
-            return;
+            grazing = pauseUntil - Time.time >= GrazeMinPause && look.NextDouble() < GrazeChance;
+            return 0f;
         }
         float speed = rushing ? SheepRush.RushSpeed : Speed;
-        Vector3 next = transform.position + to.normalized * Mathf.Min(speed * Time.deltaTime, to.magnitude);
-        transform.SetPositionAndRotation(Ground(next), Quaternion.LookRotation(to));
+        float step = Mathf.Min(speed * Time.deltaTime, to.magnitude);
+        transform.SetPositionAndRotation(Ground(transform.position + to.normalized * step), Quaternion.LookRotation(to));
+        return step;
     }
 
     Vector3 RandomPoint() => new(Range(floor.min.x, floor.max.x), 0f, Range(floor.min.z, floor.max.z));
@@ -105,51 +128,52 @@ public class WanderingSheep : MonoBehaviour
 
     float Range(float min, float max) => min + (float)rng.NextDouble() * (max - min);
 
-    void BuildBody()
+    // ── 外觀（物件改良清單 C 批；外形在 SheepShapes）──────────────
+
+    void BuildBody(int seed)
     {
+        // 體型與毛色由種子決定，不用 rng：那一串亂數管走路和咩叫，多抽一次整夜的路線就變了。
+        look = new System.Random(seed * 7919 + 13);
+        int build = IsRam ? 0 : look.Next(SheepShapes.Builds);
+        var (width, height, length) = SheepShapes.Build(build);
         float s = IsRam ? 1.35f : 1f;
-        var wool = OdysseyPalette.Wool;
-        var woolShade = OdysseyPalette.WoolShade;
-        var dark = OdysseyPalette.SheepDark;
-        var horn = OdysseyPalette.Horn;
+        Color wool = !IsRam && look.NextDouble() < DarkWoolChance ? OdysseyPalette.WoolDark : OdysseyPalette.Wool;
 
-        // 羊身（厚重羊毛球體複合）
-        Part(PrimitiveType.Sphere, "BodyMain", new Vector3(0f, 0.6f, 0f) * s, new Vector3(0.95f, 0.65f, 1.35f) * s, wool);
-        Part(PrimitiveType.Sphere, "BodyRump", new Vector3(0f, 0.65f, -0.3f) * s, new Vector3(0.85f, 0.6f, 0.75f) * s, woolShade);
+        var root = new GameObject("Look").transform;
+        root.SetParent(transform, false);
+        root.localScale = Vector3.one * s;
+        // 胖瘦只放大身體；高矮連腿一起，腳才會剛好踩在地上。
+        var frame = new GameObject("Frame").transform;
+        frame.SetParent(root, false);
+        frame.localScale = new Vector3(1f, height, 1f);
 
-        // 羊頭與口鼻
-        Part(PrimitiveType.Sphere, "Head", new Vector3(0f, 0.8f, 0.75f) * s, new Vector3(0.32f, 0.32f, 0.42f) * s, dark);
-        Part(PrimitiveType.Sphere, "Muzzle", new Vector3(0f, 0.72f, 0.95f) * s, new Vector3(0.20f, 0.18f, 0.22f) * s, dark);
-
-        // 短尾巴
-        Part(PrimitiveType.Sphere, "Tail", new Vector3(0f, 0.65f, -0.7f) * s, new Vector3(0.12f, 0.12f, 0.12f) * s, wool);
-
-        // 四足蹄腿
-        for (int i = 0; i < 4; i++)
-        {
-            float x = (i % 2 == 0 ? -0.25f : 0.25f) * s;
-            float z = (i < 2 ? -0.4f : 0.4f) * s;
-            Part(PrimitiveType.Cylinder, "Leg", new Vector3(x, 0.2f * s, z), new Vector3(0.12f, 0.2f, 0.12f) * s, dark);
-        }
-
-        // 大公羊的大捲角（雄渾的西西里島大公羊特徵）
+        PropMeshes.Part(frame, "Body", PropMeshes.SheepBody(build), wool, Vector3.zero, new Vector3(width, 1f, length));
+        head = new GameObject("HeadPivot").transform;
+        head.SetParent(root, false);
+        head.localPosition = new Vector3(0f, SheepShapes.NeckHeight * height, SheepShapes.NeckForward * length);
+        PropMeshes.Part(head, "Head", PropMeshes.SheepHead, OdysseyPalette.SheepDark, Vector3.zero, Vector3.one);
+        PropMeshes.Part(head, "Forelock", PropMeshes.SheepForelock, wool, Vector3.zero, Vector3.one);
         if (IsRam)
+            PropMeshes.Part(head, "Horns", PropMeshes.RamHorns, OdysseyPalette.Horn, Vector3.zero, Vector3.one);
+
+        for (int i = 0; i < legs.Length; i++)
         {
-            Part(PrimitiveType.Sphere, "HornL1", new Vector3(-0.22f, 0.95f, 0.85f) * s, new Vector3(0.18f, 0.18f, 0.28f) * s, horn);
-            Part(PrimitiveType.Sphere, "HornL2", new Vector3(-0.30f, 0.85f, 0.68f) * s, new Vector3(0.16f, 0.16f, 0.24f) * s, horn);
-            Part(PrimitiveType.Sphere, "HornR1", new Vector3(0.22f, 0.95f, 0.85f) * s, new Vector3(0.18f, 0.18f, 0.28f) * s, horn);
-            Part(PrimitiveType.Sphere, "HornR2", new Vector3(0.30f, 0.85f, 0.68f) * s, new Vector3(0.16f, 0.16f, 0.24f) * s, horn);
+            float x = (i % 2 == 0 ? -1f : 1f) * SheepShapes.LegSide * width;
+            float z = (i < 2 ? -1f : 1f) * SheepShapes.LegForward * length;
+            legs[i] = PropMeshes.Part(frame, "Leg", PropMeshes.SheepLeg, OdysseyPalette.SheepDark, new Vector3(x, SheepShapes.HipHeight, z), Vector3.one);
         }
+        swing = new LegSwing(StrideMeters * s, SwingDegrees);
     }
 
-    void Part(PrimitiveType type, string name, Vector3 localPos, Vector3 scale, Color color)
+    /// <summary>腿照走過的距離擺（對角的兩條一起）；停下來時有時低頭。</summary>
+    void Animate(float moved, float dt)
     {
-        var go = GameObject.CreatePrimitive(type);
-        go.name = name;
-        Destroy(go.GetComponent<Collider>());
-        go.transform.SetParent(transform, false);
-        go.transform.localPosition = localPos;
-        go.transform.localScale = scale;
-        go.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(color);
+        swing.Tick(moved, dt);
+        for (int i = 0; i < legs.Length; i++)
+            legs[i].localRotation = Quaternion.Euler(swing.Degrees(i == 0 || i == 3 ? 0f : 0.5f), 0f, 0f);
+
+        bool down = grazing && !rushing && Time.time < pauseUntil - HeadDownSeconds;
+        headDown = Mathf.MoveTowards(headDown, down ? 1f : 0f, dt / HeadDownSeconds);
+        head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0f, SheepShapes.HeadDownDegrees, headDown), 0f, 0f);
     }
 }

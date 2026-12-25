@@ -113,6 +113,7 @@ public static class OdysseyPalette
 
     public static readonly Color Wool = new(0.78f, 0.75f, 0.68f);           // mat-wool
     public static readonly Color WoolShade = new(0.68f, 0.64f, 0.58f);      // mat-wool-shade
+    public static readonly Color WoolDark = new(0.42f, 0.36f, 0.30f);       // mat-wool-dark（深毛色的羊）
     public static readonly Color SheepDark = new(0.24f, 0.20f, 0.18f);      // mat-sheep-dark
     public static readonly Color Horn = new(0.35f, 0.28f, 0.20f);           // mat-horn
 

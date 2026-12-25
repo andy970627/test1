@@ -70,6 +70,20 @@ namespace Odyssey.Core
             return shape;
         }
 
+        /// <summary>每個頂點搬到 move 給的新位置；同一點一定搬到同一處，所以不會裂開。</summary>
+        public LowPolyShape Warped(Func<Vector3, Vector3> move)
+        {
+            var shape = new LowPolyShape();
+            for (int i = 0; i < xyz.Count; i += 3)
+            {
+                Vector3 p = move(new Vector3(xyz[i], xyz[i + 1], xyz[i + 2]));
+                shape.xyz.Add(p.X);
+                shape.xyz.Add(p.Y);
+                shape.xyz.Add(p.Z);
+            }
+            return shape;
+        }
+
         /// <summary>左右鏡射（右手變左手）；繞序一起反過來，面才不會朝內。</summary>
         public LowPolyShape Mirrored()
         {
