@@ -86,10 +86,11 @@ namespace Odyssey.Core
         /// 木樁：雙手斜握，尖端往左前方。
         /// </summary>
         /// <param name="walked">走過的距離（公尺）；走路時跟著微晃。</param>
-        public static Placement Stake(float walked)
+        /// <param name="thrust">推石時往前頂多少（0～1）。</param>
+        public static Placement Stake(float walked, float thrust = 0f)
         {
             float step = walked * 2f * MathF.PI / 1.5f;
-            var sway = new Vector3(0.006f * MathF.Sin(step), -0.009f * MathF.Abs(MathF.Cos(step)) + 0.009f, 0f);
+            var sway = new Vector3(0.006f * MathF.Sin(step), -0.009f * MathF.Abs(MathF.Cos(step)) + 0.009f, 0.1f * thrust);
             return new(new Vector3(-0.12f, -0.27f, 0.98f) + sway, Euler(84f, -40f, 0f));
         }
 

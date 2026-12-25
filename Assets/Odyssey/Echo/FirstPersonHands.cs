@@ -29,6 +29,7 @@ public class FirstPersonHands : MonoBehaviour
     float lastDraw;
     bool wasDrawing;
     float slingShown;
+    float stakeThrust;
 
     /// <summary>手抖（0～1）：木馬的重量，偷襲後的那一夜。</summary>
     public float Tremble { get; set; }
@@ -136,15 +137,20 @@ public class FirstPersonHands : MonoBehaviour
         UpdateTremble();
         float dt = Time.deltaTime;
         float pull = StringPull(dt);
+        // 暫停或過場時動作已經取消，畫面不要停在拉開的樣子。
+        if (!player.InputEnabled)
+            pull = lastDraw = slingShown = 0f;
         slingShown = player.Slingshot.Drawing ? SlingLinger : Mathf.Max(0f, slingShown - dt);
         Act act = CurrentAct(pull);
 
         // 雙手都要用的動作（推石、彈弓、木樁）弓先收起來。
-        bool bow = act == Act.Bow || act == Act.Draw || act == Act.Wedge;
+        // 頂著巨石塞石子時左手不放開，弓也不拿出來。
+        bool bracedWedge = act == Act.Wedge && Ajar;
+        bool bow = act == Act.Bow || act == Act.Draw || (act == Act.Wedge && !bracedWedge);
         bowRoot.gameObject.SetActive(bow);
         quiverRoot.gameObject.SetActive(act != Act.Stake);
         slingRoot.gameObject.SetActive(act == Act.Sling);
-        wedgeStone.gameObject.SetActive(act == Act.Wedge);
+        wedgeStone.gameObject.SetActive(act == Act.Wedge || (act == Act.Stake && player.Wedging));
         for (int i = 0; i < quiverArrows.Length; i++)
             quiverArrows[i].gameObject.SetActive(i < player.Arrows);
 
@@ -154,9 +160,16 @@ public class FirstPersonHands : MonoBehaviour
             case Act.Sling: UpdateSlingshot(dt); break;
             case Act.Push:
             case Act.Brace: UpdatePush(act, dt); break;
+            case Act.Wedge when bracedWedge:
+                leftHand.Show((int)Act.Brace, HandPose.Push, HandsLayout.PushHand(true, true), Vector3.zero, dt);
+                ShowWedgeHand(dt);
+                break;
             default: UpdateBow(act, pull, dt); break;
         }
     }
+
+    /// <summary>巨石已經推開一點，要用手頂住。</summary>
+    bool Ajar => slide.Opening > 0.05f;
 
     /// <summary>同時成立時，拉著的東西優先，其次推石、塞石子。</summary>
     Act CurrentAct(float pull)
@@ -172,7 +185,7 @@ public class FirstPersonHands : MonoBehaviour
         // 塞石子時右手離開石面，要排在頂住前面，石子才看得到。
         if (player.Wedging)
             return Act.Wedge;
-        if (player.AtBoulder && slide.Opening > 0.05f)
+        if (player.AtBoulder && Ajar)
             return Act.Brace;
         return Act.Bow;
     }
@@ -208,9 +221,19 @@ public class FirstPersonHands : MonoBehaviour
         if (drawing)
             rightHand.Show((int)act, HandPose.Pinch, HandsLayout.StringHand(bow, pull), Vector3.zero, dt);
         else if (act == Act.Wedge)
-            rightHand.Show((int)act, HandPose.Pinch, HandsLayout.WedgeHand(1f - player.WedgeBusy / EchoPlayer.WedgeSeconds), Vector3.zero, dt);
+            ShowWedgeHand(dt);
         else
             rightHand.Hide();
+    }
+
+    void ShowWedgeHand(float dt) =>
+        rightHand.Show((int)Act.Wedge, HandPose.Pinch, HandsLayout.WedgeHand(1f - player.WedgeBusy / EchoPlayer.WedgeSeconds), Vector3.zero, dt);
+
+    /// <summary>推石時手的抖動。</summary>
+    Vector3 PushJitter()
+    {
+        float shake = ViewPose.PushShake(player.PushMode);
+        return shake > 0f ? Random.insideUnitSphere * shake : Vector3.zero;
     }
 
     /// <summary>左手舉彈弓、右手把皮兜往後拉；放開後再留 0.25 秒。</summary>
@@ -231,8 +254,7 @@ public class FirstPersonHands : MonoBehaviour
 
     void UpdatePush(Act act, float dt)
     {
-        float shake = ViewPose.PushShake(player.PushMode);
-        Vector3 jitter = shake > 0f ? Random.insideUnitSphere * shake : Vector3.zero;
+        Vector3 jitter = PushJitter();
         bool braced = act == Act.Brace;
         leftHand.Show((int)act, HandPose.Push, HandsLayout.PushHand(true, braced), jitter, dt);
         rightHand.Show((int)act, HandPose.Push, HandsLayout.PushHand(false, braced), jitter, dt);
@@ -240,12 +262,18 @@ public class FirstPersonHands : MonoBehaviour
 
     void UpdateStake(float dt)
     {
-        Placement stake = HandsLayout.Stake(player.MovedTonight);
+        // 拿著木樁推石：整根往前頂，用力時跟著抖。
+        stakeThrust = Mathf.MoveTowards(stakeThrust, player.PushMode != PushMode.None ? 1f : 0f, dt / HandsLayout.BlendSeconds);
+        Placement stake = HandsLayout.Stake(player.MovedTonight, stakeThrust);
+        Vector3 jitter = PushJitter();
         Place(player.StakeInHands, stake);
         // 木樁掛在鏡頭上；手抖、低頭時跟著雙手一起動。
-        player.StakeInHands.localPosition += transform.localPosition;
-        leftHand.Show((int)Act.Stake, HandPose.Hold, HandsLayout.StakeFrontHand(stake), Vector3.zero, dt);
-        rightHand.Show((int)Act.Stake, HandPose.Hold, HandsLayout.StakeRearHand(stake), Vector3.zero, dt);
+        player.StakeInHands.localPosition += transform.localPosition + jitter;
+        leftHand.Show((int)Act.Stake, HandPose.Hold, HandsLayout.StakeFrontHand(stake), jitter, dt);
+        if (player.Wedging)
+            ShowWedgeHand(dt);
+        else
+            rightHand.Show((int)Act.Stake, HandPose.Hold, HandsLayout.StakeRearHand(stake), jitter, dt);
     }
 
     /// <summary>整組手部：手抖時平滑地晃、低頭時往下垂。</summary>

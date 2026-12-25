@@ -56,7 +56,7 @@ namespace Odyssey.Core.Tests
                 yield return ("勾弦" + t, false, HandPose.Pinch, HandsLayout.StringHand(bow, t));
                 yield return ("拉皮兜" + t, false, HandPose.Pinch, HandsLayout.PouchHand(HandsLayout.Sling(), t));
                 yield return ("塞石子" + t, false, HandPose.Pinch, HandsLayout.WedgeHand(t));
-                var stake = HandsLayout.Stake(t);
+                var stake = HandsLayout.Stake(t, t);
                 yield return ("木樁前手" + t, true, HandPose.Hold, HandsLayout.StakeFrontHand(stake));
                 yield return ("木樁後手" + t, false, HandPose.Hold, HandsLayout.StakeRearHand(stake));
             }

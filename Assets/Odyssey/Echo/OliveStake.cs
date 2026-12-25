@@ -31,10 +31,10 @@ public class OliveStake : MonoBehaviour
     }
 
     /// <summary>平放在地上（剛體）。</summary>
-    public void PlaceAt(Vector3 groundPos)
+    /// <param name="yaw">放的人面向幾度，木樁橫在面前。不能從木樁反推：斜握時稍微低頭，算出來的方向就會歪到壓住玩家。</param>
+    public void PlaceAt(Vector3 groundPos, float yaw)
     {
         Detach();
-        float yaw = transform.eulerAngles.y;
         transform.SetPositionAndRotation(groundPos + Vector3.up * 0.1f, Quaternion.Euler(0f, yaw, 90f));
         body.isKinematic = false;
         body.linearVelocity = Vector3.zero;
