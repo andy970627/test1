@@ -30,10 +30,11 @@ public class OliveStake : MonoBehaviour
         gameObject.AddComponent<ImpactEmitter>().Init(SoundKind.Drag, SoundRules.Loudness(SoundKind.Drag));
     }
 
-    /// <summary>平放在地上（剛體）。</summary>
-    /// <param name="yaw">放的人面向幾度，木樁橫在面前。不能從木樁反推：斜握時稍微低頭，算出來的方向就會歪到壓住玩家。</param>
-    public void PlaceAt(Vector3 groundPos, float yaw)
+    /// <summary>平放在地上（剛體）；從手上放下時橫在玩家面前。</summary>
+    public void PlaceAt(Vector3 groundPos)
     {
+        // 方向看鏡頭，不從手上的木樁反推：斜握時稍微低頭，反推的方向就會歪到壓住玩家。
+        float yaw = Carried ? transform.parent.eulerAngles.y : transform.eulerAngles.y;
         Detach();
         transform.SetPositionAndRotation(groundPos + Vector3.up * 0.1f, Quaternion.Euler(0f, yaw, 90f));
         body.isKinematic = false;

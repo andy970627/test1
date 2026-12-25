@@ -341,7 +341,7 @@ public class EchoPlayer : MonoBehaviour
         }
         else
         {
-            stake.PlaceAt(transform.position + body.CameraTransform.forward * 0.5f, transform.eulerAngles.y);
+            stake.PlaceAt(transform.position + body.CameraTransform.forward * 0.5f);
             Used?.Invoke(PromptKind.DropStake);
         }
     }

@@ -412,7 +412,7 @@ public partial class BlindGameLoop : MonoBehaviour
         settleFlash = 0f;
         Layout.Boulder.SetOpening(0f);
         Layout.Boulder.ShowWedges(Slide.StoneWedges);
-        Stake.PlaceAt(Layout.StakeSpot, 0f);
+        Stake.PlaceAt(Layout.StakeSpot);
         LooseStone.ClearAll();
         Arrow.ClearAll();
         prayer.NewNight(prayRoll.NextDouble);
