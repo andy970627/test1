@@ -213,3 +213,78 @@ test('剛好一個身體寬的縫：追人的衛兵會繞過去，不會定在�
   g.step(1, {}); const a = { x: 137.314, z: 136.1 }, b = { x: 137.314, z: 133.7 }, P = g.nav.path(a, b);
   assert.ok(P && P.pts.length > 1 && P.len > 3, '應該繞過石塊，不是直直穿過縫：' + JSON.stringify(P));
 });
+
+test('只能往下跳的接口：玩家跳下去就爬不回來，衛兵兩邊都不過；繞得到的話走別條路', () => {
+  const c = cityOf(['d02', 'd03', 'd11', 'd05', 'd01', 'd04']), p = c.ports.find((o) => o.id === 'p03-11');
+  const g = game(c, c.zoneOf.d03, { CATCH_R: 0, CONTACT_MODE: null }), P = g.player;
+  assert.strictEqual(p.kind, 'drop'); assert.ok(p.open);
+  const push = (b, x, isP) => { const x0 = b.x; b.x += x; g.nav.oneWay(b, x0, b.z, isP); };
+  P.x = p.cross.x - 0.5; P.z = p.lat;
+  for (let k = 0; k < 10; k++) push(P, 0.2, true);
+  assert.ok(P.x > p.cross.x + 1);
+  for (let k = 0; k < 40; k++) push(P, -0.2, true);
+  assert.strictEqual(P.x, p.cross.x);
+  const q = { x: p.cross.x - 0.5, z: p.lat }; for (let k = 0; k < 10; k++) push(q, 0.2, false);
+  assert.ok(q.x < p.cross.x);
+  // 衛兵從崖下追到崖上：不穿過落差
+  const a = { x: p.cross.x + 3, z: p.lat }, b = { x: p.cross.x - 3, z: p.lat }, way = g.nav.path(a, b);
+  assert.ok(way && way.len > 50, way && way.len.toFixed(1));
+});
+
+test('重來：去過的別區裡放倒的衛兵不會站起來，不管區號大小；存檔那一區照舊全部復原', () => {
+  const c = cityOf(['d04', 'd05', 'd06'], [0, 1]), g = game(c, c.zoneOf.d04), by = (id) => g.guards.find((q) => q.id === id); let t = 2;
+  const to = (id) => { const s = c.level.zones[c.zoneOf[id]].start; g.player.x = s.x; g.player.z = s.z; g.step(t += 1 / 60, {}); assert.strictEqual(g.zone, c.zoneOf[id]); };
+  to('d06'); to('d05');   // 先去區號大的，再到區號小的：存檔在 d05
+  assert.ok(c.zoneOf.d06 > c.zoneOf.d05); assert.strictEqual(g.checkpoint, c.zoneOf.d05);
+  for (const id of ['d04-g1', 'd05-g1', 'd06-g1']) { by(id).state = 'down'; by(id).active = false; }
+  g.retry();
+  assert.deepStrictEqual(['d04-g1', 'd05-g1', 'd06-g1'].map((id) => by(id).state), ['down', 'patrol', 'down']);
+});
+
+test('程式玩家穿得過任何方向的出口：大街往北、窄巷往東、城牆往西', () => {
+  const ids = ['d05', 'd07', 'd10', 'd09'], D = Object.fromEntries(ids.map((id) => [id, fakeDistrict(id, 0, 0)]));
+  const line = (id, a, b) => { D[id].start = { x: a.x, z: a.z, yaw: 0 }; D[id].botRoute = [a, b]; };
+  line('d05', { x: 300, z: 150 }, { x: 310, z: 140 }); line('d07', { x: 312, z: 100 }, { x: 380, z: 55 }); line('d10', { x: 412, z: 60 }, { x: 414, z: 118 }); line('d09', { x: 400, z: 122 }, { x: 395, z: 130 });
+  const c = Loader.build(master, GB, D), level = R.resolveLevel(c.level), T = Object.assign({}, PAGE_T, c.T), BO = Bot.forBotLevel(level), Z = level.zones;
+  assert.deepStrictEqual([1, 2, 3].map((i) => Z[i].exit.axis + Z[i].exit.dir), ['z-1', 'x1', 'x-1']);
+  for (const [name, make] of [['腳步玩家', () => makeFeetWorld(R, Bot.makeBot, level, BO)(1, { sigma: 0.05, avoid: true })], ['bot', () => Bot.makeBot(Object.assign({ cover: true, seed: 1 }, BO))]]) {
+    const g = R.createLevel({ t0: 1, seed: 1, level, nav: c.nav, T: Object.assign({}, T, name === 'bot' ? { FEET_MODE: false } : {}), startZone: 1 }), me = make(); let t = 2; const seen = [1]; g.step(t, {});
+    while (t < 400 && g.zone !== c.zoneOf.d09) { t += 1 / 60; g.step(t, me(g)); g.drain(); if (g.zone !== seen[seen.length - 1]) seen.push(g.zone); }
+    assert.deepStrictEqual(seen.map((z) => Z[z].district), ids, `${name} 停在（${g.player.x.toFixed(1)}, ${g.player.z.toFixed(1)}）`);
+  }
+});
+
+test('崖邊：台座與階梯的側面走不上去，正面的階梯走得通', () => {
+  const c = cityOf(['d02', 'd09', 'd10'], [0, 0]), city = GB.build(master, { size: 'l', fill: 0 }), W = c.level.walls, L = W.filter((w) => w.name === '崖邊');
+  assert.ok(L.length > 3);
+  const free = (x, z) => !W.some((w) => dist(w, x, z) < BODY);
+  // 走得到的相鄰兩點，高差都不超過一步
+  for (const id of ['d02', 'd09', 'd10']) { const r = master.districts.find((d) => d.id === id).rect;
+    for (let x = r.x0 + 0.5; x < r.x1 - 0.5; x += 0.25) for (let z = r.z0 + 0.5; z < r.z1 - 0.5; z += 0.25) for (const [a, b] of [[0.25, 0], [0, 0.25]]) {
+      const dh = Math.abs(city.heightAt(x, z) - city.heightAt(x + a, z + b));
+      if (dh > 0.6 && free(x, z) && free(x + a, z + b)) assert.fail(`${id}（${x}, ${z}）走得過 ${dh.toFixed(1)} 公尺的落差`);
+    } }
+  const g = game(c, c.zoneOf.d02), s = master.districts.find((d) => d.id === 'd02').stairs, up = g.nav.path({ x: 58, z: 100 }, { x: 58, z: 70 });
+  assert.ok(up && up.pts.length > 1 && hitOnPath(c.level, { x: 58, z: 100 }, up.pts) === null);   // 台座西側要繞到階梯才上得去
+  assert.ok(up.pts.some((p) => p.x > s.x0 - 1));
+  const down = g.nav.path({ x: 415, z: 100 }, { x: 390, z: 122 }); assert.ok(down && down.len < 60);
+});
+
+test('高低差：崖下的衛兵抓不到、也看不到崖上的玩家；同一層照舊，斜坡一公尺內不影響', () => {
+  const c = cityOf(['d03', 'd11', 'd09'], [0, 1]), p = c.ports.find((o) => o.id === 'p03-11');
+  const run = (px, qx, z, hunted) => {
+    const g = game(c, c.zoneOf.d11, { CONTACT_MODE: null, REFLEX_MAX: 0 }), q = g.guards.find((o) => o.id === 'd11-g1'); let t = 2;
+    for (let k = 0; k < 40 && g.phase === 'play'; k++) {
+      Object.assign(g.player, { x: px, z, y: 0 }); q.x = qx; q.z = z; q.yaw = R.yawTo(px - qx, 0);
+      if (hunted) { q.state = 'hunted'; q.lastKnown = { x: px, z }; q.knownAt = t; g.hunted = true; }
+      g.step(t += 1 / 60, {}); g.drain();
+    }
+    return { fail: g.phase === 'fail', state: q.state, susp: q.susp };
+  };
+  const x = p.cross.x, z = p.lat;
+  assert.ok(run(x + 1.4, x + 1, z, true).fail);              // 同在崖下：抓得到（對照）
+  assert.ok(!run(x - 0.4, x + 0.4, z, true).fail);           // 隔著 12 公尺的崖：抓不到
+  const near = run(x + 3, x + 1, z), up = run(x - 1, x + 1, z);
+  assert.ok(near.state !== 'patrol' || near.susp > 0); assert.ok(up.state === 'patrol' && !up.susp, JSON.stringify(up));
+  assert.strictEqual(game(c, c.zoneOf.d09).nav.rise({ x: 340, z: 150 }, { x: 345, z: 150 }), 0);
+});

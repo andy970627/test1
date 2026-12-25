@@ -16,7 +16,7 @@
  *   正在起疑、查看、追人的一律醒著，也占名額；放倒的不占。
  *
  * 分區找路：每區只用自己的牆建一張路口圖，第一次要用到那一區才建；跨區先選經過哪些接口，再把各區的路接起來。
- *   只能往下跳的接口（drop）衛兵不走。同一區裡走不到、但繞鄰區走得到的（例如城牆走道被城門塔切成兩段），會繞出去再回來。
+ *   只能往下跳的接口（drop）衛兵不走；玩家跳下去就爬不回來（oneWay）。同一區裡走不到、但繞鄰區走得到的（例如城牆走道被城門塔切成兩段），會繞出去再回來。
  */
 (function (root, factory) {
   const api = factory();
@@ -26,6 +26,8 @@
   'use strict';
 
   const WALL_T = 0.6;       // 通道側牆、封門的厚度（同灰模的區界牆）
+  const RISE_FREE = 1;      // 高差在這以內不影響看、聽、抓的距離
+  const STEP_UP = 0.6;      // 一步跨得上去的高差（同灰模的 STEP_MAX）
   const LOW_H = 1.45;       // 區界牆高出地面不到這麼多＝矮牆，站著看得過去
   const AWAKE_R = 40;       // 別區的衛兵離玩家這麼近才醒著（公尺）；本區的不看距離
   const MAX_AWAKE = 3;      // 每區同時醒著的衛兵上限（分工約定第 7 條），離玩家近的先醒；build 的 opts.maxAwake 可改，0＝不限
@@ -59,6 +61,18 @@
     return out;
   }
 
+  /** 崖邊一段 0.5 公尺，同一條線上接起來的併成一道。 */
+  function mergeLedge(list) {
+    const out = [];
+    for (const w of list) {
+      const l = out[out.length - 1];
+      if (l && l.x0 === w.x0 && l.x1 === w.x1 && Math.abs(l.z1 - w.z0) < 0.02) l.z1 = w.z1;
+      else if (l && l.z0 === w.z0 && l.z1 === w.z1 && Math.abs(l.x1 - w.x0) < 0.02) l.x1 = w.x1;
+      else out.push(Object.assign({}, w));
+    }
+    return out;
+  }
+
   function build(master, greybox, districts, opts) {
     const maxAwake = opts && opts.maxAwake != null ? opts.maxAwake : MAX_AWAKE;
     const have = districts || {}, ids = orderOf(master, have);
@@ -73,7 +87,7 @@
     const ports = city.ports.filter((p) => have[p.a] || have[p.b]).map((p) => {
       const c = p.inGap ? p.c + p.dir * p.len : p.c;
       return { id: p.id, a: p.a, b: p.b, from: p.from, to: p.to, kind: p.kind, axis: p.axis, w: p.w, lat: p.lat, c: p.c, corridor: p.inGap ? p.rect : null,
-        open: !!(have[p.a] && have[p.b]), shut: have[p.from] ? p.c : c, cross: p.axis === 'x' ? { x: c, z: p.lat } : { x: p.lat, z: c } };
+        dir: p.dir, open: !!(have[p.a] && have[p.b]), shut: have[p.from] ? p.c : c, cross: p.axis === 'x' ? { x: c, z: p.lat } : { x: p.lat, z: c } };
     });
     const openPorts = ports.filter((p) => p.open);
     // 每一區的範圍＝自己的矩形，加上從這區伸出去、不在任何區裡的通道
@@ -105,6 +119,18 @@
       if (b.y < gy + 1.7 && b.y + b.h > gy + 0.3) walls.push({ x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1, name: b.name });
     }
 
+    // 崖邊：台座與階梯的側面，兩邊高差超過一步就放一道矮的擋牆（看得過去、走不過去）。規則和找路只看平面，沒有這道就會從側面走上 3 公尺高的台座
+    const steps = [].concat(...ids.map((id) => [byId[id].platform, byId[id].stairs])).filter(Boolean).concat(city.ports.filter((p) => p.kind === 'stairs' && !p.inGap && (have[p.a] || have[p.b])).map((p) => p.rect));
+    const ledge = [];
+    for (const r of steps) for (const axis of ['x', 'z']) for (const at of [r[axis + '0'], r[axis + '1']]) {
+      const o = axis === 'x' ? 'z' : 'x', H = (d, k) => (axis === 'x' ? city.heightAt(at + d, k) : city.heightAt(k, at + d));
+      for (let k = r[o + '0']; k < r[o + '1'] - 1e-6; k += 0.5) {
+        const e = Math.min(k + 0.5, r[o + '1']);
+        if (Math.abs(H(-0.05, (k + e) / 2) - H(0.05, (k + e) / 2)) > STEP_UP && !ports.some((p) => p.open && p.axis === axis && Math.abs(p.c - at) < 0.1 && Math.abs((k + e) / 2 - p.lat) < p.w / 2)) ledge.push({ [axis + '0']: at - WALL_T / 2, [axis + '1']: at + WALL_T / 2, [o + '0']: k, [o + '1']: e, name: '崖邊', low: true });
+      }
+    }
+    walls.push(...mergeLedge(ledge));
+
     // ── 各區內容 ──
     const zones = [{ id: 0, name: '開場', tier: 0, driveSeg: 0, start: null }], shadows = [], guards = [], seen = new Set();
     ids.forEach((id, i) => {
@@ -125,7 +151,7 @@
       for (const f of ['music', 'dark', 'teach']) if (D[f] != null) z[f] = D[f];
       if (out) z.goal = { port: out.id, x: out.cross.x, z: out.cross.z };
       if (isGate) z.exit = { kind: 'gate', to: null };
-      else if (out && out.open) z.exit = { kind: 'rect', rect: across(out, out.axis === 'x' ? out.cross.x : out.cross.z, WALL_T / 2), to: zoneOf[nextId] };
+      else if (out && out.open) z.exit = { kind: 'rect', rect: across(out, out.axis === 'x' ? out.cross.x : out.cross.z, WALL_T / 2), to: zoneOf[nextId], axis: out.axis, dir: out.from === id ? out.dir : -out.dir, at: out.axis === 'x' ? out.cross.x : out.cross.z };   // axis、dir、at：程式玩家穿門用
       zones.push(z);
     });
     zones[0].start = copy(zones[1].start);
@@ -135,7 +161,7 @@
 
     const T = { TERRAIN_MODE: 'open', GUARD_NAV: true };
     if (!level.horse) T.HORSE_MODE = false;
-    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake, idleOf(opts && opts.idleWalk, zoneOf)) };
+    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake, idleOf(opts && opts.idleWalk, zoneOf), riseOf(city)) };
   }
 
   /**
@@ -162,14 +188,28 @@
     return (q) => on.has(q.zone);
   }
 
-  function makeNav(regions, openPorts, maxAwake, idleWalk) {
+  /** 兩人腳下的高差（公尺），給規則算看、聽、抓的距離。扣掉 1 公尺，斜坡和幾階樓梯上的手感不變。 */
+  function riseOf(city) {
+    const at = new WeakMap();   // 沒移動就不重算
+    const h = (b) => {
+      let m = at.get(b);
+      if (!m) at.set(b, m = { x: NaN, z: NaN, h: 0 });
+      if (m.x !== b.x || m.z !== b.z) { m.x = b.x; m.z = b.z; m.h = city.heightAt(b.x, b.z); }
+      return m.h;
+    };
+    return (a, b) => Math.max(0, Math.abs(h(a) - h(b)) - RISE_FREE);
+  }
+
+  function makeNav(regions, openPorts, maxAwake, idleWalk, rise) {
     return function (tools) {
       const { makeGraph, pathIn, sweepClear, walls, BODY_R } = tools;
-      const links = openPorts.filter((p) => p.kind !== 'drop'), stats = { graphs: 0, buildMs: 0 };
+      const links = openPorts.filter((p) => p.kind !== 'drop'), drops = openPorts.filter((p) => p.kind === 'drop'), stats = { graphs: 0, buildMs: 0 };
+      const lineOf = (p) => (p.axis === 'x' ? { x0: p.cross.x, x1: p.cross.x, z0: p.lat - p.w / 2, z1: p.lat + p.w / 2 } : { x0: p.lat - p.w / 2, x1: p.lat + p.w / 2, z0: p.cross.z, z1: p.cross.z });
       const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
       const R = regions.map((r) => {
         const mine = walls.filter((w) => r.rects.some((q) => near(w, q, 0.7))).flatMap((w) => w.walkCore || [w]);
         mine.push(...plugs(mine, 2 * BODY_R));
+        for (const p of drops) { const q = lineOf(p); if (r.rects.some((o) => near(q, o, 0.7))) mine.push(q); }   // 落差：衛兵找路時當成牆
         return { zone: r.zone, rect: r.rect, rects: r.rects, walls: mine, graph: null, legs: new Map(), links: links.filter((p) => p.a === r.id || p.b === r.id) };
       });
       const ends = new Map(links.map((p) => [p.id, R.filter((r) => r.links.includes(p))]));
@@ -244,8 +284,17 @@
         return { pts, len: L };
       }
       return {
-        path, stats, idleWalk,
+        path, stats, idleWalk, rise,
         zoneAt: (x, z) => regionAt(x, z).zone,
+        /** 落差接口：b 從 (x0, z0) 移到現在的位置，如果跨過崖邊就擋回去。玩家可以往下跳、不能往上；衛兵兩邊都不過。 */
+        oneWay(b, x0, z0, isPlayer) {
+          for (const p of drops) {
+            const u = p.axis, c = p.cross[u], from = (u === 'x' ? x0 : z0), v = u === 'x' ? b.z : b.x;
+            if (Math.abs(v - p.lat) > p.w / 2) continue;
+            const was = (from - c) * p.dir >= 0, is = (b[u] - c) * p.dir >= 0;   // true＝在底下那一側
+            if (was && !is) b[u] = c; else if (!was && is && !isPlayer) b[u] = from;
+          }
+        },
         crosses: (a, b) => regionAt(a.x, a.z) !== regionAt(b.x, b.z),
         rects: (a, b) => both(regionAt(a.x, a.z), regionAt(b.x, b.z)),
         /** 這一刻該醒著的衛兵（Set）。busy(q)＝正在起疑、查看、追人：一律醒著，並占掉自己那區的名額。 */

@@ -14,6 +14,10 @@ function makeFeetWorld(R, makeBot, level, BO) {
   const ROUTES = level.zones.map((z) => {
     const w = (z.botRoute || []).slice(), e = z.exit;
     if (!e || e.kind !== 'rect') return w;
+    if (e.dir) {   // 大城：出口可能朝東西南北任一邊（axis 穿越方向、dir 往外走是＋還是－、at 門的位置），同樣先對準再穿過去
+      const u = e.axis, v = u === 'x' ? 'z' : 'x', lat = (e.rect[v + '0'] + e.rect[v + '1']) / 2, wu = e.at + 0.2 * e.dir, pt = (d) => ({ [u]: wu + d * e.dir, [v]: lat });
+      return w.filter((q) => (wu - q[u]) * e.dir > 0.8).concat([pt(-1), pt(1.6)]);
+    }
     const gz = (e.rect.z0 + e.rect.z1) / 2, wx = e.rect.x0 + 0.5;
     return w.filter((q) => q.x < wx - 0.8).concat([{ x: wx - 1, z: gz }, { x: wx + 1.6, z: gz }]);
   });
@@ -34,6 +38,7 @@ function makeFeetWorld(R, makeBot, level, BO) {
         const d = D[c] + (di && dj ? Math.SQRT2 : 1); if (d < D[n] - 1e-4) { D[n] = d; (B[Math.floor(d)] = B[Math.floor(d)] || []).push(n); }
       }
     }
+    if (D.length > 5e5 && FIELD.size >= 12) FIELD.delete(FIELD.keys().next().value);   // 大城一張約 8 MB，只留最近 12 張
     FIELD.set(key, D); return D;
   }
   // 往目標走時現在該朝哪：沿最短路往前看，取 3 公尺內直線走得到的最遠一點
@@ -59,7 +64,7 @@ function makeFeetWorld(R, makeBot, level, BO) {
     const bot = makeBot(Object.assign({ cover: true }, BO));
     const rng = R.mulberry32(seed * 131 + 17);
     const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-12, rng()))) * Math.cos(2 * Math.PI * rng());
-    let foot = 'R', press = null, src = '', lastPress = -9, lat = null, bd = 1, wi = 0, zone = -1, dashT = -9, hitT = -9, wary = false, src2 = '';
+    let foot = 'R', press = null, src = '', lastPress = -9, lat = null, bd = 1, wi = 0, zone = -1, dashT = -9, hitT = -9, wary = false, src2 = ''; const been = new Set();
     const aimRoute = (g, t) => {
       if (g.cycle.blind) return Math.max(t, lastPress + 0.3);
       let a = null; const from = Math.max(t, lastPress + 0.4);
@@ -80,7 +85,9 @@ function makeFeetWorld(R, makeBot, level, BO) {
         return fire(g, t, { mx: lat.mx, mz: 0 });
       }
       const act = g.guards.filter((q) => q.active && q.state !== 'down');
-      if (g.zone !== zone) { zone = g.zone; const w = ROUTES[zone]; wi = 0; if (pl.x > level.zones[zone].start.x + 2) wi = w.length - 1; }   // 被趕回上一區時已在出口旁，直接再走出口
+      if (g.zone !== zone) { zone = g.zone; const w = ROUTES[zone]; wi = 0;
+        if (level.zones[zone].district) { if (been.has(zone)) w.forEach((q, k) => { if (Math.hypot(q.x - pl.x, q.z - pl.z) < Math.hypot(w[wi].x - pl.x, w[wi].z - pl.z)) wi = k; }); been.add(zone); }   // 大城：回到去過的區，從最近的路線點接著走
+        else if (pl.x > level.zones[zone].start.x + 2) wi = w.length - 1; }   // 被趕回上一區時已在出口旁，直接再走出口
       const b = bot(g);   // 每幀都問，讓它自己的狀態跟得上
       if (g.hunted || g.panic.active || g.reflex || act.some((q) => q.state !== 'patrol')) {
         if (src !== 'bot') { src = 'bot'; press = null; }
@@ -88,7 +95,7 @@ function makeFeetWorld(R, makeBot, level, BO) {
         return fire(g, t, b);
       }
       if (src !== 'route') { src = 'route'; press = null; }
-      const W = ROUTES[zone], gate = zone === level.zones.length - 1;
+      const W = ROUTES[zone], gate = zone === (BO.gateZone != null ? BO.gateZone : level.zones.length - 1);
       const near = Math.min(1e9, ...act.map((q) => Math.hypot(q.x - pl.x, q.z - pl.z)));
       const breath = () => (pl.breathT < K.BREATH_MAX - 0.4 && t - lastPress > 0.6 && act.some((q) => Math.hypot(q.x - pl.x, q.z - pl.z) <= R.radiusAt(Math.min(1, g.cycle.p + 0.05), false, K) * K.BREATH_HEAR + 0.8));
       // 一步約 0.9 公尺，踩不到正中間：離路線點 1.1 公尺內就算到了（門閂那點要到 0.8 公尺內）
