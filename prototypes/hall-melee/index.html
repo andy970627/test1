@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<title>大廳復仇：門檻</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// 給自動檢查用：game（目前這一局）、done、result（'win'｜'fall'｜null）、frames、errors。最早掛上，載入階段的錯誤也收得到
+window.hallMeleeDebug = { game: null, done: false, result: null, frames: 0, errors: [] };
+window.addEventListener('error', e => { if (e.message) window.hallMeleeDebug.errors.push(e.message + (e.lineno ? '（第 ' + e.lineno + ' 行）' : '')); });
+window.addEventListener('unhandledrejection', e => { window.hallMeleeDebug.errors.push('未處理的 Promise：' + (e.reason && e.reason.message || e.reason)); });
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500&display=swap">
+<style>
+/* 配色、字型、版面沿用 ../hall-archer/index.html，兩段是同一個作品（複製過來，這個資料夾才能整包刪） */
+:root {
+  --night: #120e0a; --line: #3a2d22; --bronze: #b98a4b; --lamp: #f0c27a; --ash: #d6c8b1; --dim: #b3a48c; --blood: #d0694d; --beat: #93d1bb;
+  --display: "Noto Serif TC", "Songti TC", serif;
+  --body: "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--night); overflow: hidden; }
+body { color: var(--ash); font-family: var(--body); }
+.stage { position: relative; width: 100%; height: 100vh; height: 100svh; min-height: 320px; background: #000; overflow: hidden; user-select: none; -webkit-user-select: none; }
+#cv, #hud2d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+#hud2d { pointer-events: none; }
+.playing #cv { cursor: none; }
+.hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+.red { position: absolute; inset: 0; box-shadow: inset 0 0 130px 40px rgba(150, 34, 20, .9); opacity: 0; }
+/* 出手預備：哪一側的人要打，哪一側的邊緣亮紅 */
+.side { position: absolute; opacity: 0; }
+.side.s0 { left: 0; top: 0; bottom: 0; width: 15%; background: linear-gradient(90deg, rgba(232, 62, 36, .95), rgba(214, 60, 36, .35) 35%, rgba(214, 60, 36, 0)); }
+.side.s1 { left: 0; right: 0; top: 0; height: 20%; background: linear-gradient(180deg, rgba(232, 62, 36, .95), rgba(214, 60, 36, .35) 35%, rgba(214, 60, 36, 0)); }
+.side.s2 { right: 0; top: 0; bottom: 0; width: 15%; background: linear-gradient(270deg, rgba(232, 62, 36, .95), rgba(214, 60, 36, .35) 35%, rgba(214, 60, 36, 0)); }
+.status { position: absolute; left: 20px; top: 16px; font-size: 16px; line-height: 1.7; }
+.status b { font: 900 22px/1 var(--display); color: var(--lamp); margin-left: 6px; }
+.pipsRow { display: inline-flex; gap: 5px; vertical-align: middle; margin-left: 6px; }
+.pipsRow i { width: 11px; height: 15px; border-radius: 2px; background: var(--lamp); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+.pipsRow i.off { background: rgba(58, 45, 34, .9); }
+.banner { position: absolute; left: 0; right: 0; top: 12%; margin: 0; padding: 0 20px; text-align: center; font-family: var(--display); font-weight: 600; font-size: clamp(19px, 2.6vw, 27px); line-height: 1.5; white-space: pre-line; opacity: 0; transition: opacity .3s; }
+.banner.on { opacity: 1; }
+.streak { position: absolute; right: calc(50% + 96px); top: calc(50% - 26px); text-align: right; font-size: 14px; color: var(--ash); padding: 3px 10px 6px; margin-right: -10px; border-radius: 3px; background: rgba(14, 10, 7, .5); }
+.streak b { display: block; font: 900 30px/1 var(--display); color: var(--ash); }
+.tag { position: absolute; left: calc(50% + 96px); top: calc(50% - 24px); font-size: 14px; line-height: 1.5; white-space: nowrap; opacity: 0; padding: 3px 10px 4px; margin-left: -10px; border-radius: 3px; background: rgba(14, 10, 7, .66); }
+.tag b { font: 900 20px/1.2 var(--display); margin-right: 8px; }
+.tag .sub { display: block; color: var(--ash); }
+.tag.bash b { color: var(--lamp); } .tag.on b { color: var(--beat); } .tag.off b { color: var(--blood); } .tag.whiff b { color: var(--dim); }
+.hint { position: absolute; left: 50%; top: calc(50% + 116px); transform: translateX(-50%); padding: 4px 14px; border-radius: 3px; background: rgba(14, 10, 7, .72); border: 1px solid var(--bronze); font-size: 16px; white-space: nowrap; }
+.hint.now { background: var(--lamp); color: var(--night); text-shadow: none; }
+.hint.wrong { background: var(--blood); border-color: var(--blood); color: #fff; font: 900 22px var(--display); }
+.keys { position: absolute; right: 20px; bottom: 16px; font-size: 13px; color: var(--ash); }
+.lab { position: absolute; right: 16px; top: 16px; width: 252px; max-height: calc(100% - 32px); overflow: auto; box-sizing: border-box; background: rgba(14, 10, 7, .84); padding: 12px 14px; border-radius: 4px; font-size: 13px; line-height: 1.5; pointer-events: auto; }
+.lab h2 { font: 600 16px var(--display); margin: 0 0 4px; color: var(--lamp); }
+.lab label { display: grid; grid-template-columns: 1fr auto; margin-top: 6px; }
+.lab output { font-variant-numeric: tabular-nums; color: var(--ash); }
+.lab input { grid-column: 1 / -1; width: 100%; margin: 2px 0; accent-color: var(--bronze); }
+.lab ol { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); min-height: 12em; font-variant-numeric: tabular-nums; }
+.lab li { display: grid; grid-template-columns: 3em 3em 1fr auto; }
+.lab li.bash { color: var(--lamp); } .lab li.on { color: var(--beat); } .lab li.off { color: var(--blood); }
+.lab p { margin: 4px 0 0; color: var(--dim); font-variant-numeric: tabular-nums; }
+/* 開場、校準、結束：蓋住整個畫面 */
+.sheet { position: absolute; inset: 0; display: grid; justify-items: center; align-content: center; gap: 14px; background: rgba(8, 6, 4, .78); padding: 20px; text-align: center; z-index: 3; overflow: auto; }
+.sheet h1 { font-family: var(--display); font-weight: 900; font-size: clamp(34px, 6.4vw, 58px); margin: 0; color: var(--lamp); letter-spacing: .06em; }
+.sheet p { margin: 0; font-size: clamp(16px, 2.2vw, 19px); line-height: 1.8; max-width: 38em; }
+.sheet .small, .sheet a.small { color: var(--dim); font-size: 14px; }
+.sheet a.small { text-underline-offset: 4px; }
+.sheet .notice { color: var(--lamp); }
+.btn { font: 500 17px var(--body); color: var(--night); background: var(--lamp); border: 0; padding: 11px 28px; border-radius: 3px; cursor: pointer; margin-top: 6px; }
+.btn.alt { background: transparent; color: var(--dim); border: 1px solid var(--line); font-size: 15px; padding: 8px 20px; }
+.taps { display: flex; gap: 12px; margin: 6px 0; }
+.taps i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--bronze); box-sizing: border-box; }
+.taps i.on { background: var(--lamp); border-color: var(--lamp); }
+.stats { display: grid; grid-template-columns: auto auto; gap: 4px 28px; margin: 4px 0; font-size: 17px; }
+.stats dt { text-align: right; color: var(--dim); } .stats dd { margin: 0; text-align: left; font-variant-numeric: tabular-nums; }
+#end { animation: fade .6s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+:focus-visible { outline: 2px solid var(--ash); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="cv" aria-label="奧德修斯的大廳：你守在門檻上，求婚者從左、中、右擠上來"></canvas>
+  <canvas id="hud2d" aria-hidden="true"></canvas>
+  <div class="hud" id="hud" hidden>
+    <div class="side s0" id="side0"></div><div class="side s1" id="side1"></div><div class="side s2" id="side2"></div>
+    <div class="red" id="red"></div>
+    <div class="status">
+      <div>生命<span class="pipsRow" id="hp"></span></div>
+      <div><span id="leftLabel">還剩</span><b id="leftN"></b> 人</div>
+    </div>
+    <p class="banner" id="banner" aria-live="polite"></p>
+    <div class="streak">連珠<b id="streakN">0</b></div>
+    <div class="tag" id="tag"><b id="tagKind"></b><span id="tagMs"></span><span class="sub" id="tagSub"></span></div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="keys" id="keys">滑鼠左右 轉身　左鍵／空白鍵 刺　右鍵／F 招架　R 重來　Esc／P 離開</div>
+  </div>
+  <div class="lab" id="lab" hidden>
+    <h2>試驗場</h2>
+    <label>起始拍間隔 <output id="oBEAT_START"></output><input type="range" id="sBEAT_START" min="0.36" max="0.9" step="0.01"></label>
+    <label>踩拍窗：早 <output id="oON_EARLY"></output><input type="range" id="sON_EARLY" min="0.02" max="0.16" step="0.005"></label>
+    <label>踩拍窗：晚 <output id="oON_LATE"></output><input type="range" id="sON_LATE" min="0.02" max="0.16" step="0.005"></label>
+    <label>盾撞窗：晚 <output id="oBASH_LATE"></output><input type="range" id="sBASH_LATE" min="0.05" max="0.5" step="0.01"></label>
+    <label>面向角度（左右各） <output id="oFACE_CONE"></output><input type="range" id="sFACE_CONE" min="8" max="50" step="1"></label>
+    <p>按 Esc 放開滑鼠來拉滑桿，點畫面回去；P 離開。</p>
+    <p id="labFace"></p>
+    <p id="labRate"></p>
+    <ol id="labList"></ol>
+  </div>
+  <div class="sheet" id="intro">
+    <h1>大廳復仇：門檻</h1>
+    <p>箭用完了。忒勒馬科斯搬來盾和矛，你守在門檻上。</p>
+    <p>每一拍都能刺，踩在拍上才刺得進去。<br>他舉起武器時，轉身面向他、按右鍵招架，擋住了下一拍反擊。<br>每輪最響那一下，刺會變成盾撞，把面前的人全撞開。</p>
+    <p class="small">滑鼠左右 轉身　左鍵／空白鍵 刺　右鍵／F 招架　R 重來　Esc／P 離開</p>
+    <p class="small notice" id="notice" hidden></p>
+    <p class="notice" id="pcOnly" hidden>這一版只支援電腦（滑鼠＋鍵盤）</p>
+    <button type="button" class="btn" id="btnStart">開始</button>
+    <button type="button" class="btn alt" id="btnRecal" hidden>重新校準</button>
+    <span class="small">暫選試做版，還沒有人試玩過。建議戴耳機。</span>
+  </div>
+  <div class="sheet" id="calib" hidden>
+    <h1 id="calTitle">先聽 4 下</h1>
+    <p id="calText">等一下跟著鼓聲按 8 下空白鍵。</p>
+    <div class="taps" id="taps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <button type="button" class="btn" id="btnGo" hidden>上門檻</button>
+    <button type="button" class="btn alt" id="btnSkip">跳過</button>
+  </div>
+  <div class="sheet" id="end" hidden>
+    <h1 id="endTitle"></h1>
+    <p id="endText"></p>
+    <dl class="stats" id="endStats"></dl>
+    <button type="button" class="btn" id="btnAgain">再來一次</button>
+    <a class="small" href="../hall-archer/index.html">回射箭段</a>
+    <span class="small">按 R 也可以重來，Esc 回開場頁</span>
+  </div>
+</div>
+
+<script src="../nav.js"></script>
+<script src="../troy-prologue/vendor/three.min.js"></script><!-- Three.js r128 本地檔，不走 CDN -->
+<script src="../troy-prologue/calibration.js"></script>
+<script src="rules.js"></script>
+<script src="audio.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const Rules = window.HallMeleeRules, DBG = window.hallMeleeDebug;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
+  const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+  if (!Rules || !window.HallMeleeAudio || !window.THREE) {
+    $('btnStart').disabled = true; $('btnStart').textContent = '載入失敗，請重新整理';
+    DBG.errors.push('缺少模組'); return;
+  }
+
+  // ================================================================ 網址參數
+  const Q = new URLSearchParams(location.search), flag = k => Q.has(k) && Q.get(k) !== '0';
+  const MUTE = flag('mute'), LAB = flag('lab');
+  const BOT = flag('bot') ? (['active', 'counter', 'mash', 'idle'].includes(Q.get('bot')) ? Q.get('bot') : 'active') : null;
+  const BOT_OPT = { style: BOT, timingSd: .04, lapse: .1, turnRate: 4 };     // 和 rules.test.js 的 BOT 一樣
+  const SEED = Q.has('seed') && Number.isFinite(+Q.get('seed')) ? +Q.get('seed') : null;
+
+  // ================================================================ 狀態
+  const EYE = 1.6, PITCH = -.16;       // 眼高；視線固定微微往下，腳下的攻位標記才看得到
+  let audio = null, game = null, botSt = {}, phase = 'intro';   // intro｜calib｜play｜end
+  let calMs = null;                    // 校準偏差（毫秒）；null = 還沒校準過
+  const V = { yaw: 0 };
+  let queue = [];                      // 還沒交給規則的按鍵：{kind: 'thrust'｜'parry', at}
+  let parriedCount = 0;                // 招架成功過幾次（學會了就不再顯示右鍵提示）
+  let endTimer = null, tagUntil = 0, bannerUntil = 0, wrongUntil = 0;
+  let seenSlots = new Set();           // 這一局有人站上來過的攻位
+  const labTune = {};                  // 試驗場滑桿的值，重來時沿用
+
+  // ================================================================ 時鐘
+  // 規則時間 = 音訊時鐘。程式玩家例外：沒有使用者操作時 AudioContext 可能停著不走，停超過 0.5 秒就改用 performance.now() 接著推
+  const wall = { on: false, base: 0, last: -1, since: 0 };
+  function clock() {
+    const p = performance.now() / 1000;
+    if (wall.on) return p + wall.base;
+    const a = audio.now();
+    if (BOT) {
+      if (a !== wall.last) { wall.last = a; wall.since = p; }
+      else if (p - wall.since > .5) { wall.on = true; wall.base = a - p; audio.stop(); }   // 聲音的時鐘已經對不上，整套停掉
+    }
+    return a;
+  }
+  /** 玩家聽到的時間比時鐘晚多少（輸出延遲＋校準偏差），不小於 0。畫面照這個時間畫，環縮到準心那一刻就是聽到鼓的那一刻。 */
+  const lag = () => wall.on ? 0 : clamp(audio.now() - audio.inputTime() + (calMs || 0) / 1000, 0, .6);
+  /** 按鍵當下換算成判定時刻；e.timeStamp 補回「按下到處理函式被叫到」的那一小段。 */
+  function pressTime(e, offMs) {
+    const late = e && e.timeStamp ? clamp((performance.now() - e.timeStamp) / 1000, 0, .1) : 0;
+    return audio.inputTime() - late - offMs / 1000;
+  }
+
+  // ================================================================ three.js 場景：門檻在 z = 0，大廳往 −z（場景改自射箭段）
+  const canvas = $('cv');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+  catch (err) { $('btnStart').disabled = true; $('btnStart').textContent = '這個瀏覽器開不了 3D 畫面'; DBG.errors.push('WebGL：' + err.message); return; }
+  const scene = new THREE.Scene(), FOG = 0x17100b;
+  scene.background = new THREE.Color(FOG); scene.fog = new THREE.Fog(FOG, 9, 30);
+  const camera = new THREE.PerspectiveCamera(70, 1, .05, 80);     // 比射箭段廣：面向中間時，左右攻位剛好在畫面邊上
+  camera.rotation.order = 'YXZ'; scene.add(camera);
+  const hud2d = $('hud2d'), c2 = hud2d.getContext('2d');
+  let W = 1, H = 1;
+  const TOUCH = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+  function resize() {
+    W = $('stage').clientWidth || 1; H = $('stage').clientHeight || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
+    camera.aspect = W / H; camera.updateProjectionMatrix();
+    hud2d.width = Math.round(W * dpr); hud2d.height = Math.round(H * dpr); c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const no = TOUCH || W < 760; $('pcOnly').hidden = !no; $('btnStart').hidden = no;
+  }
+  window.addEventListener('resize', resize); resize();
+
+  const mats = {}, geos = {};
+  const M = c => mats[c] || (mats[c] = new THREE.MeshLambertMaterial({ color: c }));
+  const MB = c => mats['b' + c] || (mats['b' + c] = new THREE.MeshBasicMaterial({ color: c }));
+  const asMat = m => typeof m === 'number' ? M(m) : m;
+  // 同尺寸的幾何體共用一份：敵人來來去去只換材質，不重建形狀
+  const geo = (type, ...a) => { const k = type + a.join(); return geos[k] || (geos[k] = new THREE[type + 'Geometry'](...a)); };
+  function put(g, m, x, y, z, parent) { const o = new THREE.Mesh(g, asMat(m)); o.position.set(x, y, z); (parent || scene).add(o); return o; }
+  const box = (w, h, d, m, x, y, z, p) => put(geo('Box', w, h, d), m, x, y, z, p);
+  const cyl = (a, b, h, m, x, y, z, p, seg) => put(geo('Cylinder', a, b, h, seg || 10), m, x, y, z, p);
+  const ball = (r, m, x, y, z, p) => put(geo('Sphere', r, 12, 10), m, x, y, z, p);
+
+  const hemi = new THREE.HemisphereLight(0x9a8066, 0x2a1d12, .85); scene.add(hemi);
+  const doorLight = new THREE.PointLight(0xffc48a, .95, 24, 1.1); doorLight.position.set(0, 3.6, -.6); scene.add(doorLight);
+  const fireLights = [-6.9, 6.9].map(x => { const l = new THREE.PointLight(0xff9a50, 1.1, 20, 1.4); l.position.set(x, 2, -10.5); scene.add(l); return l; });
+  box(17, .1, 23, 0x4a392a, 0, -.05, -9.5);
+  for (let x = -8; x <= 8; x += 1.6) box(.03, .02, 22, 0x2c2118, x, .005, -9.8);      // 地板縫
+  box(17, .2, 23, 0x1a130d, 0, 5.2, -9.5);
+  for (let z = -1; z > -21; z -= 3.2) box(16.6, .25, .3, 0x2c2016, 0, 5, z);            // 梁
+  box(.3, 5.2, 23, 0x46382a, -8.4, 2.6, -9.5); box(.3, 5.2, 23, 0x46382a, 8.4, 2.6, -9.5);
+  box(17, 5.2, .3, 0x43352a, 0, 2.6, -20.6);
+  box(3, 3.4, .1, 0x1d140d, 0, 1.7, -20.4); box(3.4, .25, .2, 0x5a4228, 0, 3.5, -20.35);   // 後牆的內室門口
+  box(17, 5.2, .3, 0x3a2e22, 0, 2.6, 1.2);
+  box(2.6, 3.6, .2, 0x4a3520, 0, 1.8, 1);
+  box(3.2, .06, .8, 0x6a5a48, 0, .03, -.1);                                               // 石門檻
+  for (const z of [-4, -9, -14, -18.5]) for (const x of [-6.5, 6.5]) { cyl(.3, .34, 5, 0x6a3a26, x, 2.5, z); cyl(.42, .42, .2, 0x7a6040, x, .1, z); }
+  for (const x of [-7.5, 7.5]) { box(1, .8, 4.4, 0x54402c, x, .4, -6.4); box(1, .8, 3, 0x54402c, x, .4, -16.3); }
+  const flames = [];
+  for (const x of [-7.3, 7.3]) {                                                           // 兩側火盆
+    cyl(.55, .3, .8, 0x4a4038, x, .4, -11, null, 12);
+    [0xd8602a, 0xf0a85a, 0xffd890].forEach((c, i) => flames.push(put(new THREE.ConeGeometry(.38 - i * .1, 1 - i * .22, 7), MB(c), x + (i - 1) * .1, 1.2 - i * .06, -11 + i * .12)));
+  }
+  for (const [x, z] of [[-8.1, -3.5], [8.1, -3.5], [-8.1, -15], [8.1, -15], [-3.2, -20.2], [3.2, -20.2]]) {
+    box(.12, .7, .12, 0x2a1f16, x, 2.4, z); flames.push(put(geo('Cone', .14, .45, 6), MB(0xf2b866), x, 2.95, z));
+  }
+  for (const z of [-7, -12, -17]) for (const s of [-1, 1]) cyl(.5, .5, .08, 0x9a7a44, s * 8.18, 3.3, z, null, 16).rotation.z = Math.PI / 2;
+
+  // 三個攻位腳下的標記
+  const spots = Rules.T.SLOT_YAW.map(y => {
+    const f = Rules.forward(y), m = new THREE.MeshBasicMaterial({ color: 0xb98a4b, transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false });
+    const r = put(geo('Ring', .4, .5, 32), m, f.x * Rules.T.SLOT_DIST, .02, f.z * Rules.T.SLOT_DIST); r.rotation.x = -Math.PI / 2; return r;
+  });
+
+  // ---------- 人物（面向自己的 +z） ----------
+  const ROBES = [0x7a4a3a, 0x5a5f7a, 0x6d6a3c, 0x73465f, 0x4f6a66, 0x8a6a44];
+  function figure(o) {
+    const g = new THREE.Group(), up = new THREE.Group(), own = []; g.add(up);
+    const mk = c => { const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(c).lerp(new THREE.Color(0xffffff), .12), transparent: true }); own.push(m); return m; };
+    const robe = mk(o.color), skin = mk(0xb98c66), hair = mk(0x3a2a1a), wood = mk(0x7a5c38), metal = mk(0xc8a868), belt = mk(0x3a2a1c);
+    cyl(.2, .34, 1.1, robe, 0, .55, 0, up); cyl(.27, .2, .35, robe, 0, 1.22, 0, up); cyl(.225, .235, .07, belt, 0, 1.03, 0, up);
+    ball(.155, skin, 0, 1.54, 0, up); ball(.163, hair, 0, 1.59, -.035, up);
+    const arm = x => { const p = new THREE.Group(); p.position.set(x, 1.32, 0); up.add(p); cyl(.055, .06, .3, robe, 0, -.14, 0, p, 6); cyl(.045, .04, .32, skin, 0, -.42, 0, p, 6); return p; };
+    const armR = arm(-.31), armL = arm(.31);
+    const sword = new THREE.Group(); up.add(sword); box(.07, .75, .025, metal, 0, .42, 0, sword); box(.2, .04, .05, wood, 0, .04, 0, sword);
+    if (o.board) { const p = new THREE.Group(), b = mk(0x8a6236); up.add(p); for (const x of [-.3, 0, .3]) box(.28, .84, .07, b, x, 0, 0, p); box(.92, .09, .05, wood, 0, .26, .05, p); box(.92, .09, .05, wood, 0, -.26, .05, p); p.position.set(.05, .84, .4); }
+    let shield = null;
+    if (o.shield) { shield = cyl(.42, .42, .06, metal, 0, 1.02, .4, up, 18); shield.rotation.x = Math.PI / 2; sword.visible = false; }
+    scene.add(g);
+    return { e: null, g, up, own, armR, armL, sword, shield, board: !!o.board, hitAt: -1e9, pushAt: -1e9, strikeAt: -1e9, bornAt: 0, side: 1 };
+  }
+  function setFig(f, alpha, hex, glow) { for (const m of f.own) { m.opacity = alpha; m.emissive.setHex(hex).multiplyScalar(glow); } }
+  function dropFig(id) { const f = figs.get(id); scene.remove(f.g); for (const m of f.own) m.dispose(); figs.delete(id); }
+
+  const figs = new Map();              // 敵人 id → 場上的人；倒下淡出後就拿掉
+  const allies = [[-2.35, 0x4a7a66], [2.35, 0x6a5a44]].map(([x, color]) => { const f = figure({ color, shield: true }); f.g.position.set(x, 0, -.2); f.g.rotation.y = Math.PI; return f; });   // 忒勒馬科斯和僕人，站在兩側
+  // 還沒上場的人：後方暗處的剪影，數量跟著減少
+  const crowd = [], DARK = new THREE.MeshLambertMaterial({ color: 0x2b1f18 });
+  for (let i = 0; i < 12; i++) {
+    const g = new THREE.Group(), row = i >> 2; cyl(.24, .34, 1.4, DARK, 0, .7, 0, g, 8); ball(.17, DARK, 0, 1.58, 0, g); cyl(.02, .02, 1.9, DARK, .34, 1.1, 0, g, 4);
+    g.position.set((i % 4 - 1.5) * 1.5 + (row % 2 ? .6 : -.2), 0, -7.6 - row * 1.3); scene.add(g); crowd.push(g);
+  }
+  function clearScene() { for (const id of [...figs.keys()]) dropFig(id); sparks.length = 0; }
+
+  // 手上的矛（右）和盾（左）：掛在鏡頭上，刺、盾撞、招架各約 0.15 秒推出去再收回
+  const spear = new THREE.Group(), buckler = new THREE.Group(); camera.add(spear, buckler);
+  {
+    const shaft = cyl(.018, .022, 1.5, 0x8a6840, 0, 0, -.35, spear, 6); shaft.rotation.x = Math.PI / 2;
+    const tip = put(geo('Cone', .045, .24, 6), 0xe0c890, 0, 0, -1.2, spear); tip.rotation.x = -Math.PI / 2;
+    ball(.055, 0xb08058, 0, -.01, .02, spear); const fore = cyl(.045, .06, .5, 0x5a4a3a, .06, -.16, .22, spear, 8); fore.rotation.x = -1.0;
+    for (const [r, h, c] of [[.23, .04, 0x8a5a34], [.185, .055, 0xa87a44], [.06, .1, 0xd8b068]]) cyl(r, r, h, c, 0, 0, 0, buckler, 24).rotation.x = Math.PI / 2;
+  }
+  /** 動作進度 0→1→0：前段推出、停一下、收回。 */
+  function jab(a) { return a < 0 || a > .26 ? 0 : a < .06 ? smooth(a / .06) : a < .12 ? 1 : 1 - smooth((a - .12) / .14); }
+
+  // ================================================================ 特效
+  const sparks = [];                   // 畫在 2D 疊層：{x, y, vx, vy, t, life, col}
+  let kick = -1e9, hurtAt = -1e9, thrustAt = -1e9, bashAt = -1e9, parryAt = -1e9;
+  const now = () => performance.now() / 1000;
+  function burst(n, col, x, y, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = sp * (.35 + Math.random() * .65); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: now(), life: .25 + Math.random() * .25, col }); } }
+  const prj = new THREE.Vector3(), scr = { x: 0, y: 0, front: false };
+  function toScreen(x, y, z) { prj.set(x, y, z).project(camera); scr.x = (prj.x + 1) / 2 * W; scr.y = (1 - prj.y) / 2 * H; scr.front = prj.z < 1; return scr; }
+  function burstAt(id, n, col, sp) { const f = figs.get(id); if (!f) return; const s = toScreen(f.g.position.x * .8, 1.25, f.g.position.z * .8); if (s.front) burst(n, col, s.x, s.y, sp); }
+
+  // ================================================================ 畫一幀：g = 哪一局，tv = 玩家聽到的時間
+  const staggered = (e, t) => t <= e.staggerUntil;
+  function drawWorld(g, tv, live) {
+    const wt = now();
+    for (let i = 0; i < flames.length; i++) flames[i].scale.y = .92 + .1 * Math.sin(wt * 7 + i * 1.7) + .06 * Math.sin(wt * 13.3 + i);
+    const bi = Rules.beatInfo(g, tv), since = bi.offset >= 0 ? bi.offset : 1;
+    // 重擊那拍整個大廳亮一下：0.06 秒升、約 0.6 秒退，最密也要將近 3 秒一次
+    let acc = 0;
+    if (live && !g.over) { const k0 = Math.floor((bi.offset >= 0 ? bi.k : bi.k - 1) / g.T.BAR) * g.T.BAR, a = k0 >= 0 ? tv - Rules.beatTime(g, k0) : -1; if (a >= 0 && a < 1.2) acc = a < .06 ? a / .06 : Math.exp(-(a - .06) / .28); }
+    hemi.intensity = .85 + .5 * acc; doorLight.intensity = .95 + .45 * acc; for (const l of fireLights) l.intensity = 1.1 + .7 * acc + .05 * Math.sin(wt * 9);
+
+    const attacks = live ? Rules.upcomingAttacks(g, tv) : [], face = live && !g.over ? Rules.facingSlot(g, V.yaw) : null;
+    for (const id of g.slots) {
+      if (id == null || figs.has(id)) continue;
+      const e = g.enemies.find(x => x.id === id), n = +String(id).replace(/\D/g, '') || 0;
+      const f = figure({ color: ROBES[n % ROBES.length], board: e.board }); f.e = e; f.bornAt = tv; f.side = n % 2 ? -1 : 1; figs.set(id, f);
+    }
+    for (const [id, f] of figs) {
+      const e = f.e, q = Rules.enemyPos(g, e, tv), A = attacks.find(x => x.by === id), yaw = Math.atan2(-q.x, -q.z), D = Math.hypot(q.x, q.z) || 1;
+      const walking = !e.arrived, stag = !e.down && staggered(e, tv), hit = Math.max(0, 1 - (wt - f.hitAt) / .2);
+      const back = .22 * (stag ? smooth((wt - f.pushAt) / .12) : 0) + .1 * hit;      // 被撞開、被刺到：往後退一點
+      f.g.position.set(q.x * (1 + back / D), walking ? Math.abs(Math.sin(tv * 11)) * .05 : 0, q.z * (1 + back / D));
+      f.g.rotation.y = yaw; f.up.rotation.set(-hit * .14, 0, walking ? Math.sin(tv * 11) * .05 : 0); f.up.position.y = 0;
+      let alpha = smooth((tv - f.bornAt) / .3), hex = 0xffb070, glow = hit * .45, raise = 0, swing = 0;
+      if (e.down) {                    // 倒地：往後倒，很快淡掉，讓出位置
+        const a = tv - e.downAt, k = clamp(a / .4, 0, 1); f.up.rotation.x = -Math.PI / 2 * k * k; f.up.position.y = .2 * k * k; f.g.rotation.y += f.side * .8 * k;
+        alpha = 1 - smooth((a - .8) / .5); if (a > 1.35) { dropFig(id); continue; }
+      } else if (stag) {               // 踉蹌：身體搖晃、發金色光
+        f.up.rotation.z = Math.sin(wt * 8) * .2; f.up.rotation.x -= .12; hex = 0xffb020; glow = Math.max(glow, .5);
+      } else if (A) {                  // 預備：舉起武器變紅，命中那刻揮到底
+        raise = smooth((tv - A.warnAt) / .22); swing = smooth((tv - A.impactAt + .12) / .14); f.strikeAt = tv; hex = 0xff2a10; glow = .3 + .3 * clamp((tv - A.warnAt) / (A.impactAt - A.warnAt), 0, 1);
+      } else if (tv - f.strikeAt < .2) { raise = 1; swing = 1; }
+      f.armR.rotation.x = stag ? -.9 : lerp(-.5, -2.8, raise) + 2 * swing; f.armL.rotation.x = f.board ? -1 : stag ? -1.1 : -.25 - .4 * raise;
+      f.armR.rotation.z = stag ? -.5 : 0; f.armL.rotation.z = stag ? .5 : 0;
+      const s = f.armR.rotation.x; f.sword.position.set(-.31, 1.32 - .56 * Math.cos(s), -.56 * Math.sin(s)); f.sword.rotation.x = lerp(.5, 0, raise) + 1.6 * swing;
+      f.up.rotation.x += .25 * swing;
+      setFig(f, alpha, hex, glow);
+    }
+    // 攻位標記：面向的亮金色，有人要出手的變紅
+    for (let s = 0; s < 3; s++) {
+      const m = spots[s].material, warn = attacks.some(A => A.slot === s);
+      m.color.setHex(warn ? 0xff4a2a : s === face ? 0xffd890 : 0xb98a4b); m.opacity = s === face || warn ? .95 : .4; spots[s].scale.setScalar(s === face ? 1.12 : 1);
+    }
+    const n = live ? Math.ceil(crowd.length * clamp(g.T.ENEMIES - g.entered, 0, g.T.ENEMIES) / g.T.ENEMIES) : crowd.length;
+    for (let i = 0; i < crowd.length; i++) { crowd[i].visible = i < n; crowd[i].rotation.z = .03 * Math.sin(wt * 1.3 + i * 2); }
+    for (const f of allies) { f.armR.rotation.set(-1.25 + .5 * Math.min(1, since / .15), 0, .45); f.shield.position.z = .4 + .05 * Math.max(0, 1 - since / .1); }   // 同伴跟著拍子敲盾
+
+    const h = Math.max(0, 1 - (wt - hurtAt) / .3), fell = live && g.over === 'fall' ? smooth((wt - hurtAt) / .9) : 0;
+    camera.position.set(0, EYE - .8 * fell, 0); camera.rotation.set(PITCH + h * .018, V.yaw, fell * .3 + h * .015);
+    const th = jab(wt - thrustAt), ba = jab(wt - bashAt), pa = jab(wt - parryAt), bob = .005 * Math.sin(wt * 2);
+    spear.position.set(lerp(.44, .2, th), lerp(-.42, -.24, th) + bob - .4 * fell, lerp(-.35, -.85, th)); spear.rotation.set(lerp(.16, .1, th), lerp(.2, .1, th), 0);
+    const out = Math.max(ba, pa);
+    buckler.position.set(lerp(-.72, ba >= pa ? -.1 : -.34, out), lerp(-.46, ba >= pa ? -.24 : -.16, out) - bob - .4 * fell, lerp(-.8, ba >= pa ? -1.15 : -.75, out)); buckler.rotation.set(lerp(-.25, 0, out), lerp(.35, .05, out), 0);
+    renderer.render(scene, camera);
+    return attacks;
+  }
+
+  // ================================================================ 2D 疊層：準心、節拍環、輪內八拍、火花
+  const COL = { bash: '240,194,122', on: '147,209,187', off: '214,200,177', warn: '255,96,60' };
+  const CORE = 15, REACH = 60;
+  function ring(r, col, a, w) { c2.beginPath(); c2.arc(W / 2, H / 2, r, 0, 7); c2.lineWidth = w + 2; c2.strokeStyle = `rgba(10,7,5,${a * .5})`; c2.stroke(); c2.lineWidth = w; c2.strokeStyle = `rgba(${col},${a})`; c2.stroke(); }
+  /** 敵人頭上的架勢格子、踉蹌的「反擊！」，和面向的人的外框。 */
+  function drawPeople(g, tv) {
+    const face = Rules.facingSlot(g, V.yaw);
+    for (const f of figs.values()) {
+      const e = f.e, P = f.g.position; if (e.down || !e.arrived) continue;
+      const feet = toScreen(P.x, .35, P.z); if (!feet.front) continue; const y1 = feet.y;
+      toScreen(P.x, 1.8, P.z); let x = scr.x; const y0 = scr.y, stag = staggered(e, tv), h = y1 - y0;
+      if (x < -90 || x > W + 90) continue;
+      const mid = x; x = clamp(x, 48, W - 48);          // 半個人在畫面外時，頭上的字還是留在畫面裡
+      const w = 15, gap = 4, x0 = x - (e.guardMax * (w + gap) - gap) / 2, y = Math.max(20, y0 - 15);
+      c2.fillStyle = 'rgba(10,7,5,.7)'; c2.fillRect(x0 - 5, y - 5, e.guardMax * (w + gap) - gap + 10, 19);
+      for (let i = 0; i < e.guardMax; i++) { c2.fillStyle = !stag && i < e.guard ? 'rgb(214,200,177)' : 'rgba(110,92,72,.55)'; c2.fillRect(x0 + i * (w + gap), y, w, 9); }
+      if (stag) { c2.font = '900 24px "Noto Serif TC", "Songti TC", serif'; c2.textAlign = 'center'; c2.lineWidth = 5; c2.strokeStyle = 'rgba(10,7,5,.85)'; c2.strokeText('反擊！', x, y - 13); c2.fillStyle = 'rgb(255,214,120)'; c2.fillText('反擊！', x, y - 13); }
+      if (e.slot === face) {
+        const hw = h * .36, k = 22;
+        for (const [lw, col] of [[6, 'rgba(10,7,5,.55)'], [3, stag ? 'rgb(255,214,120)' : 'rgb(236,224,200)']]) {
+          c2.lineWidth = lw; c2.strokeStyle = col; c2.beginPath();
+          for (const sx of [-1, 1]) for (const [yy, sy] of [[y0, 1], [y1, -1]]) { c2.moveTo(mid + sx * (hw - k), yy); c2.lineTo(mid + sx * hw, yy); c2.lineTo(mid + sx * hw, yy + sy * k); }
+          c2.stroke();
+        }
+      }
+    }
+  }
+  function drawHud(g, tv, attacks) {
+    c2.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, wt = now(), BAR = g.T.BAR;
+    if (!g.over) {
+      drawPeople(g, tv);
+      const bi = Rules.beatInfo(g, tv), gold = bi.bashOpen && !bi.bashUsed, state = gold ? 'bash' : Rules.classifyThrust(g, tv), col = COL[state], next = bi.offset < 0 ? bi.k : bi.k + 1, accNext = next % BAR === 0;
+      // 往準心縮的環：縮到準心那一刻就是拍；下一拍是重擊時是粗的金環
+      const inWin = state !== 'off' && bi.offset < 0;
+      ring(CORE + REACH * (1 - bi.phase), inWin ? col : accNext ? COL.bash : COL.off, .3 + .6 * bi.phase, (accNext ? 4 : 2) + (inWin ? 1.5 : 0));
+      // 剛落下的那一拍：停在準心上淡掉，踩拍窗還開著就保持亮
+      if (bi.offset >= 0 && bi.offset < .2) ring(CORE + bi.offset * 30, state === 'off' ? COL.off : col, bi.offset <= g.T.ON_LATE ? .95 : Math.max(0, .95 - (bi.offset - g.T.ON_LATE) * 9), 4);
+      // 準心：盾撞可用時整個變金色、放大、加菱形
+      if (gold) { const gr = c2.createRadialGradient(cx, cy, 2, cx, cy, 52); gr.addColorStop(0, 'rgba(240,194,122,.38)'); gr.addColorStop(1, 'rgba(240,194,122,0)'); c2.fillStyle = gr; c2.fillRect(cx - 52, cy - 52, 104, 104); }
+      const L = gold ? 13 : 7, k = Math.max(0, 1 - (wt - kick) / .25);
+      for (const [w, s] of [[4.5, 'rgba(10,7,5,.65)'], [2.2, `rgba(${col},1)`]]) {
+        c2.lineWidth = w; c2.strokeStyle = s; c2.beginPath();
+        for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c2.moveTo(cx + x * 5, cy + y * 5); c2.lineTo(cx + x * (5 + L), cy + y * (5 + L)); }
+        if (gold) { c2.moveTo(cx, cy - 25); c2.lineTo(cx + 25, cy); c2.lineTo(cx, cy + 25); c2.lineTo(cx - 25, cy); c2.closePath(); }
+        c2.stroke();
+      }
+      c2.fillStyle = `rgba(${col},1)`; c2.beginPath(); c2.arc(cx, cy, 2, 0, 7); c2.fill();
+      if (k > 0) ring(CORE + 34 * (1 - k), '255,236,196', k, 5);
+      // 輪內八拍：第一點是重擊；有出手會落在哪一拍，那一點套紅圈
+      const cur = bi.offset >= 0 ? bi.k : bi.k - 1, w8 = (BAR - 1) * 19;
+      c2.fillStyle = 'rgba(10,7,5,.66)'; c2.fillRect(cx - w8 / 2 - 15, cy + 85, w8 + 30, 24);
+      for (let i = 0; i < BAR; i++) {
+        const x = cx - w8 / 2 + i * 19, y = cy + 97, on = cur >= 0 && cur % BAR === i;
+        c2.beginPath(); c2.arc(x, y, i ? 3.5 : 6, 0, 7); c2.fillStyle = on ? (i ? 'rgba(214,200,177,1)' : 'rgba(240,194,122,1)') : 'rgba(214,200,177,.3)'; c2.fill();
+        if (attacks.some(A => A.impactBeat % BAR === i)) { c2.beginPath(); c2.arc(x, y, 8.5, 0, 7); c2.lineWidth = 2.5; c2.strokeStyle = `rgba(${COL.warn},1)`; c2.stroke(); }
+      }
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i], a = wt - s.t; if (a > s.life) { sparks.splice(i, 1); continue; }
+      const x = s.x + s.vx * a, y = s.y + s.vy * a + 300 * a * a; c2.beginPath(); c2.moveTo(x, y); c2.lineTo(x - s.vx * .03, y - s.vy * .03); c2.lineWidth = 2.5; c2.strokeStyle = `rgba(${s.col},${1 - a / s.life})`; c2.stroke();
+    }
+  }
+
+  // ================================================================ 文字介面
+  const NAMES = { bash: '盾撞', on: '踩拍', off: '亂刺', whiff: '揮空' }, SIDE = ['左邊', '中間', '右邊'];
+  const msText = o => { const ms = Math.round(o * 1000); return ms === 0 ? '剛好' : (ms < 0 ? '早 ' : '晚 ') + Math.abs(ms) + ' 毫秒'; };
+  const setText = (id, s) => { const el = $(id); if (el.textContent !== s) el.textContent = s; };
+  function pips(id, n, max) { const el = $(id); while (el.children.length < max) el.appendChild(document.createElement('i')); while (el.children.length > max) el.lastChild.remove(); for (let i = 0; i < max; i++) { const c = i < n ? '' : 'off'; if (el.children[i].className !== c) el.children[i].className = c; } }
+  function banner(s, sec) { $('banner').textContent = s; $('banner').classList.add('on'); bannerUntil = now() + sec; }
+  function updateText(g, tv, attacks) {
+    const wt = now();
+    pips('hp', g.hp, g.T.HP); setText('leftLabel', LAB ? '倒下' : '還剩'); setText('leftN', String(LAB ? g.downCount : g.T.ENEMIES - g.downCount));
+    setText('streakN', String(g.streak)); if (LAB) { const s = Rules.facingSlot(g, V.yaw); setText('labFace', `現在面向：${s == null ? '沒有' : SIDE[s]}（${faceText(g)}）`); }
+    $('tag').style.opacity = g.over ? 0 : clamp((tagUntil - wt) / .25, 0, 1).toFixed(2);
+    if (wt > bannerUntil) $('banner').classList.remove('on');
+    $('red').style.opacity = (.6 * smooth(1 - (wt - hurtAt) / .55)).toFixed(3);
+    for (let s = 0; s < 3; s++) {        // 越接近命中越亮，只升不閃；命中或擋掉就收
+      const A = g.over ? null : attacks.find(x => x.slot === s && tv <= x.impactAt + g.T.PARRY_LATE);
+      $('side' + s).style.opacity = A ? (smooth((tv - A.warnAt) / .15) * (.45 + .5 * clamp((tv - A.warnAt) / (A.impactAt - A.warnAt), 0, 1))).toFixed(2) : 0;
+    }
+    // 準心下方的提示：方向不對優先；前幾次出手教右鍵招架、往哪邊轉
+    const A = attacks.find(x => tv <= x.impactAt + g.T.PARRY_LATE), wrong = !g.over && wt < wrongUntil, teach = !g.over && !!A && parriedCount < 3, el = $('hint');
+    el.hidden = !wrong && !teach; el.classList.toggle('wrong', wrong);
+    if (wrong) setText('hint', '要面向他');
+    else if (teach) {
+      const d = Rules.wrapAngle(g.T.SLOT_YAW[A.slot] - V.yaw), ok = Math.abs(d) <= g.T.PARRY_CONE;
+      setText('hint', ok ? '右鍵／F 招架' : d > 0 ? '← 轉向左邊' : '轉向右邊 →'); el.classList.toggle('now', ok && tv >= A.impactAt - g.T.PARRY_EARLY);
+    } else el.classList.remove('now');
+  }
+  function onEvents(g, tv, input) {
+    const ev = g.events; let sub = '';
+    for (const e of ev) {
+      const f = figs.get(e.by != null ? e.by : e.id), wt = now();
+      switch (e.type) {
+        case 'thrust': {
+          const missed = ev.some(x => x.type === 'whiff'), kind = missed ? 'whiff' : e.kind;
+          // 盾撞的偏差從重擊算起：事件的 offset 是離最近一拍，盾撞窗晚邊會算到下一拍去
+          const off = e.kind === 'bash' ? e.t - Rules.beatTime(g, g.bashBar * g.T.BAR) : e.offset;
+          if (e.kind === 'bash') bashAt = wt; else thrustAt = wt;
+          tagUntil = wt + 1; sub = missed ? (e.kind === 'off' ? '不在拍上，也沒刺到人' : '面前沒有人') : '';
+          $('tag').className = 'tag ' + kind; $('tagKind').textContent = NAMES[kind]; $('tagMs').textContent = msText(off); $('tagSub').textContent = '';
+          labThrust(g, e, kind, off); break;
+        }
+        case 'guard_hit': if (f) f.hitAt = wt; burstAt(e.id, 7, '214,200,177', 150); sub = e.guard > 0 ? `架勢剩 ${e.guard}` : '架勢破了，再一下'; break;
+        case 'deflect': burstAt(e.id, 5, '208,105,77', 120); sub = '被格開，他的架勢回滿'; break;
+        case 'bash': if (e.ids.length) sub = `撞開 ${e.ids.length} 人`; kick = wt; break;
+        case 'stagger': if (f) { f.hitAt = f.pushAt = wt; } break;
+        case 'down': if (f) f.hitAt = wt; burstAt(e.id, 12, e.counter ? '255,214,140' : '214,200,177', 220); if (e.counter) sub = '反擊！'; else if (!sub) sub = '倒下'; break;
+        case 'busy': if (input.parry && !input.thrust) { sub = '來不及舉盾'; tagUntil = wt + .8; } break;
+        case 'parry_miss': parryAt = wt; break;
+        case 'parry_wrong': parryAt = wt; wrongUntil = wt + 1; break;
+        case 'parry_ok': parryAt = kick = wt; wrongUntil = 0; parriedCount++; burstAt(e.by, 26, '255,214,140', 460); break;
+        case 'hurt': hurtAt = wt; break;
+        case 'enter':
+          if (!seenSlots.has(e.slot)) { seenSlots.add(e.slot); if (seenSlots.size === 3 && !LAB) banner(SIDE[e.slot] + '也有人擠上來了', 2.2); }
+          if (!LAB && g.enemies.find(x => x.id === e.id).board) banner('這個人舉著桌板，要多刺幾下', 2.6);
+          break;
+        case 'win': case 'fall': finish(e); break;
+      }
+    }
+    if (sub) $('tagSub').textContent = sub;
+  }
+
+  // ================================================================ 試驗場
+  const DEG = 180 / Math.PI;
+  /** 離最近的攻位差幾度。 */
+  function faceText(g) { let b = 0; const d = s => Math.abs(Rules.wrapAngle(V.yaw - g.T.SLOT_YAW[s])); for (let s = 1; s < 3; s++) if (d(s) < d(b)) b = s; return `${SIDE[b]}差 ${Math.round(d(b) * DEG)} 度`; }
+  function labThrust(g, e, kind, off) {
+    if (!LAB) return;
+    const li = document.createElement('li'); li.className = kind;
+    for (const s of [String(g.stats.thrusts), NAMES[kind], msText(off), faceText(g)]) { const x = document.createElement('span'); x.textContent = s; li.appendChild(x); }
+    $('labList').prepend(li); while ($('labList').children.length > 8) $('labList').lastChild.remove();
+    const S = g.stats; $('labRate').textContent = `踩拍比例 ${Math.round((S.bashes + S.on) / S.thrusts * 100)}%（${S.bashes + S.on}／${S.thrusts}）`;
+  }
+  if (LAB) {
+    $('lab').hidden = false; $('keys').hidden = true;
+    const ms = v => Math.round(v * 1000) + ' 毫秒';
+    for (const [key, unit, fmt] of [['BEAT_START', 1, v => v.toFixed(2) + ' 秒'], ['ON_EARLY', 1, ms], ['ON_LATE', 1, ms], ['BASH_LATE', 1, ms], ['FACE_CONE', DEG, v => v.toFixed(0) + ' 度']]) {
+      const s = $('s' + key), text = () => { $('o' + key).textContent = fmt(+s.value); };
+      s.value = Rules.T[key] * unit; text();
+      s.oninput = () => { labTune[key] = +s.value / unit; if (game) game.T[key] = labTune[key]; text(); };
+      s.onchange = () => s.blur();     // 放開後把鍵盤還給遊戲
+    }
+  }
+
+  // ================================================================ 流程
+  function show(p) {
+    phase = p; $('intro').hidden = p !== 'intro'; $('calib').hidden = p !== 'calib'; $('hud').hidden = p !== 'play' && p !== 'end'; $('end').hidden = true;
+    document.body.classList.toggle('playing', p === 'play');
+  }
+  function ensureAudio() {
+    if (!audio) audio = window.HallMeleeAudio.create({ mute: MUTE });
+    if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
+  }
+  function begin() {
+    ensureAudio(); clearTimeout(endTimer); clearInterval(calTimer); clearScene();
+    audio.stop();                      // 校準沒敲完的鼓先收掉
+    queue = []; botSt = {}; V.yaw = 0; hurtAt = kick = thrustAt = bashAt = parryAt = -1e9; tagUntil = wrongUntil = 0; seenSlots = new Set(); $('labList').textContent = ''; $('labRate').textContent = '還沒出手';
+    const tune = Object.assign({ INPUT_LAG: lag() }, labTune); if (LAB) tune.LAB = true;
+    game = Rules.createGame({ t0: clock(), seed: SEED != null ? SEED : BOT ? 1 : Math.floor(Math.random() * 1e9) + 1, tune });
+    if (!wall.on) audio.start(game, Rules);
+    DBG.game = game; DBG.done = false; DBG.result = null;
+    show('play'); banner('先聽鼓：外圈縮到準心，就是拍', 3);
+    if (!BOT) { if (document.activeElement) document.activeElement.blur(); lockPointer(); }
+  }
+  function finish(e) {
+    const win = e.type === 'win'; phase = 'end'; DBG.done = true; DBG.result = e.type; queue = []; $('banner').classList.remove('on');
+    $('endTitle').textContent = win ? '門檻守住了' : '你倒在門檻上';
+    $('endText').textContent = win ? '擠上來的人都倒下了，大廳裡沒有人再站起來。' : '他舉起武器變紅時，先轉身面向他，等那一拍落下再按右鍵或 F。';
+    const rows = [['時間', e.time.toFixed(1) + ' 秒'], ['出手', e.thrusts + ' 次'], ['踩拍比例', e.thrusts ? Math.round(e.onRate * 100) + '%' : '沒有出手'], ['最長連珠', e.bestStreak + ' 下'],
+      ['招架', e.parries + ' 次'], ['反擊', e.counters + ' 次'], ['盾撞', e.bashes + ' 次'], ['被打中', e.hurts + ' 次']];
+    $('endStats').textContent = ''; for (const [a, b] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; $('endStats').append(dt, dd); }
+    endTimer = setTimeout(() => { document.body.classList.remove('playing'); $('hud').hidden = true; $('end').hidden = false; unlockPointer(); }, win ? 1600 : 1300);   // 先看完最後一個人倒下
+  }
+  /** 離開這一局回開場頁。暫停就是結束這一局：不讓音訊時鐘和規則時間錯開。 */
+  function leave(msg) {
+    clearTimeout(endTimer); clearInterval(calTimer); if (audio) audio.stop();
+    game = null; DBG.game = null; queue = []; clearScene(); makePreview(); V.yaw = 0; hurtAt = -1e9;
+    show('intro'); $('notice').hidden = !msg; $('notice').textContent = msg || ''; $('btnRecal').hidden = calMs == null; c2.clearRect(0, 0, W, H); unlockPointer();
+  }
+
+  // ---------- 校準：先聽 4 下，再跟著按 8 下（同一次開頁只做一次） ----------
+  const CAL = { period: .6, listen: 4, taps: 8, clicks: 20 };
+  let cal = null, calTimer = null;
+  function startCalib() {
+    ensureAudio(); audio.stop(); show('calib'); if (document.activeElement) document.activeElement.blur();
+    cal = { beats: null, taps: [], doneAt: 0 };
+    $('calTitle').textContent = '先聽 4 下'; $('calText').textContent = '等一下跟著鼓聲按 8 下空白鍵。'; $('btnGo').hidden = true; $('btnSkip').hidden = false; $('taps').hidden = false;
+    for (const i of $('taps').children) i.className = '';
+    const go = () => { if (phase === 'calib' && cal && !cal.beats) cal.beats = audio.calibClicks(CAL.clicks, CAL.period); };
+    if (audio.ctx.state === 'running') go(); else audio.ctx.resume().then(go, () => {});    // 音訊真的開始走了才排鼓
+    clearInterval(calTimer); calTimer = setInterval(() => {
+      if (!cal.beats || cal.doneAt) return;
+      const t = audio.inputTime();
+      if (t > cal.beats[CAL.listen] - CAL.period * .5 && !cal.taps.length) { $('calTitle').textContent = '跟著鼓聲按空白鍵'; $('calText').textContent = '每響一下按一下，按滿 8 下。'; }
+      if (t > cal.beats[CAL.clicks - 1] + .6) endCalib();
+    }, 60);
+  }
+  function calibTap(e) {
+    if (!cal || !cal.beats) return;
+    if (cal.doneAt) { if (now() - cal.doneAt > .9) begin(); return; }
+    cal.taps.push(pressTime(e, 0));
+    $('calTitle').textContent = '跟著鼓聲按空白鍵'; $('taps').children[Math.min(cal.taps.length, CAL.taps) - 1].className = 'on';
+    if (cal.taps.length >= CAL.taps) endCalib();
+  }
+  function endCalib() {
+    clearInterval(calTimer); audio.stop(); cal.doneAt = now();
+    const r = window.RissetCalib.estimate(cal.taps, cal.beats); calMs = r.ok ? r.offsetMs : 0;
+    const o = Math.round(r.offsetMs);
+    $('calTitle').textContent = r.ok ? '校準好了' : '沒量準';
+    $('calText').textContent = !r.ok ? '這次先用偏差 0 毫秒開始。要重量，回開場頁按「重新校準」。' : r.tooLarge ? `偏差 ${o > 0 ? '+' : ''}${o} 毫秒。延遲超過能修正的範圍，建議改用有線耳機。` : `偏差 ${o > 0 ? '+' : ''}${o} 毫秒`;
+    $('taps').hidden = true; $('btnSkip').hidden = true; $('btnGo').hidden = false;
+  }
+
+  // ================================================================ 輸入：按下當下就記時間，下一幀才交給規則
+  let locked = false, lockFailed = false;
+  function lockPointer() {
+    if (lockFailed || locked) return;
+    if (!canvas.requestPointerLock) { lockFailed = true; return; }
+    try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { lockFailed = true; }); } catch (e) { lockFailed = true; }
+  }
+  function unlockPointer() { if (document.pointerLockElement) document.exitPointerLock(); }
+  document.addEventListener('pointerlockerror', () => { lockFailed = true; });
+  document.addEventListener('pointerlockchange', () => {
+    locked = document.pointerLockElement === canvas; if (locked) lockFailed = false;
+    if (!locked && phase === 'play' && !LAB && !BOT) leave('剛才那一局已結束。按「開始」從頭來。');   // 鎖定中按 Esc，瀏覽器只會通知「解除鎖定」
+  });
+  const human = () => phase === 'play' && !BOT;
+  function press(kind, e) { if (human()) queue.push({ kind, at: pressTime(e, calMs || 0) }); }
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('mousedown', e => {
+    if (!human()) return;
+    e.preventDefault();
+    if (!locked && !lockFailed) { lockPointer(); return; }   // 這一下只用來鎖滑鼠
+    if (e.button === 0) press('thrust', e); else if (e.button === 2) press('parry', e);
+  });
+  document.addEventListener('mousemove', e => {
+    if (!human()) return;
+    const lim = game.T.YAW_LIMIT;
+    if (locked) V.yaw = clamp(V.yaw - e.movementX * .0022, -lim, lim);
+    else if (lockFailed && e.target === canvas) V.yaw = clamp(-(e.clientX / W - .5) * 2 * lim, -lim, lim);   // 鎖不住滑鼠時：游標位置對應朝向
+  });
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const inPlay = phase === 'play' || phase === 'end';
+    if (e.code === 'Space' && (phase === 'calib' ? document.activeElement === document.body : phase === 'play')) e.preventDefault();
+    if (e.repeat) return;
+    if (phase === 'calib') { if (e.code === 'Space' && document.activeElement === document.body) calibTap(e); else if (e.code === 'Escape') leave(); return; }
+    if (e.code === 'KeyR' && inPlay && !BOT) { begin(); return; }
+    if (e.code === 'KeyP' && inPlay || e.code === 'Escape' && inPlay && !(LAB && phase === 'play')) { if (!BOT) leave(phase === 'play' ? '剛才那一局已結束。按「開始」從頭來。' : ''); return; }
+    if (e.code === 'Space') press('thrust', e); else if (e.code === 'KeyF') press('parry', e);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && human()) leave('切到別的視窗，剛才那一局已結束。'); });
+  $('btnStart').onclick = () => { if (MUTE || calMs != null) begin(); else startCalib(); };   // 靜音時沒有鼓聲可跟，不校準
+  $('btnRecal').onclick = startCalib; $('btnGo').onclick = begin; $('btnAgain').onclick = begin;
+  $('btnSkip').onclick = () => { calMs = calMs || 0; begin(); };
+
+  // ================================================================ 每幀
+  let preview = null;
+  function makePreview() { preview = Rules.createGame({ t0: 0, seed: 3 }); preview.enemies.slice(0, 3).forEach((e, s) => { e.slot = s; e.entered = e.arrived = true; preview.slots[s] = e.id; }); }   // 開場頁的背景：三個人站在攻位上
+  const NONE = {};
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!game) { drawWorld(preview, now(), false); DBG.frames++; return; }
+    const g = game, t = clock(), L = lag(), tv = t - L;
+    if (Math.abs(L - g.T.INPUT_LAG) > .004) g.T.INPUT_LAG = L;   // 輸出延遲在聲音開始走之後才會有準的值
+    let input = NONE;
+    if (!g.over) {
+      if (BOT) { BOT_OPT.seed = g.seed; input = Rules.botInput(g, tv, botSt, BOT_OPT); if (input.yaw != null) V.yaw = input.yaw; }   // 程式玩家也是「聽到才按」，視角跟著它轉
+      else {
+        input = { yaw: V.yaw };
+        // 每幀各交一個；校準偏差是負的時，判定時刻可能還沒到，等到了再交
+        for (const kind of ['thrust', 'parry']) { const i = queue.findIndex(q => q.kind === kind && q.at <= t); if (i >= 0) { input[kind] = true; input[kind + 'At'] = queue.splice(i, 1)[0].at; } }
+      }
+    }
+    Rules.step(g, t, input);
+    if (g.events.length) { if (!wall.on) audio.onEvents(g.events); onEvents(g, tv, input); }
+    if (game !== g) return;
+    const attacks = drawWorld(g, tv, true);
+    drawHud(g, tv, attacks); updateText(g, tv, attacks);
+    DBG.frames++;
+  }
+
+  makePreview(); show('intro');
+  if (BOT) begin();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
