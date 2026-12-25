@@ -151,7 +151,8 @@ test('填充量體：固定種子每次一樣，fill 可調，量體不壓到接
 });
 
 test('各區的指定量體：神殿 6 柱 16 階、木馬架高 2.5、攤棚高 1、城垛', () => {
-  const B = cityL.blocks, of = (g, kind) => B.filter((b) => b.g === g && b.kind === kind);
+  // 查的是總圖自己產生的預設量體，所以不帶區檔；有區檔的區改由區檔決定長相，由 districts.test.js 檢查
+  const plain = GB.build(master, { size: 'l' }), B = plain.blocks, of = (g, kind) => B.filter((b) => b.g === g && b.kind === kind);
   const cols = of('d02', 'column');
   assert.strictEqual(cols.length, 6);
   assert.ok(cols.every((c) => Math.abs(c.h - 10.4) < 1e-9));
@@ -159,12 +160,14 @@ test('各區的指定量體：神殿 6 柱 16 階、木馬架高 2.5、攤棚高
   for (let i = 1; i < xs.length; i++) assert.ok(Math.abs(xs[i] - xs[i - 1] - 4.6) < 1e-9, '柱距要 4.6');
   assert.strictEqual(of('d02', 'step').length, 16);
   const horse = B.find((b) => b.name === '木馬');
-  assert.ok(Math.abs(horse.y - cityL.heightAt(75, 150) - 2.5) < 1e-9);
+  assert.ok(Math.abs(horse.y - plain.heightAt(75, 150) - 2.5) < 1e-9);
   assert.ok(B.filter((b) => b.name === '攤棚').length > 100 && B.filter((b) => b.name === '攤棚').every((b) => b.h === 1));
   assert.ok(of('d10', 'merlon').length > 150);
   assert.ok(B.filter((b) => b.name === '營帳').length > 60);
-  assert.strictEqual(cityL.fires.filter((f) => f.g === 'd08').length, 0, '後街不能有火');
-  assert.strictEqual(cityL.fires.filter((f) => f.id === 'lm-gate').length, 2, '城門兩支火把');
+  for (const c of [plain, cityL]) {
+    assert.strictEqual(c.fires.filter((f) => f.g === 'd08').length, 0, '後街不能有火');
+    assert.strictEqual(c.fires.filter((f) => f.id === 'lm-gate').length, 2, '城門兩支火把');
+  }
 });
 
 test('主線掩體間距：城牆走道以外，沒有超過 beatGapMeters 的空曠段', () => {
