@@ -84,8 +84,9 @@ function makeHumanWorld(R, level, makePlayer) {
     }
 
     /** 沒有要走的時候看哪裡：進新區先看左右；附近有顧忌的人就盯著他。 */
-    function idleLook(g, t) {
+    function idleLook(g, t, look) {
       if (t - scanT < 1.4) return scanDir + (t - scanT < 0.7 ? 1 : -1) * H.SCAN;
+      if (look) return yawOf(look.x - g.player.x, look.z - g.player.z);   // 12/25 腦袋說正在等誰，就看著他
       const pl = g.player; let best = null, bd = 9;
       for (const m of mem.values()) if (m.state !== 'down') { const d = Math.hypot(m.x - pl.x, m.z - pl.z) - (m.state === 'patrol' ? 0 : 4); if (d < bd) { bd = d; best = m; } }
       return best ? yawOf(best.x - pl.x, best.z - pl.z) : null;
@@ -128,7 +129,7 @@ function makeHumanWorld(R, level, makePlayer) {
       // 會倒退的人：要去的方向在背後就不轉身，眼睛留在原來的方向，按住 S 踩
       const rear = H.BACKSTEP && w && !dash && Math.abs(wrap(yawOf(w.mx, w.mz) - yaw)) > Math.PI / 2 + 0.3;
       const sgn = rear ? -1 : 1;
-      turn(w ? yawOf(w.mx * sgn, w.mz * sgn) : idleLook(g, t), dt, t, hunted);
+      turn(w ? yawOf(w.mx * sgn, w.mz * sgn) : idleLook(g, t, o.look), dt, t, hunted);
       out.yaw = yaw;
       const fx = -Math.sin(yaw) * sgn, fz = -Math.cos(yaw) * sgn, off = w ? Math.abs(wrap(yawOf(w.mx * sgn, w.mz * sgn) - yaw)) : 9;
       // 屏息：按下去至少撐一段，放開也至少隔一段；馬上要踩步就不按

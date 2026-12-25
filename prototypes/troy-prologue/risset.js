@@ -323,6 +323,14 @@
     // 一聲鼓只算一步（12/25 第三輪試玩版，頁面 ?one=1；左右腳才有）：這一步離最近的那一聲鼓，和上一步是同一聲 → 這一步當亂按（步子縮短、聲音傳 MANUAL_MASH_R、合拍層歸零）。
     //   例外：上一步踩歪、這一步踩準，照算踩準（那聲鼓還沒用掉）。停超過 FEET_RESET 秒重新算；被追、腹中、最響一擊不套用。
     ONE_MODE: false,
+    // 12/25「暫選」衛兵照拍子看（預設關，?watch=1）：衛兵資料帶 watch: {x, z}（要盯的路口）的才有作用，只在巡邏時。
+    //   鼓慢的時候照舊（背對路口站崗，或走他的巡邏線）；鼓密到每圈的 WATCH_LOOK_P 就轉過來盯著路口，最響的一擊落下才轉回去。
+    //   0.585 ＝ log2(1.5)，正好是一圈拍數過半、兩層鼓一起響的那一拍；WATCH_TELL_P ＝兩聲鼓之前先偏頭（預兆），只有身體在動，沒有閃光、沒有新聲音。
+    WATCH_MODE: false,
+    WATCH_LOOK_P: 0.585,
+    WATCH_TELL_P: 0.515,
+    WATCH_TELL_TURN: 0.35,  // 預兆偏多少：從原本朝向轉到路口的幾成
+    WATCH_TURN: 6,          // 轉身每秒幾弧度（半圈約 0.5 秒）
     // 12/15 追殺脫身（題 C，參考《潛龍諜影 V》四點）：'old'＝現行；'mgs'＝四點全開：
     //   1 方向提示：hintSignals().alertDirs 給每名燈亮衛兵相對玩家的方向（畫面畫邊緣弧形）；
     //   2 補救拍：第一次被發現時不立刻追，下一下低鼓（至少 REFLEX_LEAD 秒後）前後 REFLEX_WIN 秒內踩一步或點空白鍵＝壓下騷動；
@@ -1377,7 +1385,8 @@
         yaw: d.yaw != null ? d.yaw : yawTo(p1.x - p0.x, p1.z - p0.z),
         baseYaw: d.yaw, state: 'patrol', susp: 0, calm: 0, alertUntil: 0,
         route: d.route, wp: d.route.length > 1 ? 1 : 0, pause: 0, grace: 0,
-        lookAt: null, lastKnown: null, active: false
+        lookAt: null, lastKnown: null, active: false,
+        watch: d.watch || null, watching: null   // 12/25 衛兵照拍子看：盯哪一點、現在是 tell 預兆／look 盯著／back 轉回去
       };
     }
     function resetGuards(fromZone) {
@@ -1755,6 +1764,25 @@
       emit('hint', ladderText(key, H.level, LADDER), { key, level: H.level, idle: true });
     }
     /** 走法試驗場 P2 的圈半徑＝這名衛兵聽得到踩歪腳步的距離（規則裡同一個常數，不另訂 MANUAL_R）。 */
+    /** 12/25 衛兵照拍子看（WATCH_MODE）。回傳 true＝這一幀由這裡決定朝向，不走路；沒開或衛兵沒有 watch 一律 false。 */
+    function watchStep(q, p, dt) {
+      if (!K.WATCH_MODE || !q.watch || g.hunted) { q.watching = null; return false; }
+      const turnTo = (yaw) => {
+        const d = Math.atan2(Math.sin(yaw - q.yaw), Math.cos(yaw - q.yaw)), m = K.WATCH_TURN * dt;
+        q.yaw += Math.max(-m, Math.min(m, d)); return Math.abs(d) <= m;
+      };
+      if (p >= K.WATCH_TELL_P && !g.cycle.blind) {
+        if (!q.watching) q.watchFrom = q.yaw;
+        q.watching = p >= K.WATCH_LOOK_P ? 'look' : 'tell';
+        const to = yawTo(q.watch.x - q.x, q.watch.z - q.z), d = Math.atan2(Math.sin(to - q.watchFrom), Math.cos(to - q.watchFrom));
+        turnTo(q.watching === 'look' ? to : q.watchFrom + d * K.WATCH_TELL_TURN);
+        return true;
+      }
+      if (!q.watching) return false;
+      q.watching = 'back';
+      if (turnTo(q.watchFrom)) { q.yaw = q.watchFrom; q.watching = null; }   // 轉回原本的朝向，才繼續走
+      return true;
+    }
     function manualR(q) { return q.state === 'checking' || q.state === 'hunted' ? K.SEARCH_STEP_R : K.MANUAL_STEP_R; }
     /**
      * 12/15 走法（MANUAL_TRIGGER 'light'）：現在要不要自己踩。
@@ -2861,6 +2889,8 @@
       // 衛兵行動
       for (const q of g.guards) {
         if (!q.active) continue;
+        const eye = q.state === 'patrol' ? watchStep(q, p, dt) : false;   // 12/25 衛兵照拍子看：盯著路口的時候站住不走
+        if (eye) continue;
         if (q.state === 'patrol') {
           if (q.route.length === 1) {
             const s = q.route[0];

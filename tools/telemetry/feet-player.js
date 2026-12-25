@@ -1,6 +1,8 @@
 // 左右腳程式玩家（12/23 從 zone-difficulty.mjs 抽出來，走法一字未改）：難度量測和整關流程檢查共用同一位玩家。
 //   makeFeetWorld(R, makeBot, level, BO) → makePlayer(seed, P) → (g) => 這一幀的輸入
-//   P＝{ sigma 踩拍誤差秒數, avoid 會避人, kill 第 5 區會從背後下手, waitP 節奏多快以後附近有人就站住, hz 有給就不聽鼓、每秒亂按幾下 }
+//   P＝{ sigma 踩拍誤差秒數, avoid 會避人, kill 第 5 區會從背後下手, waitP 節奏多快以後附近有人就站住, hz 有給就不聽鼓、每秒亂按幾下,
+//     deaf 不靠鼓聲判斷（不管節奏快慢、不等最響一擊衝刺，看多遠一律當 5.5 公尺）,
+//     timing 走進「衛兵照拍子看」（關卡 guards 的 watch）的範圍前怎麼等：'ear' 聽到最響一擊落下就走；'eye' 看到他剛轉開才走 }
 // 注意：流程檢查把 makeFeetWorld 用 toString() 送進頁面，函式裡不能用模組層的東西，要用的都從參數進來。
 'use strict';
 function makeFeetWorld(R, makeBot, level, BO) {
@@ -49,6 +51,10 @@ function makeFeetWorld(R, makeBot, level, BO) {
     return best || [w.x - x, w.z - z];
   }
 
+  // 12/25 照拍子看的衛兵：站崗的那種才算得出他會盯到的範圍（9 公尺內、視野角內、不在影子裡）
+  const WATCHERS = level.guards.filter((q) => q.watch && q.route.length === 1).map((q) => ({ id: q.id, zone: q.zone, x: q.route[0].x, z: q.route[0].z, a: Math.atan2(q.watch.x - q.route[0].x, q.watch.z - q.route[0].z), away: q.yaw }));
+  const watched = (q, x, z) => !hidden(x, z) && Math.hypot(q.x - x, q.z - z) < 9 && R.angDiff(Math.atan2(x - q.x, z - q.z), q.a) < R.T.FOV + 0.1;
+
   const TK = BO.takedown || BO.tk || null;
 
   /* 平常：照關卡的 botRoute 走，每一步對準下一個踩得到的鼓點（人聽得出節奏，會預先對），加上誤差；
@@ -59,7 +65,7 @@ function makeFeetWorld(R, makeBot, level, BO) {
     const bot = makeBot(Object.assign({ cover: true }, BO));
     const rng = R.mulberry32(seed * 131 + 17);
     const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-12, rng()))) * Math.cos(2 * Math.PI * rng());
-    let foot = 'R', press = null, src = '', lastPress = -9, lat = null, bd = 1, wi = 0, zone = -1, dashT = -9, hitT = -9, wary = false, src2 = '';
+    let foot = 'R', press = null, src = '', lastPress = -9, lat = null, bd = 1, wi = 0, zone = -1, dashT = -9, hitT = -9, wary = false, src2 = '', turned = -9, wasAway = null, waitFrom = null;
     const aimRoute = (g, t) => {
       if (P.hz) return Math.max(t, lastPress + (1 / P.hz) * (1 + 0.12 * gauss()));   // 12/25 亂按：不聽鼓，每秒踩 hz 下（快慢差約一成二）
       if (g.cycle.blind) return Math.max(t, lastPress + 0.3);
@@ -118,8 +124,8 @@ function makeFeetWorld(R, makeBot, level, BO) {
       if (P.avoid) {
         // 看火把燈號：有人起疑過半就停下憋氣，等他降回兩成五再走（掩護窗裡照走）
         const su = Math.max(0, ...act.map((q) => q.susp)); if (su > 0.5) wary = true; else if (su < 0.25) wary = false;
-        if (wary && !g.cycle.blind) { press = null; return { breath: pl.breathT < K.BREATH_MAX - 0.4 }; }
-        const see = Math.max(2.6, R.radiusAt(Math.min(1, g.cycle.p + 0.05), false, K) + 0.6);   // 衛兵現在看得到多遠（畫面上的圈），再留 0.6 公尺
+        if (wary && (P.deaf || !g.cycle.blind)) { press = null; return { breath: pl.breathT < K.BREATH_MAX - 0.4 }; }
+        const see = P.deaf ? 5.5 : Math.max(2.6, R.radiusAt(Math.min(1, g.cycle.p + 0.05), false, K) + 0.6);   // 衛兵現在看得到多遠（畫面上的圈），再留 0.6 公尺
         const bad = (x, z) => act.some((q) => {
           const d = Math.hypot(q.x - x, q.z - z); if (d < 1.1) return true; if (d > see || hidden(x, z)) return false;
           const f = R.forward(q.yaw); return R.angDiff(Math.atan2(x - q.x, z - q.z), Math.atan2(f.x, f.z)) < K.FOV + 0.15;
@@ -135,8 +141,18 @@ function makeFeetWorld(R, makeBot, level, BO) {
           if (best) { dx = best[0]; dz = best[1]; m = 1.2; }
         } else if (near < see + 2 && [0.7, 1.4].some((k) => bad(pl.x + dx * k, pl.z + dz * k))) { press = null; return { breath: breath() }; }   // 前面會被看到：等他走開
       }
-      if (P.avoid && !g.cycle.blind && g.cycle.p > P.waitP && near < 5) { press = null; return { breath: breath() }; }   // 節奏快到衛兵耳朵最尖、附近又有人：站住憋氣，等最響一擊
-      if (g.cycle.blind && m > 3.2 && t - dashT > 3 && clear(pl.x, pl.z, pl.x + dx * 3, pl.z + dz * 3) &&
+      const wq = P.timing ? WATCHERS.find((q) => q.zone === zone) : null;
+      if (wq) {   // 要走進他會盯到的範圍之前，先等時機；已經在裡面就一口氣走完
+        const m0 = act.find((q) => q.id === wq.id), away = m0 ? R.angDiff(m0.yaw, wq.away) < 0.3 : null;
+        if (away != null) { if (away && wasAway === false) turned = t; wasAway = away; }
+        const go = P.timing === 'ear' ? g.cycle.blind || g.cycle.p < 0.15 + 0.04 * Math.sin(seed + g.cycle.index * 2.4) : t - turned < 1.2;
+        if (!watched(wq, pl.x, pl.z) && [0.5, 1].some((k) => watched(wq, pl.x + dx * k, pl.z + dz * k)) && !go) {
+          if (waitFrom == null) waitFrom = t;
+          if (t - waitFrom < 40) { press = null; return { breath: breath(), look: { x: wq.x, z: wq.z } }; }   // 等超過 40 秒就不等了
+        } else waitFrom = null;
+      }
+      if (P.avoid && !P.deaf && !g.cycle.blind && g.cycle.p > P.waitP && near < 5) { press = null; return { breath: breath() }; }   // 節奏快到衛兵耳朵最尖、附近又有人：站住憋氣，等最響一擊
+      if (!P.deaf && g.cycle.blind && m > 3.2 && t - dashT > 3 && clear(pl.x, pl.z, pl.x + dx * 3, pl.z + dz * 3) &&
         act.every((q) => [1, 2, 3].every((k) => Math.hypot(q.x - pl.x - dx * k, q.z - pl.z - dz * k) > (P.avoid ? 2 : 0)))) { dashT = t; lastPress = t; press = null; return { mx: dx, mz: dz, dash: true }; }
       lat = { mx: dx, mz: dz };
       if (press == null) press = aimRoute(g, t);

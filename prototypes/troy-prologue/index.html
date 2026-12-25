@@ -697,6 +697,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-solid.js"></script>   <!-- 12/23 棚柱、火盆、木馬腿輪會擋路：只在 ?solid=1 開（規則串） -->
 <script src="feat-startfar.js"></script>   <!-- 12/25 第 2、6 區起點旁的衛兵提早折返：只在 ?startfar=1 開 -->
 <script src="feat-roadguard.js"></script>   <!-- 12/25「暫選」第 2、4 區出口前有衛兵來回走：只在 ?beat=road 或 ?road=1 開 -->
+<script src="feat-watchbeat.js"></script>   <!-- 12/25「暫選」衛兵照拍子看：只在 ?watch=1 開 -->
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
 <script src="feat-basics.js"></script>    <!-- 12/24 最開始的基本操作引導：一次教一個，只在 ?basics=1（全部融合版）開 -->
 <script src="feat-read.js"></script>    <!-- 12/24 提示字放大、停久一點：只在 ?read=1（或 ?bigtext=1、?hold=1）開；主檔的提示排隊也讀它（畫面串） -->
@@ -1127,6 +1128,7 @@ const LEVEL_FINAL = (() => {
     let lv = typeof Rules.resolveLevel === 'function' ? Rules.resolveLevel(window.TroyLevelFinal) : null;
     if (lv && URLQ.get('startfar') === '1' && window.TroyStartFar) lv = window.TroyStartFar.apply(lv);   // ?startfar=1：第 2、6 區起點旁的衛兵提早折返（feat-startfar.js）
     if (lv && window.TroyRoadGuard && window.TroyRoadGuard.wants(URLQ)) lv = window.TroyRoadGuard.apply(lv);   // ?beat=road 或 ?road=1：第 2、4 區出口前有衛兵來回走（feat-roadguard.js）；和 startfar 同開時第 2 區以這份為準
+    if (lv && window.TroyWatchBeat && window.TroyWatchBeat.wants(URLQ)) lv = window.TroyWatchBeat.apply(lv, !!window.TroyRoadGuard && window.TroyRoadGuard.wants(URLQ));   // ?watch=1：第 2、4 區的衛兵照拍子看（feat-watchbeat.js）
     return lv && URLQ.get('solid') === '1' && window.TroySolid ? window.TroySolid.apply(lv) : lv;   // ?solid=1：棚柱、火盆、木馬腿輪會擋路（feat-solid.js）
   } catch (e) { return null; }
 })();
@@ -3632,6 +3634,7 @@ function newGame() {
   // 12/25 踩拍影響過關試玩版：?beat=flow 合拍層｜far 踩歪傳遠｜both 都開｜soft 都開但罰得較輕｜road（暫選）soft 加上出口前的衛兵；整關沒帶＝照舊，?lab=flow 沒帶＝都開、?beat=off 都關
   { const bq = URLQ.get('beat') || (LAB === 'flow' ? 'both' : ''); if (LAB === 'flow' || ['flow', 'far', 'both', 'soft', 'road'].includes(bq)) { opts.T.FLOW_MODE = ['flow', 'both', 'soft', 'road'].includes(bq); opts.T.FAR_MODE = ['far', 'both', 'soft', 'road'].includes(bq); if (bq === 'soft' || bq === 'road') Object.assign(opts.T, TroyFeatures.beatflow.SOFT); } }
   if (URLQ.get('one') === '1') opts.T.ONE_MODE = true;   // 12/25 一聲鼓只算一步（試玩版，預設關）；可和任何 ?beat= 一起開
+  if (URLQ.get('watch') === '1') opts.T.WATCH_MODE = true;   // 12/25「暫選」衛兵照拍子看，預設關；誰盯哪裡在 feat-watchbeat.js
   if (LAB === 'walk' && STEP_Q && !FEET_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
   if (LAB) opts.lab = LAB === 'flash' ? 'run' : LAB;          // ?lab=flash（2026-11-14 發想第 4 節）只動畫面：借規則 run 試驗場的場景（第 2 區、衛兵照常、出口擋住）
