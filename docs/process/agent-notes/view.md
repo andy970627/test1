@@ -1,5 +1,9 @@
 # 角色筆記：畫面
 
+## 12/25 石柱、台座、鐵件造型（`feat-stone.js`，預設開，`?stone=old` 退回）
+- 哪個零件是石柱、台座、鐵件，看建場景時的原色和形狀（`TroyStone.kind`）。改 `buildTemple`、`buildGate` 的顏色會認錯種類，要一起改。
+- 只有 `brick` 會畫磚縫；新零件不在清單上就是素面。
+
 ## 12/24 大廳火把對齊遊戲造型
 - `feat-lobby.js` 的 `FLAME`、`CUP`（SVG）和 `.t3` 樣式：照主檔 `flame()` 三個錐體的側影與 `A3HALO` 圓盤。之後改遊戲火焰的形狀或顏色，大廳要一起改。`?ltorch=old` 看舊造型。
 - 火把一度浮在「操作」「設定」面板上：`.t3` 的火焰、火杯有 `z-index:1`，場景沒有自成一層就跑到面板上面。現在 `.lbScene` 是 0、`.lbPanel` 是 2；大廳再加東西時，場景裡的放進 `.lbScene`，要蓋住場景的才放外面（`lobby-panel-1224.test.js` 守著）。

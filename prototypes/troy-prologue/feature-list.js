@@ -36,7 +36,7 @@
   };
 
   // 不是玩法、不用登記的功能檔
-  const EXEMPT = ['feat-lobby.js', 'feat-frieze.js', 'feat-stills.js', 'feat-report.js', 'feat-review.js', 'feat-guide.js',
+  const EXEMPT = ['feat-stone.js', 'feat-lobby.js', 'feat-frieze.js', 'feat-stills.js', 'feat-report.js', 'feat-review.js', 'feat-guide.js',
     'feat-pack.js', 'feat-shortdrum.js', 'feat-chasetest.js', 'feat-read.js'];   // 換版按鈕、鼓聲新舊對照、試玩輔助、提示字大小與停留
 
   const LIST = [
