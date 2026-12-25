@@ -45,6 +45,7 @@ public partial class BlindGameLoop
         wineskinScale = skin.localScale;
         Cyclops.Brain.Drank += OnGiantDrank;
         player.ExtraInteract = TryTakeWine;
+        player.CarryingOther = () => carryingWine;
         player.Used += kind =>
         {
             // 木樁和酒囊一次只能拿一樣。
