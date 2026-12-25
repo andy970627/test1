@@ -2,41 +2,34 @@ using Odyssey.Core;
 using UnityEngine;
 
 /// <summary>
-/// 第一人稱動作畫面與古希臘英雄裝備美術（規格第 26 節 D）：
-/// 奧德修斯曬黑結實的手臂、皮質護腕（含青銅釘飾）、希臘反曲複合木弓（含暗金飾邊）、
-/// 青銅倒鉤箭頭、鷹羽箭翎、後背皮質箭筒，以及推巨石與塞楔子時的手部動態。
+/// 第一人稱動作畫面（規格第 26 節 D；外形是物件改良清單 B 批）：雙手、反曲弓、彈弓、箭筒、拿木樁。
+/// 外形在 HandShapes、擺位在 HandsLayout（都不碰引擎），這裡只決定現在做哪個動作、把東西擺上去。
 /// 材質是回聲材質：平常全黑，聲音掃過時才看得到輪廓（不是自發光）。
 /// 規格第 31 節：空白鍵的彈弓（左手握 Y 形彈弓、右手拉皮筋，拉的時候弓收起）；
 /// 偷襲後的手抖（Tremble）與低頭時雙手垂下（Lower），由遊戲迴圈與雅典娜過場設定。
 /// </summary>
 public class FirstPersonHands : MonoBehaviour
 {
-    static readonly Color SkinColor = OdysseyPalette.HeroSkin;
-    static readonly Color BracerLeather = OdysseyPalette.BracerLeather;
-    static readonly Color BronzeMetal = OdysseyPalette.Bronze;
-    static readonly Color GoldAccent = OdysseyPalette.IthacaGold;
-    static readonly Color BowWood = OdysseyPalette.BowWood;
-    static readonly Color StringColor = OdysseyPalette.BowString;
-    static readonly Color ArrowWood = OdysseyPalette.ArrowWood;
-    static readonly Color StoneColor = OdysseyPalette.HandStone;
+    enum Act { Bow, Draw, Sling, Push, Brace, Wedge, Stake }
+
+    const float SlingLinger = 0.25f;
+    const float HeldStoneSize = 0.09f;
 
     EchoPlayer player;
     BoulderSlide slide;
 
-    Transform leftArm, rightArm;
+    HandView leftHand, rightHand;
     Transform wedgeStone;
-    Transform bowRoot, bowString, nockedArrow;
+    Transform bowRoot, nockedArrow, stringUp, stringDown;
+    Transform slingRoot, slingPouch, bandLeft, bandRight;
     Transform quiverRoot;
     Transform[] quiverArrows;
 
     float releaseTimer = 1f;
+    float lastDraw;
     bool wasDrawing;
-
-    // 彈弓（規格第 31 節 A）。
-    static readonly Color SlingBand = new(0.12f, 0.09f, 0.07f);
-    const float SlingLinger = 0.25f;
-    Transform slingRoot, slingBand;
     float slingShown;
+    float stakeThrust;
 
     /// <summary>手抖（0～1）：木馬的重量，偷襲後的那一夜。</summary>
     public float Tremble { get; set; }
@@ -53,173 +46,87 @@ public class FirstPersonHands : MonoBehaviour
         transform.localPosition = Vector3.zero;
         transform.localRotation = Quaternion.identity;
 
-        BuildArms();
+        leftHand = new HandView(transform, true);
+        rightHand = new HandView(transform, false);
+        // 塞楔子時右手捏著的石子
+        wedgeStone = PropMeshes.PebblePart(rightHand.Hand, OdysseyPalette.HandStone, ToUnity(HandsLayout.HeldStone), HeldStoneSize);
+        wedgeStone.gameObject.SetActive(false);
+
         BuildBow();
         BuildQuiver();
         BuildSlingshot();
     }
 
-    /// <summary>Y 形木柄＋皮筋；左手握柄，右手拉皮筋（只在拉彈弓時出現）。</summary>
-    void BuildSlingshot()
+    static Vector3 ToUnity(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
+
+    /// <summary>把 Core 算好的擺位套到物件上。</summary>
+    public static void Place(Transform t, Placement p)
     {
-        slingRoot = new GameObject("SlingshotViewmodel").transform;
-        slingRoot.SetParent(transform, false);
-        var wood = EchoMaterials.Create(BowWood);
-        Part(PrimitiveType.Cube, slingRoot, new Vector3(0f, 0f, 0f), new Vector3(0.025f, 0.12f, 0.025f), Quaternion.identity, wood);
-        Part(PrimitiveType.Cube, slingRoot, new Vector3(-0.03f, 0.09f, 0f), new Vector3(0.02f, 0.09f, 0.02f), Quaternion.Euler(0f, 0f, 25f), wood);
-        Part(PrimitiveType.Cube, slingRoot, new Vector3(0.03f, 0.09f, 0f), new Vector3(0.02f, 0.09f, 0.02f), Quaternion.Euler(0f, 0f, -25f), wood);
-        slingBand = Part(PrimitiveType.Cube, slingRoot, Vector3.zero, Vector3.one * 0.01f, Quaternion.identity, EchoMaterials.Create(SlingBand));
-        slingRoot.gameObject.SetActive(false);
+        t.localPosition = ToUnity(p.Position);
+        t.localRotation = new Quaternion(p.Rotation.X, p.Rotation.Y, p.Rotation.Z, p.Rotation.W);
     }
 
-    static Transform Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Quaternion rot, Material mat)
+    /// <summary>長 1 公尺的線，拉成從 a 到 b。</summary>
+    static void Stretch(Transform strand, System.Numerics.Vector3 a, System.Numerics.Vector3 b)
     {
-        var go = GameObject.CreatePrimitive(type);
-        Destroy(go.GetComponent<Collider>());
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = pos;
-        go.transform.localRotation = rot;
-        go.transform.localScale = scale;
-        go.GetComponent<Renderer>().sharedMaterial = mat;
-        return go.transform;
+        Vector3 from = ToUnity(a), span = ToUnity(b) - from;
+        strand.localPosition = from;
+        strand.localRotation = Quaternion.LookRotation(span);
+        strand.localScale = new Vector3(1f, 1f, span.magnitude);
     }
 
-    void BuildArms()
+    Transform Root(string name)
     {
-        var skinMat = EchoMaterials.Create(SkinColor);
-        leftArm = CreateArm("LeftArm", skinMat);
-        rightArm = CreateArm("RightArm", skinMat);
-        leftArm.SetParent(transform, false);
-        rightArm.SetParent(transform, false);
-
-        // 塞楔子時右手握著的花崗岩石子
-        wedgeStone = PropMeshes.PebblePart(rightArm, StoneColor, new Vector3(0f, 0.26f, 0f), 0.09f);
-        wedgeStone.gameObject.SetActive(false);
+        var root = new GameObject(name).transform;
+        root.SetParent(transform, false);
+        return root;
     }
 
-    static Transform CreateArm(string name, Material skinMat)
-    {
-        var arm = new GameObject(name).transform;
-
-        // 手臂主體
-        var capsule = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        Destroy(capsule.GetComponent<Collider>());
-        capsule.transform.SetParent(arm, false);
-        capsule.transform.localScale = new Vector3(0.095f, 0.25f, 0.095f);
-        capsule.transform.localRotation = Quaternion.Euler(70f, 0f, 0f);
-        capsule.GetComponent<Renderer>().sharedMaterial = skinMat;
-
-        // 希臘戰士皮質護腕（Leather Bracer）
-        var bracer = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        Destroy(bracer.GetComponent<Collider>());
-        bracer.name = "Bracer";
-        bracer.transform.SetParent(arm, false);
-        bracer.transform.localScale = new Vector3(0.108f, 0.09f, 0.108f);
-        bracer.transform.localRotation = Quaternion.Euler(70f, 0f, 0f);
-        bracer.transform.localPosition = new Vector3(0f, 0.04f, 0f);
-        bracer.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(BracerLeather);
-
-        // 護腕上的青銅鉚釘
-        var stud = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        Destroy(stud.GetComponent<Collider>());
-        stud.name = "BronzeStud";
-        stud.transform.SetParent(bracer.transform, false);
-        stud.transform.localScale = new Vector3(0.24f, 0.15f, 0.24f);
-        stud.transform.localPosition = new Vector3(0f, 0f, 0.52f);
-        stud.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(BronzeMetal);
-
-        return arm;
-    }
+    static Transform Part(Transform parent, string name, Mesh mesh, Color color) =>
+        PropMeshes.Part(parent, name, mesh, color, Vector3.zero, Vector3.one);
 
     void BuildBow()
     {
-        bowRoot = new GameObject("BowViewmodel").transform;
-        bowRoot.SetParent(transform, false);
+        bowRoot = Root("BowViewmodel");
+        Part(bowRoot, "Wood", PropMeshes.BowWood, OdysseyPalette.BowWood);
+        Part(bowRoot, "Gold", PropMeshes.BowGold, OdysseyPalette.IthacaGold);
+        stringUp = Part(bowRoot, "StringUp", PropMeshes.BowString, OdysseyPalette.BowString);
+        stringDown = Part(bowRoot, "StringDown", PropMeshes.BowString, OdysseyPalette.BowString);
 
-        var woodMat = EchoMaterials.Create(BowWood);
-        var stringMat = EchoMaterials.Create(StringColor);
-        var goldMat = EchoMaterials.Create(GoldAccent);
-
-        // 5 段微彎木質弓身
-        for (int i = -2; i <= 2; i++)
-        {
-            var seg = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(seg.GetComponent<Collider>());
-            seg.transform.SetParent(bowRoot, false);
-            float offset = Mathf.Abs(i) * 0.03f;
-            seg.transform.localPosition = new Vector3(0f, i * 0.12f, -offset);
-            seg.transform.localRotation = Quaternion.Euler(i * -12f, 0f, 0f);
-            seg.transform.localScale = new Vector3(0.025f, 0.13f, 0.025f);
-            seg.GetComponent<Renderer>().sharedMaterial = woodMat;
-
-            // 上下弓稍（Siyahs）帶有古希臘暗金雕飾
-            if (Mathf.Abs(i) == 2)
-            {
-                var tip = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Destroy(tip.GetComponent<Collider>());
-                tip.transform.SetParent(seg.transform, false);
-                tip.transform.localScale = new Vector3(1.1f, 0.3f, 1.1f);
-                tip.transform.localPosition = new Vector3(0f, (i > 0 ? 0.45f : -0.45f), 0f);
-                tip.GetComponent<Renderer>().sharedMaterial = goldMat;
-            }
-        }
-
-        // 弓弦
-        var str = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        Destroy(str.GetComponent<Collider>());
-        str.transform.SetParent(bowRoot, false);
-        str.transform.localScale = new Vector3(0.005f, 0.30f, 0.005f);
-        str.transform.localPosition = new Vector3(0f, 0f, 0.02f);
-        str.GetComponent<Renderer>().sharedMaterial = stringMat;
-        bowString = str.transform;
-
-        // 搭在弓上的箭（含青銅倒鉤箭頭與鷹羽箭翎）
-        nockedArrow = CreateArrowModel(bowRoot, true);
-    }
-
-    static Transform CreateArrowModel(Transform parent, bool fullLength)
-    {
-        var root = new GameObject("ArrowModel").transform;
-        root.SetParent(parent, false);
-
-        // 和射出去的箭同一個外形；桿尾在 −len，箭頭伸到 len 前面 7 cm。
-        float len = fullLength ? 0.35f : 0.18f;
-        PropMeshes.ArrowParts(root, len * 2f + 0.07f, new Vector3(0f, 0f, len + 0.07f), ArrowWood);
-        return root;
+        // 搭在弦上的箭：和射出去的箭同一個外形，原點在箭尾。
+        nockedArrow = new GameObject("NockedArrow").transform;
+        nockedArrow.SetParent(bowRoot, false);
+        PropMeshes.ArrowParts(nockedArrow, HandsLayout.NockedArrowLength, new Vector3(0f, 0f, HandsLayout.NockedArrowLength), OdysseyPalette.ArrowWood);
     }
 
     void BuildQuiver()
     {
-        quiverRoot = new GameObject("QuiverViewmodel").transform;
-        quiverRoot.SetParent(transform, false);
-        quiverRoot.localPosition = new Vector3(0.38f, -0.32f, 0.45f);
+        quiverRoot = Root("QuiverViewmodel");
+        Place(quiverRoot, HandsLayout.Quiver());
+        Part(quiverRoot, "Leather", PropMeshes.Quiver, OdysseyPalette.BracerLeather);
+        Part(quiverRoot, "Bronze", PropMeshes.QuiverBronze, OdysseyPalette.Bronze);
+        Part(quiverRoot, "Strap", PropMeshes.QuiverStrap, OdysseyPalette.BowWood);
 
-        // 箭筒筒身（Leather Quiver Body）
-        var tube = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        Destroy(tube.GetComponent<Collider>());
-        tube.name = "QuiverTube";
-        tube.transform.SetParent(quiverRoot, false);
-        tube.transform.localScale = new Vector3(0.09f, 0.16f, 0.09f);
-        tube.transform.localRotation = Quaternion.Euler(20f, -15f, 0f);
-        tube.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(BracerLeather);
-
-        // 箭筒青銅鑲邊
-        var band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        Destroy(band.GetComponent<Collider>());
-        band.name = "BronzeBand";
-        band.transform.SetParent(tube.transform, false);
-        band.transform.localScale = new Vector3(1.08f, 0.12f, 1.08f);
-        band.transform.localPosition = new Vector3(0f, 0.85f, 0f);
-        band.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(BronzeMetal);
-
-        quiverArrows = new Transform[3];
-        for (int i = 0; i < 3; i++)
+        quiverArrows = new Transform[EchoPlayer.MaxArrows];
+        for (int i = 0; i < quiverArrows.Length; i++)
         {
-            var arrow = CreateArrowModel(quiverRoot, false);
-            arrow.localPosition = new Vector3((i - 1) * 0.022f, 0.08f, 0f);
-            arrow.localRotation = Quaternion.Euler(20f, -15f + (i - 1) * 5f, 0f);
+            var arrow = new GameObject("QuiverArrow").transform;
+            arrow.SetParent(quiverRoot, false);
+            Place(arrow, HandsLayout.QuiverArrow(i));
+            PropMeshes.ArrowParts(arrow, HandsLayout.QuiverArrowLength, Vector3.zero, OdysseyPalette.ArrowWood);
             quiverArrows[i] = arrow;
         }
+    }
+
+    void BuildSlingshot()
+    {
+        slingRoot = Root("SlingshotViewmodel");
+        Place(slingRoot, HandsLayout.Sling());
+        Part(slingRoot, "Fork", PropMeshes.SlingFork, OdysseyPalette.BowWood);
+        slingPouch = Part(slingRoot, "Pouch", PropMeshes.SlingPouch, OdysseyPalette.BracerLeather);
+        bandLeft = Part(slingRoot, "BandLeft", PropMeshes.SlingBand, OdysseyPalette.SlingBand);
+        bandRight = Part(slingRoot, "BandRight", PropMeshes.SlingBand, OdysseyPalette.SlingBand);
+        slingRoot.gameObject.SetActive(false);
     }
 
     void Update()
@@ -227,40 +134,146 @@ public class FirstPersonHands : MonoBehaviour
         if (player == null)
             return;
 
-        float dt = Time.deltaTime;
-        UpdateBowState(dt);
-        UpdatePushHands(dt);
-        UpdateSlingshot(dt);
         UpdateTremble();
+        float dt = Time.deltaTime;
+        float pull = StringPull(dt);
+        // 暫停或過場時動作已經取消，畫面不要停在拉開的樣子。
+        if (!player.InputEnabled)
+            pull = lastDraw = slingShown = 0f;
+        slingShown = player.Slingshot.Drawing ? SlingLinger : Mathf.Max(0f, slingShown - dt);
+        Act act = CurrentAct(pull);
+
+        // 雙手都要用的動作（推石、彈弓、木樁）弓先收起來。
+        // 頂著巨石塞石子時左手不放開，弓也不拿出來。
+        bool bracedWedge = act == Act.Wedge && Ajar;
+        bool bow = act == Act.Bow || act == Act.Draw || (act == Act.Wedge && !bracedWedge);
+        bowRoot.gameObject.SetActive(bow);
+        quiverRoot.gameObject.SetActive(act != Act.Stake);
+        slingRoot.gameObject.SetActive(act == Act.Sling);
+        wedgeStone.gameObject.SetActive(act == Act.Wedge || (act == Act.Stake && player.Wedging));
+        for (int i = 0; i < quiverArrows.Length; i++)
+            quiverArrows[i].gameObject.SetActive(i < player.Arrows);
+
+        switch (act)
+        {
+            case Act.Stake: UpdateStake(dt); break;
+            case Act.Sling: UpdateSlingshot(dt); break;
+            case Act.Push:
+            case Act.Brace: UpdatePush(act, dt); break;
+            case Act.Wedge when bracedWedge:
+                leftHand.Show((int)Act.Brace, HandPose.Push, HandsLayout.PushHand(true, true), Vector3.zero, dt);
+                ShowWedgeHand(dt);
+                break;
+            default: UpdateBow(act, pull, dt); break;
+        }
     }
 
-    /// <summary>拉彈弓時：弓收起，左手把彈弓舉到畫面中下方，右手把皮筋往後拉；放開後再留 0.25 秒。</summary>
+    /// <summary>巨石已經推開一點，要用手頂住。</summary>
+    bool Ajar => slide.Opening > 0.05f;
+
+    /// <summary>同時成立時，拉著的東西優先，其次推石、塞石子。</summary>
+    Act CurrentAct(float pull)
+    {
+        if (player.CarryingStake)
+            return Act.Stake;
+        if (slingShown > 0f)
+            return Act.Sling;
+        if (player.Bow.Drawing || pull > 0f)
+            return Act.Draw;
+        if (player.AtBoulder && player.PushMode != PushMode.None)
+            return Act.Push;
+        // 塞石子時右手離開石面，要排在頂住前面，石子才看得到。
+        if (player.Wedging)
+            return Act.Wedge;
+        if (player.AtBoulder && Ajar)
+            return Act.Brace;
+        return Act.Bow;
+    }
+
+    /// <summary>弦被拉開多少（0～1）；放開後很快彈回。</summary>
+    float StringPull(float dt)
+    {
+        bool drawing = player.Bow.Drawing;
+        if (drawing)
+            lastDraw = player.Bow.Fraction;
+        if (wasDrawing && !drawing)
+            releaseTimer = 0f;
+        else if (!drawing)
+            releaseTimer += dt;
+        wasDrawing = drawing;
+        // 放開後 Bow.Fraction 就歸零，要用放開前那一刻的值才看得到弦彈回。
+        return ViewPose.StringPull(lastDraw, drawing ? -1f : releaseTimer);
+    }
+
+    void UpdateBow(Act act, float pull, float dt)
+    {
+        bool drawing = act == Act.Draw;
+        Placement bow = HandsLayout.Bow(drawing ? pull : 0f);
+        Place(bowRoot, bow);
+        var middle = HandsLayout.StringPoint(pull);
+        var nock = HandShapes.BowNock;
+        Stretch(stringUp, nock, middle);
+        Stretch(stringDown, new System.Numerics.Vector3(nock.X, -nock.Y, nock.Z), middle);
+        nockedArrow.gameObject.SetActive(player.Bow.Drawing && player.Arrows > 0);
+        nockedArrow.localPosition = ToUnity(middle);
+
+        leftHand.Show((int)Act.Bow, HandPose.Grip, HandsLayout.BowHand(bow), Vector3.zero, dt);
+        if (drawing)
+            rightHand.Show((int)act, HandPose.Pinch, HandsLayout.StringHand(bow, pull), Vector3.zero, dt);
+        else if (act == Act.Wedge)
+            ShowWedgeHand(dt);
+        else
+            rightHand.Hide();
+    }
+
+    void ShowWedgeHand(float dt) =>
+        rightHand.Show((int)Act.Wedge, HandPose.Pinch, HandsLayout.WedgeHand(1f - player.WedgeBusy / EchoPlayer.WedgeSeconds), Vector3.zero, dt);
+
+    /// <summary>推石時手的抖動。</summary>
+    Vector3 PushJitter()
+    {
+        float shake = ViewPose.PushShake(player.PushMode);
+        return shake > 0f ? Random.insideUnitSphere * shake : Vector3.zero;
+    }
+
+    /// <summary>左手舉彈弓、右手把皮兜往後拉；放開後再留 0.25 秒。</summary>
     void UpdateSlingshot(float dt)
     {
-        bool drawing = player.Slingshot.Drawing;
-        slingShown = drawing ? SlingLinger : Mathf.Max(0f, slingShown - dt);
-        bool show = slingShown > 0f && !player.CarryingStake;
-        slingRoot.gameObject.SetActive(show);
-        if (!show)
-            return;
-        bowRoot.gameObject.SetActive(false);
-        float pull = drawing ? player.Slingshot.Fraction : 0f;
-        slingRoot.localPosition = new Vector3(-0.08f, -0.14f, 0.45f);
-        slingRoot.localRotation = Quaternion.identity;
+        float pull = player.Slingshot.Fraction;
+        Placement sling = HandsLayout.Sling();
+        var pouch = HandsLayout.PouchPoint(pull);
+        slingPouch.localPosition = ToUnity(pouch);
+        var tip = HandShapes.ForkTip;
+        var edge = HandShapes.PouchEdge;
+        Stretch(bandRight, tip, pouch + edge);
+        Stretch(bandLeft, new System.Numerics.Vector3(-tip.X, tip.Y, tip.Z), pouch + new System.Numerics.Vector3(-edge.X, edge.Y, edge.Z));
 
-        leftArm.gameObject.SetActive(true);
-        leftArm.localPosition = slingRoot.localPosition + new Vector3(0f, -0.12f, -0.02f);
-        leftArm.localRotation = Quaternion.Euler(75f, 10f, 0f);
-        rightArm.gameObject.SetActive(true);
-        Vector3 hand = new Vector3(0f, 0.09f, -0.03f - 0.2f * pull);
-        rightArm.localPosition = slingRoot.localPosition + hand + new Vector3(0.02f, -0.22f, 0f);
-        rightArm.localRotation = Quaternion.Euler(80f, -10f, 0f);
+        leftHand.Show((int)Act.Sling, HandPose.Grip, HandsLayout.SlingHand(sling), Vector3.zero, dt);
+        rightHand.Show((int)Act.Sling, HandPose.Pinch, HandsLayout.PouchHand(sling, pull), Vector3.zero, dt);
+    }
 
-        Vector3 fork = new Vector3(0f, 0.12f, 0f);
-        Vector3 span = hand - fork;
-        slingBand.localPosition = (hand + fork) / 2f;
-        slingBand.localRotation = span.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(span) : Quaternion.identity;
-        slingBand.localScale = new Vector3(0.012f, 0.008f, Mathf.Max(0.01f, span.magnitude));
+    void UpdatePush(Act act, float dt)
+    {
+        Vector3 jitter = PushJitter();
+        bool braced = act == Act.Brace;
+        leftHand.Show((int)act, HandPose.Push, HandsLayout.PushHand(true, braced), jitter, dt);
+        rightHand.Show((int)act, HandPose.Push, HandsLayout.PushHand(false, braced), jitter, dt);
+    }
+
+    void UpdateStake(float dt)
+    {
+        // 拿著木樁推石：整根往前頂，用力時跟著抖。
+        stakeThrust = Mathf.MoveTowards(stakeThrust, player.PushMode != PushMode.None ? 1f : 0f, dt / HandsLayout.BlendSeconds);
+        Placement stake = HandsLayout.Stake(player.MovedTonight, stakeThrust);
+        Vector3 jitter = PushJitter();
+        Place(player.StakeInHands, stake);
+        // 木樁掛在鏡頭上；手抖、低頭時跟著雙手一起動。
+        player.StakeInHands.localPosition += transform.localPosition + jitter;
+        leftHand.Show((int)Act.Stake, HandPose.Hold, HandsLayout.StakeFrontHand(stake), jitter, dt);
+        if (player.Wedging)
+            ShowWedgeHand(dt);
+        else
+            rightHand.Show((int)Act.Stake, HandPose.Hold, HandsLayout.StakeRearHand(stake), jitter, dt);
     }
 
     /// <summary>整組手部：手抖時平滑地晃、低頭時往下垂。</summary>
@@ -271,82 +284,5 @@ public class FirstPersonHands : MonoBehaviour
             ? new Vector3(Mathf.PerlinNoise(t, 0.1f) - 0.5f, Mathf.PerlinNoise(0.4f, t) - 0.5f, 0f) * 0.02f * Tremble
             : Vector3.zero;
         transform.localPosition = shake + new Vector3(0f, -0.25f * Lower, 0f);
-    }
-
-    void UpdateBowState(float dt)
-    {
-        bool hasBow = !player.CarryingStake;
-        bowRoot.gameObject.SetActive(hasBow);
-        quiverRoot.gameObject.SetActive(hasBow);
-
-        if (!hasBow)
-            return;
-
-        // 箭筒顯示剩餘箭數
-        for (int i = 0; i < quiverArrows.Length; i++)
-            quiverArrows[i].gameObject.SetActive(i < player.Arrows);
-
-        bool drawing = player.Bow.Drawing;
-        if (wasDrawing && !drawing)
-            releaseTimer = 0f;
-        else if (!drawing)
-            releaseTimer += dt;
-        wasDrawing = drawing;
-
-        float pull = ViewPose.StringPull(player.Bow.Fraction, drawing ? -1f : releaseTimer);
-
-        // 拉弓時弓移向中央，放弦時彈回
-        Vector3 idlePos = new(-0.28f, -0.22f, 0.50f);
-        Vector3 drawPos = new(-0.02f, -0.05f, 0.42f);
-        bowRoot.localPosition = Vector3.Lerp(idlePos, drawPos, drawing ? player.Bow.Fraction : 0f);
-        bowRoot.localRotation = Quaternion.Euler(5f, drawing ? -8f : 15f, drawing ? 0f : -10f);
-
-        // 弦與箭的拉扯位移
-        bowString.localPosition = new Vector3(0f, 0f, 0.02f - pull * 0.18f);
-        nockedArrow.gameObject.SetActive(drawing && player.Arrows > 0);
-        nockedArrow.localPosition = new Vector3(0f, 0f, 0.12f - pull * 0.18f);
-    }
-
-    void UpdatePushHands(float dt)
-    {
-        bool pushing = player.AtBoulder && player.PushMode != PushMode.None;
-        bool braced = player.AtBoulder && player.PushMode == PushMode.None && slide.Opening > 0.05f;
-        bool wedging = player.Wedging;
-
-        wedgeStone.gameObject.SetActive(wedging);
-
-        if (pushing || braced)
-        {
-            float spread = ViewPose.HandSpread(braced);
-            float shake = ViewPose.PushShake(player.PushMode);
-            Vector3 jitter = shake > 0f ? Random.insideUnitSphere * shake : Vector3.zero;
-
-            float reachZ = braced ? 0.45f : 0.58f;
-            float heightY = braced ? -0.15f : -0.18f;
-
-            leftArm.gameObject.SetActive(true);
-            rightArm.gameObject.SetActive(true);
-
-            leftArm.localPosition = new Vector3(-spread * 0.5f, heightY, reachZ) + jitter;
-            leftArm.localRotation = Quaternion.Euler(75f, 10f, 0f);
-
-            rightArm.localPosition = new Vector3(spread * 0.5f, heightY, reachZ) + jitter;
-            rightArm.localRotation = Quaternion.Euler(75f, -10f, 0f);
-        }
-        else if (wedging)
-        {
-            leftArm.gameObject.SetActive(false);
-            rightArm.gameObject.SetActive(true);
-
-            float reach = ViewPose.WedgeReach(1f - (player.WedgeBusy / EchoPlayer.WedgeSeconds));
-            rightArm.localPosition = new Vector3(0.18f, -0.25f + reach * 0.3f, 0.35f + reach);
-            rightArm.localRotation = Quaternion.Euler(85f, -15f, 0f);
-        }
-        else
-        {
-            // 待機隱藏在畫面下緣之外
-            leftArm.gameObject.SetActive(false);
-            rightArm.gameObject.SetActive(false);
-        }
     }
 }

@@ -96,6 +96,7 @@ public static class OdysseyPalette
     public static readonly Color IthacaGold = new(0.70f, 0.58f, 0.28f);     // ithaca-gold
     public static readonly Color BowWood = new(0.28f, 0.18f, 0.10f);        // mat-bow-wood
     public static readonly Color BowString = new(0.48f, 0.45f, 0.40f);      // mat-string
+    public static readonly Color SlingBand = new(0.12f, 0.09f, 0.07f);      // mat-sling-band（彈弓皮筋）
     public static readonly Color ArrowWood = new(0.35f, 0.30f, 0.22f);      // mat-arrow
     public static readonly Color Feather = new(0.65f, 0.63f, 0.58f);        // mat-feather
     public static readonly Color HandStone = new(0.32f, 0.32f, 0.35f);      // mat-stone

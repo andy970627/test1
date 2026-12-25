@@ -30,11 +30,12 @@ public class OliveStake : MonoBehaviour
         gameObject.AddComponent<ImpactEmitter>().Init(SoundKind.Drag, SoundRules.Loudness(SoundKind.Drag));
     }
 
-    /// <summary>平放在地上（剛體）。</summary>
+    /// <summary>平放在地上（剛體）；從手上放下時橫在玩家面前。</summary>
     public void PlaceAt(Vector3 groundPos)
     {
+        // 方向看鏡頭，不從手上的木樁反推：斜握時稍微低頭，反推的方向就會歪到壓住玩家。
+        float yaw = Carried ? transform.parent.eulerAngles.y : transform.eulerAngles.y;
         Detach();
-        float yaw = transform.eulerAngles.y;
         transform.SetPositionAndRotation(groundPos + Vector3.up * 0.1f, Quaternion.Euler(0f, yaw, 90f));
         body.isKinematic = false;
         body.linearVelocity = Vector3.zero;
@@ -42,14 +43,13 @@ public class OliveStake : MonoBehaviour
         col.enabled = true;
     }
 
-    /// <summary>拿在手上（斜斜往前伸）。</summary>
+    /// <summary>拿在手上（雙手斜握）；走路的微晃由 FirstPersonHands 每幀更新。</summary>
     public void AttachTo(Transform hand)
     {
         body.isKinematic = true;
         col.enabled = false;
         transform.SetParent(hand, false);
-        transform.localPosition = new Vector3(0.35f, -0.45f, 0.9f);
-        transform.localRotation = Quaternion.Euler(75f, 0f, 0f);
+        FirstPersonHands.Place(transform, HandsLayout.Stake(0f));
         Carried = true;
         Planted = false;
     }
