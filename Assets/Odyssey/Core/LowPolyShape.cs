@@ -8,7 +8,7 @@ namespace Odyssey.Core
     /// 只算座標、不碰引擎，所以不開 Unity 也測得到；轉成 Unity 網格由 PropMeshes 負責。
     /// 繞序：Cross(b − a, c − a) 朝外（和 BoulderMesh 相同）。
     /// </summary>
-    public sealed class LowPolyShape
+    public sealed partial class LowPolyShape
     {
         readonly List<float> xyz = new();
 

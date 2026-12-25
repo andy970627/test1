@@ -42,14 +42,13 @@ public class OliveStake : MonoBehaviour
         col.enabled = true;
     }
 
-    /// <summary>拿在手上（斜斜往前伸）。</summary>
+    /// <summary>拿在手上（雙手斜握）；走路的微晃由 FirstPersonHands 每幀更新。</summary>
     public void AttachTo(Transform hand)
     {
         body.isKinematic = true;
         col.enabled = false;
         transform.SetParent(hand, false);
-        transform.localPosition = new Vector3(0.35f, -0.45f, 0.9f);
-        transform.localRotation = Quaternion.Euler(75f, 0f, 0f);
+        FirstPersonHands.Place(transform, HandsLayout.Stake(0f));
         Carried = true;
         Planted = false;
     }

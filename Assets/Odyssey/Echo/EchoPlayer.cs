@@ -74,6 +74,9 @@ public class EchoPlayer : MonoBehaviour
     public PushMode PushMode { get; private set; }
     public bool CarryingStake => stake != null && stake.Carried;
 
+    /// <summary>手上的木樁；沒拿就是 null。</summary>
+    public Transform StakeInHands => CarryingStake ? stake.transform : null;
+
     /// <summary>站在巨石前、面向巨石（推的範圍內）。</summary>
     public bool AtBoulder { get; private set; }
 

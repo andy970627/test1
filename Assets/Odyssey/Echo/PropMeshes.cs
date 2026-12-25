@@ -21,22 +21,45 @@ public static class PropMeshes
     public static Mesh Stalactite(int i) => Get("Stalactite" + i % Variants, () => PropShapes.Stalactite(i % Variants));
     public static Mesh Stalagmite(int i) => Get("Stalagmite" + i % Variants, () => PropShapes.Stalagmite(i % Variants));
 
+    // 第一人稱（B 批）
+    public static Mesh Forearm => Get("Forearm", HandShapes.Forearm);
+    public static Mesh Bracer => Get("Bracer", HandShapes.Bracer);
+    public static Mesh BowWood => Get("BowWood", HandShapes.BowWood);
+    public static Mesh BowGold => Get("BowGold", HandShapes.BowGold);
+    public static Mesh BowString => Get("BowString", () => HandShapes.Strand(0.0016f, 0.0016f));
+    public static Mesh SlingFork => Get("SlingFork", HandShapes.SlingFork);
+    public static Mesh SlingPouch => Get("SlingPouch", HandShapes.SlingPouch);
+    public static Mesh SlingBand => Get("SlingBand", () => HandShapes.Strand(0.0035f, 0.0022f));
+    public static Mesh Quiver => Get("Quiver", HandShapes.Quiver);
+    public static Mesh QuiverBronze => Get("QuiverBronze", HandShapes.QuiverBronze);
+    public static Mesh QuiverStrap => Get("QuiverStrap", HandShapes.QuiverStrap);
+
     static Mesh Get(string name, System.Func<LowPolyShape> shape)
     {
         if (cache.TryGetValue(name, out var cached) && cached != null)
             return cached;
-        var source = shape().Coordinates;
+        return cache[name] = Build(name, Vertices(shape()));
+    }
+
+    /// <summary>外形的頂點，每三個一面。</summary>
+    public static Vector3[] Vertices(LowPolyShape shape)
+    {
+        var source = shape.Coordinates;
         var vertices = new Vector3[source.Count / 3];
-        var triangles = new int[vertices.Length];
         for (int i = 0; i < vertices.Length; i++)
-        {
             vertices[i] = new Vector3(source[i * 3], source[i * 3 + 1], source[i * 3 + 2]);
+        return vertices;
+    }
+
+    /// <summary>新做一份網格（不共用）；會變形的手用這個。</summary>
+    public static Mesh Build(string name, Vector3[] vertices)
+    {
+        var triangles = new int[vertices.Length];
+        for (int i = 0; i < triangles.Length; i++)
             triangles[i] = i;
-        }
         var mesh = new Mesh { name = name, vertices = vertices, triangles = triangles };
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
-        cache[name] = mesh;
         return mesh;
     }
 
