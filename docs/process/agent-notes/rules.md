@@ -796,3 +796,9 @@
       - 40 局目前過 39 局（第 22 號失敗）；200 局的通過率是 95.5%（HEAD 是 99.5%）。
       - 門檻留一截空間，給之後小改規則用。
     - 驗證：全套 435／435 通過、嚴格檢查通過，全套約 100 秒。
+
+## 12/25 中午 存檔點：暫選「踩拍＋出口前的衛兵」（thread/beat-guards-1225）
+- 做完：`?beat=road`、`?road=1`（`feat-roadguard.js`）、測試、量測、暫選文件。預設關。
+- 還沒做：全套測試、頁面實跑、草稿 PR、更大範圍的路線搜尋（要有更好的才換）。
+- 重量：`node tools/telemetry/zone-difficulty.mjs --out <夾> --beat road --tag road --wait 10 --zones 2,4 --players h-skilled,h-normal,h-mash,h-mash-avoid`。
+- 陷阱：只用固定起點量會太樂觀，衛兵每次都從同一點出發；一定要加 `--wait 10` 再看。擋住亂按的是衛兵，不是踩拍，別只報「亂按過不了」。
