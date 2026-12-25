@@ -14,7 +14,7 @@
   const TF = window.TroyFeatures = window.TroyFeatures || {};
   const ITEMS = [{ k: 'start', n: '開始' }, { k: 'ops', n: '操作' }, { k: 'set', n: '設定' }];
   if (!window.ODY_SHOW) ITEMS.push({ k: 'dev', n: '工坊' });   // 12/23 展示路線（觀眾）只有前三支；工坊裡有試驗場連結，測試路線才放
-  const SET_IDS = ['oSynthVol', 'oAid', 'oMotion', 'oT'];   // 設定頁搬進來的四項（主檔 label 的 id）
+  const SET_IDS = ['oSynthVol', 'oPrompt', 'oAid', 'oMotion', 'oT'];   // 設定頁搬進來的幾項（oPrompt 只有 ?pad=1 才有）（主檔 label 的 id）
   const STILL_MS = 5000, OUT_MS = 260;
 
   // 12/24 火把造型對齊遊戲（使用者選甲「全部對齊」；原型 artifact KyeJft3eqSKGqXKsiTVa4C）：照主檔 flame() 三個尖角火焰的側影，平塗加黑邊，

@@ -27,7 +27,7 @@ const fn = (name) => block('function ' + name + '(');
 const line = (re) => { const m = re.exec(PAGE); assert.ok(m, '找不到 ' + re); return m[0]; };
 const optionalFns = [...PAGE.matchAll(/^function (introListen\w+)\(/gm)].map((m) => fn(m[1]));
 
-function harness({ demo = false } = {}) {
+function harness({ demo = false, booth = false } = {}) {
   let now = 0; const timers = new Map(); let seq = 0;
   const stub = new Proxy(function () {}, {
     get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : stub),
@@ -48,7 +48,7 @@ function harness({ demo = false } = {}) {
     Rules: { hintsFor: () => ({}) }, K: () => ({}),
     HINT_TRIM: true, HINT_SHORT: { step: () => ['長句', '短句', '補充'] }, HINT_MSG: { step: '旁白' },
     TEL: null, tel: {}, actx: null, audio: null, keys: {}, pend: {}, drag: null,
-    CAL: { open: false, done: false, offsetMs: null }, CAL_OFF: false, MUTE: false, DEMO_ON: demo,
+    CAL: { open: false, done: false, offsetMs: null }, CAL_OFF: false, MUTE: false, DEMO_ON: demo, BOOTH_Q: !!booth,
     INTRO_LISTEN_MS: 4000, INTRO_TEXT: { listen: '聽。', tap: '跟著他敲。', walk: '踩著它走到暗門。' },
     hintQ: [], hintCur: null, hintPace: null,
     game: { phase: 'play', zone: 0, level: {}, player: { inBelly: true } }, paused: false, pausedAt: 0, startedOnce: true, overShown: false,
@@ -142,6 +142,15 @@ test('不是短展示：回開場（同一位玩家）保留校準結果', () =>
   H.backToIntro();
   assert.equal(ctx.CAL.done, true);
   assert.equal(ctx.CAL.offsetMs, 120);
+});
+
+test('展場模式回大廳＝換人：提示重新教、重新校準（12/25；序重新放由 tools/expo-check.mjs 查）', () => {
+  const { ctx, H } = harness({ booth: true });
+  ctx.STORY = { kind: null }; ctx.CAMI = { active: false };
+  H.trimHint({ key: 'step', a: 'x' }); ctx.CAL.done = true; ctx.CAL.offsetMs = 120;
+  H.backToIntro();
+  assert.deepEqual([...H.trimHint({ key: 'step', a: 'x' })], ['長句', '補充']);
+  assert.equal(ctx.CAL.done, false); assert.equal(ctx.CAL.offsetMs, null);
 });
 
 test('短展示的校準比較短：鼓聲 6 下，仍不少於有效下數', () => {

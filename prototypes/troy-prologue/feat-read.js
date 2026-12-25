@@ -45,7 +45,7 @@ html.bigText body #lockHint { font-size: max(18px, ${vh(34)}); }
 html.bigText body .feat-basics .bs-card { font-size: max(20px, ${vh(38)}); }
 html.bigText body .feat-basics .bs-foot { font-size: max(14px, ${vh(28)}); opacity: .9; }
 html.bigText body .feat-etip .et kbd { font-size: max(16px, ${vh(30)}); }
-html.bigText body .feat-alertdir > div { font-size: max(18px, ${vh(36)}) !important; bottom: ${vh(250)} !important; }
+html.bigText body .feat-alertdir > div { font-size: max(18px, ${vh(36)}) !important; bottom: ${vh(275)} !important; }
 html.bigText body #fail .dkBox { width: min(max(520px, ${vh(860)}), 100%); }
 html.bigText body #fail .dkBox h2 { font-size: max(28px, ${vh(46)}); }
 html.bigText body #fail .dkBox .where { font-size: max(16px, ${vh(30)}); }

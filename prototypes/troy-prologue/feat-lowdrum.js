@@ -17,7 +17,7 @@
       const d = pick(q.get('drum'), DRUMS.length), l = pick(q.get('lyre'), LYRES.length);
       if (d == null && l == null) return {};
       C.DRUM_VOICE = d || 0; C.LYRE_VOICE = l || 0;
-      if (typeof document === 'undefined') return {};
+      if (typeof document === 'undefined' || q.get('booth') === '1') return {};   // 展場：聲音固定，不出換鼓的按鍵和小字
       const keyG = q.get('shortdrum') !== '1';
       const css = document.createElement('style');
       css.textContent = `

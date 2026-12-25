@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>木馬之夜（班展）</title>
+<!-- 12/25 班展固定連結（12月27～29日）：只負責轉到班展版。開哪些東西寫在 troy-prologue/feat-pack.js 的 EXPO；網址後面自己加的參數會一起帶過去，例如 expo.html?idle=90 -->
+<script>
+var q = new URLSearchParams(location.search); q.set('pack', 'expo');
+location.replace('troy-prologue/index.html?' + q.toString());
+</script>
+<p><a href="troy-prologue/index.html?pack=expo">開始玩木馬之夜</a></p>
+</html>

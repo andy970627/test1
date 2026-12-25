@@ -124,7 +124,7 @@ export function installDriver({ worldSrc, botSrc, blSrc, sigma, seed, renderEver
 
 /** 報告候選版（feat-pack.js）和 PAGE_T 不同的規則開關。 */
 const PATROL = { HUNT_NAV: false, HUNT_NAV_MUL: R.T.HUNT_NAV_MUL, HUNT_MASH_CAP: 0 };
-export const PACK_T = { final: PATROL, safe: PATROL, low: PATROL, all: { HUNT_MASH_CAP: 2.5 } };
+export const PACK_T = { final: PATROL, safe: PATROL, low: PATROL, all: { HUNT_MASH_CAP: 2.5 }, expo: { HUNT_MASH_CAP: 2.5 } };
 
 /** flow-smoke 的 full 項。h＝flow-smoke 給的工具（open、rec、shot、close）。 */
 export async function runFull(h, { sigma = 0.05, seed = 1, wallMs = 150000 } = {}) {

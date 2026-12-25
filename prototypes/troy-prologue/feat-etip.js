@@ -124,6 +124,7 @@
         const cam = host.view().camera; cam.updateMatrixWorld();
         const at = place(toCam(p), Math.tan(cam.fov * Math.PI / 360), cam.aspect);
         if (at.off && at.x < .3) at.y = Math.min(at.y, .62);   // 左下角是屏息條和腳步說明，指向畫面外的鍵不壓上去
+        if (at.off && at.x < .3) at.y = Math.max(at.y, .24);   // 左上角是區名和這一區的目標，同樣讓開（12/25 班展版大字＋新手教學才會碰到）
         const k = jump ? 1 : 1 - Math.exp(-SLIDE * dt);
         ST.x += (at.x - ST.x) * k; ST.y += (at.y - ST.y) * k; ST.off = at.off;
         el.style.transform = 'translate(' + (ST.x * innerWidth).toFixed(1) + 'px,' + (ST.y * innerHeight).toFixed(1) + 'px)';

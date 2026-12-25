@@ -12,18 +12,22 @@
     low: { name: '低風險融合', q: { ring: 'fit', sv: 'b', etipkill: 'glow', nav: 'patrol', keys: 'left' } },
     all: { name: '全部融合', q: { ring: 'fit', sv: 'b', etipkill: 'glow', nav: 'soft', huntcap: '2.5', keys: 'fit', shortdrum: 'on', basics: '1' } },
   };
+  // 12/25 班展版（12月27～29日）：?pack=expo，或直接開 ../expo.html。全部融合＋大字、新手教學、起點衛兵站遠、手把、展場模式；沒有換版按鈕，也不列在上面的切換表。
+  //   換鼓聲只改 EXPO.drum 一格：'' 現在的鼓，'1' 大皮鼓、'2' 遠處祭鼓、'3' 木身鼓、'4' 放大的框鼓（使用者選好才填）；撥弦同理改 lyre。
+  const EXPO = { ...PACKS.all.q, map: 'final', art: '3', gate: 'hits', aid: 'on', clean: '1', read: '1', newbie: '1', startfar: '1', pad: '1', booth: '1', drum: '', lyre: '' };
   /** 補好開關的網址參數；沒帶 pack 或名稱不認得就回 null。 */
   function apply(search) {
-    const q = new URLSearchParams(search), P = PACKS[q.get('pack')];
+    const q = new URLSearchParams(search), P = q.get('pack') === 'expo' ? { q: EXPO } : PACKS[q.get('pack')];
     if (!P) return null;
-    for (const k of Object.keys(P.q)) if (!q.has(k)) q.set(k, P.q[k]);
+    for (const k of Object.keys(P.q)) if (!q.has(k) && P.q[k] !== '') q.set(k, P.q[k]);
     return '?' + q.toString();
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { PACKS, apply }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { PACKS, EXPO, apply }; return; }
   const next = apply(location.search);
   if (!next) return;
   if (next !== location.search) history.replaceState(history.state, '', next + location.hash);
   const cur = new URLSearchParams(next).get('pack');
+  if (cur === 'expo') return;                        // 班展版沒有換版按鈕
 
   /** 換版的網址：地圖與美術照舊，這一版自己的開關全部換掉；人已經離開木馬就從同一段開始，還在大廳或腹中就從頭。 */
   function hrefOf(k) {

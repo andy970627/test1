@@ -100,12 +100,18 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'expo', name: '班展版（12月27～29日）', test: '現場直接能玩：手把和鍵盤都行，沒人玩會自己回大廳', what: '玩一輪；手把和鍵盤交替用，看提示有沒有跟著換；放著 70 秒看會不會回大廳', look: '每個畫面的鍵名都和你手上用的一樣；第二位從頭教起',
+      vers: [
+        { k: '班展版（正式設定）', q: 'pack=expo&startZone=1', rec: true, note: '這裡直接從木馬裡開始；現場用的固定連結是同一站的 expo.html，會從大廳開始；第一次要先點一下滑鼠，聲音才會開' },
+        { k: '同一版，15 秒就回大廳', q: 'pack=expo&idle=5&startZone=3', note: '方便試閒置' }
+      ] },
     { id: 'newbie', name: '新手最容易卡住的五處', test: '第一次玩的人知不知道現在要做什麼', what: '從木馬裡開始：故意踩歪幾下，看練習沒做完會不會掉下去；再走到衛兵背後、走到城門門閂旁各試一次', look: '背後那兩句「先蹲著等」「憋氣、站起來」來不來得及照做；區名下面的目標和「路在左邊」會不會太囉嗦',
       vers: [
         { k: '改過的 從木馬開始', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=1', rec: true, note: '練習沒做完，暗門不會自己開；按了會等最響一擊才下去' },
         { k: '改過的 衛兵背後', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=5', note: '衛兵在左前方，背對你' },
         { k: '改過的 城門', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=7', note: '走到門閂旁才說怎麼推' },
         { k: '現在的版本', q: FORMAL + '&gate=hits&pack=all&read=1&startZone=1', note: '踩歪幾次或等一陣子就掉下去' },
+      ] },
     { id: 'lowdrum', name: '鼓聲改低沉', test: '哪一種鼓最像神殿前守夜的祭鼓，低沉、不像日本小鼓', what: '走著走著按 <kbd>G</kbd> 換鼓，畫面上方會寫現在是哪一種；按 <kbd>L</kbd> 換撥弦。建議戴耳機，再用筆電喇叭聽一次', look: '聽起來像哪個地方、哪個年代的聲音；拍子還跟不跟得上',
       vers: [
         { k: '大皮鼓', q: RUN + '&startZone=3&drum=1', rec: true, note: '低沉、拍點仍清楚；按 G 輪流換四種和現在的鼓' },

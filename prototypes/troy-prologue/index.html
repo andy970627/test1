@@ -716,6 +716,8 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-report.js"></script>    <!-- 12/22 試玩紀錄與問題標記：只在 ?report=1 開（B 標問題、自動數值、自動錄影、一鍵匯出 zip） -->
 <script src="feat-review.js"></script>    <!-- 12/22 暫停時試看試聽素材並寫回饋：只在 ?report=1 開，點了才下載 -->
 <script src="feat-pad.js"></script>       <!-- 12/24 手把快速試玩版：只在 ?pad=1 開（設計串） -->
+<script src="feat-padhint.js"></script>   <!-- 12/25 操作提示在鍵盤和手把按鍵之間切換：只在 ?pad=1 開 -->
+<script src="feat-booth.js"></script>   <!-- 12/25 展場模式：沒人玩自動回大廳，只在 ?booth=1 開（班展版 ?pack=expo） -->
 <script>
 (() => {
 'use strict';
@@ -1158,6 +1160,7 @@ const LEVEL_LOCAL = (() => {
 })();
 // 錄影模式 ?clean=1：不讀也不寫首頁存檔（每次都是 HTML 預設），相位條、試玩數據摘要強制關，不掛說明欄、不放「回試玩切換台」。
 // 給報告錄影用：使用者自己電腦上存過的除錯開關不會出現在畫面上
+const BOOTH_Q = URLQ.get('booth') === '1';   // 12/25 班展版展場模式（feat-booth.js）：回大廳＝換下一位，K 換按鍵配置不收
 const CLEAN_Q = URLQ.get('clean') === '1' || MAP_DEMO_Q;   // 短展示關卡也不讀存檔：別人留下的除錯開關不會帶進展示
 const MOVES_SUPPORTED = !!(Rules.T && 'MOVES_MODE' in Rules.T);
 const movesOn = () => !!K().MOVES_MODE;
@@ -3880,7 +3883,7 @@ function teachEvent(e) {
   if (e.a === 'step_masked' && game.player && game.player.inBelly && e.start) {   // 腹中練習清單：起步踩準
     teachBoxGot('step');
     if (game.cycle && game.cycle.blind) teachBoxGot('loud');
-    if (FIT && (keys.KeyA || keys.KeyS)) teachBoxGot('side');
+    if (FIT && (keys.KeyA || keys.KeyS || keys.ArrowLeft || keys.ArrowRight)) teachBoxGot('side');   // 方向鍵：手把左搖桿送的（feat-pad.js）
     if (typeof ERGO !== 'undefined' && ERGO === 'sd' && (keys.KeyA || keys.KeyF)) teachBoxGot('side');
   } else if (FIT && e.a === 'dash' && game.player && game.player.inBelly) { teachBoxGot('dash');
   } else if (e.a === 'belly_hush') teachDemo();               // 起步踩歪：同伴示範下一個鼓點
@@ -6890,7 +6893,7 @@ const FREE = { x: null, y: null, edge: 0, EDGE: .08, TURN: 1.8 };   // EDGE：�
 //   claude.ai 的框架允許在點擊當下鎖）。點擊當下也鎖不了才當作這頁鎖不了，改用上面的「自由看」頂著（不再一開始就放棄鎖）。
 let locked = false, lockFailed = NOLOCK, drag = null, lockSelfExit = false, lockLostAt = -1e9, lockReqClick = false, clickAt = -1e9, pausedAt = -1e9;
 const LOCK_COOLDOWN_MS = 1500, LOCK = { req: 0, err: 0, lost: 0, self: 0, hintShown: 0 };   // LOCK：自動檢查讀的計數
-['mousedown', 'pointerdown', 'click'].forEach(t => window.addEventListener(t, () => { clickAt = performance.now(); }, true));
+['mousedown', 'pointerdown', 'click'].forEach(t => window.addEventListener(t, e => { if (e.isTrusted) clickAt = performance.now(); }, true));
 function lockBlocked() { return !!(STORY.kind || CAL.open || CAMI.active); }   // 這些畫面要滑鼠點按鈕，不鎖
 function lockPointer() {
   // 12/20 支援（jerry 回報「滑鼠沒鎖在遊戲裡，可以一直移到視窗外」）：以前點擊鎖不到一次就永遠放棄；現在之後每次點畫面還會再試一次（點擊當下才試，不會一直跳要求）
@@ -7036,7 +7039,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') pend.dash = true;
   if (e.code === 'Space' && !SPACE_FOOT) { pend.beatTap = true; pend.beatTapAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }   // 12/2 節拍鍵：按下那一刻
   if (FEET_Q && FEET_KEYS[e.code]) footPress(e.code);
-  if (FIT && e.code === 'KeyK' && !LAB) { const q = new URLSearchParams(location.search), order = ['fit', 'sd', 'dfas']; q.set('keys', order[(order.indexOf(URLQ.get('keys')) + 1) % 3]); location.search = '?' + q; }   // 12/24：K 換按鍵配置（重新載入，回到這一局的起點）
+  if (FIT && e.code === 'KeyK' && !LAB && !BOOTH_Q) { const q = new URLSearchParams(location.search), order = ['fit', 'sd', 'dfas']; q.set('keys', order[(order.indexOf(URLQ.get('keys')) + 1) % 3]); location.search = '?' + q; }   // 12/24：K 換按鍵配置（重新載入，回到這一局的起點）
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();   // Windows 的 Chrome／Edge 是放開 Alt 時才把焦點移到選單，放開也要擋
@@ -7049,7 +7052,7 @@ document.addEventListener('visibilitychange', () => {
   if (game.phase === 'play' || game.phase === 'intro') pause();
 });
 
-const PAUSE_SET = ['oSynthVol', 'oAid', 'oMotion', 'oT'];   // 12/15 暫停頁「設定」只放玩家會用的四項，其餘實驗開關留在「工坊」
+const PAUSE_SET = ['oSynthVol', 'oPrompt', 'oAid', 'oMotion', 'oT'];   // 12/15 暫停頁「設定」只放玩家會用的四項，其餘實驗開關留在「工坊」
 function pauseSetMove(toPause) {
   for (const id of PAUSE_SET) {
     const el = $(id), lab = el && el.closest('label'); if (!lab) continue;
@@ -7105,6 +7108,11 @@ function backToIntro() {
   pauseSetMove(false); $('optSlotIntro').appendChild($('opts'));
   FEAT.call('menu');                             // 新功能檔：回到開場
   if (DEMO_ON) { TRIM.seen = {}; HINT_KEY.clear(); CAL.done = false; CAL.offsetMs = null; CAL.spreadMs = null; demoCard(); return; }   // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理；提示「第一次長句＋旁白」重新給下一位（12/17 外部審查第 4 題）   // 12/18：每位觀眾重新校準（換人可能換耳機）
+  if (BOOTH_Q) {   // 展場：下一位從頭來——還開著的字卡、鏡頭動畫收掉，教過的提示重新教，重新校準
+    if (STORY.kind) { STORY.done = null; STORY.skipped = true; storyEnd(); }
+    if (CAMI.active) camEnd();
+    TRIM.seen = {}; HINT_KEY.clear(); CAL.done = false; CAL.offsetMs = null; CAL.spreadMs = null; INTRO.seen = false;   // 序和開場鏡頭動畫也重新放
+  }
   $('intro').hidden = false; $('intro').scrollTop = 0; introBase();
   telSurveyShow('intro'); telCount();               // 回開場＝一局結束：還沒問過就在開場畫面問
 }
@@ -7126,7 +7134,7 @@ if (FEET_Q) {
 }
 if (FEET_Q) {
   const d = document.createElement('div'); d.id = 'feetKeys';
-  const say = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺・A S 側移・Z 蹲・K 換配置' : '');
+  const say = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺・A S 側移・Z 蹲' + (BOOTH_Q ? '' : '・K 換配置') : '');
   for (const part of say.split(/(?<=・)/)) { const s = document.createElement('span'); s.textContent = part; d.appendChild(s); }
   $('breath').appendChild(d);   // 12/23 掛進屏息欄：暫停、失敗、字卡、過關時跟著 HUD 收起來
 }
