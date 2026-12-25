@@ -19,18 +19,6 @@ namespace Odyssey.Core
         /// <summary>醉的時候摸索範圍（平常 2 m）。</summary>
         public const float DrunkSearchRadius = 1.2f;
 
-        /// <summary>倒在身體前方多遠（公尺）。</summary>
-        public const float PourAhead = 0.8f;
-        /// <summary>地上那灘酒的半徑（公尺，取長的那一邊）。</summary>
-        public const float PuddleRadius = 0.45f;
-
-        /// <summary>
-        /// 酒倒在身前多遠：前方 obstacle 公尺處有石頭或岩壁時往回縮，整灘留在障礙物前面，最近就在腳下。
-        /// 前面沒東西時 obstacle 傳 float.PositiveInfinity。
-        /// </summary>
-        public static float PourDistance(float obstacle) =>
-            System.Math.Max(0f, System.Math.Min(PourAhead, obstacle - PuddleRadius));
-
         public int PoursLeft { get; private set; } = Pours;
         public bool Empty => PoursLeft <= 0;
 

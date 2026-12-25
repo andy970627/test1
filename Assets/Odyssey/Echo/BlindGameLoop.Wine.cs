@@ -14,8 +14,9 @@ public partial class BlindGameLoop
     public WineSkin Wine { get; } = new();
 
     const float WineReach = 1.2f;
-    /// <summary>往前找障礙物的射線離腳底多高（公尺）：高過地面起伏，低於石面頂端。</summary>
-    const float PourProbeHeight = 0.5f;
+    const float PourAhead = 0.8f;
+    /// <summary>地上那灘酒的長寬（公尺）。</summary>
+    const float PuddleLength = 0.9f, PuddleWidth = 0.7f;
     /// <summary>拿在手上時縮小一點，免得擋住視線。</summary>
     const float HeldWineScale = 0.6f;
     static readonly Color PuddleColor = new(0.32f, 0.05f, 0.08f);
@@ -156,22 +157,62 @@ public partial class BlindGameLoop
     {
         if (!Wine.Pour())
             return;
-        Vector3 ahead = FlatForward();
-        bool blocked = Physics.Raycast(PlayerPosition + Vector3.up * PourProbeHeight, ahead, out RaycastHit hit,
-            WineSkin.PourAhead + WineSkin.PuddleRadius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        Vector3 at = PlayerPosition + ahead * WineSkin.PourDistance(blocked ? hit.distance : float.PositiveInfinity);
+        Vector3 at = PourSpot();
         at.y = CaveBuilder.GroundHeight(at);
         var mark = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         mark.name = "WinePuddle";
         Destroy(mark.GetComponent<Collider>());
         mark.transform.position = at + Vector3.up * 0.02f;
-        mark.transform.localScale = new Vector3(WineSkin.PuddleRadius * 2f, 0.01f, 0.7f);
+        mark.transform.localScale = new Vector3(PuddleLength, 0.01f, PuddleWidth);
         mark.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(PuddleColor);
         puddles.Add(new WinePuddle { Id = nextPuddleId++, At = at, Left = WineSkin.ScentSeconds, Mark = mark });
         SoundBus.Emit(SoundKind.Pour, at);
         MarkUsed(PromptKind.Pour);
         if (Wine.Empty)
             DropWine();
+    }
+
+    /// <summary>
+    /// 酒倒在身前 0.8 m；貼著巨石或岩壁時一點一點往腳邊縮，直到整灘都露在石頭外面。
+    /// 怎麼縮都有一點埋住（例如旁邊就是岩壁）就選埋得最少、最遠的那個位置。
+    /// </summary>
+    Vector3 PourSpot()
+    {
+        const int steps = 8;
+        Vector3 ahead = FlatForward(), best = PlayerPosition;
+        int fewest = int.MaxValue;
+        for (int i = 0; i <= steps; i++)
+        {
+            Vector3 at = PlayerPosition + ahead * (PourAhead * (steps - i) / steps);
+            int buried = BuriedEdges(at);
+            if (buried < fewest)
+            {
+                fewest = buried;
+                best = at;
+            }
+            if (buried == 0)
+                break;
+        }
+        return best;
+    }
+
+    /// <summary>那灘酒的邊緣 8 個點，有幾個被石頭擋住（從身體中間看不到）。會滾動的小東西不算。</summary>
+    int BuriedEdges(Vector3 at)
+    {
+        const int points = 8;
+        Vector3 from = PlayerPosition + Vector3.up * 0.5f;
+        int buried = 0;
+        for (int i = 0; i < points; i++)
+        {
+            float a = 2f * Mathf.PI * i / points;
+            Vector3 edge = at + new Vector3(Mathf.Cos(a) * PuddleLength / 2f, 0f, Mathf.Sin(a) * PuddleWidth / 2f);
+            // 比地面高一點，線才不會先碰到起伏的地面。
+            edge.y = CaveBuilder.GroundHeight(edge) + 0.1f;
+            if (Physics.Linecast(from, edge, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && hit.rigidbody == null)
+                buried++;
+        }
+        return buried;
     }
 
     void OnGiantDrank(int puddle)
