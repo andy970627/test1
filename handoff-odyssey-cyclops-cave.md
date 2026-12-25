@@ -200,6 +200,9 @@ You are continuing work from a previous chat. That chat is gone; this file is th
   - 記憶檔：`odyssey-theme-only`、`ogygia-branch-game`
 
 ## 10. Work state
+
+> 2026-12-25 更新：這份交接停在 10/11，只有下面標日期的列是新的。最新狀態以 `docs/superpowers/specs/2026-10-10-blind-cave-v2-design.md` 開頭的「目前狀態」為準；第 11、12 節的下一步與問題也是 10/11 當時的。
+
 | Item | Status | Version / location | Notes |
 |---|---|---|---|
 | v1 規格／計畫 | final／done | `docs/superpowers/specs/2026-10-10-blind-cave-design.md`、`plans/2026-10-10-blind-cave.md` | |
@@ -208,8 +211,9 @@ You are continuing work from a previous chat. That chat is gone; this file is th
 | 第 15 節計畫 | done | `docs/superpowers/plans/2026-10-11-blind-cave-feel-and-prompts.md` | 審查修正 `977220c` |
 | 第 16 節計畫 | done | `docs/superpowers/plans/2026-10-11-blind-cave-briefing-and-log.md` | 審查修正 `424b558` |
 | 引導與回饋總規劃 | 待使用者確認 | `docs/superpowers/specs/2026-10-11-guidance-feedback-plan.md`（`27566d4`） | 含相似遊戲比對、循序教學、15 種情境提示、音效、巨石進度回饋、後期美術清單 |
-| PR #1 | open | https://github.com/andy970627/test1/pull/1 | 新提交推上去就會更新 |
-| Unity 實測 | 未做 | — | 整個 v2 還沒在編輯器玩過 |
+| PR #1（12/25 更新） | merged（10/11） | https://github.com/andy970627/test1/pull/1 | 之後的修正在 `api/cave-1208`，還沒合併 |
+| Unity 自動試玩（12/25 更新） | 12/15 通過 | `api/cave-1208` | 程式操作 5 段 20 項全過；沒測到偷襲、雷鳴定身、轉場重疊 |
+| Unity 真人試玩（12/25 更新） | 12/08 之後的版本沒有紀錄 | `api/cave-1208` | 更早的回饋在規格第 11～33 節；原本寫的「整個 v2 還沒在編輯器玩過」已過時 |
 | 延後的小問題 | 未處理 | — | 見下 |
 
 延後的小問題：拔楔子回滑時猛推仍扣體力；同伴撞蓄力中的巨人會取消丟岩石但耗冷卻；右鍵 0.6 s 內離開巨石仍塞進楔子；躲藏點不足 12 時同伴變少且無提示；拔回期間按 E 畫面照輕推晃；失敗時巨石震動位移殘留到下一夜；兩個骰子可能同種子；小視窗準星下提示會碰到準星；「F 隊伍蹲下」掛在身後同伴上常看不到；`PullingBack_NoCatchRoll` 測試不夠嚴；舊場景 `CyclopsCave.unity` 會 missing script；著色器缺 DepthNormals pass；OnGUI 每幀新建 GUIStyle（BlindGameLoop、DebugPanel）。
