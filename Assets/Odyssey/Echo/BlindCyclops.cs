@@ -125,6 +125,19 @@ public class BlindCyclops : MonoBehaviour
     /// <summary>岸邊：把巨人放在 ground 處坐著睡，面向 face。</summary>
     public void PlaceSleeping(Vector3 ground, Vector3 face)
     {
+        PlaceMoonlit(ground, face);
+        body.Sit();
+    }
+
+    /// <summary>天亮推回巨石：巨人站在 ground 處，面向 face。</summary>
+    public void PlaceStanding(Vector3 ground, Vector3 face)
+    {
+        PlaceMoonlit(ground, face);
+        body.Stand();
+    }
+
+    void PlaceMoonlit(Vector3 ground, Vector3 face)
+    {
         Active = false;
         if (rock != null)
             Destroy(rock.gameObject);
@@ -134,7 +147,6 @@ public class BlindCyclops : MonoBehaviour
         dir.y = 0f;
         if (dir.sqrMagnitude > 1e-4f)
             transform.rotation = Quaternion.LookRotation(dir);
-        body.Sit();
         SetMoonlit(true);
     }
 

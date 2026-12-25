@@ -736,7 +736,7 @@ public partial class BlindGameLoop : MonoBehaviour
         Boulder boulder = Layout.Boulder;
         Vector3 face = boulder.PushPoint;
         var ground = new Vector3(face.x, boulder.BaseCenter.y, face.z - 1.2f);
-        Cyclops.PlaceSleeping(ground, face + Vector3.forward);
+        Cyclops.PlaceStanding(ground, face + Vector3.forward);
         body.FaceTowards(face + Vector3.up);
         float from = Slide.Opening;
         float noiseTimer = 0f;
