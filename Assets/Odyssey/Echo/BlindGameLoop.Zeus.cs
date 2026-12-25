@@ -167,10 +167,12 @@ public partial class BlindGameLoop
 
     /// <summary>
     /// 降雷後的冷卻中打中巨人：判偷襲但宙斯不理，巨人沒有反應。
-    /// 玩家需要聽得出「打中了、但這下沒有用」，回饋音效由作者決定，接在這裡；目前刻意留空。
+    /// 悶響與悶哼在 OnCyclopsHit 開頭已經播了，這裡補上跟雷鳴過場中一樣的那句提示（整場一次）。
     /// </summary>
     void OnThunderCooldownHit()
     {
+        Hints.ShowNow(HintKind.HitNoThunder);
+        Unlock(HintGuide.EntryFor(HintKind.HitNoThunder));
     }
 
     /// <summary>偷襲：宙斯的雷鳴、雅典娜轉身、燃燒的木馬、這一夜手抖。</summary>
