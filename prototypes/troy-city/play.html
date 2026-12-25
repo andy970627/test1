@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>大城三區試玩（灰模）｜木馬之夜</title>
-<meta name="claude:search" content="木馬之夜大城三區的可玩灰模試玩頁：木馬廣場、衛城坡道、慶宴大街。第一人稱節奏潛行，按 D、F 輪流踩在鼓點上走，躲開拿火把的衛兵。灰色方塊的夜晚城市，有鼓聲、小地圖與拍點列。關卡 blockout、greybox。">
+<title>大城七區試玩（灰模）｜木馬之夜</title>
+<meta name="claude:search" content="木馬之夜大城七區的可玩灰模試玩頁：木馬廣場、衛城坡道、慶宴大街、窄巷坊、後街、城牆走道、城門廣場。第一人稱節奏潛行，按 D、F 輪流踩在鼓點上走，躲開拿火把的衛兵。灰色方塊的夜晚城市，有鼓聲、小地圖與拍點列。關卡 blockout、greybox。">
 <style>
   html, body { margin: 0; height: 100%; background: #0E1322; color: #F2ECDD; overflow: hidden; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
   [hidden] { display: none !important; }
@@ -44,23 +44,23 @@
   <div id="breath"><i></i></div>
 </div>
 <div id="start" class="screen"><div class="card">
-  <h1>大城三區試玩（灰模）</h1>
-  <p>從木馬廣場走上衛城坡道，再穿過慶宴大街，走到街尾往北的巷口。畫面全是灰色方塊，還沒有美術；鼓聲、衛兵和走法和正式版相同。</p>
+  <h1>大城七區試玩（灰模）</h1>
+  <p>從木馬廣場走上衛城坡道，穿過慶宴大街和窄巷坊，爬上城牆，再下到城門廣場把城門推開。後街是另一條路。畫面全是灰色方塊，還沒有美術；鼓聲、衛兵和走法和正式版相同。</p>
   <table>
     <tr><td><b>D　F</b></td><td>左腳、右腳，輪流按就往前走；踩在鼓點上衛兵聽不見</td></tr>
     <tr><td><b>滑鼠</b></td><td>轉頭，走的方向跟著看的方向。方向鍵可以側走、後退</td></tr>
     <tr><td><b>空白鍵／右鍵</b></td><td>按住屏息，站著不動</td></tr>
     <tr><td><b>D＋F 或 Shift</b></td><td>最響的那一擊落下時衝一小段</td></tr>
-    <tr><td><b>E</b></td><td>最響的那一擊落下時，從背後放倒衛兵</td></tr>
+    <tr><td><b>E</b></td><td>最響的那一擊落下時，從背後放倒衛兵；在城門的門閂前，也是這時候按，敲三次開門</td></tr>
     <tr><td><b>Alt</b></td><td>按住蹲著走</td></tr>
   </table>
   <p class="small">M 小地圖　V 地上的路線　G 衛兵資料　R 被抓後重來　P 暫停</p>
-  <div id="picks"><button class="main" data-z="1">從木馬廣場開始</button><button data-z="2">從衛城坡道</button><button data-z="3">從慶宴大街</button></div>
+  <div id="picks"></div>
   <p class="small" id="loading">有聲音，請戴耳機或開喇叭。</p>
 </div></div>
 <div id="pause" class="screen" hidden><div class="card"><h1>暫停</h1><p>點「繼續」會鎖住滑鼠；按 Esc 或 P 再回到這裡。</p><button class="main" id="bResume">繼續</button><button id="bMenu">換一區開始</button></div></div>
 <div id="fail" class="screen" hidden><div class="card"><h1>被發現了</h1><p id="failWhy"></p><p id="failHow"></p><button class="main" id="bRetry">從這一區重來（R）</button><button id="bMenu2">換一區開始</button></div></div>
-<div id="done" class="screen" hidden><div class="card"><h1>走到大街尾了</h1><p>再往北的窄巷還沒蓋，這次試玩到這裡。</p><p id="result"></p><button class="main" id="bCopy">複製結果</button><button id="bMenu3">再走一次</button></div></div>
+<div id="done" class="screen" hidden><div class="card"><h1>城門開了</h1><p>希臘軍可以進城了，這次試玩到這裡。</p><p id="result"></p><button class="main" id="bCopy">複製結果</button><button id="bMenu3">再走一次</button></div></div>
 
 <script src="../beatstrip.js"></script>
 <script src="../troy-prologue/vendor/three.min.js"></script>
@@ -71,6 +71,10 @@
 <script src="districts/d01.js"></script>
 <script src="districts/d04.js"></script>
 <script src="districts/d05.js"></script>
+<script src="districts/d07.js"></script>
+<script src="districts/d08.js"></script>
+<script src="districts/d09.js"></script>
+<script src="districts/d10.js"></script>
 <script src="city-greybox.js"></script>
 <script src="city-loader.js"></script>
 <script src="city-play.js"></script>

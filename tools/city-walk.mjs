@@ -1,4 +1,4 @@
-/* 大城三區試玩頁檢查：在真頁面（troy-city/play.html）裡按 D、F 從木馬廣場走到大街尾，記下錯誤、被抓次數，並替待命衛兵拍照。
+/* 大城試玩頁檢查：在真頁面（troy-city/play.html）裡按 D、F 從木馬廣場走到城門，記下錯誤、被抓次數，並替待命衛兵拍照。
  *
  *   node tools/city-walk.mjs [--seed 1] [--sigma .12] [--shots 資料夾] [--zone 1]
  * 時鐘和整關流程檢查（tools/flow-full.mjs）同一套：一格固定 1/60 秒，音訊節點照建但不播放。
