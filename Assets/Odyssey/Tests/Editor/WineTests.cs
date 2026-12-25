@@ -30,6 +30,15 @@ namespace Odyssey.Core.Tests
         }
 
         [Test]
+        public void PourDistance_StopsBeforeObstacle()
+        {
+            Assert.AreEqual(WineSkin.PourAhead, WineSkin.PourDistance(float.PositiveInfinity), 1e-5f, "前面沒東西照舊");
+            Assert.AreEqual(WineSkin.PourAhead, WineSkin.PourDistance(WineSkin.PourAhead + WineSkin.PuddleRadius), 1e-5f);
+            Assert.AreEqual(0.25f, WineSkin.PourDistance(0.7f), 1e-5f, "整灘留在石面前");
+            Assert.AreEqual(0f, WineSkin.PourDistance(0.3f), 1e-5f, "貼著石頭就倒在腳下，不會倒到身後");
+        }
+
+        [Test]
         public void WineSkin_TwoPours()
         {
             var w = new WineSkin();

@@ -14,7 +14,8 @@ public partial class BlindGameLoop
     public WineSkin Wine { get; } = new();
 
     const float WineReach = 1.2f;
-    const float PourAhead = 0.8f;
+    /// <summary>往前找障礙物的射線離腳底多高（公尺）：高過地面起伏，低於石面頂端。</summary>
+    const float PourProbeHeight = 0.5f;
     /// <summary>拿在手上時縮小一點，免得擋住視線。</summary>
     const float HeldWineScale = 0.6f;
     static readonly Color PuddleColor = new(0.32f, 0.05f, 0.08f);
@@ -155,13 +156,16 @@ public partial class BlindGameLoop
     {
         if (!Wine.Pour())
             return;
-        Vector3 at = PlayerPosition + FlatForward() * PourAhead;
+        Vector3 ahead = FlatForward();
+        bool blocked = Physics.Raycast(PlayerPosition + Vector3.up * PourProbeHeight, ahead, out RaycastHit hit,
+            WineSkin.PourAhead + WineSkin.PuddleRadius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        Vector3 at = PlayerPosition + ahead * WineSkin.PourDistance(blocked ? hit.distance : float.PositiveInfinity);
         at.y = CaveBuilder.GroundHeight(at);
         var mark = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         mark.name = "WinePuddle";
         Destroy(mark.GetComponent<Collider>());
         mark.transform.position = at + Vector3.up * 0.02f;
-        mark.transform.localScale = new Vector3(0.9f, 0.01f, 0.7f);
+        mark.transform.localScale = new Vector3(WineSkin.PuddleRadius * 2f, 0.01f, 0.7f);
         mark.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(PuddleColor);
         puddles.Add(new WinePuddle { Id = nextPuddleId++, At = at, Left = WineSkin.ScentSeconds, Mark = mark });
         SoundBus.Emit(SoundKind.Pour, at);
