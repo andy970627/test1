@@ -34,6 +34,13 @@ public static class PropMeshes
     public static Mesh QuiverBronze => Get("QuiverBronze", HandShapes.QuiverBronze);
     public static Mesh QuiverStrap => Get("QuiverStrap", HandShapes.QuiverStrap);
 
+    // 羊（C 批）
+    public static Mesh SheepBody(int i) => Get("SheepBody" + i % SheepShapes.Builds, () => SheepShapes.Body(i % SheepShapes.Builds));
+    public static Mesh SheepHead => Get("SheepHead", SheepShapes.Head);
+    public static Mesh SheepForelock => Get("SheepForelock", SheepShapes.Forelock);
+    public static Mesh SheepLeg => Get("SheepLeg", SheepShapes.Leg);
+    public static Mesh RamHorns => Get("RamHorns", SheepShapes.Horns);
+
     static Mesh Get(string name, System.Func<LowPolyShape> shape)
     {
         if (cache.TryGetValue(name, out var cached) && cached != null)
