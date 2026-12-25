@@ -207,7 +207,8 @@
       attacks.forEach(function (a, k) { if (a.at < now - 1) attacks.delete(k); });
       gate.gain.value = 1; gate.connect(ensureBus());
       collect = srcs;
-      try { play('impact', at, { pan: pan, gate: gate }); } finally { collect = null; }
+      // 卡住好幾秒才回來時，早就過去的命中聲不補響（否則會一口氣全部響）
+      try { if (at >= now - C.LATE_MAX) play('impact', at, { pan: pan, gate: gate }); } finally { collect = null; }
       attacks.set(id, { at: at, gate: gate, srcs: srcs });
     }
     function cancelImpact(id) {
@@ -225,7 +226,7 @@
     function tick() {
       if (!game) return;
       if (ended || game.over) return;            // 分出勝負後不再敲新的拍
-      var now = ctx.currentTime, bars = (game.T && game.T.BAR_BEATS) || 8;
+      var now = ctx.currentTime, bars = (game.T && (game.T.BAR || game.T.BAR_BEATS)) || 8;   // 規則的常數叫 BAR
       for (;;) {
         var t = Rules.beatTime(game, nextK);
         if (!(t <= now + C.LOOKAHEAD)) break;    // 寫成否定式：beatTime 給 NaN 時也會停
