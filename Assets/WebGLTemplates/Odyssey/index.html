@@ -72,7 +72,14 @@
 
   var script = document.createElement("script");
   script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+  function loadFailed() {
+    loading.style.display = "none";
+    showBanner("遊戲載入失敗，請檢查網路後重新整理頁面。", "error");
+  }
   script.onload = function () {
+    // 伺服器把缺檔回成一般網頁、或檔案壞掉時，會「下載成功」但沒有這個函式。
+    if (typeof createUnityInstance != "function")
+      return loadFailed();
     createUnityInstance(canvas, config, function (progress) {
       loadingFill.style.width = 100 * progress + "%";
     }).then(function (unityInstance) {
@@ -82,6 +89,8 @@
       showBanner(String(message), "error");
     });
   };
+  // 載入檔抓不到（斷線、404、被擋）時說清楚，不要只剩一片黑和停在 0% 的進度條。
+  script.onerror = loadFailed;
   document.body.appendChild(script);
 </script>
 </body>
