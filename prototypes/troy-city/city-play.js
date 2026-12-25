@@ -167,7 +167,7 @@
   }
 
   // ── 規則事件 ──
-  const STEP = { step_masked: ['踩在鼓點上', '#6FB3A6'], step_loud: ['這一步被聽到了', '#FF8A66'], dash: ['衝！', '#F2ECDD'], dash_miss: ['沒對準最響的那一擊', '#E9C46A'], hop: ['小衝', '#F2ECDD'], takedown: ['放倒', '#6FB3A6'], takedown_fail: ['時機不對', '#FF8A66'] };
+  const STEP = { step_masked: ['踩在鼓點上', '#6FB3A6'], step_loud: ['沒踩準，腳步聲傳出去了', '#FF8A66'], dash: ['衝！', '#F2ECDD'], dash_miss: ['沒對準最響的那一擊', '#E9C46A'], hop: ['小衝', '#F2ECDD'], takedown: ['放倒', '#6FB3A6'], takedown_fail: ['時機不對', '#FF8A66'] };
   function drain() {
     for (const e of game.drain()) {
       if (e.type === 'sfx') {
@@ -235,10 +235,10 @@
   // ── 介面 ──
   const beatC = $('beat'), bx = beatC.getContext('2d'), mapC = $('map'), mx = mapC.getContext('2d');
   const MAP = (function () {   // 只畫三區附近，北在上
-    const rs = Z.slice(1).map((z) => z.area), m = 6, x0 = Math.min(...rs.map((r) => r.x0)) - m, x1 = Math.max(...rs.map((r) => r.x1)) + m, z0 = Math.min(...rs.map((r) => r.z0)) - m, z1 = Math.max(...rs.map((r) => r.z1)) + m, s = 300 / (x1 - x0);
-    const base = document.createElement('canvas'); mapC.width = base.width = 300; mapC.height = base.height = Math.round((z1 - z0) * s);
+    const rs = Z.slice(1).map((z) => z.area), m = 6, MW = 400, x0 = Math.min(...rs.map((r) => r.x0)) - m, x1 = Math.max(...rs.map((r) => r.x1)) + m, z0 = Math.min(...rs.map((r) => r.z0)) - m, z1 = Math.max(...rs.map((r) => r.z1)) + m, s = MW / (x1 - x0);
+    const base = document.createElement('canvas'); mapC.width = base.width = MW; mapC.height = base.height = Math.round((z1 - z0) * s);
     const c = base.getContext('2d'), X = (x) => (x - x0) * s, Y = (z) => (z - z0) * s;
-    c.fillStyle = '#0B0F1A'; c.fillRect(0, 0, 300, base.height);
+    c.fillStyle = '#0B0F1A'; c.fillRect(0, 0, MW, base.height);
     c.fillStyle = '#232838'; for (const r of rs) c.fillRect(X(r.x0), Y(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s);
     c.fillStyle = '#05070D'; for (const r of level.shadows) c.fillRect(X(r.x0), Y(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s);
     c.fillStyle = '#7C8194'; for (const r of level.walls) c.fillRect(X(r.x0), Y(r.z0), Math.max(1, (r.x1 - r.x0) * s), Math.max(1, (r.z1 - r.z0) * s));

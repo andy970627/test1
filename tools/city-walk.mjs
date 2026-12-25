@@ -13,9 +13,9 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'prototypes'), SHOTS = arg('shots', ''), MAX_S = 900, MAX_FAILS = 20;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
-function driver({ worldSrc, botSrc, blSrc, seed, sigma, zone, every }) {
+function driver({ worldSrc, botSrc, blSrc, seed, sigma, zone, every, lookOn }) {
   const R = window.RissetRules, C = window.CityPlay, load = (s, ...n) => new Function(...n, 'return (' + s + ')');
-  const player = load(worldSrc)()(R, load(botSrc, 'R')(R), C.level, load(blSrc)()(C.level)), held = new Set(); let taps = [], me = null, lives = 0, lastE = -9, idle = 0, frames = 0;
+  const player = load(worldSrc)()(R, load(botSrc, 'R')(R), C.level, load(blSrc)()(C.level)), held = new Set(); let shotAt = 66, taps = [], me = null, lives = 0, lastE = -9, idle = 0, frames = 0;
   const ev = (type, code) => document.body.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
   const down = (c) => { if (!held.has(c)) { held.add(c); ev('keydown', c); } }, up = (c) => { if (held.delete(c)) ev('keyup', c); }, tap = (c) => { down(c); taps.push(c); };
   const draw = C.renderer.render.bind(C.renderer); C.renderer.render = (s, c) => { if (frames % every === 0) draw(s, c); };
@@ -34,12 +34,14 @@ function driver({ worldSrc, botSrc, blSrc, seed, sigma, zone, every }) {
     if (i.breath) down('Space'); else if (!taps.includes('Space')) up('Space');
     if (frames % 30 === 0) for (const q of g.guards) if (q.active === false && q.state !== 'down') {   // 看得到的待命衛兵，取最近的一次
       const m = Math.hypot(q.x - g.player.x, q.z - g.player.z);
-      if (m < 80 && sees(q, g.player)) { S.over += 0.5; if (!S.standby || m < S.standby.d) S.standby = { d: +m.toFixed(1), id: q.id, x: q.x, z: q.z, yaw: q.yaw, zone: d, px: g.player.x, pz: g.player.z, t: +g.time.toFixed(1) }; }
+      if (m < 80 && sees(q, g.player)) { S.over += 0.5; if (!S.standby || m < S.standby.d) { if (m < shotAt - 6) { shotAt = m; S.look = q.id; } S.standby = { d: +m.toFixed(1), id: q.id, x: q.x, z: q.z, yaw: q.yaw, zone: d, px: g.player.x, pz: g.player.z, t: +g.time.toFixed(1) }; } }
     }
     for (const z of C.level.zones) S.maxAwake = Math.max(S.maxAwake, g.guards.filter((q) => q.active !== false && q.state !== 'down' && q.zone === z.id).length);
   }
   document.querySelector(`#picks [data-z="${zone}"]`).click();
-  S.run = (n) => { for (let i = 0; i < n && !shown('done'); i++) { act(); window.__vc.tick(1 / 60); frames++; } const g = C.game; return { ...S, run: undefined, done: shown('done'), result: document.getElementById('result').textContent, t: g && +g.time.toFixed(1), x: g && +g.player.x.toFixed(1), z: g && +g.player.z.toFixed(1), errors: window.__vc.errors.slice(0, 5) }; };
+  S.run = (n) => { for (let i = 0; i < n && !shown('done') && !(S.look && lookOn); i++) { act(); window.__vc.tick(1 / 60); frames++; } const g = C.game; return { ...S, run: undefined, done: shown('done'), result: document.getElementById('result').textContent, t: g && +g.time.toFixed(1), x: g && +g.player.x.toFixed(1), z: g && +g.player.z.toFixed(1), errors: window.__vc.errors.slice(0, 5) }; };
+  // 轉頭看著某位衛兵拍一張（只動鏡頭，不動玩家）
+  S.aim = (id) => { const q = C.game.guards.find((o) => o.id === id), P = C.game.player, r = C.camera.rotation.clone(); C.camera.rotation.set(-0.02, Math.atan2(P.x - q.x, P.z - q.z), 0); frames = 0; C.renderer.render(C.scene, C.camera); S.look = null; return { r: [r.x, r.y, r.z], active: q.active !== false, d: Math.hypot(q.x - P.x, q.z - P.z) }; };
   S.snap = () => { frames = 0; window.CityPlay.renderer.render(C.scene, C.camera); };
 }
 
@@ -52,13 +54,15 @@ const t0 = Date.now(); await page.goto(`http://127.0.0.1:${srv.address().port}/t
 await page.waitForFunction(() => window.CityPlay, null, { timeout: 60000 }); const loadMs = Date.now() - t0;
 const shot = async (n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.evaluate(() => window.__walk && window.__walk.snap()); await page.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
 await shot('00-開始');
-await page.evaluate(driver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), seed: +arg('seed', 1), sigma: +arg('sigma', .12), zone: +arg('zone', 1), every: 30 });
-let s = null, seen = 0, k = 0;
+await page.evaluate(driver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), seed: +arg('seed', 1), sigma: +arg('sigma', .12), zone: +arg('zone', 1), every: 30, lookOn: !!SHOTS });
+let s = null, seen = 0, k = 0, nShot = 0; const standby = [];
+async function lookAt(id, tag) { const a = await page.evaluate((i) => window.__walk.aim(i), id); await page.screenshot({ path: path.join(SHOTS, `待命${tag}.png`) }); await page.evaluate((r) => window.CityPlay.camera.rotation.set(...r), a.r); standby.push([id, tag, a.active, +a.d.toFixed(1)]); }
 do {
   s = await page.evaluate((n) => window.__walk.run(n), 120); k++;
+  if (s.look && SHOTS) { const id = s.look; nShot++; await lookAt(id, nShot + 'a'); await page.evaluate(() => { for (let i = 0; i < 120; i++) window.__walk.run(1); }); await lookAt(id, nShot + 'b'); }
   if (s.zones.length !== seen) { seen = s.zones.length; await shot(`${k}-${s.zones[seen - 1]}`); } else if (k % 25 === 0) await shot(`${k}-途中`);
 } while (!s.done && s.t < MAX_S && s.fails.length < MAX_FAILS && !s.errors.length);
 await shot('99-結束');
 errors.push(...s.errors);
-console.log(JSON.stringify({ 走到底: s.done, 走過: s.zones, 結果: s.result, 被抓: s.fails, 最多同時醒著: s.maxAwake, 看得到的待命衛兵: s.standby, 看得到待命的秒數: s.over, 停在: [s.x, s.z, s.t], 載入毫秒: loadMs, 花的秒數: +((Date.now() - t0) / 1000).toFixed(0), 錯誤: errors }, null, 1));
+console.log(JSON.stringify({ 走到底: s.done, 走過: s.zones, 結果: s.result, 被抓: s.fails, 最多同時醒著: s.maxAwake, 看得到的待命衛兵: s.standby, 看得到待命的秒數: s.over, 待命照片: standby, 停在: [s.x, s.z, s.t], 載入毫秒: loadMs, 花的秒數: +((Date.now() - t0) / 1000).toFixed(0), 錯誤: errors }, null, 1));
 await b.close(); srv.close(); process.exit(s.done && !errors.length ? 0 : 1);
