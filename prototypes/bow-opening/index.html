@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<title>比箭開場：一箭</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500&display=swap">
+<style>
+:root {
+  --night: #120e0a; --line: #3a2d22; --bronze: #b98a4b; --lamp: #f0c27a; --ash: #d6c8b1; --dim: #b3a48c; --blood: #d0694d;
+  --display: "Noto Serif TC", "Songti TC", serif;
+  --body: "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+  --gutter-l: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--night); overflow: hidden; }
+body { color: var(--ash); font-family: var(--body); }
+.stage { position: relative; width: 100%; height: 100vh; height: 100svh; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+canvas#cv { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.hud { position: absolute; inset: 0; pointer-events: none; }
+/* 心跳：畫面邊緣一縮（定神窗裡照跳，不變暗） */
+.pulse { position: absolute; inset: 0; box-shadow: inset 0 0 90px 30px rgba(120, 26, 16, 1); opacity: 0; }
+.msg {
+  position: absolute; top: 9%; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--display); font-weight: 600;
+  font-size: clamp(18px, 2.6vw, 26px); line-height: 1.7; padding: 0 var(--gutter-r) 0 var(--gutter-l);
+  text-shadow: 0 1px 6px #000, 0 0 3px #000; text-wrap: balance; white-space: pre-line; transition: opacity .5s;
+}
+.hint { position: absolute; left: 0; right: 0; bottom: 24px; margin: 0 auto; font-size: 14px; color: var(--dim); text-shadow: 0 1px 4px #000; text-align: center; max-width: calc(100% - 300px); }
+.drawui { position: absolute; left: var(--gutter-l); bottom: 60px; width: 190px; background: rgba(14, 10, 7, .62); padding: 8px 10px; border-radius: 4px; }
+.drawui span { display: block; font-size: 14px; color: var(--dim); margin-bottom: 6px; }
+.drawui span.hold { color: var(--lamp); font-weight: 500; }
+.power { height: 8px; background: rgba(58, 45, 34, .85); }
+.power i { display: block; height: 100%; width: 0; background: var(--bronze); }
+.power i.full { background: var(--lamp); }
+/* 準心：外圈跟著心跳脹縮，定神窗裡收緊；下面四點數到第幾下，第一點是重的 */
+.heart { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 2px solid rgba(208, 80, 50, .95); box-shadow: 0 0 0 1px rgba(10, 7, 5, .6); box-sizing: border-box; will-change: transform; }
+.heart.hold { border-color: rgba(240, 194, 122, .95); border-width: 3px; }
+.dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(240, 194, 122, .8); }
+.pips { position: absolute; left: 50%; top: calc(50% + 64px); transform: translateX(-50%); display: flex; gap: 9px; align-items: center; background: rgba(10, 7, 5, .72); padding: 5px 10px; border-radius: 12px; }
+.pips i { width: 6px; height: 6px; border-radius: 50%; background: rgba(214, 200, 177, .3); }
+.pips i:first-child { width: 12px; height: 12px; }
+.pips i.on { background: var(--blood); }
+.pips i.on:first-child { background: var(--lamp); }
+.cue { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); margin: 0; font-family: var(--display); font-weight: 900; font-size: 18px; color: var(--blood); text-shadow: 0 1px 6px #000, 0 0 3px #000; opacity: 0; transition: opacity .15s; white-space: nowrap; }
+.cue.on { opacity: 1; }
+/* 箭飛行：主題 12 個音，穿過一孔亮一個 */
+.theme { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); margin: 0; display: flex; gap: 10px; background: rgba(14, 10, 7, .62); padding: 6px 14px; border-radius: 4px; font-family: var(--display); font-size: 17px; color: rgba(179, 164, 140, .5); }
+.theme b { font-weight: 600; transition: color .2s, transform .2s; }
+.theme b.on { color: var(--lamp); transform: translateY(-3px); }
+.holdbtn {
+  position: absolute; right: var(--gutter-r); bottom: max(22px, env(safe-area-inset-bottom, 0px)); width: 104px; height: 104px; border-radius: 50%;
+  border: 2px solid var(--bronze); background: rgba(42, 32, 24, .78); color: var(--lamp); font: 500 16px var(--body); pointer-events: auto; touch-action: none;
+}
+.holdbtn.on { background: rgba(185, 138, 75, .45); }
+/* 開場、暫停、字卡：蓋住整個畫面 */
+.sheet { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 14px; background: rgba(8, 6, 4, .78); padding: 20px; text-align: center; z-index: 3; }
+.sheet h1 { font-family: var(--display); font-weight: 900; font-size: clamp(36px, 7vw, 60px); margin: 0; color: var(--lamp); letter-spacing: .12em; }
+.sheet p { margin: 0; font-size: clamp(16px, 2.2vw, 19px); line-height: 1.8; max-width: 34em; }
+.sheet .small { color: var(--dim); font-size: 14px; }
+.btn { font: 500 17px var(--body); color: var(--night); background: var(--lamp); border: 0; padding: 11px 28px; border-radius: 3px; cursor: pointer; text-decoration: none; margin-top: 8px; }
+.btn.alt { background: transparent; color: var(--lamp); border: 1px solid var(--bronze); }
+.card { background: rgba(6, 4, 3, .88); cursor: pointer; animation: fade .9s ease-out; }
+.card p { font-family: var(--display); font-weight: 600; font-size: clamp(20px, 3.4vw, 30px); }
+.again { background: none; border: 0; color: var(--dim); font: 14px var(--body); text-decoration: underline; text-underline-offset: 4px; padding: 12px; cursor: pointer; }
+@keyframes fade { from { opacity: 0; } }
+.debug { position: absolute; right: 10px; top: 10px; margin: 0; font: 12px/1.5 ui-monospace, monospace; background: rgba(0, 0, 0, .6); padding: 6px 8px; white-space: pre; }
+:focus-visible { outline: 2px solid var(--ash); outline-offset: 3px; }
+@media (max-width: 700px) {
+  .hint { bottom: 142px; max-width: calc(100% - 32px); }
+  .drawui { width: 140px; }
+  .theme { gap: 5px; font-size: 14px; bottom: 142px; }
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="cv" aria-label="奧德修斯的大廳：十二把斧頭排成一列"></canvas>
+  <div class="hud">
+    <div class="pulse" id="pulse"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <div class="heart" id="heartRing" hidden></div>
+    <div class="dot" id="dot" hidden></div>
+    <div class="pips" id="pips" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p class="cue" id="cue"></p>
+    <div class="drawui" id="drawUI" hidden><span id="drawLabel"></span><div class="power"><i id="powerBar"></i></div></div>
+    <p class="theme" id="theme" hidden aria-label="主題的十二個音"></p>
+    <p class="hint" id="hint"></p>
+    <button class="holdbtn" id="holdBtn" type="button" hidden>按住</button>
+    <pre class="debug" id="debug" hidden></pre>
+  </div>
+  <div class="sheet" id="intro">
+    <h1>比箭</h1>
+    <p id="how"></p>
+    <button type="button" class="btn" id="btnStart">開始</button>
+    <span class="small">建議戴耳機</span>
+  </div>
+  <div class="sheet" id="pause" hidden>
+    <p>暫停</p>
+    <button type="button" class="btn" id="btnResume">繼續</button>
+    <button type="button" class="btn alt btnHub">回總首頁</button>
+  </div>
+  <div class="sheet card" id="card" hidden>
+    <p>弓弦響了。箭穿過十二把斧頭，飛出門外。<br>乞丐扯下破衣，站上門檻，把箭倒在腳邊。<br>求婚者這才認出他是誰。</p>
+    <a class="btn" id="next" href="../hall-archer/index.html">進入大廳</a>
+    <button type="button" class="again" id="btnAgain">再射一次</button>
+  </div>
+</div>
+
+<script src="../nav.js"></script>
+<script src="../troy-prologue/vendor/three.min.js"></script><!-- Three.js r128 本地檔 -->
+<script src="rules.js"></script>
+<script src="audio.js"></script>
+<script>
+(() => {
+  const R = window.BowOpeningRules, T = R.TUNING, H = T.shootHeight;
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), cv = $('cv');
+  const ui = {
+    msg: $('msg'), hint: $('hint'), hold: $('holdBtn'), drawUI: $('drawUI'), drawLabel: $('drawLabel'), power: $('powerBar'),
+    heart: $('heartRing'), dot: $('dot'), pips: $('pips'), cue: $('cue'), pulse: $('pulse'), theme: $('theme'),
+    intro: $('intro'), pause: $('pause'), card: $('card'), debug: $('debug'),
+  };
+  // 網址參數：?mute=1 總音量 0；?bot=1 程式玩家自己玩到字卡；?debug=1 顯示判定數字
+  const Q = new URLSearchParams(location.search), flag = k => Q.has(k) && Q.get(k) !== '0';
+  const MUTE = flag('mute'), BOT = flag('bot'), DEBUG = flag('debug');
+  if (!window.THREE) { ui.intro.hidden = true; ui.msg.textContent = '畫面無法載入。'; return; }
+
+  // ================================================================ 聲音（audio.js；時間全部跟著規則）
+  // 遊戲時鐘 clock：聲音開始之後 = 音訊時間 − offset，所以規則算的心跳時刻可以直接排進音訊時鐘。
+  let ac = null, snd = null, offset = null, clock = 0;
+  function audio() {
+    if (!ac) {
+      try {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        snd = window.BowOpeningAudio.createAudio(ac, { rules: R, mute: MUTE, log: DEBUG || BOT });
+      } catch (e) { ac = null; snd = null; }
+    }
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  }
+  const sounding = () => !!(snd && ac.state === 'running');
+  const sfx = new Proxy({}, { get: (_, k) => (...a) => { if (sounding()) snd.sfx[k](...a); } });
+  let acWasRunning = false;
+  function nextClock(dt) {
+    const running = sounding();
+    if (running) {
+      // 音訊剛開始，或中途被系統停掉又恢復：重新對齊，聲音才和畫面、判定對得上
+      if (offset === null || !acWasRunning) offset = ac.currentTime - clock;
+      clock = Math.max(clock, ac.currentTime - offset);
+    } else clock += dt;
+    acWasRunning = running;
+    return clock;
+  }
+
+  // ================================================================ three.js 場景（大廳、斧頭、人物、箭、弓與手：複製自 prototypes/bow-risset/index.html）
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+  renderer.autoClear = false;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x080604);
+  scene.fog = new THREE.FogExp2(0x0b0805, 0.028);
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.02, 80);
+  camera.rotation.order = 'YXZ';
+
+  // 前景（弓與手）用另一台相機，視角固定，不跟著瞄準拉近
+  const vScene = new THREE.Scene();
+  const vCam = new THREE.PerspectiveCamera(58, 1, 0.01, 5);
+
+  function canvasTex(w, h, draw, repeatX, repeatY) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeatX || 1, repeatY || 1); t.anisotropy = 4; return t;
+  }
+  const rnd = R.createRng(20); // 佈景固定，每次一樣
+  const plankTex = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#3a291b'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 8; i++) {
+      const x = i * 64, tone = 40 + rnd() * 22;
+      g.fillStyle = `rgb(${tone + 18},${tone + 2},${tone - 14})`; g.fillRect(x + 1, 0, 62, h);
+      for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(20,12,6,${.06 + rnd() * .1})`; g.fillRect(x + rnd() * 62, 0, 1 + rnd() * 2, h); }
+      g.fillStyle = '#1a120b'; g.fillRect(x, 0, 2, h); g.fillRect(x, (rnd() * h) | 0, 64, 2);
+    }
+  }, 4, 10);
+  const wallTex = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#4a3a2a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2200; i++) { const v = rnd(); g.fillStyle = `rgba(${v > .5 ? '90,72,52' : '24,18,12'},${.12 + rnd() * .2})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 2 + rnd() * 4); }
+    g.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 3);
+  }, 6, 2);
+  const glowTex = canvasTex(128, 128, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    r.addColorStop(0, 'rgba(255,240,200,1)'); r.addColorStop(.25, 'rgba(255,180,90,.8)'); r.addColorStop(.6, 'rgba(220,100,30,.25)'); r.addColorStop(1, 'rgba(200,80,20,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  });
+
+  const M = {
+    floor: new THREE.MeshStandardMaterial({ map: plankTex, roughness: .9 }),
+    wall: new THREE.MeshStandardMaterial({ map: wallTex, roughness: 1, color: 0xb8a088 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1 }),
+    beam: new THREE.MeshStandardMaterial({ color: 0x2b1d12, roughness: .9 }),
+    column: new THREE.MeshStandardMaterial({ color: 0x5a2f1c, roughness: .7 }),   // 塗了紅的木柱
+    stone: new THREE.MeshStandardMaterial({ color: 0x5a5046, roughness: 1 }),
+    earth: new THREE.MeshStandardMaterial({ color: 0x241a11, roughness: 1 }),
+    haft: new THREE.MeshStandardMaterial({ color: 0x5b4028, roughness: .8 }),
+    bronze: new THREE.MeshStandardMaterial({ color: 0xc08a48, metalness: .55, roughness: .38 }),
+    table: new THREE.MeshStandardMaterial({ color: 0x4a321f, roughness: .8 }),
+    skin: new THREE.MeshStandardMaterial({ color: 0xa06a48, roughness: .8 }),
+    hair: new THREE.MeshStandardMaterial({ color: 0x1d140d, roughness: 1 }),
+  };
+  const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  const cyl = (r1, r2, h, m, seg) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 12), m);
+
+  // 大廳：x -6 … 6，z +4 … -26
+  const HALL_W = 12, Z0 = 4, Z1 = T.doorZ;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(HALL_W, Z0 - Z1), M.floor);
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, (Z0 + Z1) / 2); scene.add(floor);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HALL_W, Z0 - Z1), M.dark);
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 6.5, (Z0 + Z1) / 2); scene.add(ceil);
+  for (const sx of [-1, 1]) {
+    const w = box(.4, 6.5, Z0 - Z1, M.wall); w.position.set(sx * (HALL_W / 2 + .2), 3.25, (Z0 + Z1) / 2); scene.add(w);
+  }
+  const back = box(HALL_W, 6.5, .4, M.wall); back.position.set(0, 3.25, Z0 + .2); scene.add(back);
+  // 盡頭的門：門外的庭院有火光
+  for (const sx of [-1, 1]) { const p = box(5.2, 6.5, .5, M.wall); p.position.set(sx * 3.4, 3.25, Z1 - .25); scene.add(p); }
+  const lintel = box(1.6, 3.6, .5, M.wall); lintel.position.set(0, 4.7, Z1 - .25); scene.add(lintel);
+  for (const sx of [-1, 1]) { const j = box(.18, 2.9, .6, M.beam); j.position.set(sx * .89, 1.45, Z1 - .25); scene.add(j); }
+  const yard = new THREE.Mesh(new THREE.PlaneGeometry(6, 5), new THREE.MeshBasicMaterial({ color: 0x6a3a18, fog: false }));
+  yard.position.set(0, 2.2, Z1 - 3.5); scene.add(yard);
+  const yardGround = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 1 }));
+  yardGround.rotation.x = -Math.PI / 2; yardGround.position.set(0, 0, Z1 - 2.2); scene.add(yardGround);
+  // 屋樑
+  for (let z = Z0 - 1; z > Z1; z -= 3) { const b = box(HALL_W, .3, .35, M.beam); b.position.set(0, 6.2, z); scene.add(b); }
+  // 柱子
+  for (const sx of [-1, 1]) for (const z of [1.5, -4.5, -10.5, -16.5, -22.5]) {
+    const c = cyl(.22, .26, 6.3, M.column, 16); c.position.set(sx * 3.7, 3.15, z); scene.add(c);
+    const base = cyl(.36, .4, .2, M.stone, 16); base.position.set(sx * 3.7, .1, z); scene.add(base);
+    const cap = box(.6, .18, .6, M.beam); cap.position.set(sx * 3.7, 6.2, z); scene.add(cap);
+  }
+  // 斧頭的溝
+  const trenchLen = T.axeCount * T.axeSpacing + 1.4, trenchZ = -(T.axeFirst + (T.axeCount - 1) * T.axeSpacing / 2);
+  const trench = new THREE.Mesh(new THREE.PlaneGeometry(.34, trenchLen), new THREE.MeshBasicMaterial({ color: 0x080503 }));
+  trench.rotation.x = -Math.PI / 2; trench.position.set(0, .004, trenchZ); scene.add(trench);
+  for (const sx of [-1, 1]) { const m = box(.2, .035, trenchLen, M.earth); m.position.set(sx * .27, .018, trenchZ); scene.add(m); }
+
+  // 火光：灶火、油燈、門外
+  const flames = [];
+  function flame(x, y, z, size, light) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+    sp.position.set(x, y, z); sp.scale.set(size, size * 1.3, 1); scene.add(sp);
+    const f = { sp, size, light, base: light ? light.intensity : 0, ph: rnd() * 10 };
+    flames.push(f); return f;
+  }
+  scene.add(new THREE.HemisphereLight(0x5a4030, 0x120c08, .55));
+  // 灶（大廳右側）
+  const hearthLight = new THREE.PointLight(0xff8a3a, 3.2, 16, 1.6); hearthLight.position.set(4.6, 1.1, -9); scene.add(hearthLight);
+  const hearth = cyl(.9, 1, .25, M.stone, 24); hearth.position.set(4.6, .125, -9); scene.add(hearth);
+  const embers = cyl(.7, .7, .05, new THREE.MeshBasicMaterial({ color: 0x8a2a08 }), 20); embers.position.set(4.6, .27, -9); scene.add(embers);
+  flame(4.6, .8, -9, 1.5, hearthLight); flame(4.4, .55, -8.8, .9); flame(4.8, .6, -9.2, .8);
+  // 油燈架
+  const lampL = new THREE.PointLight(0xffb066, 1.7, 11, 1.7); lampL.position.set(-1.5, 2.0, -5); scene.add(lampL);
+  const lampR = new THREE.PointLight(0xffb066, 1.5, 11, 1.7); lampR.position.set(1.5, 2.0, -15); scene.add(lampR);
+  for (const [x, z, l] of [[-1.5, -5, lampL], [1.5, -15, lampR], [1.5, -3, null], [-1.5, -13, null], [-1.5, -20.5, null], [1.5, -20.5, null]]) {
+    const pole = cyl(.025, .035, 1.75, M.bronze); pole.position.set(x, .875, z); scene.add(pole);
+    const bowl = cyl(.13, .05, .08, M.bronze, 14); bowl.position.set(x, 1.79, z); scene.add(bowl);
+    flame(x, 1.93, z, .42, l);
+  }
+  const doorLight = new THREE.PointLight(0xff9a50, 2.2, 10, 1.6); doorLight.position.set(0, 2, Z1 - 1.5); scene.add(doorLight);
+  flame(1.6, .9, Z1 - 3.4, 1.4, doorLight);
+
+  // ---------------------------------------------------------------- 斧頭
+  const axeGroup = new THREE.Group(); scene.add(axeGroup);
+  const axes = [];
+  function buildAxes() {
+    const r = T.holeRadius, R0 = r + .065, bw = T.plateHalf - .02, bh = .17;
+    const shape = new THREE.Shape();
+    const a = Math.PI / 3;
+    shape.moveTo(R0 * Math.cos(a), R0 * Math.sin(a));
+    shape.absarc(0, 0, R0, a, Math.PI - a, false);
+    shape.quadraticCurveTo(-bw * .45, R0 * .5, -bw, bh);
+    shape.quadraticCurveTo(-bw - .05, 0, -bw, -bh);
+    shape.quadraticCurveTo(-bw * .45, -R0 * .5, R0 * Math.cos(Math.PI + a), R0 * Math.sin(Math.PI + a));
+    shape.absarc(0, 0, R0, Math.PI + a, 2 * Math.PI - a, false);
+    shape.quadraticCurveTo(bw * .45, -R0 * .5, bw, -bh);
+    shape.quadraticCurveTo(bw + .05, 0, bw, bh);
+    shape.quadraticCurveTo(bw * .45, R0 * .5, R0 * Math.cos(a), R0 * Math.sin(a));
+    const hole = new THREE.Path(); hole.absarc(0, 0, r, 0, Math.PI * 2, true); shape.holes.push(hole);
+    const headGeo = new THREE.ExtrudeGeometry(shape, { depth: .022, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 1, curveSegments: 40 });
+    headGeo.translate(0, 0, -.011);
+    const rimGeo = new THREE.TorusGeometry(r + .004, .009, 8, 48);
+    const haftLen = H - R0 + .02;
+    for (let i = 0; i < T.axeCount; i++) {
+      const g = new THREE.Group(); g.position.set(0, 0, R.axeZ(i));
+      const head = new THREE.Mesh(headGeo, M.bronze); head.position.y = H; g.add(head);
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xd9a35a, metalness: .5, roughness: .3, emissive: 0xffc070, emissiveIntensity: 0 });
+      const rim = new THREE.Mesh(rimGeo, rimMat); rim.position.y = H; g.add(rim);
+      const haft = cyl(.022, .026, haftLen, M.haft, 8); haft.position.y = haftLen / 2 - .05; g.add(haft);
+      axeGroup.add(g);
+      axes.push({ g, rimMat, lit: 0 });
+    }
+  }
+
+  // ---------------------------------------------------------------- 人物
+  const cloaks = [0x6b2a3a, 0x7a3b1c, 0x8a7a5a, 0x3e3a5c, 0x8c5a2a, 0x5c1e1e, 0x9a8c70, 0x4a2f4f];
+  function person(cloak, standing) {
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+    const cm = new THREE.MeshStandardMaterial({ color: cloak, roughness: .95 });
+    const seatY = standing ? .95 : .48;
+    if (standing) { const legs = cyl(.17, .2, .95, cm, 10); legs.position.y = .47; g.add(legs); }
+    else {
+      const thigh = box(.32, .14, .42, cm); thigh.position.set(0, .5, .16); g.add(thigh);
+      const shin = box(.28, .48, .14, cm); shin.position.set(0, .24, .36); g.add(shin);
+    }
+    const torso = cyl(.16, .24, .66, cm, 12); torso.position.y = .33; body.add(torso);
+    body.position.y = seatY;
+    const headG = new THREE.Group(); headG.position.y = .74; body.add(headG);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.11, 14, 10), M.skin); headG.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(.118, 14, 8, 0, Math.PI * 2, 0, Math.PI * .55), M.hair); hair.position.y = .01; hair.rotation.x = -.25; headG.add(hair);
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), M.hair); beard.position.set(0, -.08, .06); beard.scale.set(1, .8, .7); headG.add(beard);
+    for (const sx of [-1, 1]) {
+      const arm = cyl(.045, .05, .5, cm, 8); arm.position.set(sx * .2, .38, .12); arm.rotation.x = -1.0; arm.rotation.z = sx * .15; body.add(arm);
+    }
+    return { g, body, headG, seatY };
+  }
+  const suitors = [];
+  const chairM = M.table;
+  [-1, 1].forEach(sx => {
+    for (let k = 0; k < 7; k++) {
+      const z = -2.6 - k * 2.4 - (sx > 0 ? 1.1 : 0);
+      const p = person(cloaks[(k * 3 + (sx > 0 ? 1 : 0)) % cloaks.length], false);
+      p.g.position.set(sx * 2.45, 0, z);
+      p.g.rotation.y = sx < 0 ? Math.PI / 2 - .35 : -(Math.PI / 2 - .35);
+      scene.add(p.g);
+      const seat = box(.46, .06, .46, chairM); seat.position.set(0, .45, .02); p.g.add(seat);
+      const backr = box(.46, .55, .05, chairM); backr.position.set(0, .75, -.22); backr.rotation.x = -.15; p.g.add(backr);
+      const tbl = box(.5, .05, .42, M.table); tbl.position.set(sx * 1.85, .62, z + .2); scene.add(tbl);
+      const leg = cyl(.03, .03, .6, M.table, 6); leg.position.set(sx * 1.85, .3, z + .2); scene.add(leg);
+      const cup = cyl(.05, .035, .08, M.bronze, 10); cup.position.set(sx * 1.85 + .1, .69, z + .1); scene.add(cup);
+      const bread = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshStandardMaterial({ color: 0x8a6030, roughness: 1 }));
+      bread.scale.y = .5; bread.position.set(sx * 1.85 - .1, .67, z + .28); scene.add(bread);
+      // 起鬨前舉起的酒杯（世界內暗示：有人舉杯，起鬨就要來了）
+      const raised = new THREE.Group(); raised.visible = false; p.body.add(raised);
+      const rArm = cyl(.045, .05, .55, new THREE.MeshStandardMaterial({ color: cloaks[(k * 3 + (sx > 0 ? 1 : 0)) % cloaks.length], roughness: .95 }), 8);
+      rArm.position.set(.2, .78, .05); rArm.rotation.z = -.2; raised.add(rArm);
+      const rCup = cyl(.06, .04, .1, new THREE.MeshStandardMaterial({ color: 0xc08a48, metalness: .55, roughness: .3, emissive: 0xffb050, emissiveIntensity: .6 }), 10);
+      rCup.position.set(.26, 1.08, .05); raised.add(rCup);
+      suitors.push({ ...p, raised, ph: rnd() * 10, laugh: 0, rate: 11 + rnd() * 5 });
+    }
+  });
+  // 特勒馬科斯：站在斧頭旁，手持長矛
+  const tele = person(0xb8aa8a, true);
+  tele.g.position.set(1.45, 0, -4.2); tele.g.rotation.y = -1.0; scene.add(tele.g);
+  const spear = cyl(.015, .015, 2.3, M.haft, 6); spear.position.set(.28, 1.15, .1); tele.g.add(spear);
+  const spearTip = new THREE.Mesh(new THREE.ConeGeometry(.03, .16, 6), M.bronze); spearTip.position.set(.28, 2.38, .1); tele.g.add(spearTip);
+
+  // ---------------------------------------------------------------- 飛行的箭（世界裡）
+  function makeArrow(scale) {
+    const g = new THREE.Group();
+    const shaftM = new THREE.MeshStandardMaterial({ color: 0x9a7a52, roughness: .7 });
+    const shaft = cyl(.005, .005, .78, shaftM, 6); shaft.rotation.x = Math.PI / 2; shaft.position.z = .39; g.add(shaft);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(.012, .06, 6), M.bronze); tip.rotation.x = -Math.PI / 2; tip.position.z = -.02; g.add(tip);
+    const fM = new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 1, side: THREE.DoubleSide });
+    for (let i = 0; i < 3; i++) {
+      const holder = new THREE.Group(); holder.rotation.z = i * Math.PI * 2 / 3;
+      const ff = new THREE.Mesh(new THREE.PlaneGeometry(.12, .03), fM);
+      ff.rotation.y = Math.PI / 2; ff.position.set(0, .017, .7); holder.add(ff); g.add(holder);
+    }
+    g.scale.setScalar(scale || 1);
+    return g;
+  }
+  const worldArrow = makeArrow(1); worldArrow.visible = false; scene.add(worldArrow);
+  const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
+
+  // 對準時 12 孔連成一道光的通道（世界內暗示「視線」）：孔的金邊依預測彈道穿過的孔數亮起，全部穿過時多一道細光
+  const beamLen = (T.axeCount - 1) * T.axeSpacing + .6;
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, beamLen, 8, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffd890, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  beam.rotation.x = Math.PI / 2; beam.position.set(0, H, -(T.axeFirst + (T.axeCount - 1) * T.axeSpacing / 2)); beam.visible = false; scene.add(beam);
+
+  // 起鬨丟過來的骨頭
+  const bone = new THREE.Group(); bone.visible = false; scene.add(bone);
+  { const bm = new THREE.MeshStandardMaterial({ color: 0xd8ccb0, roughness: .8 });
+    const shaft = cyl(.018, .018, .22, bm, 6); shaft.rotation.z = Math.PI / 2; bone.add(shaft);
+    for (const sx of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), bm); k.position.x = sx * .11; bone.add(k); } }
+  const boneFly = { on: false, t: 0, dur: .5, from: new THREE.Vector3(), to: new THREE.Vector3() };
+
+  // ---------------------------------------------------------------- 前景：弓、弦、箭、雙手
+  vScene.add(new THREE.AmbientLight(0x6a4a34, .55));
+  const vLight = new THREE.PointLight(0xffa860, 1.6, 4, 1.5); vLight.position.set(.7, .3, .2); vScene.add(vLight);
+  const vRim = new THREE.DirectionalLight(0xff9050, .5); vRim.position.set(-.5, .4, -1); vScene.add(vRim);
+  const bowG = new THREE.Group(); vScene.add(bowG);
+  const bowM = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: .45, metalness: .1 });
+  const hornM = new THREE.MeshStandardMaterial({ color: 0xcdb894, roughness: .4 });
+  let bowMesh = null;
+  const BOW_L = .64;
+  const gripWrap = cyl(.02, .02, .12, new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 1 }), 10); bowG.add(gripWrap);
+  const tipTop = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), hornM), tipBot = tipTop.clone(); bowG.add(tipTop, tipBot);
+  const UP = new THREE.Vector3(0, 1, 0);
+  const stringM = new THREE.MeshBasicMaterial({ color: 0xe8dcc4 });
+  const strA = cyl(.0016, .0016, 1, stringM, 4), strB = strA.clone(); bowG.add(strA, strB);
+  function seg(mesh, a, b) {
+    tmpV.copy(b).sub(a); const len = Math.max(1e-4, tmpV.length());
+    mesh.position.copy(a).addScaledVector(tmpV, .5); mesh.scale.set(1, len, 1);
+    mesh.quaternion.setFromUnitVectors(UP, tmpV.normalize());
+  }
+  const vArrow = makeArrow(1); bowG.add(vArrow);
+  const handM = new THREE.MeshStandardMaterial({ color: 0x9a6444, roughness: .75 });
+  const sleeveM = new THREE.MeshStandardMaterial({ color: 0x5a4a38, roughness: 1 });   // 乞丐的破衣
+  const leftHand = new THREE.Group(); vScene.add(leftHand);
+  { const fist = box(.07, .1, .07, handM); leftHand.add(fist); const thumb = box(.025, .05, .03, handM); thumb.position.set(.035, .03, .02); leftHand.add(thumb); }
+  const leftArm = cyl(.03, .042, 1, sleeveM, 8); vScene.add(leftArm);
+  const rightHand = new THREE.Group(); vScene.add(rightHand);
+  { const fist = box(.05, .065, .07, handM); rightHand.add(fist); for (let i = 0; i < 3; i++) { const f = box(.012, .02, .045, handM); f.position.set(-.035, .025 - i * .022, -.02); rightHand.add(f); } }
+  const rightArm = cyl(.026, .034, 1, sleeveM, 8); vScene.add(rightArm);
+
+  function bowPoint(t, c, ly) { return new THREE.Vector3(0, t * ly, c * t * t + .02 * (1 - t * t)); }
+  let lastBowKey = '', bowTremble = 0;
+  const vTop = new THREE.Vector3(), vBot = new THREE.Vector3(), vNock = new THREE.Vector3(), vFree = new THREE.Vector3();
+  // pose: 0 上弦姿勢、1 瞄準姿勢；tension 0..1；pull 0..1
+  function updateViewmodel(pose, tension, pull, showArrow, sway, t) {
+    const strung = tension >= 1;
+    const c = strung ? .13 + .1 * pull : -.11 + .24 * tension;   // 反曲弓：沒上弦時弓臂往外翻
+    const ly = BOW_L * (1 - .05 * pull);
+    const key = c.toFixed(3) + ly.toFixed(3);
+    if (key !== lastBowKey) {
+      lastBowKey = key;
+      const pts = []; for (let i = 0; i <= 16; i++) pts.push(bowPoint(-1 + i / 8, c, ly));
+      if (bowMesh) { bowG.remove(bowMesh); bowMesh.geometry.dispose(); }
+      bowMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, .013, 6, false), bowM); bowG.add(bowMesh);
+    }
+    vTop.copy(bowPoint(1, c, ly)); vBot.copy(bowPoint(-1, c, ly));
+    tipTop.position.copy(vTop); tipBot.position.copy(vBot);
+    gripWrap.position.set(0, 0, .02);
+    // 姿勢：上弦時弓斜放低、靠中間；瞄準時立在左前方
+    const lerp = (a, b) => a + (b - a) * pose;
+    const sw = sway || { yaw: 0, pitch: 0 };
+    // 重心跳：弓臂一震
+    const tr = bowTremble ? bowTremble * (.006 * Math.sin(t * 71) + .004 * Math.sin(t * 113)) : 0;
+    bowG.position.set(lerp(.06, -.13) + sw.yaw * 4 + tr, lerp(-.36, -.12) + sw.pitch * 4 + tr * .6, lerp(-1.0, -.72));
+    bowG.rotation.set(lerp(-.55, 0), 0, lerp(1.25, .06) + tr * 6);
+    if (strung) {
+      vNock.set(0, 0, c + .3 * pull);
+      seg(strA, vTop, vNock); seg(strB, vNock, vBot);
+    } else {
+      // 弦掛在下端，右手把弦往上端拉
+      vFree.set(.0, ly * (.55 + .4 * tension), c + .02 + .06 * (1 - tension));
+      seg(strA, vBot, vFree); strB.visible = false;
+    }
+    strB.visible = strung;
+    vArrow.visible = showArrow;
+    if (showArrow) { vArrow.position.set(-.024, .004, vNock.z - .78); vArrow.rotation.set(0, 0, 0); }
+    // 手
+    bowG.updateMatrixWorld();
+    leftHand.position.set(0, 0, .02).applyMatrix4(bowG.matrixWorld); leftHand.quaternion.copy(bowG.quaternion);
+    const hold = strung ? vNock.clone().add(new THREE.Vector3(.012, -.01, .03)) : vFree.clone().add(new THREE.Vector3(.02, 0, .03));
+    rightHand.position.copy(hold.applyMatrix4(bowG.matrixWorld)); rightHand.quaternion.copy(bowG.quaternion);
+    const shake = Math.sin(t * 40) * .002 * (strung ? 0 : tension);
+    rightHand.position.x += shake;
+    seg(leftArm, leftHand.position, tmpV2.set(lerp(-.1, -.32), lerp(-.75, -.6), lerp(-.55, -.3)));
+    // 右前臂只露一小截，往右下方伸出
+    tmpV.set(.04, -.13, .03).applyQuaternion(bowG.quaternion).add(rightHand.position);
+    seg(rightArm, rightHand.position.clone(), tmpV.clone());
+  }
+
+  // ================================================================ 遊戲狀態（規則在 rules.js）
+  let round = null, started = false, paused = false, pausedAt = 0, time = 0, fov = 55, seat = 0;
+  let flightDoneAt = 0, cardAt = 0, msgTimer = 0, cueTimer = 0, lastShot = '';
+  const input = { down: false, skip: false, look: { yaw: 0, pitch: 0 } };
+  let locked = false, touchUI = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  let bot = BOT ? R.createBot() : null;
+
+  function say(text, sec) { ui.msg.textContent = text; ui.msg.style.opacity = 1; msgTimer = sec; }
+  function cue(text, sec) { ui.cue.textContent = text; ui.cue.classList.add('on'); cueTimer = sec; }
+  function buildTheme() {
+    ui.theme.textContent = '';
+    R.THEME12.notes.forEach(n => { const b = document.createElement('b'); b.textContent = n.name.replace(/\d/, ''); ui.theme.appendChild(b); });
+  }
+  function showHow() {
+    ui.intro.querySelector('#how').innerHTML = (touchUI ? '拖曳畫面瞄準，按住右下的圓鈕拉弓。' : '移動滑鼠瞄準，按住左鍵或空白鍵拉弓。')
+      + '<br>心跳每四下有一下特別重，聽到那一下就放開。<br>一箭穿過十二把斧頭的孔。';
+  }
+  function refreshHud() {
+    const ph = round.phase, aim = ph === 'aim', str = ph === 'string';
+    ui.drawUI.hidden = !(aim || str) || !started;
+    ui.heart.hidden = ui.dot.hidden = ui.pips.hidden = !aim;
+    ui.hold.hidden = !touchUI || !started || !(aim || str);
+    ui.theme.hidden = ph !== 'flight';
+    ui.hint.textContent = !started || bot ? '' : ph === 'story' ? '按一下跳到下一句'
+      : (aim || str) && !touchUI && !locked ? '點一下畫面鎖住滑鼠（Esc 放開）' : '';
+  }
+  function clearShot() {
+    worldArrow.visible = false; bone.visible = false; boneFly.on = false;
+    axes.forEach(a => { a.lit = 0; });
+    buildTheme();
+  }
+  function begin() {
+    if (started) return;
+    started = true; ui.intro.hidden = true; audio();
+    round = R.createRound({}, BOT ? R.createRng(1) : Math.random, clock);
+    lock(); refreshHud();
+  }
+  function again() {
+    ui.card.hidden = true;
+    R.shootAgain(round); clearShot(); release(); input.skip = false;
+    if (BOT) bot = R.createBot();
+    lock(); refreshHud();
+  }
+  function goNext() { if (!ui.card.hidden && performance.now() - cardAt > 800) location.href = $('next').href; }
+
+  function onEvents(evs) {
+    for (const e of evs) {
+      if (e.type === 'story') say(e.text, T.storyLine - .3);
+      else if (e.type === 'stringStart') say(e.text, 30);
+      else if (e.type === 'strung') { sfx.swallow(); sfx.thunder(); say(e.text + '\n聽心跳：每四下，有一下特別重。', 6); }
+      else if (e.type === 'cancel') say(e.text, 4);
+      else if (e.type === 'drawStart') { msgTimer = Math.min(msgTimer, .3); }
+      else if (e.type === 'heavy') { if (round.draw.drawing) bowTremble = 1; }
+      else if (e.type === 'heckleCue') {
+        const p = suitors[e.who % suitors.length]; p.stand = 1; p.cupT = 1.2;
+        cue(e.label + '——', .8); sfx.knock(); sfx.cue(e.kind);
+        if (e.kind === 'bone') {
+          boneFly.on = true; boneFly.t = 0; boneFly.dur = Math.max(.25, e.lead);
+          p.g.getWorldPosition(boneFly.from); boneFly.from.y = 1.4;
+          boneFly.to.set((Math.random() - .5) * .8, .05, -.6 - Math.random() * .5); bone.visible = true;
+        }
+      }
+      else if (e.type === 'heckleHit') { sfx.hit(e.kind); suitors[e.who % suitors.length].laugh = .8; }
+      else if (e.type === 'fire') {
+        sfx.twang(); worldArrow.visible = true; ui.cue.classList.remove('on');
+        lastShot = `${e.flight.inHold ? '窗內' : '窗外'} 偏 ${e.flight.deviation.toFixed(4)} 過 ${e.flight.res.passed}`;
+        if (sounding()) snd.playNotes(e.flight.notes, e.at + offset);
+      }
+      else if (e.type === 'pass') { axes[e.axe].lit = 1; ui.theme.children[e.axe].classList.add('on'); }
+      else if (e.type === 'stop') { flightDoneAt = time; if (e.kind === 'hit') sfx.thunk(); else if (e.kind !== 'door') sfx.land(); }
+      else if (e.type === 'again') { clearShot(); say(e.text, 6); }
+      else if (e.type === 'card') {
+        cardAt = performance.now(); ui.card.hidden = false; release(); ui.msg.style.opacity = 0;
+        if (document.pointerLockElement) document.exitPointerLock();
+      }
+    }
+    if (evs.length) refreshHud();
+  }
+
+  // ================================================================ 輸入
+  function lock() {
+    if (BOT || touchUI || locked || !cv.requestPointerLock) return;
+    try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  }
+  function press() {
+    audio();
+    if (!started || paused || bot) return;
+    if (round.phase === 'story') input.skip = true;
+    else if (round.phase === 'string' || round.phase === 'aim') input.down = true;
+  }
+  function release() { input.down = false; ui.hold.classList.remove('on'); }
+
+  const SENS = .0022, TOUCH_SENS = .0042;
+  function lookBy(dx, dy, base) { const k = base * (fov / 55); input.look.yaw -= dx * k; input.look.pitch -= dy * k; }
+  const touch = { id: null, x: 0, y: 0, pressed: false }, holdT = { id: null, x: 0, y: 0 };
+
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') {
+      touchUI = true; touch.id = e.pointerId; touch.x = e.clientX; touch.y = e.clientY;
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      if (started && round.phase !== 'aim') { press(); touch.pressed = true; }   // 瞄準時手指拖曳只管方向，拉弓用圓鈕
+      refreshHud(); return;
+    }
+    if (e.button !== 0) return;
+    lock(); press();
+  });
+  window.addEventListener('mouseup', e => { if (e.button === 0) release(); });
+  let lockAt = 0;
+  document.addEventListener('mousemove', e => {
+    if (touch.id !== null || (!locked && e.target !== cv)) return;
+    const dx = e.movementX || 0, dy = e.movementY || 0;
+    if (Math.abs(dx) > 200 || Math.abs(dy) > 200 || performance.now() - lockAt < 80) return;
+    if (round.phase === 'aim') lookBy(dx, dy, SENS);
+  });
+  document.addEventListener('pointerlockchange', () => {
+    const was = locked;
+    locked = document.pointerLockElement === cv; lockAt = performance.now(); refreshHud();
+    if (was && !locked && round.phase !== 'card') pauseGame(true);   // 玩家按 Esc 解除鎖定＝暫停
+  });
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse' || e.pointerId !== touch.id) return;
+    const dx = e.clientX - touch.x, dy = e.clientY - touch.y; touch.x = e.clientX; touch.y = e.clientY;
+    if (round.phase === 'aim') lookBy(dx, dy, TOUCH_SENS);
+  });
+  const endTouch = e => {
+    if (e.pointerId !== touch.id) return;
+    touch.id = null;
+    if (touch.pressed) { touch.pressed = false; if (holdT.id === null) release(); }
+  };
+  cv.addEventListener('pointerup', endTouch); cv.addEventListener('pointercancel', endTouch);
+  ui.hold.addEventListener('pointerdown', e => {
+    e.preventDefault(); holdT.id = e.pointerId; holdT.x = e.clientX; holdT.y = e.clientY;
+    try { ui.hold.setPointerCapture(e.pointerId); } catch (_) {}
+    press(); ui.hold.classList.add('on');
+  });
+  ui.hold.addEventListener('pointermove', e => {
+    if (e.pointerId !== holdT.id) return;
+    const dx = e.clientX - holdT.x, dy = e.clientY - holdT.y; holdT.x = e.clientX; holdT.y = e.clientY;
+    if (round.phase === 'aim') lookBy(dx * .5, dy * .5, TOUCH_SENS);
+  });
+  const holdEnd = e => { if (e.pointerId === holdT.id) { holdT.id = null; release(); } };
+  ui.hold.addEventListener('pointerup', holdEnd); ui.hold.addEventListener('pointercancel', holdEnd);
+  ui.hold.addEventListener('contextmenu', e => e.preventDefault());
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (paused) { if (performance.now() - pausedAt > 300) resumeGame(); } else pauseGame(true);
+      return;
+    }
+    if (e.code !== 'Space' && e.key !== 'Enter') return;
+    if (e.target && e.target.closest && e.target.closest('button, a')) return;   // 焦點在按鈕上：讓按鈕自己處理
+    e.preventDefault();
+    if (e.repeat || paused) return;
+    if (!started) begin(); else if (!ui.card.hidden) goNext(); else if (e.code === 'Space') press();
+  });
+  window.addEventListener('keyup', e => { if (e.code === 'Space') release(); });
+  window.addEventListener('blur', () => { release(); pauseGame(false); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); pauseGame(false); } });
+
+  $('btnStart').addEventListener('click', e => { e.currentTarget.blur(); begin(); });
+  ui.card.addEventListener('click', e => { e.preventDefault(); goNext(); });
+  $('btnAgain').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); again(); });
+  $('btnResume').addEventListener('click', e => { e.currentTarget.blur(); lock(); resumeGame(); });
+
+  // 暫停：迴圈不更新、音訊環境停住，規則時鐘跟著停，心跳不會跳拍。程式玩家不暫停（無頭瀏覽器常常沒有焦點）
+  function pauseGame(byKey) {
+    if (paused || !started || BOT || round.phase === 'card') return;
+    paused = true; pausedAt = byKey ? performance.now() : 0;
+    release(); touch.pressed = false; holdT.id = null;
+    if (document.pointerLockElement) document.exitPointerLock();
+    if (sounding()) ac.suspend().catch(() => {});
+    ui.pause.hidden = false;
+  }
+  function resumeGame() {
+    if (!paused) return;
+    ui.pause.hidden = true;
+    const go = () => { paused = false; last = performance.now(); };
+    if (ac && ac.state === 'suspended') ac.resume().then(go, go); else go();   // 等音訊恢復再放行，時鐘才不會比聲音先走
+  }
+  const NAV = window.OdysseyNav, hasHub = !!(NAV && NAV.hasHub());
+  document.querySelectorAll('.btnHub').forEach(b => { b.hidden = !hasHub; b.addEventListener('click', () => NAV.goHub()); });
+
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = vCam.aspect = w / h;
+    vCam.fov = w / h < .8 ? 74 : 58;       // 窄螢幕：前景相機拉寬一點，弓不會擠滿畫面
+    camera.updateProjectionMatrix(); vCam.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  // ================================================================ 更新
+  const easeOut = x => 1 - (1 - x) * (1 - x), mix = (a, b, k) => a + (b - a) * k;
+  let poseT = 0, beatPulse = 0;
+  function update(dt) {
+    time += dt;
+    if (started) {
+      const now = nextClock(dt);
+      const act = bot ? bot(round) : input;
+      const evs = R.stepRound(round, dt, { now, down: act.down, skip: act.skip, look: act.look });
+      input.skip = false; input.look.yaw = input.look.pitch = 0;
+      onEvents(evs);
+      if (sounding()) sound(act.down);
+    }
+    if (msgTimer > 0 && (msgTimer -= dt) <= 0) ui.msg.style.opacity = 0;
+    if (cueTimer > 0 && (cueTimer -= dt) <= 0) ui.cue.classList.remove('on');
+
+    const ph = round.phase, d = round.draw, f = round.flight;
+    if (boneFly.on) {
+      boneFly.t += dt; const u = Math.min(1, boneFly.t / boneFly.dur);
+      bone.position.lerpVectors(boneFly.from, boneFly.to, u); bone.position.y += Math.sin(u * Math.PI) * .6;
+      bone.rotation.set(u * 9, u * 5, 0);
+      if (u >= 1) boneFly.on = false;
+    }
+    bowTremble *= Math.exp(-dt * 9); if (bowTremble < .01) bowTremble = 0;
+
+    // 心跳脈動：最近 0.3 秒內的拍加總
+    beatPulse = 0;
+    if (started) for (const b of R.heartBeatsBetween(round.heart, round.clock - .3, round.clock + 1e-6)) beatPulse += b.gain * Math.exp(-(round.clock - b.t) / .09);
+
+    const targetFov = f ? 50 : ph === 'aim' ? 55 - 37 * easeOut(d.drawing ? d.power : 0) : 55;
+    fov += (targetFov - fov) * Math.min(1, dt * (f ? 3 : 8));
+    poseT += ((ph === 'story' || ph === 'string' ? 0 : 1) - poseT) * Math.min(1, dt * 4);
+    seat += ((ph === 'story' ? 0 : 1) - seat) * Math.min(1, dt * 2.2);
+
+    axes.forEach(a => { a.rimMat.emissiveIntensity = a.lit * 2.2; a.lit = Math.max(f && f.res.win && f.done ? .35 : 0, a.lit - dt * .25); });
+    const lively = Math.max(0, round.crowd - T.crowd.rest) * 1.4;     // 求婚者：越吵越躁動
+    suitors.forEach(p => {
+      p.laugh = Math.max(0, p.laugh - dt * .3);
+      p.stand = Math.max(0, (p.stand || 0) - dt * .5);
+      p.cupT = Math.max(0, (p.cupT || 0) - dt); p.raised.visible = p.cupT > 0 && ph === 'aim';
+      const l = Math.max(p.laugh, lively), b = Math.abs(Math.sin(time * p.rate + p.ph));
+      p.headG.rotation.x = -.45 * l * b + Math.sin(time * .7 + p.ph) * .04;
+      p.body.position.y = p.seatY + .03 * l * b + .3 * Math.min(1, p.stand * 1.6);
+      p.body.rotation.x = -.12 * l;
+    });
+    flames.forEach(fl => {
+      const k = .85 + .1 * Math.sin(time * 9 + fl.ph) + .07 * Math.sin(time * 23 + fl.ph * 2) + .05 * (Math.random() - .5);
+      fl.sp.scale.set(fl.size * k, fl.size * 1.3 * k, 1);
+      if (fl.light) fl.light.intensity = fl.base * (.85 + .2 * k);
+    });
+  }
+  // 每幀更新的聲音：心跳跟著規則、上弦的謝帕德音階、拉弓的上升音
+  function sound(down) {
+    const ph = round.phase, d = round.draw, ten = round.str.tension;
+    snd.follow(round.heart, offset);
+    const stringing = ph === 'string' && down && !round.waitRelease;
+    snd.setShepard(stringing, R.shepardPos(ten), stringing ? ten : 0);
+    const drawing = ph === 'aim' && d.drawing, strain = Math.min(1, d.fullTime / 10);
+    snd.setDraw(drawing, R.drawPitch(d.power), strain);
+    snd.setCreak(stringing ? .3 + ten * .7 : drawing ? (d.power < 1 ? .4 : .1 + .7 * strain) : 0);
+  }
+
+  // ================================================================ 繪製
+  function render() {
+    const d = round.draw, f = round.flight, aim = round.aim, ph = round.phase, hb = round.hb, aiming = ph === 'aim';
+    camera.fov = fov;
+    if (f && f.done && f.res.win && time - flightDoneAt > .35) {
+      camera.position.set(0, H, 0); camera.rotation.set(aim.pitch * .3, 0, 0, 'YXZ'); camera.fov = 26;
+      const ap = R.positionAt(f.shot, f.t); worldArrow.position.set(ap.x, ap.y, ap.z);
+    } else if (f) {
+      // 慢動作跟拍：相機在箭的右上後方，看箭一個孔一個孔穿過去
+      const ap = R.positionAt(f.shot, f.t), av = R.velocityAt(f.shot, f.t), fz = f.done ? Math.max(ap.z, T.doorZ + 2) : ap.z;
+      camera.position.set(ap.x + .46, H + .24, fz + 1.15);
+      camera.lookAt(tmpV.set(ap.x + .05, H, fz - 1.6));
+      worldArrow.position.set(ap.x, ap.y, ap.z);
+      worldArrow.lookAt(tmpV.set(ap.x - av.x, ap.y - av.y, ap.z - av.z));
+    } else {
+      // 故事時從左前方看整排斧頭，上弦時坐回奧德修斯的位置
+      const sw = d.sway, k = seat * seat * (3 - 2 * seat);
+      camera.position.set(mix(-.8, sw.x, k), mix(1.95, H + sw.y, k), mix(-2.2, 0, k));
+      camera.rotation.set(mix(-.1, aim.pitch + sw.pitch, k), mix(-.07, aim.yaw + sw.yaw, k), 0, 'YXZ');
+    }
+    camera.updateProjectionMatrix();
+
+    // 對準時的光通道：用拉滿的彈道＋現在的晃動預測，穿得過的孔金邊亮起，十二孔都過時亮出一道細光
+    const steady = aiming && hb.hold && d.drawing && d.power >= 1;
+    beam.visible = false;
+    if (aiming) {
+      const channel = R.simulate(R.makeShot({ yaw: aim.yaw, pitch: aim.pitch, power: 1, sway: d.sway })).passed;
+      axes.forEach((a, i) => { if (i < channel) a.rimMat.emissiveIntensity = Math.max(a.rimMat.emissiveIntensity, (steady ? 1.6 : .9) * (1 - i / 30)); });
+      beam.visible = channel >= T.axeCount;
+      beam.material.opacity = steady ? .55 : .3;
+    }
+
+    const stringing = ph === 'story' || ph === 'string';
+    updateViewmodel(poseT, stringing ? round.str.tension : 1, aiming ? easeOut(d.drawing ? d.power : 0) : 0, !stringing && !f, aiming ? d.sway : null, time);
+    renderer.clear();
+    renderer.render(scene, camera);
+    if (ph === 'string' || aiming) { renderer.clearDepth(); renderer.render(vScene, vCam); }
+
+    // HUD
+    ui.pulse.style.opacity = (aiming && d.drawing ? .45 * Math.min(1, beatPulse) : .15 * Math.min(1, beatPulse)).toFixed(3);
+    if (ph === 'string') { ui.drawLabel.textContent = '上弦'; ui.drawLabel.className = ''; ui.power.style.width = round.str.tension * 100 + '%'; ui.power.className = ''; }
+    if (aiming) {
+      ui.power.style.width = d.power * 100 + '%'; ui.power.className = d.power >= 1 ? 'full' : '';
+      ui.drawLabel.textContent = steady ? '手穩了，放！' : !d.drawing ? '拉弓' : d.power < 1 ? '拉弓…' : d.missed > 1 ? '手開始抖了' : '拉滿了，等重的那一下';
+      ui.drawLabel.className = steady ? 'hold' : '';
+      ui.heart.style.transform = `scale(${(steady ? .4 : .8 + Math.min(.6, beatPulse * .5)).toFixed(3)})`;
+      ui.heart.classList.toggle('hold', steady);
+      for (let i = 0; i < 4; i++) ui.pips.children[i].classList.toggle('on', i === hb.inBar);
+    }
+    if (DEBUG) {
+      ui.debug.textContent = `段落 ${ph}　心跳 ${hb.inBar + 1}/4　間隔 ${hb.iv.toFixed(2)} 秒\n`
+        + `定神窗 ${hb.hold ? '開' : '關'}　離下一次 ${(hb.nextHeavy - round.clock).toFixed(2)} 秒\n`
+        + `晃動 ${d.amp.toFixed(4)} 弧度　錯過 ${d.missed} 次\n上一箭 ${lastShot || '—'}`;
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!paused) { update(dt); render(); }
+    requestAnimationFrame(loop);
+  }
+
+  round = R.createRound({}, Math.random, 0);
+  buildAxes(); buildTheme(); showHow(); refreshHud();
+  ui.debug.hidden = !DEBUG;
+  if (BOT) begin();
+  requestAnimationFrame(loop);
+
+  // 除錯與自動檢查用（?debug=1 或 ?bot=1）
+  if (DEBUG || BOT) {
+    window.bowOpeningDebug = {
+      R, get state() { return round; }, get audio() { return snd; }, get offset() { return offset; }, get clock() { return clock; },
+      get done() { return round.phase === 'card'; },
+    };
+  }
+})();
+</script>
+</body>
+</html>
