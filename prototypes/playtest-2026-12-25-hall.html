@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大廳復仇試玩：踩拍射手</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&family=Noto+Sans+TC:wght@400;500&display=swap">
+<link rel="stylesheet" href="ui-tokens.css">
+<style>
+  /* 大廳復仇與比箭開場的試玩清單（12/25）：照 playtest-today.html 範本 */
+  main { max-width:980px; margin:0 auto; padding:28px var(--gutter-r) 96px var(--gutter-l); }
+  header .ui-title { margin:0 0 6px; }
+  .lead { color:var(--muted); margin:10px 0; max-width:var(--measure); }
+  .card { background:var(--stone); border:1px solid transparent; border-left:3px solid var(--rule); border-radius:var(--r-panel); padding:16px 18px; margin:12px 0; }
+  .card.done { border-left-color:var(--beat); }
+  .card h2 { font:900 var(--fs-20)/1.3 var(--font-title); letter-spacing:.04em; margin:0 0 6px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .card h2 .n { color:var(--muted); }
+  .card h2 .st { margin-left:auto; font:500 var(--fs-14)/1.4 var(--font-body); color:var(--muted); }
+  .card.done h2 .st { color:var(--beat); }
+  .how { margin:4px 0 10px; max-width:var(--measure); }
+  .links { display:flex; flex-wrap:wrap; gap:6px 8px; }
+  .links a { display:inline-block; padding:8px 14px; border:1px solid var(--bronze); border-radius:var(--r-btn); color:var(--bronze); text-decoration:none; font-weight:500; font-size:var(--fs-14); }
+  .links a:hover { background:var(--bronze-wash); }
+  .video { margin:12px 0 0; }
+  .video video { display:block; width:100%; max-width:640px; aspect-ratio:16 / 9; background:var(--night); border-radius:var(--r-panel); }
+  fieldset { border:0; border-top:1px solid var(--rule); padding:10px 0 0; margin:14px 0 0; min-width:0; }
+  legend { font-weight:500; padding:0; float:left; width:100%; margin-bottom:2px; }
+  .qh { clear:both; color:var(--muted); font-size:var(--fs-14); margin:0 0 8px; max-width:var(--measure); }
+  .opts { display:flex; flex-wrap:wrap; gap:8px; }
+  .opts label { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 14px; border:1px solid var(--rule); border-radius:var(--r-btn); cursor:pointer; font-size:var(--fs-14); }
+  .opts label:has(input:checked) { border-color:var(--bronze); background:var(--bronze-wash); }
+  .opts input { width:18px; height:18px; margin:0; flex:none; }
+  textarea { width:100%; min-height:72px; padding:8px; resize:vertical; box-sizing:border-box; }
+  .bar { position:sticky; bottom:0; background:var(--night); padding:12px 0; border-top:1px solid var(--rule); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .bar .ui-btn { min-height:44px; }
+  .note { color:var(--muted); font-size:var(--fs-14); margin:0; }
+  #msg { color:var(--beat); font-size:var(--fs-14); }
+  #out { display:none; min-height:140px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="ui-title lg">大廳復仇試玩：踩拍射手</h1>
+  </header>
+  <p class="lead">戴耳機、用電腦（滑鼠＋鍵盤），全部試完大約 6 分鐘。這兩個都還沒有真人玩過。</p>
+  <p class="lead">左鍵或空白鍵放箭，右鍵或 <kbd>F</kbd> 鍵撥矛，<kbd>R</kbd> 重來。</p>
+  <div id="list"></div>
+  <textarea id="out" readonly></textarea>
+  <div class="bar">
+    <button class="ui-btn primary" id="copy">複製結果</button>
+    <button class="ui-btn" id="reset">清除答案</button>
+    <p class="note">複製後貼回對話就好</p>
+    <span id="msg" role="status"></span>
+  </div>
+</main>
+<script src="nav.js" data-entry="試玩清單" data-up="switch"></script>
+<script>
+// 每題：[題號, 題名, 這題在看什麼, 選項]；選項給 null 就是文字欄
+const ITEMS = [
+  { id:'hall', title:'大廳復仇「踩拍射手」', video:'playtest-assets/hall-2026-12-25/hall-archer.mp4',
+    how:'按開始，跟著鼓聲校準 8 下，然後玩到結束（贏或輸都可以），結束畫面會有統計。玩兩局。',
+    links:[['踩拍射手','hall-archer/index.html']],
+    qs:[
+      ['1-1','連續踩拍','鼓聲的拍子抓不抓得到。看結束畫面的「最長連珠」（連續踩在拍上的箭數）。',['4 箭以上','2～3 箭','抓不到拍','沒注意']],
+      ['1-2','想多射還是想等','每一拍都能放箭，會不會讓你一直想出手（舊版要等空檔，被你否決過）。',['一直想射','有時在等最響那一下','大多在等','不知道該什麼時候射']],
+      ['1-3','鼓聲加快','鼓是真的越打越快，聽不聽得出來、會不會緊張。',['聽得出來而且變緊張','聽得出來但沒感覺','沒發現','太快了跟不上']],
+      ['1-4','最響的一擊','每 8 拍最響的那一下認不認得出來，那一下放的箭特別強（掩護箭）。',['認得出來也有用到','認得出來但沒用到','認不出來']],
+      ['1-5','撥矛','矛飛來時知不知道要按、按不按得到。',['看得懂也按得到','看得懂但常按不到','不知道矛從哪來','不知道要按什麼']],
+      ['1-6','難度','整局打下來的難易和長度。',['太簡單','剛好','太難（常輸）','太久']],
+      ['1-7','哪裡最好玩、哪裡最卡','用自己的話寫，一兩句就好。',null],
+    ]},
+  { id:'bow', title:'比箭開場「一箭」', video:'playtest-assets/hall-2026-12-25/bow-opening.mp4',
+    how:'按住拉弓，聽心跳，重的那一下之後放開。只要射一箭，沒穿過可以直接再拉。射完會自動接到大廳復仇。',
+    links:[['比箭開場','bow-opening/index.html']],
+    qs:[
+      ['2-1','重的那一下','心跳每 4 下有一下特別重，之後半秒手最穩，聽不聽得出來。',['聽得出來，照著放就中','聽得出來但還是射偏','聽不出來','沒注意聲音，用看的']],
+      ['2-2','拉弓的聲音','拉弓時那條越拉越高的音，像不像自己拉出來的。',['像，喜歡','像，但太吵','沒感覺','沒聽到']],
+      ['2-3','當開場合不合適','這段大約 1 分鐘，接在大廳復仇前面要不要留。',['留','留，但要再短一點','拿掉，直接進大廳','等大廳做好再說']],
+      ['2-4','其他想法','想到什麼都可以寫。',null],
+    ]},
+  { id:'lab', title:'試驗場（選做）',
+    how:'求婚者站著不動、不會出手，可以專心練踩拍。畫面列出每一箭早或晚幾毫秒，右邊滑桿可以改鼓的速度和踩拍窗的寬度（放箭算踩在拍上的時間範圍）。',
+    links:[['試驗場','hall-archer/index.html?lab=1']],
+    qs:[
+      ['3-1','踩拍窗寬度','現在是拍前 70 毫秒到拍後 90 毫秒。',['剛好','太嚴','太鬆','沒試']],
+      ['3-2','你調到覺得順的數字（有的話）','有調滑桿的話，把覺得順的數字寫下來。',null],
+    ]},
+];
+const KEY = 'playtest-2026-12-25-hall';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+const list = document.getElementById('list');
+ITEMS.forEach((it, i) => {
+  const c = document.createElement('section'); c.className = 'card'; c.id = 'c-' + it.id;
+  let h = `<h2><span class="n">${i + 1}.</span>${it.title}<span class="st"></span></h2><div class="how"><b>怎麼試：</b>${it.how}</div><div class="links">`;
+  it.links.forEach(([t, u]) => { h += `<a href="${u}">${t} ↗</a>`; });
+  h += '</div>';
+  if (it.video) h += `<div class="video" data-video><video controls preload="none" muted playsinline src="${it.video}"></video></div>`;
+  it.qs.forEach(([no, q, hint, opts]) => {
+    h += `<fieldset><legend>${no} ${q}</legend><div class="qh">這題在看什麼：${hint}</div>`;
+    if (opts) {
+      h += '<div class="opts">';
+      opts.forEach(o => { h += `<label><input type="radio" name="${no}" value="${o}"${saved[no] === o ? ' checked' : ''}>${o}</label>`; });
+      h += '</div>';
+    } else {
+      h += `<textarea name="${no}" aria-label="${no} ${q}" placeholder="選填"></textarea>`;
+    }
+    h += '</fieldset>';
+  });
+  c.innerHTML = h;
+  c.querySelectorAll('textarea').forEach(t => { t.value = saved[t.name] || ''; });
+  list.appendChild(c);
+});
+// 影片檔不存在或載不了就整塊藏起來。preload="none" 不會主動抓檔、也就不會報錯，所以掛好監聽後改抓中繼資料。
+document.querySelectorAll('[data-video] video').forEach(v => {
+  v.addEventListener('error', () => { v.closest('[data-video]').hidden = true; });
+  v.preload = 'metadata';
+  v.load();
+});
+const answer = no => (saved[no] || '').trim();
+function refresh() {
+  ITEMS.forEach(it => {
+    const n = it.qs.filter(([no]) => answer(no)).length;
+    const c = document.getElementById('c-' + it.id);
+    c.classList.toggle('done', n === it.qs.length);
+    c.querySelector('.st').textContent = n === it.qs.length ? '✓ 完成' : `${n}／${it.qs.length} 題`;
+  });
+}
+function record(e) {
+  const el = e.target;
+  if (el.type !== 'radio' && el.tagName !== 'TEXTAREA') return;
+  saved[el.name] = el.value; save(); refresh();
+  document.getElementById('msg').textContent = '';
+}
+list.addEventListener('change', record);
+list.addEventListener('input', record);
+refresh();
+document.getElementById('copy').onclick = async () => {
+  let text = '大廳復仇試玩結果（2026-12-25）\n';
+  ITEMS.forEach(it => {
+    it.qs.forEach(([no, q]) => { text += `${no} ${q}：${answer(no).replace(/\s*\n\s*/g, ' ') || '沒答'}\n`; });
+  });
+  const msg = document.getElementById('msg'), box = document.getElementById('out');
+  try { await navigator.clipboard.writeText(text); box.style.display = 'none'; msg.textContent = '已複製'; }
+  catch (e) { box.style.display = 'block'; box.value = text; box.select(); msg.textContent = '不能直接複製：上面的文字已選取，按 Ctrl+C（Mac 按 ⌘C）。'; }
+};
+document.getElementById('reset').onclick = () => { if (confirm('清除所有答案？')) { saved = {}; save(); location.reload(); } };
+</script>
+</body>
+</html>
