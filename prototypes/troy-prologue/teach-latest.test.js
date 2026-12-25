@@ -37,6 +37,6 @@ test('保底、低風險：只有大圈的說法換新，按鍵照舊', () => {
 });
 test('腹中練習：只有配順按鍵那一版改成四項，並由側移與大衝打勾', () => {
   assert.match(html, /if \(FIT\) TEACH_ITEMS\.splice\(1, 1,\s*\{ id: 'side'[^}]*\},\s*\{ id: 'dash'[^}]*\}\);/);
-  assert.match(html, /if \(FIT && \(keys\.KeyA \|\| keys\.KeyS\)\) teachBoxGot\('side'\)/);
+  assert.match(html, /if \(FIT && \(keys\.KeyA \|\| keys\.KeyS \|\| keys\.ArrowLeft \|\| keys\.ArrowRight\)\) teachBoxGot\('side'\)/);
   assert.match(html, /FIT && e\.a === 'dash' && game\.player && game\.player\.inBelly\) \{ teachBoxGot\('dash'\)/);
 });

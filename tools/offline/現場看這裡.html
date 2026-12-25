@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>現場看這裡</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:900px;padding:22px 26px;background:#fffdf7;color:#221c14;font:16px/1.6 "PingFang TC","Noto Sans TC",sans-serif}
+h1{font-size:24px;margin:0 0 2px}h2{font-size:19px;margin:20px 0 6px;border-bottom:2px solid #b5562b;padding-bottom:3px}
+p{margin:4px 0}li{overflow-wrap:anywhere}.dim{color:#6b6152;font-size:14px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #d8cdb8;padding:7px 9px;vertical-align:top;text-align:left}
+th{background:#f3ead6;white-space:nowrap}ol{margin:0;padding-left:1.3em}li{margin:1px 0}
+kbd{border:1px solid #a99;border-radius:4px;padding:0 5px;background:#fff;font:inherit;font-size:14px}
+a.go{display:inline-block;margin:3px 4px 3px 0;padding:6px 11px;border-radius:6px;background:#b5562b;color:#fff;text-decoration:none}
+a.go.alt{background:#5a4a35}ul.chk{list-style:none;padding:0;margin:4px 0}ul.chk input{width:17px;height:17px;vertical-align:-3px;margin-right:7px}
+@media print{body{font-size:12px;padding:0;max-width:none}h1{font-size:17px}h2{font-size:14px;margin:9px 0 3px}td,th{padding:3px 6px}a.go{padding:1px 6px;margin:1px;background:none;color:#000;border:1px solid #888}.dim{font-size:11px}ul.chk input{width:12px;height:12px}@page{size:A4;margin:11mm}}
+</style>
+</head>
+<body>
+<h1>木馬之夜班展：現場看這裡</h1>
+<p class="dim">版本 {{COMMIT}}，{{DATE}} 打包。這一頁和下面的連結都不需要網路。</p>
+
+<h2>每天開展</h2>
+<ul class="chk">
+<li><label><input type="checkbox">電腦接電源，「系統設定 → 鎖定畫面」裡關螢幕的時間設成「永不」，打開「勿擾模式」。</label></li>
+<li><label><input type="checkbox">手把先充飽，用 USB 線接好、線用膠帶固定。旁邊放一條備用線，鍵盤滑鼠留在桌上。只接一支手把，備用的先關機；滑鼠放在不會被碰到的地方。</label></li>
+<li><label><input type="checkbox">先接好耳機或喇叭，再用 Chrome 開 <a class="go" href="{{PLAY}}">班展版</a>（和「開始玩」相同），視窗放到最大。</label></li>
+<li><label><input type="checkbox"><b>用滑鼠點一下畫面</b>，再按手把任一顆鈕。每次重新開網頁都要點一次，不點沒有聲音。</label></li>
+<li><label><input type="checkbox">按 ✕ 開始，故事字卡和校準可以按 ○ 略過，踩兩步，確認聽得到鼓聲，再按 Options，選「回到大廳」。</label></li>
+</ul>
+
+<h2>出問題時，照順序做</h2>
+<table>
+<tr><th>讀不到手把</th><td><ol>
+<li>點一下遊戲畫面，再按手把任一顆鈕（瀏覽器要按過才認得）。</li>
+<li>拔掉 USB 線再接，或換備用線。</li>
+<li>關掉其他用到手把的分頁和程式（例如 Steam），重開瀏覽器。</li>
+<li>還是不行：改用鍵盤滑鼠，畫面上的按鍵說明會自己換。</li></ol></td></tr>
+<tr><th>提示寫錯裝置</th><td><ol>
+<li>按一下你要用的那個（手把或鍵盤），提示會跟著換。</li>
+<li>想固定：暫停或大廳的「設定」，把「操作提示」改成鍵盤滑鼠或手把。回大廳換人後會變回自動。</li></ol></td></tr>
+<tr><th>沒聲音</th><td><ol>
+<li>用滑鼠點一下畫面。</li>
+<li>看電腦的音量、輸出裝置，還有分頁有沒有靜音。</li>
+<li>重新整理網頁，再點一下畫面。</li></ol></td></tr>
+<tr><th>上一位玩到一半走了</th><td>不用管。70 秒沒人動就會自己回大廳；手把的鈕被東西壓著時約 3 分鐘。要馬上換人：暫停 → 回到大廳。</td></tr>
+<tr><th>遊戲不見了</th><td>按到瀏覽器的「上一頁」會離開遊戲。重新開「開始玩」，再點一下畫面。用觸控板的話，先在系統設定關掉「在頁面之間滑動」。</td></tr>
+<tr><th>畫面卡</th><td><ol><li>關掉其他分頁和程式，確認插著電源。</li><li>把瀏覽器視窗縮小一點。</li></ol></td></tr>
+<tr><th>訪客卡太久</th><td>按下面的連結直接到某一區。開了之後用滑鼠點左邊的「開始」火把，就會從那一區開始。</td></tr>
+</table>
+
+<h2>直接到某一區</h2>
+<p>{{ZONES}}</p>
+
+<h2>按鍵</h2>
+<table>
+<tr><th>做什麼</th><th>手把</th><th>鍵盤滑鼠</th></tr>
+<tr><td>走（左右腳輪流踩）</td><td>L1、R1</td><td>D、F</td></tr>
+<tr><td>大衝（兩腳一起）</td><td>L1＋R1</td><td>D＋F</td></tr>
+<tr><td>轉頭</td><td>右搖桿</td><td>滑鼠</td></tr>
+<tr><td>往旁邊走（按住再踩）</td><td>左搖桿</td><td>A、S</td></tr>
+<tr><td>屏息</td><td>L2</td><td>空白鍵或滑鼠右鍵</td></tr>
+<tr><td>蹲</td><td>R2</td><td>Z</td></tr>
+<tr><td>背後放倒、推門閂、上下木馬</td><td>✕</td><td>滑鼠左鍵</td></tr>
+<tr><td>暫停</td><td>Options</td><td>P 或 Esc</td></tr>
+</table>
+</body>
+</html>

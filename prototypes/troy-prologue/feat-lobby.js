@@ -14,7 +14,7 @@
   const TF = window.TroyFeatures = window.TroyFeatures || {};
   const ITEMS = [{ k: 'start', n: '開始' }, { k: 'ops', n: '操作' }, { k: 'set', n: '設定' }];
   if (!window.ODY_SHOW) ITEMS.push({ k: 'dev', n: '工坊' });   // 12/23 展示路線（觀眾）只有前三支；工坊裡有試驗場連結，測試路線才放
-  const SET_IDS = ['oSynthVol', 'oAid', 'oMotion', 'oT'];   // 設定頁搬進來的四項（主檔 label 的 id）
+  const SET_IDS = ['oSynthVol', 'oPrompt', 'oAid', 'oMotion', 'oT'];   // 設定頁搬進來的幾項（oPrompt 只有 ?pad=1 才有）（主檔 label 的 id）
   const STILL_MS = 5000, OUT_MS = 260;
 
   // 12/24 火把造型對齊遊戲（使用者選甲「全部對齊」；原型 artifact KyeJft3eqSKGqXKsiTVa4C）：照主檔 flame() 三個尖角火焰的側影，平塗加黑邊，
@@ -176,7 +176,16 @@
       };
       const hide = () => { closeP(); root.hidden = true; stopStills(); try { fly.pause(); } catch (e) {} };
 
-      ts.forEach((t, i) => { t.addEventListener('mouseenter', () => { if (!busy) sel(i); }); t.addEventListener('click', () => { if (!busy) open(i); }); });
+      // 展場：滑鼠在火把上真的移了一小段才跟著選（回到大廳時游標剛好停在某支火把上，不能替下一位選走）；其他版本照舊，一移進去就選
+      let clicked = false, slid = 0; const booth = host.query.get('booth') === '1';
+      ts.forEach((t, i) => {
+        t.addEventListener('mouseenter', () => { slid = 0; if (!booth && !busy) sel(i); });
+        if (booth) t.addEventListener('mousemove', e => { slid += Math.abs(e.movementX) + Math.abs(e.movementY); if (!busy && i !== cur && slid > 8) sel(i); });
+        t.addEventListener('click', () => { if (busy) return; if (booth && !clicked && i > 0) { sel(0); return; } open(i); });   // 展場：開頁後的第一下是用來打開聲音的，點到操作、設定不打開
+      });
+      root.addEventListener('click', () => { clicked = true; });
+      window.addEventListener('keydown', e => { if (e.isTrusted) clicked = true; }, true);   // 按過鍵盤或開過局，聲音已經開了
+      TF.lobby.home = () => { if (!root.hidden && !busy && cur) sel(0); };   // 展場換人：選回「開始」
       window.addEventListener('keydown', e => {
         if (root.hidden) return;
         if (panel.contains(e.target) && !['Escape'].includes(e.key)) { e.stopImmediatePropagation(); return; }   // 面板裡的選單照常用，但不讓主檔接到
@@ -192,7 +201,7 @@
       if (!intro.hidden) show();
       return {
         menu() { show(); },                                  // 回到開場（暫停「回到大廳」、失敗、過關）
-        start() { if (!root.hidden && !busy) hide(); },      // 有別的路開了局（例如網址直接開局）就收掉
+        start() { clicked = true; if (!root.hidden && !busy) hide(); },      // 有別的路開了局（例如網址直接開局）就收掉
       };
     },
   };
