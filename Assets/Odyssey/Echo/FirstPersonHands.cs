@@ -308,7 +308,8 @@ public class FirstPersonHands : MonoBehaviour
     {
         bool hasBow = !player.CarryingStake;
         bowRoot.gameObject.SetActive(hasBow);
-        quiverRoot.gameObject.SetActive(hasBow);
+        // 酒囊拿在右下角，跟箭筒同一個位置：拿著酒囊時先收起箭筒，弓照樣能用。
+        quiverRoot.gameObject.SetActive(hasBow && !(player.CarryingOther != null && player.CarryingOther()));
 
         if (!hasBow)
             return;
