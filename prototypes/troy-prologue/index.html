@@ -700,6 +700,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-startfar.js"></script>   <!-- 12/25 第 2、6 區起點旁的衛兵提早折返：只在 ?startfar=1 開 -->
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
 <script src="feat-basics.js"></script>    <!-- 12/24 最開始的基本操作引導：一次教一個，只在 ?basics=1（全部融合版）開 -->
+<script src="feat-look.js"></script>    <!-- 12/25 暫選：石柱與選單面板新舊對照，只在 ?look=1（或 ?look=old）開；a3Apply 也讀它（畫面串） -->
 <script src="feat-read.js"></script>    <!-- 12/24 提示字放大、停久一點：只在 ?read=1（或 ?bigtext=1、?hold=1）開；主檔的提示排隊也讀它（畫面串） -->
 <script src="feat-front.js"></script>    <!-- 12/24 教「正面較容易被發現」的俯視小圖：只在 ?read=1 或 ?front=1 開（畫面串） -->
 <script src="feat-shortdrum.js"></script>    <!-- 12/23 鼓聲短音新舊對照：只在 ?shortdrum=1 開，遊戲中按 G 切換（聲音串） -->
@@ -1600,7 +1601,7 @@ function buildRubble(w, raw) {
 }
 function buildStatue(w) {
   const x = (w.x0 + w.x1) / 2, z = (w.z0 + w.z1) / 2, ww = w.x1 - w.x0, dd = w.z1 - w.z0;
-  box(ww, 1.4, dd, 0x6a6052, x, .7, z); box(ww + .2, .14, dd + .2, 0x7a7060, x, 1.4, z);
+  box(ww, 1.4, dd, 0x6a6052, x, .7, z).userData.ped = true; box(ww + .2, .14, dd + .2, 0x7a7060, x, 1.4, z);
   // 持矛與盾的神像（青銅）【改編】
   const g = new THREE.Group(); g.position.set(x, 1.47, z + .2); g.rotation.y = 0; world.add(g);
   const br = 0x6a6a52;
@@ -1995,17 +1996,18 @@ function a3StoneGlsl() {
     '}',
   ].join('\n');
 }
-function a3Toon(hex, side, floor) {                // 陶土色的分階材質（同色共用；門檻與階數是共用的 uniform，可即時調）；floor＝地面那組邊界
-  const k = hex + ':' + (side || 0) + (floor ? ':f' : '');
+const LOOK = window.TroyLook && TroyLook.on ? TroyLook : null;   // 12/25 ?look=1：石柱、台座、鐵件的暫選版（feat-look.js）；沒開是 null
+function a3Toon(hex, side, floor, kind) {                // 陶土色的分階材質（同色共用；門檻與階數是共用的 uniform，可即時調）；floor＝地面那組邊界
+  const k = hex + ':' + (side || 0) + (floor ? ':f' : '') + (kind ? ':' + kind : '');   // kind＝零件種類，只有 ?look 會給
   if (A3.mats[k]) return A3.mats[k];
   const m = new THREE.MeshToonMaterial({ color: hex, gradientMap: a3Grad(), side: side || THREE.FrontSide });
-  const stone = !floor && hex === A3.C_WALL && !A3.opt.includes('nostone');
+  const carve = kind ? LOOK.glsl(kind, A3) : '', stone = !!carve || (!floor && !kind && hex === A3.C_WALL && !A3.opt.includes('nostone'));
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, floor ? A3UF : A3U);
-    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + (stone ? A3_STONE_V[0] + '\n' : '') + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n' + (stone ? a3StoneGlsl() + '\n' : '') + '#include <aomap_fragment>');
+    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + (stone ? A3_STONE_V[0] + '\n' : '') + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n' + (stone ? (carve || a3StoneGlsl()) + '\n' : '') + '#include <aomap_fragment>');
     if (stone) sh.vertexShader = A3_STONE_V[0] + '\n' + sh.vertexShader.replace('#include <begin_vertex>', A3_STONE_V[1]);
   };
-  m.customProgramCacheKey = () => floor ? 'a3toonF' : stone ? 'a3toonS' : 'a3toon'; m.extensions = { derivatives: true };
+  m.customProgramCacheKey = () => floor ? 'a3toonF' : stone ? 'a3toonS' + (carve ? kind : '') : 'a3toon'; m.extensions = { derivatives: true };
   return (A3.mats[k] = m);
 }
 function a3HullMat(hex) { if (hex === A3.C_LINE_DARKZONE) return a3HullLitMat(); return A3.hullMats[hex] || (A3.hullMats[hex] = new THREE.MeshBasicMaterial({ color: hex, side: THREE.BackSide })); }
@@ -2057,6 +2059,7 @@ function a3Apply(L) {
     if (g && g.type === 'BoxGeometry' && o.position.y < .02 && p.height <= .11 && (p.width > sz0.w || (p.width === 1.9 && p.height === .02))) { o.visible = false; continue; }   // 12/3 閃爍第 3 項：大地面、隨機地磚和陶瓶畫地面疊在同一高度會打架，藏起來
     if (g && g.type === 'CylinderGeometry' && p.radialSegments > 6) { o.geometry = new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, 6); }   // 低面數：圓柱只用 6 邊
     const floor = o.position.y < .02 && g.type === 'BoxGeometry' && p.height <= .11;
+    if (LOOK && !floor) o.userData.look = LOOK.kind(o);
     o.material = floor ? a3Toon(A3.C_FLOOR, o.material.side, true) : a3Toon(a3Col(o.material.color), o.material.side);
     A3.stats.meshes++; done.push(o);
     if (floor) continue;
@@ -2066,7 +2069,8 @@ function a3Apply(L) {
     }
   }
   a3Details(L, done);                            // 第二輪：屋簷線、黑窗、遠景剪影、第 6 段甲版光帶（合併前做，屋簷板換的材質才會一起併）
-  if (!A3.opt.includes('nomerge')) a3Merge(done, zs);
+  const look = LOOK ? a3LookSplit(done) : null;
+  if (!A3.opt.includes('nomerge')) { a3Merge(look ? look.same : done, zs); if (look) { look.old = a3Merge(look.old, zs); look.now = a3Merge(look.now, zs); } }
   // 掛在群組裡的零件（城門門板、神殿、雕像這類會動或成組的）：只換材質、加外殼，不合併（門板要轉）。木馬整組不換（腹中走道是不吃光的木板）
   const nested = [];
   world.traverse(o => { if (o.parent !== world && o.isMesh && o.material && o.material.isMeshLambertMaterial && !o.material.transparent && !o.userData.a3hull) nested.push(o); });
@@ -2079,15 +2083,35 @@ function a3Apply(L) {
   for (const o of nested) {
     if (inHorse(o)) continue;
     o.getWorldPosition(wp); if (!a3In(wp.x, wp.z)) continue;
+    const lk = LOOK && LOOK.kind(o);
     o.material = a3Toon(a3Col(o.material.color), o.material.side); A3.stats.meshes++;
+    if (lk) { const m = a3LookMat(o.material, lk); if (m !== o.material) look.swap.push({ o, old: o.material, now: m }); }
     if (!A3.opt.includes('nohull')) a3Hull(o, a3LineFor(wp.x));
   }
+  if (look) LOOK.use(look);
   const gw = r.full ? sz.w + 120 : r.x1 - r.x0, gh = r.full ? sz.h + 120 : sz.h;   // 整關模式：原本的大地面藏起來了，陶瓶畫地面蓋到地圖外圍
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), a3FloorMat(gw, gh));   // 陶瓶畫自己的地面；第二輪加石板線
   ground.rotation.x = -Math.PI / 2; ground.position.set(r.full ? sz.w / 2 : (r.x0 + r.x1) / 2, .003, sz.h / 2); world.add(ground);
   for (const F of S.fires) F.a3 = a3In(F.light.position.x);
   if (A3.region.full) a3Palette();
   a3Init();
+}
+function a3LookMat(old, kind) {                    // ?look：這種零件的新材質；不用變就回傳原本那個
+  const c = old.color.getHex(), h = LOOK.hex(kind, c, A3);
+  if (kind === 'brick' || (h === c && c !== A3.C_WALL && !LOOK.glsl(kind, A3))) return old;
+  return a3Toon(h, old.side, false, kind);
+}
+function a3LookSplit(done) {                       // ?look：把會變的靜態零件分出來，另做一套新的；各自合併，切換時只換看得到哪一套
+  const out = { same: [], old: [], now: [], swap: [] };
+  for (const o of done) {
+    const k = o.userData.look, m = k && o.material.color.getHex() !== A3.C_DARK ? a3LookMat(o.material, k) : o.material;   // 屋簷線、黑窗已經改成深色的不動
+    if (m === o.material) { out.same.push(o); continue; }
+    const p = o.geometry.parameters, n = new THREE.Mesh(k === 'col' ? new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, LOOK.COL_SEG) : o.geometry, m);
+    n.position.copy(o.position); n.rotation.copy(o.rotation); n.scale.copy(o.scale); world.add(n);
+    if (!A3.opt.includes('nohull')) a3Hull(n, a3LineFor(o.position.x));
+    out.old.push(o); out.now.push(n);
+  }
+  return out;
 }
 function a3Palette() {                             // 12/3 調色盤外洩：場上偏藍、偏灰的半透明圖形（腹中月光縫、門閂旁的月光、腳下光縫）改米白，維持三色
   const seen = new Set();
@@ -2122,15 +2146,16 @@ function a3Merge(meshes, zs) {
     }
     o.parent.remove(o);
   }
-  let n = 0;
+  let n = 0; const added = [];
   for (const B of groups.values()) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3));
     if (B.nor.length) g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nor, 3));
     if (B.idx.length) g.setIndex(B.idx);
     g.computeBoundingSphere();
-    world.add(B.kind === 'line' ? new THREE.LineSegments(g, B.mat) : new THREE.Mesh(g, B.mat)); n++;
+    const m = B.kind === 'line' ? new THREE.LineSegments(g, B.mat) : new THREE.Mesh(g, B.mat); world.add(m); added.push(m); n++;
   }
   A3.stats.merged = { from: meshes.length, to: n };
+  return added;
 }
 // ---------- 第二輪（12/2 晚，總控差距清單）：貼近乙方向示意圖 ----------
 const a3DarkZone = () => { const zs = arr(builtFor && builtFor.zones); return zs.find(z => z && z.dark && z.area) || null; };

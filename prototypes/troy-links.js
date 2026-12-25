@@ -100,6 +100,11 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'look', name: '石柱和選單面板（暫選）', test: '新的石柱和選單，比現在的更像特洛伊嗎', what: '看神殿的石柱和神像台座，按 O 切換新舊；再按 Esc 暫停，看著選單面板按 O 切換', look: '石柱遠看會不會太花；面板的字清不清楚、有沒有和石頭是同一個世界', since: '2026-12-25',
+      vers: [
+        { k: '新的 從神殿廣場', q: FORMAL + '&gate=hits&pack=all&read=1&look=1&startZone=3', rec: true, note: '按 O 換回舊的' },
+        { k: '新的 看城門鐵件', q: FORMAL + '&gate=hits&pack=all&read=1&look=1&startZone=7', note: '鐵箍改成深褐' },
+      ] },
     { id: 'startfar', name: '第 2 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 40 秒左右看衛兵走動，再照平常的方式走過這一區', look: '站著看字安不安心；衛兵走遠一點後，這一區會不會太輕鬆',
       vers: [
         { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=2&startfar=1', rec: true, note: '早 4 公尺回頭' },
