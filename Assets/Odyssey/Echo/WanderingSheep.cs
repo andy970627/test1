@@ -11,8 +11,9 @@ public class WanderingSheep : MonoBehaviour
     const float StrideMeters = 0.75f;
     const float SwingDegrees = 24f;
     const float HeadDownSeconds = 0.5f;
-    const float HeadDownDegrees = 62f;
-    const float GrazeChance = 0.5f;
+    // 低頭、抬頭各要半秒，停太短會變成點頭。
+    const float GrazeMinPause = 2f;
+    const float GrazeChance = 0.8f;
     const float DarkWoolChance = 0.3f;
 
     System.Random look;
@@ -112,7 +113,7 @@ public class WanderingSheep : MonoBehaviour
                 return 0f;
             pauseUntil = Time.time + Range(MinPause, MaxPause);
             target = RandomPoint();
-            grazing = look.NextDouble() < GrazeChance;
+            grazing = pauseUntil - Time.time >= GrazeMinPause && look.NextDouble() < GrazeChance;
             return 0f;
         }
         float speed = rushing ? SheepRush.RushSpeed : Speed;
@@ -173,6 +174,6 @@ public class WanderingSheep : MonoBehaviour
 
         bool down = grazing && !rushing && Time.time < pauseUntil - HeadDownSeconds;
         headDown = Mathf.MoveTowards(headDown, down ? 1f : 0f, dt / HeadDownSeconds);
-        head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0f, HeadDownDegrees, headDown), 0f, 0f);
+        head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0f, SheepShapes.HeadDownDegrees, headDown), 0f, 0f);
     }
 }

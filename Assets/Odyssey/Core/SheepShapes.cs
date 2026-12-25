@@ -16,11 +16,17 @@ namespace Odyssey.Core
         /// <summary>身上的毛團數。</summary>
         public const int Tufts = 14;
 
+        /// <summary>低頭最多幾度。</summary>
+        public const float HeadDownDegrees = 58f;
+
         /// <summary>脖子轉軸（低頭時繞這裡轉）。</summary>
-        public const float NeckHeight = 0.74f, NeckForward = 0.5f;
+        public const float NeckHeight = 0.66f, NeckForward = 0.425f;
+
+        /// <summary>頭離脖子轉軸多遠：轉軸藏在身體裡，低頭時脖子才不會從背上翹出來。</summary>
+        static readonly Vector3 HeadAt = new(0f, 0.08f, 0.075f);
 
         /// <summary>腿的轉軸：髖關節高度、左右、前後。</summary>
-        public const float HipHeight = 0.44f, LegSide = 0.2f, LegForward = 0.36f;
+        public const float HipHeight = 0.44f, LegSide = 0.18f, LegForward = 0.3f;
 
         const float BodyHeight = 0.64f;
         static readonly Vector3 BodyHalf = new(0.4f, 0.33f, 0.6f);
@@ -39,7 +45,7 @@ namespace Odyssey.Core
             Woolly(720 + variant, 5, 1, new(0f, 0.66f, -0.66f), new(0.075f, 0.1f, 0.08f)));
 
         /// <summary>頭頂的一撮毛（頭的座標）。</summary>
-        public static LowPolyShape Forelock() => Woolly(740, 6, 1, new(0f, 0.2f, 0.13f), new(0.115f, 0.085f, 0.14f));
+        public static LowPolyShape Forelock() => Woolly(740, 6, 1, HeadAt + new Vector3(0f, 0.18f, 0.14f), new(0.115f, 0.085f, 0.14f));
 
         /// <summary>毛團：球面上均勻撒 tufts 個中心，離中心越近鼓得越高，團與團之間自然凹下去。</summary>
         static LowPolyShape Woolly(int seed, int tufts, int detail, Vector3 center, Vector3 half)
@@ -73,24 +79,24 @@ namespace Odyssey.Core
             {
                 new(new(0.07f, 0.15f, 0.2f), 0.02f, 0.015f), new(new(0.15f, 0.16f, 0.19f), 0.044f, 0.014f),
                 new(new(0.24f, 0.13f, 0.17f), 0.034f, 0.01f), new(new(0.3f, 0.085f, 0.16f), 0.008f, 0.005f),
-            }, 6, Vector3.UnitZ);
+            }, 6, Vector3.UnitZ).Warped(p => p + HeadAt);
             return LowPolyShape.Merge(
                 LowPolyShape.Sweep(new LowPolyShape.Station[]
                 {
-                    new(new(0f, -0.1f, -0.14f), 0.13f, 0.15f), new(new(0f, 0.05f, 0.05f), 0.108f, 0.125f),
-                    new(new(0f, 0.14f, 0.18f), 0.105f, 0.115f), new(new(0f, 0.115f, 0.3f), 0.09f, 0.1f),
-                    new(new(0f, 0.04f, 0.43f), 0.064f, 0.07f), new(new(0f, 0f, 0.5f), 0.057f, 0.058f),
-                    new(new(0f, -0.018f, 0.53f), 0.037f, 0.035f),
+                    new(new(0f, -0.05f, -0.1f), 0.07f, 0.07f), new(new(0f, -0.02f, -0.04f), 0.1f, 0.105f), new(HeadAt + new Vector3(0f, 0.05f, 0.05f), 0.108f, 0.125f),
+                    new(HeadAt + new Vector3(0f, 0.14f, 0.18f), 0.105f, 0.115f), new(HeadAt + new Vector3(0f, 0.115f, 0.3f), 0.09f, 0.1f),
+                    new(HeadAt + new Vector3(0f, 0.04f, 0.43f), 0.064f, 0.07f), new(HeadAt + new Vector3(0f, 0f, 0.5f), 0.057f, 0.058f),
+                    new(HeadAt + new Vector3(0f, -0.018f, 0.53f), 0.037f, 0.035f),
                 }, 8, Vector3.UnitX),
                 ear, ear.Mirrored());
         }
 
-        /// <summary>一條腿：原點在髖關節，往下到蹄。</summary>
+        /// <summary>一條腿：原點在髖關節，往下到蹄，往上一截埋在身體裡。</summary>
         public static LowPolyShape Leg() => LowPolyShape.Sweep(new LowPolyShape.Station[]
         {
             new(new(0f, -HipHeight, 0.012f), 0.038f, 0.046f), new(new(0f, -HipHeight + 0.055f, 0.004f), 0.031f, 0.034f),
             new(new(0f, -HipHeight + 0.075f, 0f), 0.025f, 0.026f), new(new(0f, -0.22f, -0.008f), 0.032f, 0.036f),
-            new(new(0f, 0f, 0f), 0.06f, 0.075f),
+            new(new(0f, 0f, 0f), 0.056f, 0.07f), new(new(0f, 0.11f, 0f), 0.035f, 0.045f),
         }, 6, Vector3.UnitX);
 
         /// <summary>角的節數。</summary>
@@ -114,7 +120,7 @@ namespace Odyssey.Core
                 path.Add(new(at, thick, thick));
             }
             var horn = LowPolyShape.Sweep(path, 6, Vector3.UnitX);
-            return LowPolyShape.Merge(horn, horn.Mirrored());
+            return LowPolyShape.Merge(horn, horn.Mirrored()).Warped(p => p + HeadAt);
         }
     }
 }
