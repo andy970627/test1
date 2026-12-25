@@ -82,6 +82,11 @@
       showBanner(String(message), "error");
     });
   };
+  // 載入檔抓不到（斷線、404、被擋）時說清楚，不要只剩一片黑和停在 0% 的進度條。
+  script.onerror = function () {
+    loading.style.display = "none";
+    showBanner("遊戲載入失敗，請檢查網路後重新整理頁面。", "error");
+  };
   document.body.appendChild(script);
 </script>
 </body>
