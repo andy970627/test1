@@ -77,7 +77,7 @@ namespace Odyssey.Core.Tests
             var q = new TransitionQueue();
             Action reset = () => { };
             q.Submit(Msg("A", reset));
-            q.PassBlackout();
+            q.PassBlackout(q.Current);
             Assert.AreEqual(TransitionSubmit.Queued, q.Submit(Msg("A", reset)), "淡回中再來一次，重置不能漏掉");
             Assert.AreEqual(TransitionSubmit.Duplicate, q.Submit(Msg("A", reset)), "已經排了一次，第三次才算重複");
             Assert.IsNotNull(q.Finish());
@@ -87,14 +87,28 @@ namespace Odyssey.Core.Tests
         }
 
         [Test]
+        public void PassBlackout_OfClearedRequest_DoesNotMarkNewOne()
+        {
+            var q = new TransitionQueue();
+            Action reset = () => { };
+            var old = Msg("A", reset);
+            q.Submit(old);
+            q.Clear();
+            q.Submit(Msg("A", reset));
+            q.PassBlackout(old);
+            Assert.IsFalse(q.PastBlackout, "內容一樣但不是同一次");
+            Assert.AreEqual(TransitionSubmit.Duplicate, q.Submit(Msg("A", reset)));
+        }
+
+        [Test]
         public void Clear_AfterBlackout_ResetsFlag()
         {
             var q = new TransitionQueue();
             Action reset = () => { };
-            q.PassBlackout();
+            q.PassBlackout(q.Current);
             Assert.IsFalse(q.PastBlackout, "沒有在播就沒有全黑可過");
             q.Submit(Msg("A", reset));
-            q.PassBlackout();
+            q.PassBlackout(q.Current);
             q.Clear();
             Assert.IsFalse(q.PastBlackout);
             q.Submit(Msg("A", reset));

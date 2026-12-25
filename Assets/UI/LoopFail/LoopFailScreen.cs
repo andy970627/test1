@@ -183,7 +183,7 @@ public class LoopFailScreen : MonoBehaviour
         // 回呼丟例外也要把轉場播完，不然 IsPlaying 一直是 true、畫面卡在全黑。
         SafeInvoke(request.OnBlackout);
         // 過了全黑：之後再來相同的請求照常排隊再播，不當重複丟掉。
-        queue.PassBlackout();
+        queue.PassBlackout(request);
         if (withText)
         {
             yield return Fade(contentGroup, 0f, 1f, textFadeIn * k);

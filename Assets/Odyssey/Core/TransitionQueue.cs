@@ -108,8 +108,15 @@ namespace Odyssey.Core
             return TransitionSubmit.Queued;
         }
 
-        /// <summary>正在播的那次剛跑完全黑的回呼：之後再來相同的請求不算重複。</summary>
-        public void PassBlackout() => PastBlackout = Current != null;
+        /// <summary>
+        /// request 剛跑完全黑的回呼：之後再來相同的請求不算重複。
+        /// 回呼裡清空又開了新的一次時，正在播的已經不是它，不能把新的那次標成過了全黑（所以比同一個物件，不比內容）。
+        /// </summary>
+        public void PassBlackout(TransitionRequest request)
+        {
+            if (Current != null && ReferenceEquals(Current, request))
+                PastBlackout = true;
+        }
 
         /// <summary>目前這次播完：回傳下一個要播的（已設成 Current），沒有就回傳 null 並變成閒置。</summary>
         public TransitionRequest Finish()
