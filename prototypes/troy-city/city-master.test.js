@@ -7,8 +7,13 @@ const GB = require('./city-greybox.js');
 
 const EDGE_TOL = 0.01;
 const byId = Object.fromEntries(master.districts.map((d) => [d.id, d]));
-const cityL = GB.build(master, { size: 'l' });
-const cityM = GB.build(master, { size: 'm' });
+// 有區檔（districts/dNN.js）就一起載入：有區檔的區用區檔的牆與路線，檢查跟著用新的主線。
+const fs = require('node:fs'), path = require('node:path');
+const districts = {};
+const distDir = path.join(__dirname, 'districts');
+if (fs.existsSync(distDir)) for (const f of fs.readdirSync(distDir)) if (/^d\d\d\.js$/.test(f)) { const d = require(path.join(distDir, f)); districts[d.id] = d; }
+const cityL = GB.build(master, { size: 'l', districts });
+const cityM = GB.build(master, { size: 'm', districts });
 
 function onEdge(r, p) {
   const inZ = p.z >= r.z0 - EDGE_TOL && p.z <= r.z1 + EDGE_TOL, inX = p.x >= r.x0 - EDGE_TOL && p.x <= r.x1 + EDGE_TOL;
@@ -78,7 +83,7 @@ test('擋路：城牆、木馬腹下、台地邊、只能往下的水道', () =>
 });
 
 test('主線每 0.5 公尺取樣都走得通，相鄰取樣高差 ≤ 0.6', () => {
-  const R = master.mainRoute;
+  const R = cityL.mainRoute;
   let prev = null, total = 0;
   for (let i = 0; i + 1 < R.length; i++) {
     const a = R[i], b = R[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(L / 0.5);
@@ -130,10 +135,10 @@ test('上城版（size=m）：只蓋 m 區，m 區彼此連通，到得了門閂
 });
 
 test('填充量體：固定種子每次一樣，fill 可調，量體不壓到接口與主線', () => {
-  const again = GB.build(master, { size: 'l' });
+  const again = GB.build(master, { size: 'l', districts });
   assert.strictEqual(JSON.stringify(again.blocks), JSON.stringify(cityL.blocks));
   const n = (c) => c.blocks.filter((b) => b.kind === 'filler').length;
-  const half = GB.build(master, { size: 'l', fill: 0.5 }), none = GB.build(master, { size: 'l', fill: 0 });
+  const half = GB.build(master, { size: 'l', fill: 0.5, districts }), none = GB.build(master, { size: 'l', fill: 0, districts });
   assert.ok(n(cityL) > n(half) && n(half) > 0 && n(none) === 0, `填充屋舍數 ${n(cityL)} / ${n(half)} / ${n(none)}`);
   for (const b of cityL.blocks) {
     if (b.kind !== 'filler') continue;

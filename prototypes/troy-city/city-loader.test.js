@@ -159,6 +159,21 @@ test('分批啟用：每區只醒離玩家最近的幾名，數量可調；正�
   assert.deepStrictEqual([...up].map((q) => q.id).sort(), ['d05-g1', 'd05-g5', 'd05-g6']);
 });
 
+test('待命的照樣巡邏（idleWalk）：會走自己的路線，但不看不聽；沒開就定在原地', () => {
+  const D = fakeDistrict('d05', 0, 0), r = master.districts.find((d) => d.id === 'd05').rect, z = (r.z0 + r.z1) / 2;
+  D.guards = [{ id: 'd05-g1', route: [{ x: 180, z: z + 12 }] }, { id: 'd05-g2', route: [{ x: 200, z }, { x: 200, z: z + 6 }] }];
+  const run = (opt) => {   // 玩家站在 g2 旁邊亂動 12 秒，可是名額給了更近的 g1，g2 一直待命
+    const g = game(Loader.build(master, GB, { d05: D }, Object.assign({ maxAwake: 1 }, opt)), 1), q = g.guards.find((o) => o.id === 'd05-g2'), xs = [], zs = []; let t = 2;
+    g.nav.awake = () => new Set();
+    for (let k = 0; k < 720; k++) { t += 1 / 60; g.player.x = 200; g.player.z = z + 9; g.player.y = 0; g.step(t, { mx: k % 2 ? 1 : -1, mz: 0 }); g.drain(); assert.strictEqual(q.active, false); assert.strictEqual(q.state, 'patrol'); assert.strictEqual(q.susp, 0); assert.ok(!g.hunted); xs.push(q.x); zs.push(q.z); }
+    return Math.max(...zs) - Math.min(...zs);
+  };
+  assert.ok(run({ idleWalk: true }) > 5.5);
+  assert.ok(run({ idleWalk: ['d05'] }) > 5.5);
+  assert.strictEqual(run({ idleWalk: ['d04'] }), 0);
+  assert.strictEqual(run({}), 0);
+});
+
 test('跨區：玩家從 d04 走進 d05 會換區並存檔；追兵跟著過接口，不卡牆', () => {
   const c = cityOf(['d04', 'd05'], [0, 1]), g = game(c, 1, { CATCH_R: 0, CONTACT_MODE: null, REFLEX_MAX: 0 }), q = g.guards.find((o) => o.id === 'd04-g1'), z5 = c.zoneOf.d05;
   let t = 2;
@@ -190,4 +205,11 @@ test('d01、d04、d05 接起來：程式玩家從木馬一路走到大街尾，�
     assert.strictEqual(seen.size, 3); assert.strictEqual(g.checkpoint, 3);
   }
   t.diagnostic('4 局都走到底，途中被抓：' + JSON.stringify(lost));
+});
+
+// 12/25 在試玩頁抓到：衛城坡道的石塊離平台剛好 0.6 公尺，追人的衛兵想從縫裡過去，擠不進去就一直站著，玩家也一直算被追
+test('剛好一個身體寬的縫：追人的衛兵會繞過去，不會定在縫口', { skip: !fs.existsSync(trioFile('d04')) && '沒有 d04 區檔' }, () => {
+  const c = Loader.build(master, GB, { d04: require(trioFile('d04')) }), g = R.createLevel({ t0: 0, seed: 1, level: R.resolveLevel(c.level), nav: c.nav, T: Object.assign({}, PAGE_T, c.T, { HUNT_NAV: true }), startZone: 1 });
+  g.step(1, {}); const a = { x: 137.314, z: 136.1 }, b = { x: 137.314, z: 133.7 }, P = g.nav.path(a, b);
+  assert.ok(P && P.pts.length > 1 && P.len > 3, '應該繞過石塊，不是直直穿過縫：' + JSON.stringify(P));
 });

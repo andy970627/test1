@@ -20,7 +20,7 @@ const { makeBot, forBotLevel } = require('../prototypes/troy-prologue/bot.js');
 const FPS = 60, CHUNK = 120, RENDER_EVERY = 12, MAX_FAILS = 8, MAX_GAME_S = 1500, STALL_S = 150;   // STALL_S：遊戲裡這麼久都沒進新的區、沒換畫面也沒被抓，就當卡死，不用等到逾時（正常一區不到 40 秒）
 
 /** 虛擬時鐘：在頁面任何程式之前執行。window.__vc.tick(秒) 往前一幀。 */
-function installClock() {
+export function installClock() {
   let now = 0, id = 1; const raf = new Map(), timers = new Map();
   const EPOCH = Date.now();
   performance.now = () => now;

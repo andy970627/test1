@@ -11,6 +11,8 @@
  *   只給幾區也能跑：鄰區沒給的接口會封起來（牆名「未蓋好的門」），zones[i].goal 仍記著主線出口在哪，測試用它判斷有沒有走到。
  *
  * 分批啟用：每區只醒離玩家最近的 3 名（build 第四個參數 { maxAwake: 3 }，0＝整區都醒），其餘停在原地待命，不看也不聽。
+ *   { idleWalk: true }＝待命的照樣走巡邏路線（還是不看不聽、沒有腳步聲），遠遠看不會像雕像；預設關。
+ *   也可以只開幾區：{ idleWalk: ['d05'] }。難度靠「玩家進來時衛兵剛從起點出發」的區（d04）不要開，時機會變成隨機。
  *   正在起疑、查看、追人的一律醒著，也占名額；放倒的不占。
  *
  * 分區找路：每區只用自己的牆建一張路口圖，第一次要用到那一區才建；跨區先選經過哪些接口，再把各區的路接起來。
@@ -133,17 +135,41 @@
 
     const T = { TERRAIN_MODE: 'open', GUARD_NAV: true };
     if (!level.horse) T.HORSE_MODE = false;
-    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake) };
+    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake, idleOf(opts && opts.idleWalk, zoneOf)) };
+  }
+
+  /**
+   * 剛好一個身體寬的縫（區檔常把石塊放在離牆 0.6 公尺處）：找路的檢查放寬一點點，會說走得過，真的走卻擠不進去，追人的衛兵就定在縫口。
+   * 在縫的中段放一道只給找路看的橫線，路就會繞開；碰撞不變，玩家的走法不受影響。
+   */
+  function plugs(rects, width) {
+    const out = [];
+    for (let i = 0; i < rects.length; i++) for (let j = 0; j < i; j++) for (const [u, v] of [['x', 'z'], ['z', 'x']]) {
+      const a = rects[i], b = rects[j], lo = Math.min(a[u + '1'], b[u + '1']), hi = Math.max(a[u + '0'], b[u + '0']), gap = hi - lo;
+      const v0 = Math.max(a[v + '0'], b[v + '0']), v1 = Math.min(a[v + '1'], b[v + '1']);
+      if (gap < width - 0.01 || gap > width + 0.06 || v1 <= v0) continue;
+      const mid = (v0 + v1) / 2; out.push(u === 'x' ? { x0: lo, x1: hi, z0: mid, z1: mid } : { x0: mid, x1: mid, z0: lo, z1: hi });
+    }
+    return out;
   }
 
   /** 給 createLevel 的 opts.nav：收規則檔的幾何工具，回傳分區找路。每一局各有自己的快取。 */
-  function makeNav(regions, openPorts, maxAwake) {
+  // 哪些區的待命衛兵照樣巡邏：true＝全部、['d05']＝只有這幾區、其他＝都不走（null）
+  function idleOf(v, zoneOf) {
+    if (!v) return null;
+    if (v === true) return () => true;
+    const on = new Set(v.map((id) => zoneOf[id]));
+    return (q) => on.has(q.zone);
+  }
+
+  function makeNav(regions, openPorts, maxAwake, idleWalk) {
     return function (tools) {
-      const { makeGraph, pathIn, sweepClear, walls } = tools;
+      const { makeGraph, pathIn, sweepClear, walls, BODY_R } = tools;
       const links = openPorts.filter((p) => p.kind !== 'drop'), stats = { graphs: 0, buildMs: 0 };
       const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
       const R = regions.map((r) => {
         const mine = walls.filter((w) => r.rects.some((q) => near(w, q, 0.7))).flatMap((w) => w.walkCore || [w]);
+        mine.push(...plugs(mine, 2 * BODY_R));
         return { zone: r.zone, rect: r.rect, rects: r.rects, walls: mine, graph: null, legs: new Map(), links: links.filter((p) => p.a === r.id || p.b === r.id) };
       });
       const ends = new Map(links.map((p) => [p.id, R.filter((r) => r.links.includes(p))]));
@@ -218,7 +244,7 @@
         return { pts, len: L };
       }
       return {
-        path, stats,
+        path, stats, idleWalk,
         zoneAt: (x, z) => regionAt(x, z).zone,
         crosses: (a, b) => regionAt(a.x, a.z) !== regionAt(b.x, b.z),
         rects: (a, b) => both(regionAt(a.x, a.z), regionAt(b.x, b.z)),

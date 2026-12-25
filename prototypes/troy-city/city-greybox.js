@@ -157,6 +157,20 @@
     }
 
     // 不能擺東西的地方：接口前後、主線、起點、門閂前
+    // 區檔（districts/dNN.js）：有區檔的區不放隨機填充，改放區檔的牆與火；主線在這一區改走區檔的 botRoute。
+    var files = (o && o.districts) || {};
+    function hasFile(id) { return !!(files[id] && built[id]); }
+    var route = (function () {
+      var R = master.mainRoute.slice(), out = [], used = {};
+      for (var i = 0; i < R.length; i++) {
+        var p = R[i], f = p.d && hasFile(p.d) && files[p.d].botRoute;
+        if (f && used[p.d]) continue;            // 這一區其餘的總圖點由區檔路線取代
+        out.push(p);
+        if (f) { used[p.d] = true; f.forEach(function (q) { out.push({ x: q.x, z: q.z, d: p.d, file: true }); }); }
+      }
+      return out;
+    })();
+    var overlays = { shadows: [], guardRoutes: [] };
     var clear = [], routePts = [];
     ports.forEach(function (p) {
       if (!p.open) return;
@@ -168,7 +182,7 @@
     clear.push({ x0: latch.x - 2.5, x1: latch.x + 1.4, z0: latch.z - 3, z1: latch.z + 3 });
     clear.push({ x0: 109, x1: 130, z0: 77.5, z1: 82.5 }); // 神殿平台東側到王宮接口的通道
     (function () {
-      var R = master.mainRoute;
+      var R = route;
       for (var i = 0; i + 1 < R.length; i++) {
         var a = R[i], b = R[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(L / 0.5));
         for (var k = 0; k <= n; k++) routePts.push({ x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n, seg: i });
@@ -305,6 +319,34 @@
     });
 
     // ── 各區內部的填充量體 ─────────────────────────────────────
+    // 區檔的東西直接放，不套主線與接口的清空範圍（由各區的驗收檢查把關）。
+    // 方塊底部落到範圍內最低的地面，頂面＝範圍內最高的地面加 h，斜坡上才不會懸空。
+    function cornerHs(b) {
+      var e = 0.01;
+      return [heightAt(b.x0 + e, b.z0 + e), heightAt(b.x1 - e, b.z0 + e), heightAt(b.x0 + e, b.z1 - e), heightAt(b.x1 - e, b.z1 - e), heightAt((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)];
+    }
+    function addDistrictFile(d, f) {
+      (f.walls || []).forEach(function (w) {
+        var hs = cornerHs(w), lo = Math.min.apply(null, hs), hi = Math.max.apply(null, hs), h = w.h != null ? w.h : (w.low ? 1.1 : 3);
+        var c = w.low ? 'g4' : (w.kit === 'terrace' || w.kit === 'house' ? 'g1' : 'g2');
+        add({ x0: w.x0, x1: w.x1, z0: w.z0, z1: w.z1, y: lo, h: hi + h - lo, c: c, g: d.id, kind: w.low ? 'cover' : (w.kit || 'wall'), name: w.name, low: !!w.low, fromFile: true });
+      });
+      (f.fires || []).forEach(function (q) {
+        var gy = heightAt(q.x, q.z), stand = q.torch ? 2.2 : 1.0;
+        add({ x0: q.x - 0.2, x1: q.x + 0.2, z0: q.z - 0.2, z1: q.z + 0.2, y: gy, h: stand, c: 'g3', g: d.id, kind: 'brazier', collide: false, cover: false, fromFile: true });
+        fires.push({ x: q.x, y: gy + stand + 0.3, z: q.z, s: q.torch ? 0.45 : 0.6, g: d.id });
+      });
+      (f.shadows || []).forEach(function (q) { overlays.shadows.push({ x0: q.x0, z0: q.z0, x1: q.x1, z1: q.z1, name: q.name, g: d.id }); });
+      (f.guards || []).forEach(function (q) { overlays.guardRoutes.push({ id: q.id, route: q.route, g: d.id }); });
+    }
+    // 木馬的頸和頭：只是看的、不擋路；不管有沒有區檔都畫（區檔只寫四條腿，身體由總圖產生）
+    function horseHead(d) {
+      var hs = master.solids.filter(function (s) { return s.name === '木馬'; })[0];
+      if (!hs) return;
+      var mz = (hs.z0 + hs.z1) / 2;
+      add({ x0: hs.x1 - 2, x1: hs.x1 + 0.6, z0: mz - 1.3, z1: mz + 1.3, y: hs.y + hs.h, h: 3, c: 'g4', g: d.id, collide: false, name: '木馬的頸' });
+      add({ x0: hs.x1 - 0.6, x1: hs.x1 + 3, z0: mz - 1, z1: mz + 1, y: hs.y + hs.h + 2, h: 2, c: 'g4', g: d.id, collide: false, float: true, name: '木馬的頭' });
+    }
     var FILL = {
       // 木馬廣場：木馬架高 2.5 公尺可從下面走過；西、南兩側屋舍，東邊留空看得到城門
       d01: function (d, rng) {
@@ -313,9 +355,6 @@
           [[hs.x0, hs.z0], [hs.x1 - 1.2, hs.z0], [hs.x0, hs.z1 - 1.2], [hs.x1 - 1.2, hs.z1 - 1.2]].forEach(function (q) {
             add({ x0: q[0], x1: q[0] + 1.2, z0: q[1], z1: q[1] + 1.2, y: d.y, h: hs.y - d.y, c: 'g4', g: d.id, kind: 'solid', name: '木馬的腿' });
           });
-          var mz = (hs.z0 + hs.z1) / 2;
-          add({ x0: hs.x1 - 2, x1: hs.x1 + 0.6, z0: mz - 1.3, z1: mz + 1.3, y: hs.y + hs.h, h: 3, c: 'g4', g: d.id, collide: false, name: '木馬的頸' });
-          add({ x0: hs.x1 - 0.6, x1: hs.x1 + 3, z0: mz - 1, z1: mz + 1, y: hs.y + hs.h + 2, h: 2, c: 'g4', g: d.id, collide: false, float: true, name: '木馬的頭' });
         }
         var z, x, l;
         for (z = 122; z < 176;) { l = pick(rng, 7, 10); putIn(d, { x0: 40.6, x1: pick(rng, 46, 49), z0: z, z1: Math.min(z + l, 179), h: pick(rng, 4, 6), c: grey(rng), kind: 'house' }); z += l + 1.5; }
@@ -469,7 +508,9 @@
     builtList.forEach(function (d) {
       // 每區一塊薄薄的地面色塊，方便分辨走到哪一區（坡道的色塊就是坡面本身）
       if (!d.ramp) add({ x0: d.rect.x0, x1: d.rect.x1, z0: d.rect.z0, z1: d.rect.z1, y: d.y, h: 0.03, c: d.id, g: d.id, collide: false, kind: 'ground' });
-      if (FILL[d.id]) FILL[d.id](d, rngFrom(seed + d.id));
+      if (d.id === 'd01') horseHead(d);
+      if (hasFile(d.id)) addDistrictFile(d, files[d.id]);
+      else if (FILL[d.id]) FILL[d.id](d, rngFrom(seed + d.id));
     });
 
     // ── 分區邊界牆：同一條線上的邊先合併，再扣掉接口的開口 ──────────
@@ -560,13 +601,13 @@
       return false;
     }
     (function () {
-      var since = 0, side = 1, R = master.mainRoute;
+      var since = 0, side = 1, R = route;
       for (var i = 1; i < routePts.length; i++) {
         var p = routePts[i], q = routePts[i - 1];
         since += Math.hypot(p.x - q.x, p.z - q.z);
         var d = districtAt(p.x, p.z);
         if (coverNear(p.x, p.z)) { since = 0; continue; }
-        if (since < 10 || !d || d.id === 'd10') continue;
+        if (since < 10 || !d || d.id === 'd10' || hasFile(d.id)) continue;   // 有區檔的區不自動補掩體，由區檔自己負責
         var a = R[p.seg], b = R[p.seg + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L;
         for (var t = 0; t < 2; t++) {
           var cx = p.x + nx * 2.6 * side, cz = p.z + nz * 2.6 * side; side = -side;
@@ -593,7 +634,7 @@
       var gy = heightAt(x, z);
       for (var i = 0; i < list.length; i++) {
         var b = colliders[list[i]];
-        if (x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r && gy + BODY_HI > b.y && gy + BODY_LO < b.y + b.h) return true;
+        if (x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r && rectDist(b, x, z) < r && gy + BODY_HI > b.y && gy + BODY_LO < b.y + b.h) return true;   // 轉角用圓形算，貼著牆角繞得過去
       }
       return false;
     }
@@ -692,7 +733,7 @@
 
     return {
       master: master, size: size, fill: fill, built: built, districts: builtList, ports: ports, blocks: blocks, fires: fires,
-      adjacency: adjacency, routePts: routePts, palette: PALETTE,
+      adjacency: adjacency, routePts: routePts, mainRoute: route, overlays: overlays, files: files, palette: PALETTE,
       heightAt: heightAt, blocked: blocked, canMove: canMove, canWalk: canWalk, districtAt: districtAt, districtAllAt: districtAllAt,
       portAt: portAt, nearestFree: nearestFree, flood: flood, coverGaps: coverGaps, coverNear: coverNear
     };
