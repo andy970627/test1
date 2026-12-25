@@ -113,6 +113,15 @@ public class EchoPlayer : MonoBehaviour
     /// <summary>E 的額外互動（拿起酒囊）：在撿木樁之後、帶同伴之前問一次；回傳 true 表示這一下已被用掉。</summary>
     public Func<bool> ExtraInteract;
 
+    /// <summary>手上是不是拿著木樁以外的東西（酒囊）。</summary>
+    public Func<bool> CarryingOther;
+
+    /// <summary>手上拿著木樁或酒囊。</summary>
+    public bool HandsFull => CarryingStake || (CarryingOther != null && CarryingOther());
+
+    /// <summary>這一下 E 會先帶同伴（手上有東西、旁邊有躲著的同伴）：提示也不要寫「拿起」。</summary>
+    public bool RecruitFirst => HandsFull && crew.NearestHiding(transform.position, CrewReach) != null;
+
     /// <summary>玩家用了某個操作（給遊戲內提示計次）。</summary>
     public event Action<PromptKind> Used;
 
@@ -245,6 +254,13 @@ public class EchoPlayer : MonoBehaviour
             EscapeRequested?.Invoke();
             return true;
         }
+        var hiding = crew.NearestHiding(transform.position, CrewReach);
+        // 手上已經拿著木樁或酒囊時先帶同伴：不然另一樣也在腳邊時，E 只會兩樣輪流換，永遠帶不到他。
+        if (RecruitFirst)
+        {
+            RecruitHiding(hiding);
+            return true;
+        }
         // 面向巨石而且還推得動時 E 一律當推，不拔木樁（插樁後想推卻先把樁拔掉）；要拿樁先轉開。巨石全開時推不動，照常拿樁。
         if (!(AtBoulder && !slide.IsOpen) && !CarryingStake && Flat(stake.transform.position - transform.position).magnitude <= StakeReach)
         {
@@ -256,14 +272,18 @@ public class EchoPlayer : MonoBehaviour
         }
         if (ExtraInteract != null && ExtraInteract())
             return true;
-        var hiding = crew.NearestHiding(transform.position, CrewReach);
         if (hiding != null)
         {
-            crew.Recruit(hiding);
-            Used?.Invoke(PromptKind.Recruit);
+            RecruitHiding(hiding);
             return true;
         }
         return false;
+    }
+
+    void RecruitHiding(CrewMember hiding)
+    {
+        crew.Recruit(hiding);
+        Used?.Invoke(PromptKind.Recruit);
     }
 
     void UpdateWedgeButton(Mouse mouse, float dt)

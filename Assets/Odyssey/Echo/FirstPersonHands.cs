@@ -29,6 +29,7 @@ public class FirstPersonHands : MonoBehaviour
     Transform bowRoot, bowString, nockedArrow;
     Transform quiverRoot;
     Transform[] quiverArrows;
+    static readonly Vector3 QuiverIdle = new(0.38f, -0.32f, 0.45f), QuiverBesideWine = new(0.50f, -0.32f, 0.45f);
 
     float releaseTimer = 1f;
     bool wasDrawing;
@@ -223,7 +224,7 @@ public class FirstPersonHands : MonoBehaviour
     {
         quiverRoot = new GameObject("QuiverViewmodel").transform;
         quiverRoot.SetParent(transform, false);
-        quiverRoot.localPosition = new Vector3(0.38f, -0.32f, 0.45f);
+        quiverRoot.localPosition = QuiverIdle;
 
         // 箭筒筒身（Leather Quiver Body）
         var tube = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -312,6 +313,9 @@ public class FirstPersonHands : MonoBehaviour
 
         if (!hasBow)
             return;
+
+        // 酒囊也拿在右下角：拿著酒囊時箭筒往外挪，兩樣不疊在一起，剩幾支箭還是看得到。
+        quiverRoot.localPosition = player.HandsFull ? QuiverBesideWine : QuiverIdle;
 
         // 箭筒顯示剩餘箭數
         for (int i = 0; i < quiverArrows.Length; i++)
