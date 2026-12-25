@@ -93,7 +93,7 @@
     if (!p || p.mapping === 'standard') return p;
     const off = { pressed: false, value: 0 }, b = i => p.buttons[i] || off, ax = i => p.axes[i] || 0;
     const base = { index: p.index, id: p.id, connected: p.connected, vibrationActuator: p.vibrationActuator };
-    if (!/054c|dualsense|dualshock|wireless controller/i.test(p.id || '') || p.axes.length < 6) return { ...base, mapping: '', buttons: p.buttons, axes: [ax(0), ax(1), 0, 0] };
+    if (!/054c|dualsense|dualshock|wireless controller/i.test(p.id || '') || /xbox|045e/i.test(p.id) || p.axes.length < 6) return { ...base, mapping: '', buttons: p.buttons, axes: [ax(0), ax(1), 0, 0] };
     const h = p.axes[9], k = h ? Math.round((h + 1) * 3.5) : -1, hat = (...n) => { const v = n.includes(k); return { pressed: v, value: v ? 1 : 0 }; };   // 十字鍵是一個軸：-1 上，順時針每格 2/7；沒按＝超過 1，還沒動過＝0
     return { ...base, mapping: 'ps-raw', buttons: [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(b).concat([hat(7, 0, 1), hat(3, 4, 5), hat(5, 6, 7), hat(1, 2, 3), b(12)]), axes: [ax(0), ax(1), ax(2), ax(5)] };
   }
@@ -121,12 +121,12 @@
         padIndex = p ? p.index : -1; return normalize(p) || null;
       };
       const others = new Map();                        // 沒在用的手把：上一格按著哪些鈕
-      /** 接了兩支以上：目前這支沒在動、別支有人按下去，就換成那一支 */
+      /** 接了兩支以上：目前這支沒在動、別支有人按下去，就換成那一支。還按著（屏息、蹲著等）也算在動 */
       const swap = nowMs => {
         const list = pads(); if (list.length < 2) { others.clear(); return; }
         for (const x of list) {
           const now = x.buttons.map(q => !!q && (q.pressed || q.value > TRIG_ON)), was = others.get(x.index); others.set(x.index, now);
-          if (x.index !== padIndex && was && now.some((v, i) => v && !was[i]) && nowMs - TF.pad.usedAt > SWAP_MS) { release(); padIndex = x.index; snap.b = []; snap.a = []; return; }
+          if (x.index !== padIndex && was && now.some((v, i) => v && !was[i]) && nowMs - Math.max(TF.pad.usedAt, TF.pad.activeAt) > SWAP_MS) { release(); padIndex = x.index; snap.b = []; snap.a = []; return; }
         }
       };
       const context = () => {
@@ -138,7 +138,7 @@
         };
       };
       const rumble = (weak, strong, ms) => {
-        const p = pick(), v = p && p.vibrationActuator;
+        const p = pads().find(x => x.index === padIndex), v = p && p.vibrationActuator;
         if (!v || typeof v.playEffect !== 'function') return;
         try { const r = v.playEffect('dual-rumble', { startDelay: 0, duration: ms, weakMagnitude: weak, strongMagnitude: strong }); if (r && r.catch) r.catch(() => {}); } catch (e) {}
       };
@@ -204,12 +204,15 @@
       let lost = false;
       window.addEventListener('gamepaddisconnected', e => {
         if (e.gamepad && padIndex >= 0 && e.gamepad.index !== padIndex) return;
+        dropped();
+      });
+      const dropped = () => {
         release(); padIndex = -1;
         if (!padUsed) return;                          // 正在用鍵盤玩：閒置的手把自己關機，不打斷
         const d = TD(), g = host.game(), c = context();
         if (g && g.phase === 'play' && !c.lobby && !c.calib && !c.story && !c.cam && d && d.lockState && !d.lockState().paused) { send('keydown', 'KeyP'); send('keyup', 'KeyP'); }
         { lost = true; say('手把斷線了：接回來按任一顆鈕，或直接用鍵盤滑鼠玩'); }
-      });
+      };
       for (const t of ['keydown', 'keyup', 'mousedown']) window.addEventListener(t, e => { if (e.isTrusted && lost) { lost = false; say(''); } }, true);   // 大廳、字卡、校準會攔走 keydown，所以也聽 keyup
       window.addEventListener('blur', () => held.clear());   // 主檔在失焦時已把按住的鍵全放掉，這裡跟著忘記
 
@@ -217,6 +220,7 @@
       const tick = nowMs => {
         requestAnimationFrame(tick);
         const dt = Math.min(.05, last ? (nowMs - last) / 1000 : 0); last = nowMs;
+        if (padIndex >= 0 && !pads().some(x => x.index === padIndex)) dropped();   // 清單先更新、斷線事件後到
         swap(nowMs);
         const p = pick();
         if (!p) { if (held.size) release(); if (!lost && !note.hidden) say(''); return; }

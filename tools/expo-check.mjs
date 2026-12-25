@@ -126,6 +126,9 @@ check('字卡：推左搖桿不會翻頁', await page.evaluate(() => window.Troy
 await page.goto(base + '/' + (SITE ? 'troy-prologue/index.html?pack=expo&' : 'expo.html?') + 'startZone=3&go=1&idle=0'); await page.mouse.click(640, 300); await wait(1500);
 await tap(4); await wait(1000);
 await page.evaluate(() => { const P = window.__pad, Q = window.__pad2 = { ...P, index: 1, id: '第二支', buttons: P.buttons.map(() => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] }; navigator.getGamepads = () => [P.on ? P : null, Q]; }); await wait(300);
+await down(6); await wait(1300); await page.evaluate(() => { window.__pad2.buttons[4].pressed = true; }); await wait(200);
+check('正在屏息時別支手把按一下：不打斷', await page.evaluate(() => window.TroyFeatures.pad.usedAt < performance.now() - 1200));
+await page.evaluate(() => { window.__pad2.buttons[4].pressed = false; }); await down(6, false); await wait(1200);
 await page.evaluate(() => { window.__pad2.buttons[9].pressed = true; }); await wait(150); await page.evaluate(() => { window.__pad2.buttons[9].pressed = false; }); await wait(300);
 check('第二支手把按下去就換它', await page.evaluate(() => !document.getElementById('pause').hidden));
 await page.evaluate(() => { const P = window.__pad; P.mapping = ''; P.id = 'DualSense Wireless Controller (Vendor: 054c)'; P.axes = [0, 0, 0, -1, -1, 0, 0, 0, 0, 1.28]; navigator.getGamepads = () => [P]; }); await page.keyboard.press('KeyP'); await wait(400);

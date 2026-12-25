@@ -176,13 +176,15 @@
       };
       const hide = () => { closeP(); root.hidden = true; stopStills(); try { fly.pause(); } catch (e) {} };
 
-      // 滑鼠真的動了才跟著選：回到大廳時游標剛好停在某支火把上，不能替下一位選走
-      let clicked = false; const booth = host.query.get('booth') === '1';
+      // 展場：滑鼠在火把上真的移了一小段才跟著選（回到大廳時游標剛好停在某支火把上，不能替下一位選走）；其他版本照舊，一移進去就選
+      let clicked = false, slid = 0; const booth = host.query.get('booth') === '1';
       ts.forEach((t, i) => {
-        t.addEventListener('mousemove', e => { if (!busy && i !== cur && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) sel(i); });
+        t.addEventListener('mouseenter', () => { slid = 0; if (!booth && !busy) sel(i); });
+        if (booth) t.addEventListener('mousemove', e => { slid += Math.abs(e.movementX) + Math.abs(e.movementY); if (!busy && i !== cur && slid > 8) sel(i); });
         t.addEventListener('click', () => { if (busy) return; if (booth && !clicked && i > 0) { sel(0); return; } open(i); });   // 展場：開頁後的第一下是用來打開聲音的，點到操作、設定不打開
       });
       root.addEventListener('click', () => { clicked = true; });
+      window.addEventListener('keydown', e => { if (e.isTrusted) clicked = true; }, true);   // 按過鍵盤或開過局，聲音已經開了
       TF.lobby.home = () => { if (!root.hidden && !busy && cur) sel(0); };   // 展場換人：選回「開始」
       window.addEventListener('keydown', e => {
         if (root.hidden) return;
@@ -199,7 +201,7 @@
       if (!intro.hidden) show();
       return {
         menu() { show(); },                                  // 回到開場（暫停「回到大廳」、失敗、過關）
-        start() { if (!root.hidden && !busy) hide(); },      // 有別的路開了局（例如網址直接開局）就收掉
+        start() { clicked = true; if (!root.hidden && !busy) hide(); },      // 有別的路開了局（例如網址直接開局）就收掉
       };
     },
   };
