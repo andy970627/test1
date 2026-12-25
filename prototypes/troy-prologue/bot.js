@@ -40,6 +40,7 @@ function makeBot(opts = {}) {
     3: [{ x: 34, z: 25.5 }, { x: 36.4, z: 23 }, { x: 38.5, z: 26.5 }, { x: 46.8, z: 24.5 }],
     4: [{ x: 50, z: 26 }, { x: 56, z: 24 }, { x: 58.2, z: 15.5 }]
   };
+  const been = new Set();   // 大城：去過哪些區（區號大小不代表先後）
   let zone = -1, wi = 0, calmBeat = null, walkingPrev = false, hideAt = null, hideCk = null, gateHitT = -1e9;
   const erng = R.mulberry32((opts.seed || 1) * 97 + 13);
   const gauss = () => { let u = 0, v = 0; while (u === 0) u = erng(); v = erng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
@@ -53,7 +54,7 @@ function makeBot(opts = {}) {
     const pV = err === 0 ? p : (((p + (tv - t) / c.T) % 1) + 1) % 1;
     const blindV = err === 0 ? blind : R.blindWindows(tv - 1e-6, tv + 1e-6, g).some((w) => tv >= w.from && tv < w.to);
     if (g.zone !== zone) {
-      const back = g.zone < zone; zone = g.zone; wi = 0;
+      const back = g.level.zones[g.zone] && g.level.zones[g.zone].district ? been.has(g.zone) : g.zone < zone; zone = g.zone; wi = 0; been.add(zone);
       // 12/23 開放地形：查看時會退回上一區，從第 0 點重走會被貨堆擋住（第 5 區 (56.3, 25.5) 頂著牆站到逾時）。改從直線走得到的最後一個路線點接著走
       if (back && K.TERRAIN_MODE === 'open') {
         const rt = WP[zone] || [];
@@ -206,10 +207,17 @@ function makeBot(opts = {}) {
     //   不然斜著走會卡在隔牆的牆角（以前碰到出口矩形就換區，碰不到牆角）
     const ZX = g.level.zones[g.zone];
     if (K.TERRAIN_MODE === 'open' && !WP[g.zone][wi + 1] && ZX && ZX.exit && ZX.exit.kind === 'rect' && ZX.area) {
+      const E = ZX.exit;
+      if (E.dir) {   // 大城：出口可能朝任一邊（axis、dir、at 由載入檔給）
+        const u = E.axis, v = u === 'x' ? 'z' : 'x', lat = (E.rect[v + '0'] + E.rect[v + '1']) / 2;
+        const far = Math.abs(pl[v] - lat) > 0.4 && (E.at - pl[u]) * E.dir > 0.8, du = E.at + E.dir * (far ? -1 : 1.6) - pl[u], dv = lat - pl[v];
+        dx = u === 'x' ? du : dv; dz = u === 'x' ? dv : du;
+      } else {
       const N = g.level.zones[ZX.exit.to], wx = N && N.area ? (ZX.area.x1 + N.area.x0) / 2 : ZX.exit.rect.x0 + 0.5;
       const gz = (ZX.exit.rect.z0 + ZX.exit.rect.z1) / 2;
       if (Math.abs(pl.z - gz) > 0.4 && pl.x < wx - 0.8) { dx = wx - 1.0 - pl.x; dz = gz - pl.z; }
       else { dx = wx + 1.6 - pl.x; dz = gz - pl.z; }
+      }
       dw = Math.max(1e-6, Math.hypot(dx, dz));
     }
     const ux = dx / dw, uz = dz / dw;

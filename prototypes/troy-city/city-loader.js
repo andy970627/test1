@@ -16,7 +16,7 @@
  *   正在起疑、查看、追人的一律醒著，也占名額；放倒的不占。
  *
  * 分區找路：每區只用自己的牆建一張路口圖，第一次要用到那一區才建；跨區先選經過哪些接口，再把各區的路接起來。
- *   只能往下跳的接口（drop）衛兵不走。同一區裡走不到、但繞鄰區走得到的（例如城牆走道被城門塔切成兩段），會繞出去再回來。
+ *   只能往下跳的接口（drop）衛兵不走；玩家跳下去就爬不回來（oneWay）。同一區裡走不到、但繞鄰區走得到的（例如城牆走道被城門塔切成兩段），會繞出去再回來。
  */
 (function (root, factory) {
   const api = factory();
@@ -73,7 +73,7 @@
     const ports = city.ports.filter((p) => have[p.a] || have[p.b]).map((p) => {
       const c = p.inGap ? p.c + p.dir * p.len : p.c;
       return { id: p.id, a: p.a, b: p.b, from: p.from, to: p.to, kind: p.kind, axis: p.axis, w: p.w, lat: p.lat, c: p.c, corridor: p.inGap ? p.rect : null,
-        open: !!(have[p.a] && have[p.b]), shut: have[p.from] ? p.c : c, cross: p.axis === 'x' ? { x: c, z: p.lat } : { x: p.lat, z: c } };
+        dir: p.dir, open: !!(have[p.a] && have[p.b]), shut: have[p.from] ? p.c : c, cross: p.axis === 'x' ? { x: c, z: p.lat } : { x: p.lat, z: c } };
     });
     const openPorts = ports.filter((p) => p.open);
     // 每一區的範圍＝自己的矩形，加上從這區伸出去、不在任何區裡的通道
@@ -125,7 +125,7 @@
       for (const f of ['music', 'dark', 'teach']) if (D[f] != null) z[f] = D[f];
       if (out) z.goal = { port: out.id, x: out.cross.x, z: out.cross.z };
       if (isGate) z.exit = { kind: 'gate', to: null };
-      else if (out && out.open) z.exit = { kind: 'rect', rect: across(out, out.axis === 'x' ? out.cross.x : out.cross.z, WALL_T / 2), to: zoneOf[nextId] };
+      else if (out && out.open) z.exit = { kind: 'rect', rect: across(out, out.axis === 'x' ? out.cross.x : out.cross.z, WALL_T / 2), to: zoneOf[nextId], axis: out.axis, dir: out.from === id ? out.dir : -out.dir, at: out.axis === 'x' ? out.cross.x : out.cross.z };   // axis、dir、at：程式玩家穿門用
       zones.push(z);
     });
     zones[0].start = copy(zones[1].start);
@@ -165,11 +165,13 @@
   function makeNav(regions, openPorts, maxAwake, idleWalk) {
     return function (tools) {
       const { makeGraph, pathIn, sweepClear, walls, BODY_R } = tools;
-      const links = openPorts.filter((p) => p.kind !== 'drop'), stats = { graphs: 0, buildMs: 0 };
+      const links = openPorts.filter((p) => p.kind !== 'drop'), drops = openPorts.filter((p) => p.kind === 'drop'), stats = { graphs: 0, buildMs: 0 };
+      const lineOf = (p) => (p.axis === 'x' ? { x0: p.cross.x, x1: p.cross.x, z0: p.lat - p.w / 2, z1: p.lat + p.w / 2 } : { x0: p.lat - p.w / 2, x1: p.lat + p.w / 2, z0: p.cross.z, z1: p.cross.z });
       const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
       const R = regions.map((r) => {
         const mine = walls.filter((w) => r.rects.some((q) => near(w, q, 0.7))).flatMap((w) => w.walkCore || [w]);
         mine.push(...plugs(mine, 2 * BODY_R));
+        for (const p of drops) { const q = lineOf(p); if (r.rects.some((o) => near(q, o, 0.7))) mine.push(q); }   // 落差：衛兵找路時當成牆
         return { zone: r.zone, rect: r.rect, rects: r.rects, walls: mine, graph: null, legs: new Map(), links: links.filter((p) => p.a === r.id || p.b === r.id) };
       });
       const ends = new Map(links.map((p) => [p.id, R.filter((r) => r.links.includes(p))]));
@@ -246,6 +248,15 @@
       return {
         path, stats, idleWalk,
         zoneAt: (x, z) => regionAt(x, z).zone,
+        /** 落差接口：b 從 (x0, z0) 移到現在的位置，如果跨過崖邊就擋回去。玩家可以往下跳、不能往上；衛兵兩邊都不過。 */
+        oneWay(b, x0, z0, isPlayer) {
+          for (const p of drops) {
+            const u = p.axis, c = p.cross[u], from = (u === 'x' ? x0 : z0), v = u === 'x' ? b.z : b.x;
+            if (Math.abs(v - p.lat) > p.w / 2) continue;
+            const was = (from - c) * p.dir >= 0, is = (b[u] - c) * p.dir >= 0;   // true＝在底下那一側
+            if (was && !is) b[u] = c; else if (!was && is && !isPlayer) b[u] = from;
+          }
+        },
         crosses: (a, b) => regionAt(a.x, a.z) !== regionAt(b.x, b.z),
         rects: (a, b) => both(regionAt(a.x, a.z), regionAt(b.x, b.z)),
         /** 這一刻該醒著的衛兵（Set）。busy(q)＝正在起疑、查看、追人：一律醒著，並占掉自己那區的名額。 */

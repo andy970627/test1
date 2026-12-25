@@ -1564,8 +1564,10 @@
       }
       const ex = b === g.player ? huntedExitRect() : null;
       const stop = (x, z) => blocked(x, z, K.BODY_R) || (ex && circleHitsRect(x, z, K.BODY_R, ex) && !circleHitsRect(b.x, b.z, K.BODY_R, ex));
+      const x0 = b.x, z0 = b.z;
       if (!stop(b.x + dx, b.z)) b.x += dx;
       if (!stop(b.x, b.z + dz)) b.z += dz;
+      if (NAV && NAV.oneWay) NAV.oneWay(b, x0, z0, b === g.player);   // 大城：只能往下跳的接口，跳下去就爬不回來
     }
     /**
      * 12/07：被追時，矩形出口（缺口）對玩家像一道牆。
@@ -2996,7 +2998,9 @@
     g.retry = function () {
       const z = Math.max(1, openTerrain() ? g.checkpoint : g.zone);
       g.player = makePlayer(z);
+      const downed = NAV ? g.guards.map((q, i) => (q.state === 'down' && level.guards[i].zone !== z && visited.has(level.guards[i].zone) ? q : null)) : null;   // 大城：區號不是先後；去過的別區裡放倒的都留著
       resetGuards(z);
+      if (downed) downed.forEach((q, i) => { if (q) g.guards[i] = q; });
       // 12/15 地形甲：前面區被引來的衛兵（追兵、查看中）也復原；已放倒的照舊倒著
       if (openTerrain()) level.guards.forEach((d, i) => { if (d.zone < z && g.guards[i] && g.guards[i].state !== 'down') g.guards[i] = makeGuard(d); });
       g.hunted = false; g.alerted = false; g.huntSteps = 0; g.huntSlowUntil = 0; g.huntIdleT = 0;
