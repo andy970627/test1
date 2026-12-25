@@ -699,9 +699,10 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-solid.js"></script>   <!-- 12/23 棚柱、火盆、木馬腿輪會擋路：只在 ?solid=1 開（規則串） -->
 <script src="feat-startfar.js"></script>   <!-- 12/25 第 2、6 區起點旁的衛兵提早折返：只在 ?startfar=1 開 -->
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
-<script src="feat-basics.js"></script>    <!-- 12/24 最開始的基本操作引導：一次教一個，只在 ?basics=1（全部融合版）開 -->
 <script src="feat-stone.js"></script>    <!-- 12/25 石柱直紋、台座回紋、鐵件深褐（預設開，?stone=old 看原本的）；a3Apply 讀它（畫面串） -->
 <script src="feat-read.js"></script>    <!-- 12/24 提示字放大、停久一點：只在 ?read=1（或 ?bigtext=1、?hold=1）開；主檔的提示排隊也讀它（畫面串） -->
+<script src="feat-basics.js"></script>    <!-- 12/24 最開始的基本操作引導：一次教一個，只在 ?basics=1（全部融合版）開 -->
+<script src="feat-newbie.js"></script>    <!-- 12/25 新手最容易卡住的五個地方：只在 ?newbie=1 開（畫面串） -->
 <script src="feat-front.js"></script>    <!-- 12/24 教「正面較容易被發現」的俯視小圖：只在 ?read=1 或 ?front=1 開（畫面串） -->
 <script src="feat-shortdrum.js"></script>    <!-- 12/23 鼓聲短音新舊對照：只在 ?shortdrum=1 開，遊戲中按 G 切換（聲音串） -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
@@ -3771,7 +3772,8 @@ function introWalk() {
     if (TEACH_ON) teachBoxStart();                  // 12/20 教學 A 第二版：腹中練習清單（每段要真的做一次，做到就打勾）
   };
   const basics = TEACH_ON && window.TroyFeatures && TroyFeatures.basics && TroyFeatures.basics.api;   // 12/24 ?basics=1：先教轉頭、左腳、右腳、跟鼓走，再接練習清單
-  if (basics) basics.start({ L: KL.L, R: KL.R, turn: typeof ERGO !== 'undefined' && ERGO ? ERGO_TK : '' }, go); else go();
+  if (NEWBIE() && NEWBIE().again()) go();   // 新手試玩版：爬回木馬再練時不重播最前面的四步
+  else if (basics) basics.start({ L: KL.L, R: KL.R, turn: typeof ERGO !== 'undefined' && ERGO ? ERGO_TK : '' }, go); else go();
   lockPointer();
 }
 // ============================================================
@@ -3796,6 +3798,7 @@ if (FIT) TEACH_ITEMS.splice(1, 1,
   { id: 'side', need: 2, label: 'A S 按住一個再踩：往旁邊走', sub: 'A 往左、S 往右；都不按就朝你看的方向' },
   { id: 'dash', need: 1, label: '最響一擊落下，' + KL.chord + ' 一起按：大衝', sub: '木魚一響就準備，下一擊一落就按；慢了會沒反應' });
 if (typeof ERGO !== 'undefined' && ERGO) Object.assign(TEACH_ITEMS.find(x => x.id === 'side'), { label: ERGO_TK + ' 按住一個再踩：邊走邊轉', sub: ERGO_TK[0] + ' 往左轉、' + ERGO_TK[2] + ' 往右轉；滑鼠也能轉' });   // 12/24 ?keys=sd｜dfas：沒有側移，改練按住轉向
+const NEWBIE = () => (window.TroyFeatures && TroyFeatures.newbie && TroyFeatures.newbie.api) || null;   // 12/25 ?newbie=1 新手試玩版；沒開是 null
 const TB = { on: false, i: 0, n: {}, el: null, breathT: 0, wasBlind: false, demoTimer: 0, doneAll: false };
 function teachBoxEl() {
   if (TB.el) return TB.el;
@@ -3814,7 +3817,7 @@ function teachBoxDraw(popId) {
     row.append(bx, tx); d.appendChild(row);
     if (cur) { const sb = document.createElement('div'); sb.className = 'sub'; sb.textContent = it.sub; d.appendChild(sb); }
   });
-  if (TB.doneAll) { const ok = document.createElement('div'); ok.className = 'ok'; ok.textContent = '都會了。同伴替你拉開暗門。'; d.appendChild(ok); }
+  if (TB.doneAll) { const ok = document.createElement('div'); ok.className = 'ok'; if (NEWBIE()) keyText(ok, NEWBIE().doneText); else ok.textContent = '都會了。同伴替你拉開暗門。'; d.appendChild(ok); }
   const ft = document.createElement('div'); ft.className = 'ft'; keyText(ft, '不想練了：走到前端的暗門按 E 爬下去'); d.appendChild(ft);
   if (popId) setTimeout(() => { const r = d.querySelector('.it.pop'); if (r) r.classList.remove('pop'); }, 260);
 }
@@ -3832,7 +3835,7 @@ function teachBoxGot(id) {
     TB.i++;
     if (TB.i >= TEACH_ITEMS.length) {                   // 三項都做到：同伴開門（規則 inp.bellyOpen）
       TB.doneAll = true;
-      if (game && game.belly && !game.belly.open) pend.bellyOpen = true;
+      if (game && game.belly && !game.belly.open && !NEWBIE()) pend.bellyOpen = true;   // 新手試玩版：做完也等玩家自己走到暗門按鍵
       setTimeout(() => { if (TB.on) queueHint(TEACH_BELLY[0]); }, 1500);
     }
   }
@@ -3902,6 +3905,7 @@ function teachEvent(e) {
 }
 /** 落地 60 秒後：主動教的提示（第一次、不是「又錯了」那一層）不再出 */
 function teachMuted(e) {
+  if (NEWBIE() && NEWBIE().mutes(hintKeyOf(e))) return true;   // 新手試玩版：這幾種由 feat-newbie.js 接手
   if (!TEACH_ON || !TEACH.land || !game || num(game.time, 0) - TEACH.land.t < TEACH_QUIET_S) return false;
   if (e && num(e.level, 0) >= 2) return false;
   return TEACH_PROACTIVE.has(hintKeyOf(e));
@@ -4585,7 +4589,7 @@ function readInput() {
     yaw: V.yaw,
     mx: 0, mz: 0,
     breath: (!SPACE_FOOT && k('Space')) || mouseBreath,   // 空白鍵或按住滑鼠右鍵（右手屏息、左手走位，不和 WASD、Shift 打架）
-    dash: !!pend.dash, takedown: !!pend.takedown, calm: !!pend.calm,
+    dash: !!pend.dash, takedown: !!pend.takedown && !(NEWBIE() && NEWBIE().landed()), calm: !!pend.calm,
     // 按鍵的那一刻（音訊時鐘，扣掉輸出延遲＝玩家聽到的時間）；規則用 actAt ?? game.time 判定衝刺、暗殺、門閂、安撫
     // calmAt 是舊欄位名，和 actAt 同值，規則還在讀的話照用
     actAt: pend.actAt, calmAt: pend.calmAt, moveAt: pend.moveAt,
@@ -4593,7 +4597,7 @@ function readInput() {
     //   beatTap 空白鍵剛按下（只有那一幀）、beatTapAt 按下時間（和 actAt 同算法）、beatUp 空白鍵剛放開、breathNow 右鍵按著（規則立刻屏息，不等 TAP_MAX）
     beatTap: !!pend.beatTap, beatTapAt: pend.beatTapAt, beatUp: !!pend.beatUp, breathNow: !!mouseBreath,
     bellyOpen: !!pend.bellyOpen,
-    bellyHold: !!(window.TroyFeatures && TroyFeatures.basics && TroyFeatures.basics.api && TroyFeatures.basics.api.active()),   // 12/24 基本操作引導中，暗門先不開
+    bellyHold: !!(window.TroyFeatures && TroyFeatures.basics && TroyFeatures.basics.api && TroyFeatures.basics.api.active()) || !!(NEWBIE() && NEWBIE().holdDoor()),   // 12/24 基本操作引導中，暗門先不開；12/25 新手試玩版：一律等玩家自己按
     foot: pend.foot || null, footAt: pend.footAt,   // 12/21 左右腳：這一幀按下的腳鍵與按下時間（規則 FEET_MODE 關著時不讀）                   // 12/20 教學 A：練習清單做完，同伴立刻開門
     interact: k('KeyE'),
     run: k('ShiftLeft') || k('ShiftRight'), crouch: k('AltLeft') || k('AltRight') || (FIT && k('KeyZ')),   // 搭配動作：按住的狀態（規則 MOVES_MODE 關著時不讀）
@@ -7220,7 +7224,7 @@ const FEAT = (() => {
         end: () => camEnd(),
       },
       hint: {                                                // 底部提示列：排一句（valid 變成 false 就收掉；now＝先清掉前面的）、目前狀態、下馬教學會不會自己說「按 E 爬回去」
-        say: (text, valid, now) => { const k = 'feat-' + name; HINT_VALID[k] = valid; HINT_KEY.set(text, k); if (now) clearHints(); queueHint(text); },
+        say: (text, valid, now, id) => { const k = 'feat-' + name + (id ? '-' + id : ''); HINT_VALID[k] = valid; HINT_KEY.set(text, k); if (now) clearHints(); queueHint(text); },
         state: () => hintState(), taughtReturn: () => !!(TEACH_ON && TEACH.land),
       },
       spots: () => {                                         // 能按 E 的物件在世界的哪裡（鍵貼的位置）；沒有就 null
