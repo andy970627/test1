@@ -41,6 +41,29 @@ public static class PropMeshes
     public static Mesh SheepLeg => Get("SheepLeg", SheepShapes.Leg);
     public static Mesh RamHorns => Get("RamHorns", SheepShapes.Horns);
 
+    // 巨人與同伴（D 批）
+    public static Mesh GiantTorso => Get("GiantTorso", GiantShapes.Torso);
+    public static Mesh GiantHead => Get("GiantHead", GiantShapes.Head);
+    public static Mesh GiantJaw => Get("GiantJaw", GiantShapes.Jaw);
+    public static Mesh GiantMouth => Get("GiantMouth", GiantShapes.Mouth);
+    public static Mesh GiantEyeSocket => Get("GiantEyeSocket", GiantShapes.EyeSocket);
+    public static Mesh GiantEyeEmber => Get("GiantEyeEmber", GiantShapes.EyeEmber);
+    public static Mesh GiantUpperArm => Get("GiantUpperArm", GiantShapes.UpperArm);
+    public static Mesh GiantForearm(bool left) => left
+        ? Get("GiantForearmL", () => GiantShapes.Forearm().Mirrored())
+        : Get("GiantForearmR", GiantShapes.Forearm);
+    public static Mesh GiantThigh => Get("GiantThigh", GiantShapes.Thigh);
+    public static Mesh GiantShin => Get("GiantShin", GiantShapes.Shin);
+    public static Mesh CrewSquatTunic => Get("CrewSquatTunic", CrewShapes.SquatTunic);
+    public static Mesh CrewSquatSkin => Get("CrewSquatSkin", CrewShapes.SquatSkin);
+    public static Mesh CrewSquatHair => Get("CrewSquatHair", CrewShapes.SquatHair);
+    public static Mesh CrewSquatBelt => Get("CrewSquatBelt", CrewShapes.SquatBelt);
+    public static Mesh CrewWalkTunic => Get("CrewWalkTunic", CrewShapes.WalkTunic);
+    public static Mesh CrewWalkSkin => Get("CrewWalkSkin", CrewShapes.WalkSkin);
+    public static Mesh CrewWalkHair => Get("CrewWalkHair", CrewShapes.WalkHair);
+    public static Mesh CrewWalkBelt => Get("CrewWalkBelt", CrewShapes.WalkBelt);
+    public static Mesh CrewWalkLeg => Get("CrewWalkLeg", CrewShapes.WalkLeg);
+
     static Mesh Get(string name, System.Func<LowPolyShape> shape)
     {
         if (cache.TryGetValue(name, out var cached) && cached != null)

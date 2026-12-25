@@ -32,6 +32,13 @@ namespace Odyssey.Core
             weight = Math.Clamp(weight + (walking ? BlendPerSecond : -BlendPerSecond) * dt, 0f, 1f);
         }
 
+        /// <summary>立刻收腿站好。</summary>
+        public void Stop()
+        {
+            walked = 0f;
+            weight = 0f;
+        }
+
         /// <param name="phase">0～1；左右腿差 0.5 就是交替。</param>
         /// <returns>這條腿繞髖關節前後擺的角度。</returns>
         public float Degrees(float phase) => maxDegrees * weight * MathF.Sin((walked / strideMeters + phase) * 2f * MathF.PI);

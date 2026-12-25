@@ -4,14 +4,25 @@ using UnityEngine;
 
 /// <summary>
 /// 躲在洞裡的一名同伴：躲著時每 15～30 秒嗚咽一聲（淡綠聲波），玩家帶走後跟在隊伍裡，
-/// 按 F 可以原地蹲下不出聲。被巨人吃掉或被岩石砸到就倒下消失。
+/// 按 F 可以原地蹲下不出聲。被巨人抓到先被拉離地面再消失，被岩石砸到就倒下消失。
 /// </summary>
 public class CrewMember : MonoBehaviour
 {
     public enum Mode { Hiding, Following, Crouching }
 
     const float MinWhimper = 15f, MaxWhimper = 30f;
-    static readonly Color Skin = OdysseyPalette.CrewSkin;
+    const float StrideMeters = 1.3f;
+    const float SwingDegrees = 26f;
+    const float RiseSeconds = 0.25f;
+    // 兩個姿勢差約兩成高，各讓一半，換的那一刻才不會跳。
+    const float StretchToSwap = 0.11f;
+    const float LiftSeconds = 0.8f, LiftMeters = 1.8f;
+
+    readonly Transform[] legs = new Transform[2];
+    readonly LegSwing swing = new(StrideMeters, SwingDegrees);
+    Transform squat, walk;
+    Vector3 lastPosition;
+    float risen;
 
     System.Random rng;
     AudioSource voice;
@@ -37,6 +48,7 @@ public class CrewMember : MonoBehaviour
 
         transform.position = Ground(hidePos);
         transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+        lastPosition = transform.position;
         Current = Mode.Hiding;
         nextWhimper = Time.time + Range(MinWhimper, MaxWhimper);
     }
@@ -54,22 +66,42 @@ public class CrewMember : MonoBehaviour
             transform.rotation = Quaternion.LookRotation(to);
     }
 
-    public void Kill()
+    /// <param name="lifted">被巨人抓起來吃掉；false 是被岩石砸到。</param>
+    public void Kill(bool lifted)
     {
         if (dying)
             return;
         dying = true;
-        StartCoroutine(FallAndVanish());
+        StartCoroutine(lifted ? LiftAndVanish() : FallAndVanish());
     }
 
     void Update()
     {
+        if (!dying)
+            Animate(Time.deltaTime);
         if (dying || Current != Mode.Hiding || Time.time < nextWhimper)
             return;
         nextWhimper = Time.time + Range(MinWhimper, MaxWhimper);
         voice.pitch = Range(0.9f, 1.1f);
         voice.Play();
         SoundBus.Emit(SoundKind.Whimper, transform.position + Vector3.up * 0.6f);
+    }
+
+    /// <summary>被拉起來：腳離地、兩腿亂踢，拉到半空就不見。</summary>
+    IEnumerator LiftAndVanish()
+    {
+        risen = 1f;
+        ShowPose();
+        Vector3 start = transform.position;
+        for (float t = 0f; t < LiftSeconds; t += Time.deltaTime)
+        {
+            float up = t / LiftSeconds;
+            transform.position = start + Vector3.up * (LiftMeters * up * up);
+            for (int i = 0; i < legs.Length; i++)
+                legs[i].localRotation = Quaternion.Euler(Mathf.Sin(t * 22f + i * Mathf.PI) * 35f, 0f, 0f);
+            yield return null;
+        }
+        Destroy(gameObject);
     }
 
     IEnumerator FallAndVanish()
@@ -88,34 +120,49 @@ public class CrewMember : MonoBehaviour
 
     float Range(float min, float max) => min + (float)rng.NextDouble() * (max - min);
 
-    /// <summary>蹲著的人形：亞麻短袍、束帶、深色髮絲與抱膝手臂。</summary>
+    /// <summary>兩個姿勢各一組：蹲著抱膝、半蹲前進（兩條腿分開才擺得動）。</summary>
     void BuildBody()
     {
-        var skin = Skin;
-        var tunic = OdysseyPalette.Linen;
-        var hair = OdysseyPalette.CrewHair;
-        var leather = OdysseyPalette.CrewLeather;
-
-        // 希臘水手亞麻短袍軀幹（Linen Tunic Chiton）
-        Part(PrimitiveType.Capsule, "TunicBody", new Vector3(0f, 0.45f, 0f), new Vector3(0.46f, 0.42f, 0.42f), tunic);
-        // 皮革腰帶
-        Part(PrimitiveType.Cylinder, "Belt", new Vector3(0f, 0.42f, 0f), new Vector3(0.48f, 0.05f, 0.44f), leather);
-        // 頭部與髮絲
-        Part(PrimitiveType.Sphere, "Head", new Vector3(0f, 0.95f, 0.08f), new Vector3(0.25f, 0.27f, 0.25f), skin);
-        Part(PrimitiveType.Sphere, "Hair", new Vector3(0f, 1.02f, 0.04f), new Vector3(0.26f, 0.15f, 0.26f), hair);
-        // 抱膝的雙臂與雙膝
-        Part(PrimitiveType.Capsule, "Knees", new Vector3(0f, 0.3f, 0.22f), new Vector3(0.4f, 0.15f, 0.2f), tunic);
-        Part(PrimitiveType.Capsule, "Arms", new Vector3(0f, 0.45f, 0.18f), new Vector3(0.38f, 0.12f, 0.18f), skin);
+        squat = Pose("Squat", PropMeshes.CrewSquatTunic, PropMeshes.CrewSquatSkin, PropMeshes.CrewSquatHair, PropMeshes.CrewSquatBelt);
+        walk = Pose("Walk", PropMeshes.CrewWalkTunic, PropMeshes.CrewWalkSkin, PropMeshes.CrewWalkHair, PropMeshes.CrewWalkBelt);
+        for (int i = 0; i < legs.Length; i++)
+        {
+            var hip = new Vector3((i == 0 ? -1f : 1f) * CrewShapes.HipSide, CrewShapes.HipHeight, CrewShapes.HipForward);
+            legs[i] = PropMeshes.Part(walk, "Leg", PropMeshes.CrewWalkLeg, OdysseyPalette.CrewSkin, hip, Vector3.one);
+        }
+        ShowPose();
     }
 
-    void Part(PrimitiveType type, string name, Vector3 localPos, Vector3 scale, Color color)
+    Transform Pose(string name, Mesh tunic, Mesh skin, Mesh hair, Mesh belt)
     {
-        var go = GameObject.CreatePrimitive(type);
-        go.name = name;
-        Destroy(go.GetComponent<Collider>());
-        go.transform.SetParent(transform, false);
-        go.transform.localPosition = localPos;
-        go.transform.localScale = scale;
-        go.GetComponent<Renderer>().sharedMaterial = EchoMaterials.Create(color);
+        var root = new GameObject(name).transform;
+        root.SetParent(transform, false);
+        PropMeshes.Part(root, "Tunic", tunic, OdysseyPalette.Linen, Vector3.zero, Vector3.one);
+        PropMeshes.Part(root, "Skin", skin, OdysseyPalette.CrewSkin, Vector3.zero, Vector3.one);
+        PropMeshes.Part(root, "Hair", hair, OdysseyPalette.CrewHair, Vector3.zero, Vector3.one);
+        PropMeshes.Part(root, "Belt", belt, OdysseyPalette.CrewLeather, Vector3.zero, Vector3.one);
+        return root;
+    }
+
+    /// <summary>腿照走過的距離擺；起身、蹲下時身體先拉高或壓低再換姿勢。</summary>
+    void Animate(float dt)
+    {
+        Vector3 step = transform.position - lastPosition;
+        step.y = 0f;
+        lastPosition = transform.position;
+        swing.Tick(step.magnitude, dt);
+        risen = Mathf.MoveTowards(risen, Current == Mode.Following ? 1f : 0f, dt / RiseSeconds);
+        ShowPose();
+        for (int i = 0; i < legs.Length; i++)
+            legs[i].localRotation = Quaternion.Euler(-swing.Degrees(i * 0.5f), 0f, 0f);
+    }
+
+    void ShowPose()
+    {
+        bool up = risen > 0.5f;
+        squat.gameObject.SetActive(!up);
+        walk.gameObject.SetActive(up);
+        squat.localScale = new Vector3(1f, 1f + StretchToSwap * 2f * risen, 1f);
+        walk.localScale = new Vector3(1f, 1f - StretchToSwap * 2f * (1f - risen), 1f);
     }
 }

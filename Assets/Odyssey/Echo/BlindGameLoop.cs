@@ -685,7 +685,7 @@ public partial class BlindGameLoop : MonoBehaviour
             return;
         var eaten = Crew.Members[index];
         feedback.CrewEaten(eaten.transform.position);
-        LoseCrew(eaten);
+        LoseCrew(eaten, lifted: true);
         sounds.PlayLossChord();
         Hint(HintKind.CrewEaten);
     }
@@ -697,7 +697,7 @@ public partial class BlindGameLoop : MonoBehaviour
         var at = new System.Numerics.Vector2(landing.x, landing.z);
         foreach (var m in new List<CrewMember>(Crew.Members))
             if (CyclopsBrain.RockHits(at, new System.Numerics.Vector2(m.transform.position.x, m.transform.position.z)))
-                LoseCrew(m);
+                LoseCrew(m, lifted: false);
         Vector3 p = body.transform.position;
         if (CyclopsBrain.RockHits(at, new System.Numerics.Vector2(p.x, p.z)))
             Fail(FailReason.Crushed);
@@ -705,9 +705,9 @@ public partial class BlindGameLoop : MonoBehaviour
             feedback.RockNearMiss();
     }
 
-    void LoseCrew(CrewMember m)
+    void LoseCrew(CrewMember m, bool lifted)
     {
-        Crew.Remove(m);
+        Crew.Remove(m, lifted);
         Roster.Lose();
         LostTonight++;
         Nights.Lose();
