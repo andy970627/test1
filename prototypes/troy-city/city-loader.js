@@ -26,6 +26,8 @@
   'use strict';
 
   const WALL_T = 0.6;       // 通道側牆、封門的厚度（同灰模的區界牆）
+  const RISE_FREE = 1;      // 高差在這以內不影響看、聽、抓的距離
+  const STEP_UP = 0.6;      // 一步跨得上去的高差（同灰模的 STEP_MAX）
   const LOW_H = 1.45;       // 區界牆高出地面不到這麼多＝矮牆，站著看得過去
   const AWAKE_R = 40;       // 別區的衛兵離玩家這麼近才醒著（公尺）；本區的不看距離
   const MAX_AWAKE = 3;      // 每區同時醒著的衛兵上限（分工約定第 7 條），離玩家近的先醒；build 的 opts.maxAwake 可改，0＝不限
@@ -55,6 +57,18 @@
         if (last && Math.abs(last[o + '0'] - w[o + '0']) < E && Math.abs(last[o + '1'] - w[o + '1']) < E && !!last.low === !!w.low && w[axis + '0'] <= last[axis + '1'] + E) last[axis + '1'] = Math.max(last[axis + '1'], w[axis + '1']);
         else out.push(last = Object.assign({}, w));
       }
+    }
+    return out;
+  }
+
+  /** 崖邊一段 0.5 公尺，同一條線上接起來的併成一道。 */
+  function mergeLedge(list) {
+    const out = [];
+    for (const w of list) {
+      const l = out[out.length - 1];
+      if (l && l.x0 === w.x0 && l.x1 === w.x1 && Math.abs(l.z1 - w.z0) < 0.02) l.z1 = w.z1;
+      else if (l && l.z0 === w.z0 && l.z1 === w.z1 && Math.abs(l.x1 - w.x0) < 0.02) l.x1 = w.x1;
+      else out.push(Object.assign({}, w));
     }
     return out;
   }
@@ -105,6 +119,18 @@
       if (b.y < gy + 1.7 && b.y + b.h > gy + 0.3) walls.push({ x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1, name: b.name });
     }
 
+    // 崖邊：台座與階梯的側面，兩邊高差超過一步就放一道矮的擋牆（看得過去、走不過去）。規則和找路只看平面，沒有這道就會從側面走上 3 公尺高的台座
+    const steps = [].concat(...ids.map((id) => [byId[id].platform, byId[id].stairs])).filter(Boolean).concat(city.ports.filter((p) => p.kind === 'stairs' && !p.inGap && (have[p.a] || have[p.b])).map((p) => p.rect));
+    const ledge = [];
+    for (const r of steps) for (const axis of ['x', 'z']) for (const at of [r[axis + '0'], r[axis + '1']]) {
+      const o = axis === 'x' ? 'z' : 'x', H = (d, k) => (axis === 'x' ? city.heightAt(at + d, k) : city.heightAt(k, at + d));
+      for (let k = r[o + '0']; k < r[o + '1'] - 1e-6; k += 0.5) {
+        const e = Math.min(k + 0.5, r[o + '1']);
+        if (Math.abs(H(-0.05, (k + e) / 2) - H(0.05, (k + e) / 2)) > STEP_UP && !ports.some((p) => p.open && p.axis === axis && Math.abs(p.c - at) < 0.1 && Math.abs((k + e) / 2 - p.lat) < p.w / 2)) ledge.push({ [axis + '0']: at - WALL_T / 2, [axis + '1']: at + WALL_T / 2, [o + '0']: k, [o + '1']: e, name: '崖邊', low: true });
+      }
+    }
+    walls.push(...mergeLedge(ledge));
+
     // ── 各區內容 ──
     const zones = [{ id: 0, name: '開場', tier: 0, driveSeg: 0, start: null }], shadows = [], guards = [], seen = new Set();
     ids.forEach((id, i) => {
@@ -135,7 +161,7 @@
 
     const T = { TERRAIN_MODE: 'open', GUARD_NAV: true };
     if (!level.horse) T.HORSE_MODE = false;
-    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake, idleOf(opts && opts.idleWalk, zoneOf)) };
+    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake, idleOf(opts && opts.idleWalk, zoneOf), riseOf(city)) };
   }
 
   /**
@@ -162,7 +188,19 @@
     return (q) => on.has(q.zone);
   }
 
-  function makeNav(regions, openPorts, maxAwake, idleWalk) {
+  /** 兩人腳下的高差（公尺），給規則算看、聽、抓的距離。扣掉 1 公尺，斜坡和幾階樓梯上的手感不變。 */
+  function riseOf(city) {
+    const at = new WeakMap();   // 沒移動就不重算
+    const h = (b) => {
+      let m = at.get(b);
+      if (!m) at.set(b, m = { x: NaN, z: NaN, h: 0 });
+      if (m.x !== b.x || m.z !== b.z) { m.x = b.x; m.z = b.z; m.h = city.heightAt(b.x, b.z); }
+      return m.h;
+    };
+    return (a, b) => Math.max(0, Math.abs(h(a) - h(b)) - RISE_FREE);
+  }
+
+  function makeNav(regions, openPorts, maxAwake, idleWalk, rise) {
     return function (tools) {
       const { makeGraph, pathIn, sweepClear, walls, BODY_R } = tools;
       const links = openPorts.filter((p) => p.kind !== 'drop'), drops = openPorts.filter((p) => p.kind === 'drop'), stats = { graphs: 0, buildMs: 0 };
@@ -246,7 +284,7 @@
         return { pts, len: L };
       }
       return {
-        path, stats, idleWalk,
+        path, stats, idleWalk, rise,
         zoneAt: (x, z) => regionAt(x, z).zone,
         /** 落差接口：b 從 (x0, z0) 移到現在的位置，如果跨過崖邊就擋回去。玩家可以往下跳、不能往上；衛兵兩邊都不過。 */
         oneWay(b, x0, z0, isPlayer) {

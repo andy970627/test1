@@ -1741,8 +1741,10 @@
       for (const s of level.shadows) if (inRect(pl.x, pl.z, s)) return true;
       return false;
     }
-    const dist3 = (q, pl) => Math.hypot(q.x - pl.x, q.z - pl.z, pl.y || 0);
-    const dist2 = (q, pl) => Math.hypot(q.x - pl.x, q.z - pl.z);
+    // 大城（給了 nav.rise 才作用）：看、聽、抓、背刺的距離把腳下高差算進去，崖上崖下不會互相抓到；沒給就和以前逐幀相同
+    const RISE = NAV && NAV.rise;
+    const dist3 = (q, pl) => (RISE ? Math.hypot(q.x - pl.x, q.z - pl.z, (pl.y || 0) + RISE(q, pl)) : Math.hypot(q.x - pl.x, q.z - pl.z, pl.y || 0));
+    const dist2 = (q, pl) => (RISE ? Math.hypot(q.x - pl.x, q.z - pl.z, RISE(q, pl)) : Math.hypot(q.x - pl.x, q.z - pl.z));
 
     // ----- 狀態轉換 -----
     function fail(reason, code) {
@@ -3064,7 +3066,7 @@
         let best = null, bd = Infinity;
         for (const q of g.guards) {
           if (!q.active || (q.state !== 'patrol' && q.state !== 'checking')) continue;
-          const d = Math.hypot(q.x - x, q.z - z);
+          const d = dist2(q, { x, z });
           if (d <= K.NOISE_R && d < bd) { bd = d; best = q; }
         }
         if (best) {
