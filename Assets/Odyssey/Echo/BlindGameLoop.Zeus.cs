@@ -160,7 +160,7 @@ public partial class BlindGameLoop
         }
         // 降雷後的冷卻中（ZeusLaw.ThunderCooldownSeconds，選項分支 api/cave-1208-cooldown）：不降雷，
         // 巨人照原本的定身或衝刺，眷顧不變；Resolve 會發出 Thunder.ThunderCooldownHit（OnThunderCooldownHit）。
-        if (Thunder.Resolve(verdict, Time.time) == ZeusHitOutcome.CooldownHit)
+        if (Thunder.Resolve(verdict, Time.time, brain.ThunderDriven) == ZeusHitOutcome.CooldownHit)
             return;
         Ambush(from);
     }

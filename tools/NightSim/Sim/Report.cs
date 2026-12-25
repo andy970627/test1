@@ -23,7 +23,7 @@ namespace Odyssey.Sim
             sb.AppendLine("一場＝從 12 名同伴開始，一夜一夜玩到逃出或全滅（最多 12 夜）。");
             sb.AppendLine();
             sb.AppendLine(thunderCooldown > 0f
-                ? $"宙斯法則：降雷後冷卻 {F(thunderCooldown, "0.#")} 秒（冷卻中打中巨人判偷襲也不降雷、巨人不受影響）。"
+                ? $"宙斯法則：降雷後冷卻 {F(thunderCooldown, "0.#")} 秒，只在雷鳴後的衝刺中有效（這時打中巨人不降雷、巨人不受影響；禱告、吃人、守石時偷襲照樣降雷）。"
                 : "宙斯法則：沒有降雷後冷卻（每次偷襲都降雷）。");
             sb.AppendLine();
 

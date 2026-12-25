@@ -45,6 +45,22 @@ namespace Odyssey.Core.Tests
             Assert.AreEqual(1, z.StrikesTonight, "冷卻中的命中不算一記雷");
         }
 
+        /// <summary>暫選做法 B：冷卻中他已經不是雷鳴驅動（例如回去禱告），偷襲照樣降雷，也不發事件。</summary>
+        [Test]
+        public void AmbushWithinCooldown_NotThunderDriven_StillThunders()
+        {
+            var z = new ZeusThunder();
+            int fired = 0;
+            z.ThunderCooldownHit += () => fired++;
+            z.Strike(1, 10f);
+            Assert.AreEqual(ZeusHitOutcome.Ambush, z.Resolve(ZeusVerdict.Ambush, 13f, thunderDriven: false));
+            Assert.AreEqual(0, fired);
+            Assert.AreEqual(ZeusHitOutcome.CooldownHit, z.Resolve(ZeusVerdict.Ambush, 13f, thunderDriven: true));
+            Assert.AreEqual(1, fired);
+            Assert.AreEqual(ZeusHitOutcome.Fair, z.Resolve(ZeusVerdict.Fair, 13f, thunderDriven: false));
+            Assert.AreEqual(ZeusHitOutcome.Ambush, z.Resolve(ZeusVerdict.Ambush, 18f, thunderDriven: true), "滿 8 秒，衝刺中也恢復降雷");
+        }
+
         [Test]
         public void CooldownEndsExactlyAt8Seconds()
         {
@@ -154,7 +170,7 @@ namespace Odyssey.Core.Tests
 
             ZeusVerdict v = ZeusLaw.Judge(brain, true);
             Assert.AreEqual(ZeusVerdict.Ambush, v, "雷鳴驅動中仍判偷襲");
-            Assert.AreEqual(ZeusHitOutcome.CooldownHit, z.Resolve(v, now));
+            Assert.AreEqual(ZeusHitOutcome.CooldownHit, z.Resolve(v, now, brain.ThunderDriven));
             // 遊戲端對 CooldownHit 什麼都不做：不呼叫 Stagger、ThunderStun、Favor。
             Assert.AreEqual(CyclopsState.Investigate, brain.State);
             Assert.IsTrue(brain.Charging);

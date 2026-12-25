@@ -63,6 +63,17 @@ namespace Odyssey.Core
             CooldownSeconds > 0f && struckWithTime && now - lastStrikeAt < CooldownSeconds;
 
         /// <summary>
+        /// 暫選做法 B（12/25，作者未定案）：冷卻只在雷鳴後的定身與衝刺中（<see cref="CyclopsBrain.ThunderDriven"/>）有效，
+        /// 冷卻中他若已經回去禱告、吃人、守石，偷襲照樣降雷。拿掉這個多載、呼叫端改回下面那個，就是「8 秒內一律不降雷」。
+        /// </summary>
+        public ZeusHitOutcome Resolve(ZeusVerdict verdict, float now, bool thunderDriven)
+        {
+            if (verdict == ZeusVerdict.Ambush && !thunderDriven)
+                return ZeusHitOutcome.Ambush;
+            return Resolve(verdict, now);
+        }
+
+        /// <summary>
         /// 宙斯法則判定之後的處理：正面照舊；偷襲但在冷卻中，回傳 CooldownHit 並發出 <see cref="ThunderCooldownHit"/>
         /// （呼叫端不要降雷、不要動巨人與眷顧）；其餘偷襲回傳 Ambush，由呼叫端 <see cref="Strike(int, float)"/>。
         /// 冷卻中的命中不會延長冷卻。

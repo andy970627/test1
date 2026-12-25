@@ -398,7 +398,7 @@ namespace Odyssey.Sim
                 }
                 ZeusVerdict v = ZeusLaw.Judge(Brain, true);
                 // 降雷後的冷卻中（遊戲端同一個 ZeusThunder.Resolve）：不降雷、巨人照原本的衝刺，石子落在他腳邊。
-                if (Thunder.Resolve(v, Time) == ZeusHitOutcome.CooldownHit)
+                if (Thunder.Resolve(v, Time, Brain.ThunderDriven) == ZeusHitOutcome.CooldownHit)
                 {
                     result.CooldownHits++;
                     AddFloorStone(Brain.Position);
