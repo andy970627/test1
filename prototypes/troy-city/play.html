@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大城三區試玩（灰模）｜木馬之夜</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0E1322; color: #F2ECDD; overflow: hidden; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  [hidden] { display: none !important; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel { position: fixed; z-index: 5; background: rgba(8, 11, 20, .74); border: 1px solid rgba(242, 236, 221, .28); padding: 8px 12px; box-sizing: border-box; font-size: 15px; line-height: 1.6; }
+  #info { left: 12px; top: 12px; }
+  #info b { font-size: 20px; }
+  #info div { font-size: 14px; opacity: .85; font-variant-numeric: tabular-nums; }
+  #mapbox { right: 12px; top: 12px; padding: 5px; line-height: 0; }
+  #beat { position: fixed; z-index: 5; left: 50%; bottom: 22px; width: 460px; height: 40px; margin-left: -230px; border: 2px solid rgba(242, 236, 221, .28); box-sizing: border-box; }
+  #beat.ok { border-color: #6FB3A6; }
+  #step { position: fixed; z-index: 5; left: 50%; bottom: 72px; transform: translateX(-50%); font-size: 18px; height: 28px; white-space: nowrap; }
+  #breath { position: fixed; z-index: 5; left: 50%; bottom: 10px; width: 460px; height: 6px; margin-left: -230px; background: rgba(242, 236, 221, .16); }
+  #breath i { display: block; height: 100%; width: 100%; background: #F2ECDD; }
+  #state { position: fixed; z-index: 5; left: 50%; top: 16px; transform: translateX(-50%); font-size: 20px; padding: 4px 18px; background: rgba(8, 11, 20, .74); border: 1px solid rgba(242, 236, 221, .28); white-space: nowrap; }
+  #state.warn { color: #E9C46A; border-color: #E9C46A; } #state.hunt { color: #FF8A66; border-color: #FF8A66; }
+  #msg { position: fixed; z-index: 5; left: 50%; bottom: 112px; transform: translateX(-50%); max-width: 760px; width: max-content; font-size: 20px; line-height: 1.55; padding: 8px 18px; background: rgba(8, 11, 20, .8); }
+  .screen { position: fixed; inset: 0; z-index: 10; background: rgba(8, 11, 20, .8); display: flex; align-items: center; justify-content: center; }
+  .card { width: 640px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; background: #161B29; border: 1px solid rgba(242, 236, 221, .35); padding: 24px 30px; font-size: 17px; line-height: 1.7; }
+  .card h1 { font-size: 28px; line-height: 1.3; margin: 0 0 8px; } .card p { margin: 0 0 12px; }
+  .card table { border-collapse: collapse; margin: 0 0 14px; } .card td { padding: 2px 16px 2px 0; vertical-align: top; }
+  button { font: inherit; color: #F2ECDD; background: #232838; border: 1px solid rgba(242, 236, 221, .45); padding: 7px 16px; margin: 0 8px 8px 0; cursor: pointer; }
+  button.main { background: #E0865A; border-color: #E0865A; color: #14100D; font-weight: 700; }
+  button:focus-visible { outline: 3px solid #F2ECDD; outline-offset: 2px; }
+  .small { font-size: 14px; opacity: .8; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="info" class="panel"><b id="dname"></b><div id="dstat"></div><div id="dbg" hidden></div></div>
+  <div id="mapbox" class="panel"><canvas id="map"></canvas></div>
+  <div id="state" hidden></div>
+  <div id="msg" hidden></div>
+  <div id="step"></div>
+  <canvas id="beat"></canvas>
+  <div id="breath"><i></i></div>
+</div>
+<div id="start" class="screen"><div class="card">
+  <h1>大城三區試玩（灰模）</h1>
+  <p>從木馬廣場走上衛城坡道，再穿過慶宴大街，走到街尾往北的巷口。畫面全是灰色方塊，還沒有美術；鼓聲、衛兵和走法和正式版相同。</p>
+  <table>
+    <tr><td><b>D　F</b></td><td>左腳、右腳，輪流按就往前走；踩在鼓點上衛兵聽不見</td></tr>
+    <tr><td><b>滑鼠</b></td><td>轉頭，走的方向跟著看的方向。方向鍵可以側走、後退</td></tr>
+    <tr><td><b>空白鍵／右鍵</b></td><td>按住屏息，站著不動</td></tr>
+    <tr><td><b>D＋F 或 Shift</b></td><td>最響的那一擊落下時衝一小段</td></tr>
+    <tr><td><b>E</b></td><td>最響的那一擊落下時，從背後放倒衛兵</td></tr>
+    <tr><td><b>Alt</b></td><td>按住蹲著走</td></tr>
+  </table>
+  <p class="small">M 小地圖　V 地上的路線　G 衛兵資料　R 被抓後重來　P 暫停</p>
+  <div id="picks"><button class="main" data-z="1">從木馬廣場開始</button><button data-z="2">從衛城坡道</button><button data-z="3">從慶宴大街</button></div>
+  <p class="small" id="loading">有聲音，請戴耳機或開喇叭。</p>
+</div></div>
+<div id="pause" class="screen" hidden><div class="card"><h1>暫停</h1><p>點「繼續」會鎖住滑鼠；按 Esc 或 P 再回到這裡。</p><button class="main" id="bResume">繼續</button><button id="bMenu">換一區開始</button></div></div>
+<div id="fail" class="screen" hidden><div class="card"><h1>被發現了</h1><p id="failWhy"></p><p id="failHow"></p><button class="main" id="bRetry">從這一區重來（R）</button><button id="bMenu2">換一區開始</button></div></div>
+<div id="done" class="screen" hidden><div class="card"><h1>走到大街尾了</h1><p>再往北的窄巷還沒蓋，這次試玩到這裡。</p><p id="result"></p><button class="main" id="bCopy">複製結果</button><button id="bMenu3">再走一次</button></div></div>
+
+<script src="../beatstrip.js"></script>
+<script src="../troy-prologue/vendor/three.min.js"></script>
+<script src="../troy-prologue/audio.js"></script>
+<script src="../troy-prologue/level-troy.js"></script>
+<script src="../troy-prologue/risset.js"></script>
+<script src="city-master.js"></script>
+<script src="districts/d01.js"></script>
+<script src="districts/d04.js"></script>
+<script src="districts/d05.js"></script>
+<script src="city-greybox.js"></script>
+<script src="city-loader.js"></script>
+<script src="city-play.js"></script>
+</body>
+</html>
