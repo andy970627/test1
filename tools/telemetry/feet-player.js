@@ -1,6 +1,6 @@
 // 左右腳程式玩家（12/23 從 zone-difficulty.mjs 抽出來，走法一字未改）：難度量測和整關流程檢查共用同一位玩家。
 //   makeFeetWorld(R, makeBot, level, BO) → makePlayer(seed, P) → (g) => 這一幀的輸入
-//   P＝{ sigma 踩拍誤差秒數, avoid 會避人, kill 第 5 區會從背後下手, waitP 節奏多快以後附近有人就站住 }
+//   P＝{ sigma 踩拍誤差秒數, avoid 會避人, kill 第 5 區會從背後下手, waitP 節奏多快以後附近有人就站住, hz 有給就不聽鼓、每秒亂按幾下 }
 // 注意：流程檢查把 makeFeetWorld 用 toString() 送進頁面，函式裡不能用模組層的東西，要用的都從參數進來。
 'use strict';
 function makeFeetWorld(R, makeBot, level, BO) {
@@ -61,6 +61,7 @@ function makeFeetWorld(R, makeBot, level, BO) {
     const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-12, rng()))) * Math.cos(2 * Math.PI * rng());
     let foot = 'R', press = null, src = '', lastPress = -9, lat = null, bd = 1, wi = 0, zone = -1, dashT = -9, hitT = -9, wary = false, src2 = '';
     const aimRoute = (g, t) => {
+      if (P.hz) return Math.max(t, lastPress + (1 / P.hz) * (1 + 0.12 * gauss()));   // 12/25 亂按：不聽鼓，每秒踩 hz 下（快慢差約一成二）
       if (g.cycle.blind) return Math.max(t, lastPress + 0.3);
       let a = null; const from = Math.max(t, lastPress + 0.4);
       for (let u = from; u < from + 1.5; u += 0.02) {

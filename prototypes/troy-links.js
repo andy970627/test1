@@ -112,6 +112,14 @@
         { k: '現在的版本', q: RUN + '&startZone=3' },
         { k: '試驗場', q: FORMAL + '&lab=flow&keys=left', note: '一名衛兵，旁邊顯示層數和速度' },
       ] },
+    { id: 'road', name: '出口前有衛兵（暫選）', test: '照鼓聲走過得去，慢慢亂按過不去', what: '先不管鼓聲，<kbd>D</kbd>、<kbd>F</kbd> 慢慢輪流按，一路走向出口；再重來一次，照鼓點踩，看到衛兵走近就停下、等他走遠', look: '亂按是不是明顯比較難過；照鼓點走會不會太難；等衛兵走開要等多久，會不會煩',
+      branch: 'thread/beat-guards-1225',
+      vers: [
+        { k: '第 2 區 暫選', q: RUN + '&startZone=2&beat=road', rec: true, note: '較寬容的踩拍，加上出口前來回走的衛兵' },
+        { k: '第 4 區 暫選', q: RUN + '&startZone=4&beat=road', note: '同一套，換成慶宴的街' },
+        { k: '第 2 區 只換衛兵', q: RUN + '&startZone=2&road=1', note: '踩拍照舊，只看衛兵的差別' },
+        { k: '現在的版本', q: RUN + '&startZone=2' },
+      ] },
     { id: 'startfar', name: '第 2 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 40 秒左右看衛兵走動，再照平常的方式走過這一區', look: '站著看字安不安心；衛兵走遠一點後，這一區會不會太輕鬆',
       vers: [
         { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=2&startfar=1', rec: true, note: '早 4 公尺回頭' },

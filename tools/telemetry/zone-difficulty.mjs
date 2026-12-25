@@ -15,6 +15,9 @@
  * blind 和 --idle 是「找洞」用的，不是真人，另外印一張表，不叫過關率。
  * 一局一條命，過了這一區就算過；180 秒沒過算逾時。
  * --hum '{"TURN_V":1000}' 只改 h- 玩家的參數（human-player.js 的 H0），拆開看哪一項影響最大；一樣要配 --tag 或另一個 --out。
+ * h-mash 每秒亂按 3 下、不避人；h-mash-avoid 亂按但會避人（12/25，看踩拍有沒有用）。
+ * --beat soft｜road 開踩拍試玩版（road＝soft 加出口前的衛兵，feat-roadguard.js）；--road 只換衛兵。都要配 --tag 或另一個 --out。
+ * --wait 10 開始前先憋氣站 0～10 秒（每局不同），衛兵走到哪就不固定，比較接近第一次玩的人。
  * --set '{"guards":{"g6a":{"route":[...]}},"T":{"CONTACT_MODE":null}}' 只在記憶體裡試改（配 --tag 名稱），不動檔案。
  */
 import fs from 'node:fs';
@@ -33,28 +36,33 @@ const [SH, SHN] = String(arg('shard', '0/1')).split('/').map(Number);
 const ZONES = String(arg('zones', '1,2,3,4,5,6,7')).split(',').map(Number);
 const PLAYERS = { skilled: { sigma: 0.05, avoid: true, kill: true, waitP: +arg('waitp', 0.6) }, normal: { sigma: 0.12, avoid: true, kill: true, waitP: +arg('waitp', 0.6) }, nokill: { sigma: 0.12, avoid: true, waitP: +arg('waitp', 0.6) }, blind: { sigma: 0.12, avoid: false } };
 for (const k of ['skilled', 'normal', 'nokill']) PLAYERS['h-' + k] = { ...PLAYERS[k], human: JSON.parse(arg('hum', 'true')) };
-const HOLE = new Set(['blind']);   // 找洞用的玩家
+PLAYERS['h-mash'] = { sigma: 0.12, hz: 3, human: PLAYERS['h-normal'].human };   // 慢慢亂按：每秒 3 下、不聽鼓、不避人
+PLAYERS['h-mash-avoid'] = { ...PLAYERS['h-normal'], hz: 3 };                      // 同上，但會避人
+const HOLE = new Set(['blind', 'h-mash']);   // 找洞用的玩家
 const USE = String(arg('players', 'skilled,normal,nokill,blind')).split(',');
 if (!OUT) { console.error('要給 --out <資料夾>'); process.exit(1); }
 fs.mkdirSync(OUT, { recursive: true });
 
 // 正式整關的開關（index.html newGame() 沒帶網址參數時的樣子）
-const T = Object.assign({}, PAGE_T, SET.T || {});
+const BEAT = arg('beat', ''), ROAD = BEAT === 'road' || !!arg('road'), WAIT = +arg('wait', 0);
+if (BEAT && !['soft', 'road'].includes(BEAT)) { console.error('--beat 只認 soft、road'); process.exit(1); }
+const T = Object.assign({}, PAGE_T, BEAT ? { FLOW_MODE: true, FAR_MODE: true, ...require('../../prototypes/troy-prologue/feat-beatflow.js').SOFT } : {}, SET.T || {});
 const src = JSON.parse(JSON.stringify(LEVEL_SRC));
 for (const [id, o] of Object.entries(SET.guards || {})) { const q = src.guards.find((g) => g.id === id); if (!q) throw new Error('沒有衛兵 ' + id); Object.assign(q, o); }
 for (const [name, o] of Object.entries(SET.shadows || {})) { const s = src.shadows.find((x) => x.name === name); if (!s) throw new Error('沒有影子 ' + name); Object.assign(s, o); }
 for (const [id, o] of Object.entries(SET.zones || {})) Object.assign(src.zones.find((z) => z.id === +id), o);
-const level = R.resolveLevel(src), BO = Bots.forBotLevel(level);
+const level = ROAD ? require('../../prototypes/troy-prologue/feat-roadguard.js').apply(R.resolveLevel(src)) : R.resolveLevel(src), BO = Bots.forBotLevel(level);
 const makePlayer = makeFeetWorld(R, Bots.makeBot, level, BO), makeHuman = makeHumanWorld(R, level, makePlayer);
 function runOne(zone, seed, P, idle) {
   const jit = seed % 2 === 1, jr = R.mulberry32(seed * 7 + 3), t0 = (seed * 1.37) % 10;
   const g = R.createLevel({ t0, seed, level, T, startZone: zone });
   const player = idle ? () => ({}) : (P.human ? makeHuman : makePlayer)(seed, P), audit = idle ? null : makeAudit(level, makeHuman.sees);
+  const hold = idle ? 0 : WAIT * R.mulberry32(seed * 31 + 5)(), near = () => g.guards.some((q) => q.active && Math.hypot(q.x - g.player.x, q.z - g.player.z) < 8);
   let t = 2, hunts = 0, checks = 0, first = null; g.step(t, {}); if (g.phase === 'intro') g.step(t, { start: true });
   const lim = idle ? 92 : 182;
   while (g.phase === 'play' && t < lim && g.zone <= zone) {
     t += jit ? 1 / 144 + jr() * (1 / 30 - 1 / 144) : 1 / 60;
-    const inp = player(g); if (audit) audit.frame(g, inp, player.know ? player.know() : null);
+    const inp = t - 2 < hold ? { breath: near() && g.player.breathT < g.T.BREATH_MAX - 0.4 } : player(g); if (audit && t - 2 >= hold) audit.frame(g, inp, player.know ? player.know() : null);
     g.step(t, inp);
     for (const e of g.drain()) if (e.type === 'sfx') {
       if (e.a === 'hunt') { hunts++; if (!first) first = [+g.player.x.toFixed(1), +g.player.z.toFixed(1)]; } else if (e.a === 'check_start') checks++;
