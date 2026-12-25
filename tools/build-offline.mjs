@@ -2,6 +2,7 @@
 /* 木馬之夜離線版（發表備援）：不用網路、不用伺服器，解壓縮後雙擊就能玩
  *
  *   node tools/build-offline.mjs                      # 在 repo 根目錄跑，定版後重跑同一行就好
+ *   node tools/build-offline.mjs --expo              # 班展版（12月27～29日，?pack=expo）：輸出改到 dist/trojan-expo，說明頁換成 現場看這裡.html
  *   node tools/build-offline.mjs --video 影片.mp4     # 順便放一支備援影片
  *
  * 做法：先跑現有的 tools/build-itch.sh，再從它的成品挑出木馬之夜，加上兩頁：
@@ -16,12 +17,13 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SITE = path.join(REPO, 'dist/odyssey-series'), OUT = path.join(REPO, 'dist/trojan-offline'), ZIP = OUT + '.zip';
+const SITE = path.join(REPO, 'dist/odyssey-series'), EXPO = process.argv.includes('--expo');
+const OUT = path.join(REPO, EXPO ? 'dist/trojan-expo' : 'dist/trojan-offline'), ZIP = OUT + '.zip';
 const vi = process.argv.indexOf('--video'), video = vi > 0 ? process.argv[vi + 1] : '';
 if (vi > 0 && !(video && fs.existsSync(video))) { console.error('找不到影片：' + video); process.exit(2); }
 
 // 發表入口的網址參數，和 prototypes/switch.html 的「發表入口」一樣
-const QUERY = 'map=final&art=3&clean=1&aid=on&keys=left';
+const QUERY = EXPO ? 'pack=expo' : 'map=final&art=3&clean=1&aid=on&keys=left';
 const play = (extra = '') => `game/troy-prologue/index.html?${QUERY}${extra}`.replace(/&/g, '&amp;');
 
 execFileSync('bash', [path.join(REPO, 'tools/build-itch.sh')], { stdio: ['ignore', 'ignore', 'inherit'] });
@@ -41,7 +43,7 @@ const fill = {
   ZONES: zones.filter((z) => z.id >= 1).map((z) => `<a class="go alt" href="${play('&startZone=' + z.id)}">第 ${z.id} 區 ${z.name}</a>`).join(''),
   VIDEO: video ? '改播 <a class="go" href="備援影片.mp4">整關影片</a>，邊播邊講。' : '改播簡報裡的整關影片，邊播邊講。',
 };
-for (const f of ['開始玩.html', '出問題看這裡.html']) {
+for (const f of ['開始玩.html', EXPO ? '現場看這裡.html' : '出問題看這裡.html']) {
   const html = fs.readFileSync(path.join(REPO, 'tools/offline', f), 'utf8').replace(/\{\{(\w+)\}\}/g, (_, k) => { if (!(k in fill)) throw new Error(f + ' 有不認得的欄位 ' + k); return fill[k]; });
   fs.writeFileSync(path.join(OUT, f), html);
 }
@@ -49,10 +51,10 @@ for (const f of ['開始玩.html', '出問題看這裡.html']) {
 // 用 Python 壓縮：中文檔名在 Mac 解壓縮才不會變亂碼
 execFileSync('python3', ['-I', '-c', `
 import os, sys, zipfile
-src, dst = sys.argv[1:]
+src, dst, name = sys.argv[1:]
 with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as z:
     for d, _, fs in os.walk(src):
         for f in sorted(fs):
-            p = os.path.join(d, f); z.write(p, os.path.join('木馬之夜-離線版', os.path.relpath(p, src)))
-`, OUT, ZIP]);
+            p = os.path.join(d, f); z.write(p, os.path.join(name, os.path.relpath(p, src)))
+`, OUT, ZIP, EXPO ? '木馬之夜-班展離線版' : '木馬之夜-離線版']);
 console.log(`離線版：${path.relative(REPO, ZIP)}（${(fs.statSync(ZIP).size / 1e6).toFixed(1)} MB，版本 ${commit}）`);

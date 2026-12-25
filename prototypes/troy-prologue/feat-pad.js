@@ -12,6 +12,7 @@
 //   聲音：瀏覽器不把手把按鍵當成「使用者點過」，所以每次開頁面要先點一下滑鼠或按一下鍵盤；沒點過時大廳會擋住並提示。
 //   遊戲中手把斷線：自動暫停並說明，接回來或改用鍵盤都能繼續。畫面上的鍵名換成手把在 feat-padhint.js。
 //   震動：這一步被聽到、大衝、被追、推門閂、放倒各震一下（手把和瀏覽器有支援才會動）。扳機變硬、燈條沒有做。
+//     ?padbeat=1（預設關，12/25 試做）：最響一擊落下時，低頻的大馬達也震一下，用手感覺得到什麼時候能踏出去。
 //   腳用哪兩個鍵跟著 ?keys= 走：沒帶、left、hit、fit＝D F；fj、kbd＝F J。滑鼠當腳的配置（mouse、duo）和 gear、layer 這版不支援。
 (function () {
   'use strict';
@@ -223,7 +224,14 @@
       };
       requestAnimationFrame(tick);
 
+      const beat = host.query.get('padbeat') === '1'; let wasBlind = false;
       return {
+        frame({ playing }) {
+          if (!beat) return;
+          const g = host.game(), blind = !!(playing && g && g.cycle && g.cycle.blind);
+          if (blind && !wasBlind && padUsed) rumble(0, .8, 160);
+          wasBlind = blind;
+        },
         event(e) {
           if (!e || e.type !== 'sfx') return;
           const n = e.a && e.a.name ? e.a.name : e.a, r = RUMBLE[n];

@@ -67,7 +67,8 @@
       document.addEventListener('visibilitychange', awake); awake();
 
       TF.booth.api = { reset, get resets() { return resets; }, idle };
-      return { menu() { at = performance.now(); setTimeout(restore, 0); } };   // 自己按「回到大廳」也換下一位的設定
+      const fromTop = () => { const q = new URLSearchParams(location.search); if (q.has('startZone') || q.has('go')) { q.delete('startZone'); q.delete('go'); history.replaceState(history.state, '', '?' + q + location.hash); } };   // 替卡住的人直接開某一區之後，下一位照樣從頭玩
+      return { menu() { at = performance.now(); fromTop(); setTimeout(restore, 0); } };   // 自己按「回到大廳」也換下一位的設定
     },
   };
 })();

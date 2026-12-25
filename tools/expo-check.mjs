@@ -119,6 +119,7 @@ check('不動 4 秒後出現倒數', await until(() => !document.getElementById(
 await tap(4); check('動一下倒數就收掉', await until(() => document.getElementById('boothNote').hidden, 2000));
 check('再不動就回大廳', await until(() => !window.TroyDebug.game, 24000));
 await wait(700); check('回到大廳後不再倒數', await page.evaluate(() => document.getElementById('boothNote').hidden)); await shot('19-閒置回大廳');
+check('直接開某一區之後，下一位從頭玩', !(await page.evaluate(() => location.search)).includes('startZone'));
 check('沒有程式錯誤', !errors.length, errors.slice(0, 3).join('｜'));
 console.log(`${results.filter(Boolean).length}／${results.length} 項通過，截圖在 ${OUT}`);
 await browser.close(); server.close(); process.exit(results.every(Boolean) ? 0 : 1);
