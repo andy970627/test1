@@ -22,6 +22,7 @@ public class WanderingSheep : MonoBehaviour
     LegSwing swing;
     bool grazing;
     float headDown;
+    Vector3 neckUp, neckDown;
 
     Bounds floor;
     System.Random rng;
@@ -150,7 +151,10 @@ public class WanderingSheep : MonoBehaviour
         PropMeshes.Part(frame, "Body", PropMeshes.SheepBody(build), wool, Vector3.zero, new Vector3(width, 1f, length));
         head = new GameObject("HeadPivot").transform;
         head.SetParent(root, false);
-        head.localPosition = new Vector3(0f, SheepShapes.NeckHeight * height, SheepShapes.NeckForward * length);
+        neckUp = new Vector3(0f, SheepShapes.NeckHeight * height, SheepShapes.NeckForward * length);
+        // 頭不跟著體型縮放，所以低頭的高度也不縮放，三種體型的嘴才都剛好碰到地。
+        neckDown = new Vector3(0f, SheepShapes.GrazeNeckHeight, SheepShapes.GrazeNeckForward * length);
+        head.localPosition = neckUp;
         PropMeshes.Part(head, "Head", PropMeshes.SheepHead, OdysseyPalette.SheepDark, Vector3.zero, Vector3.one);
         PropMeshes.Part(head, "Forelock", PropMeshes.SheepForelock, wool, Vector3.zero, Vector3.one);
         if (IsRam)
@@ -174,6 +178,8 @@ public class WanderingSheep : MonoBehaviour
 
         bool down = grazing && !rushing && Time.time < pauseUntil - HeadDownSeconds;
         headDown = Mathf.MoveTowards(headDown, down ? 1f : 0f, dt / HeadDownSeconds);
-        head.localRotation = Quaternion.Euler(Mathf.SmoothStep(0f, SheepShapes.HeadDownDegrees, headDown), 0f, 0f);
+        float bow = Mathf.SmoothStep(0f, 1f, headDown);
+        head.localPosition = Vector3.Lerp(neckUp, neckDown, bow);
+        head.localRotation = Quaternion.Euler(SheepShapes.HeadDownDegrees * bow, 0f, 0f);
     }
 }
