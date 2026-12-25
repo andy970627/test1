@@ -22,6 +22,15 @@ test('字級：1080p 換算後每一條都在 28px 以上，正在教的那句 4
   for (const rule of READ.CSS.split('\n').filter(l => /\{/.test(l) && !/^@media/.test(l))) assert.match(rule, /^html\.bigText body /, '樣式只能在放大開著時生效');
 });
 
+test('字級：暫停、大廳、失敗後快問、過關也有放大', () => {
+  for (const sel of ['#pause .dkBox', '.dkBox #survey', '.feat-lobby .lbPanel', '.feat-lobby .torch b', ':is(#pause, #fail, #win) .dkBox .btns button']) assert.ok(READ.CSS.includes('html.bigText body ' + sel), sel);
+});
+
+test('大廳：面板開著時標題讓到面板右邊，讓的距離等於面板寬', () => {
+  const w = READ.CSS.match(/\.lbPanel \{ width: (min\([^;]+\));/)[1];
+  assert.ok(READ.CSS.includes('.feat-lobby:has(.lbPanel:not([hidden])) .lbTitle { left: calc(4% + ' + w + '); }'));
+});
+
 test('停留：最少 6 秒、字越多越久', () => {
   assert.equal(READ.holdMs('空白鍵 屏息'), 6000);
   assert.equal(READ.holdMs('連按跑不贏他，柱子也擋不住他，要躲進暗處'), 2500 + 300 * 18);

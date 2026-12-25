@@ -349,6 +349,8 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
    字級沿用原本 clamp(20px, 2.6vw, 28px)，字距從 .02em 拉到 .06em（筆畫粗，字靠太近不好讀）。只改這三張；過關句、腹中同伴的話、其他字卡照舊。
    ?cardfont=kai 換回原本的霞鶩文楷，方便前後對照。字體子集：vendor/fonts/notosanstc-900-*（fonts-ui2.css，make-fonts.py --only notosanstc-900） */
 .ui2:not(.seqKai) #story.seqCard #storyText p { font-family: var(--text); font-weight: 900; letter-spacing: .06em; }
+/* 12/25 使用者選：結尾第一張「門閂落地」、第二張「城門開了」和開場字卡同一套黑體特粗；?cardfont=kai 一起換回文楷 */
+.ui2:not(.seqKai) :is(#story.outroCard :is(#storyTitle, #storyText p), #win :is(h2, #winText, .later)) { font-family: var(--text); font-weight: 900; }
 /* ---------- 11/28 配色 A「陶土紅黑」（使用者選定；色票同 playtest-2026-11-28.html 的 A）----------
    選單類（開場、設定、暫停、失敗、過關、短版開場字卡、獨立的校準頁）換淺陶土底：底 #EFDDC3、卡片 #FAF1E2、字 #1E1611、重點紅褐 #9A3412、黑紅相間的飾帶。
    疊在 3D 夜景上的（抬頭顯示、遊戲中提示、#lockHint、腹中面板、序的黑底字句、鏡頭動畫跳過鈕）底照舊深色，只把火把橘換成深底上看得清楚的紅褐色 #E0865A（對夜空墨 6.8:1）。
@@ -604,8 +606,8 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
   <label><input type="checkbox" id="oTel"> 顯示試玩數據摘要（試驗場、錄影用）</label>
   <label><input type="checkbox" id="oRec"> 錄這一局（畫面和聲音存成影片，結束時自動下載）</label>   <!-- 11/30；?rec=1 也能開 -->
   <label>減少動態 <select id="oMotion"><option value="auto">跟系統設定</option><option value="on">開（不閃、不起伏）</option><option value="off">關</option></select></label>
-  <label>視覺輔助 <select id="oAid"><option value="auto">自動（第 2 區減半、之後關閉）</option><option value="on">全開</option><option value="off">全關</option></select></label>
-  <label>難度（一個加速循環） <select id="oT"><option value="10">10 秒</option><option value="12">12 秒（較寬鬆）</option></select></label>
+  <label>視覺輔助 <select id="oAid"><option value="auto">自動（越往後提示越少）</option><option value="on">全開</option><option value="off">全關</option></select></label>
+  <label>難度（鼓聲多久急一輪） <select id="oT"><option value="10">10 秒</option><option value="12">12 秒（較寬鬆）</option></select></label>
   <!-- 核心方向甲（docs/design/2026-11-10-core-direction-illusion.md 第 1 節）：設定規則的 T.COVER_MODE；規則檔還沒有這個常數時停用 -->
   <label>鼓聲 <select id="oCover"><option value="cover">不停（趁最響的一擊行動）</option><option value="gap">留空檔（舊版：趁安靜行動）</option></select> <span class="dim" id="oCoverNote" hidden>（規則檔還沒支援，先用舊版）</span></label>
   <!-- 試驗場入口（專案規則：每個機制都要有試驗場）：木馬第 1 批，docs/design/2026-11-11-trojan-horse-directions.md 方向 A -->
@@ -624,7 +626,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
     </div>
     <p class="note">只在你的瀏覽器播放，不會上傳。</p>
     <div class="mrow">
-      <label>合成音量 <input type="range" id="oSynthVol" min="0" max="1.5" step="0.05" value="1"></label>
+      <label>音量 <input type="range" id="oSynthVol" min="0" max="1.5" step="0.05" value="1"></label>
       <label class="off">音檔音量 <input type="range" id="oTrackVol" min="0" max="1" step="0.01" value="0.35" disabled></label>
     </div>
   </div>
@@ -635,7 +637,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 <fieldset id="survey" hidden>
   <legend>快問三題（可略過）</legend>
   <div class="svHd" aria-live="polite"><span id="svStep">快問 1／3</span><span>可略過</span></div>
-  <div class="q"><span>這一局，你聽得出節奏「驟降、從頭再來」的那一下嗎？</span>
+  <div class="q"><span>這一局，你聽得出鼓聲突然鬆開、又重新加快的那一下嗎？</span>
     <div class="scale" data-q="drop"><small>完全聽不出</small><label><input type="radio" name="sqDrop" value="1">1</label><label><input type="radio" name="sqDrop" value="2">2</label><label><input type="radio" name="sqDrop" value="3">3</label><label><input type="radio" name="sqDrop" value="4">4</label><label><input type="radio" name="sqDrop" value="5">5</label><small>每次都聽得很清楚</small></div></div>
   <div class="q"><span>難度如何？</span>
     <div class="scale" data-q="difficulty"><small>太簡單</small><label><input type="radio" name="sqDiff" value="1">1</label><label><input type="radio" name="sqDiff" value="2">2</label><label><input type="radio" name="sqDiff" value="3">3</label><label><input type="radio" name="sqDiff" value="4">4</label><label><input type="radio" name="sqDiff" value="5">5</label><small>太難</small></div></div>
@@ -698,6 +700,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-startfar.js"></script>   <!-- 12/25 第 2、6 區起點旁的衛兵提早折返：只在 ?startfar=1 開 -->
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
 <script src="feat-basics.js"></script>    <!-- 12/24 最開始的基本操作引導：一次教一個，只在 ?basics=1（全部融合版）開 -->
+<script src="feat-stone.js"></script>    <!-- 12/25 石柱直紋、台座回紋、鐵件深褐（預設開，?stone=old 看原本的）；a3Apply 讀它（畫面串） -->
 <script src="feat-read.js"></script>    <!-- 12/24 提示字放大、停久一點：只在 ?read=1（或 ?bigtext=1、?hold=1）開；主檔的提示排隊也讀它（畫面串） -->
 <script src="feat-front.js"></script>    <!-- 12/24 教「正面較容易被發現」的俯視小圖：只在 ?read=1 或 ?front=1 開（畫面串） -->
 <script src="feat-shortdrum.js"></script>    <!-- 12/23 鼓聲短音新舊對照：只在 ?shortdrum=1 開，遊戲中按 G 切換（聲音串） -->
@@ -1598,7 +1601,7 @@ function buildRubble(w, raw) {
 }
 function buildStatue(w) {
   const x = (w.x0 + w.x1) / 2, z = (w.z0 + w.z1) / 2, ww = w.x1 - w.x0, dd = w.z1 - w.z0;
-  box(ww, 1.4, dd, 0x6a6052, x, .7, z); box(ww + .2, .14, dd + .2, 0x7a7060, x, 1.4, z);
+  box(ww, 1.4, dd, 0x6a6052, x, .7, z).userData.ped = true; box(ww + .2, .14, dd + .2, 0x7a7060, x, 1.4, z);
   // 持矛與盾的神像（青銅）【改編】
   const g = new THREE.Group(); g.position.set(x, 1.47, z + .2); g.rotation.y = 0; world.add(g);
   const br = 0x6a6a52;
@@ -1993,17 +1996,18 @@ function a3StoneGlsl() {
     '}',
   ].join('\n');
 }
-function a3Toon(hex, side, floor) {                // 陶土色的分階材質（同色共用；門檻與階數是共用的 uniform，可即時調）；floor＝地面那組邊界
-  const k = hex + ':' + (side || 0) + (floor ? ':f' : '');
+const STONE = window.TroyStone && TroyStone.on ? TroyStone : null;   // 12/25 石柱、台座、鐵件的造型（feat-stone.js）；?stone=old 時是 null
+function a3Toon(hex, side, floor, kind) {                // 陶土色的分階材質（同色共用；門檻與階數是共用的 uniform，可即時調）；floor＝地面那組邊界
+  const k = hex + ':' + (side || 0) + (floor ? ':f' : '') + (kind ? ':' + kind : '');   // kind＝零件種類（TroyStone.kind）
   if (A3.mats[k]) return A3.mats[k];
   const m = new THREE.MeshToonMaterial({ color: hex, gradientMap: a3Grad(), side: side || THREE.FrontSide });
-  const stone = !floor && hex === A3.C_WALL && !A3.opt.includes('nostone');
+  const carve = kind ? STONE.glsl(kind, A3) : '', stone = !!carve || (!floor && !kind && hex === A3.C_WALL && !A3.opt.includes('nostone'));
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, floor ? A3UF : A3U);
-    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + (stone ? A3_STONE_V[0] + '\n' : '') + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n' + (stone ? a3StoneGlsl() + '\n' : '') + '#include <aomap_fragment>');
+    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + (stone ? A3_STONE_V[0] + '\n' : '') + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n' + (stone ? (carve || a3StoneGlsl()) + '\n' : '') + '#include <aomap_fragment>');
     if (stone) sh.vertexShader = A3_STONE_V[0] + '\n' + sh.vertexShader.replace('#include <begin_vertex>', A3_STONE_V[1]);
   };
-  m.customProgramCacheKey = () => floor ? 'a3toonF' : stone ? 'a3toonS' : 'a3toon'; m.extensions = { derivatives: true };
+  m.customProgramCacheKey = () => floor ? 'a3toonF' : stone ? 'a3toonS' + (carve ? kind : '') : 'a3toon'; m.extensions = { derivatives: true };
   return (A3.mats[k] = m);
 }
 function a3HullMat(hex) { if (hex === A3.C_LINE_DARKZONE) return a3HullLitMat(); return A3.hullMats[hex] || (A3.hullMats[hex] = new THREE.MeshBasicMaterial({ color: hex, side: THREE.BackSide })); }
@@ -2036,6 +2040,11 @@ function a3Col(c) {                                // 原本的顏色 → 陶土
   if (hsl.s > .18 && hsl.h > .03 && hsl.h < .14) return A3.C_WOOD;
   return A3.C_WALL;
 }
+function a3PartMat(o, kind) {                      // 零件的陶土材質：牆照舊有磚縫；石柱、台座、台階有自己的刻線，其他零件素面
+  const c = a3Col(o.material.color), h = kind ? STONE.hex(kind, c, A3) : c;
+  if (!kind || kind === 'brick' || (h === c && c !== A3.C_WALL && !STONE.glsl(kind, A3))) return a3Toon(c, o.material.side);
+  return a3Toon(h, o.material.side, false, kind);
+}
 function a3Apply(L) {
   A3U.a3T.value.set(A3.T[0], A3.T[1], A3.T[2]); A3U.a3S.value.set(A3.STEP[0], A3.STEP[1], A3.STEP[2]); A3U.a3Amb.value = A3.AMB;
   A3UF.a3T.value.set(A3.TF[0], A3.TF[1], A3.TF[2]); A3UF.a3S.value.set(A3.SF[0], A3.SF[1], A3.SF[2]); a3Glow(A3_GLOW_Q);
@@ -2053,9 +2062,10 @@ function a3Apply(L) {
     if (!o.isMesh || !o.material || !o.material.isMeshLambertMaterial || o.material.transparent || !a3In(o.position.x, o.position.z)) continue;
     const g = o.geometry, p = g && g.parameters;
     if (g && g.type === 'BoxGeometry' && o.position.y < .02 && p.height <= .11 && (p.width > sz0.w || (p.width === 1.9 && p.height === .02))) { o.visible = false; continue; }   // 12/3 閃爍第 3 項：大地面、隨機地磚和陶瓶畫地面疊在同一高度會打架，藏起來
-    if (g && g.type === 'CylinderGeometry' && p.radialSegments > 6) { o.geometry = new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, 6); }   // 低面數：圓柱只用 6 邊
+    const kind = STONE ? STONE.kind(o) : '';       // 換幾何、換材質之前先看原本的顏色和形狀
+    if (g && g.type === 'CylinderGeometry' && p.radialSegments > 6) { o.geometry = new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, kind === 'col' ? STONE.COL_SEG : 6); }   // 低面數：圓柱只用 6 邊
     const floor = o.position.y < .02 && g.type === 'BoxGeometry' && p.height <= .11;
-    o.material = floor ? a3Toon(A3.C_FLOOR, o.material.side, true) : a3Toon(a3Col(o.material.color), o.material.side);
+    o.material = floor ? a3Toon(A3.C_FLOOR, o.material.side, true) : a3PartMat(o, kind);
     A3.stats.meshes++; done.push(o);
     if (floor) continue;
     if (!A3.opt.includes('nohull')) a3Hull(o, a3LineFor(o.position.x));
@@ -2077,7 +2087,7 @@ function a3Apply(L) {
   for (const o of nested) {
     if (inHorse(o)) continue;
     o.getWorldPosition(wp); if (!a3In(wp.x, wp.z)) continue;
-    o.material = a3Toon(a3Col(o.material.color), o.material.side); A3.stats.meshes++;
+    o.material = a3PartMat(o, STONE ? STONE.kind(o) : ''); A3.stats.meshes++;
     if (!A3.opt.includes('nohull')) a3Hull(o, a3LineFor(wp.x));
   }
   const gw = r.full ? sz.w + 120 : r.x1 - r.x0, gh = r.full ? sz.h + 120 : sz.h;   // 整關模式：原本的大地面藏起來了，陶瓶畫地面蓋到地圖外圍
@@ -3684,7 +3694,7 @@ const STORY_CARDS = {
     { lines: ['木馬肚子裡。', '你睜開眼睛。', '', '隔著木板，城裡的鼓一下一下敲著。', '你的心跳，跟上了它的拍子。'], cue: 'feast', ms: 8000 },   // 祭典的鼓隔著木板傳進來：聽的位置換到木馬肚子裡
   ],
   outro: [
-    { title: '城門開了', lines: ['門閂落地，城門慢慢打開。', '城外的人舉著火把，連成一片，湧進沉睡的城。'] },
+    { title: '門閂落地', lines: ['城門慢慢打開。', '城外的人舉著火把，連成一片，湧進沉睡的城。'] },
   ],
 };
 const STORY = { kind: null, i: 0, done: null, outroDone: false, timer: 0, cues: [] };
@@ -4120,6 +4130,7 @@ function storyRender() {
   $('storyTitle').textContent = c.title;
   $('storyText').replaceChildren(...c.lines.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
   const demo = STORY.kind === 'demo';
+  $('story').classList.toggle('outroCard', STORY.kind === 'outro');   // 12/25 結尾兩張統一黑體特粗
   $('story').classList.toggle('demoCard', demo);    // 展示字卡沒有插圖框
   $('story').classList.toggle('noArt', !demo && !c.art);   // 12/13 還沒有插圖的字卡（終、舊的序三張）：藏起「插圖待放」空框，字置中放大，跟過關黑底字卡一致
   $('storyKeys').hidden = !c.keys;
@@ -4221,7 +4232,7 @@ const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵, 
   gasp: () => ['放開 空白鍵 換氣', '放開 空白鍵'],
   panic: () => ['Q 跟著最低的鼓按 ' + num(K().CALM_NEED, 4) + ' 下', 'Q 跟著低鼓按'],
   calm: () => ['Q 跟著最低的鼓按 ' + num(K().CALM_NEED, 4) + ' 下', 'Q 跟著低鼓按'],
-  alerted: () => ['別動、別出聲 ' + num(K().ALERTED_DURATION, 10) + ' 秒', '別動、別出聲'],
+  alerted: () => ['別動、別出聲，等他們靜下來', '別動、別出聲'],
   alertBlind: () => ['兩聲低音正中間可以走', '兩聲低音中間走'],
   fake: () => ['沒有預告聲就別動', '沒預告別動'],
   radius: () => ['他的火把照到哪，就察覺到哪', '別進他的火把光'],
@@ -5690,7 +5701,7 @@ function huntEvent(e) {
     n.calls++; n.called += called.length;
     if (Number.isFinite(e.x)) ripple(e.x, e.z, num(K().HUNT_CALL_R, 12), HUNT_FX.callCol, .32, 1.3);
     for (const id of called) { const q = arr(game.guards).find(o => o && o.id === id); if (q) ripple(q.x, q.z, 1.4, HUNT_FX.callCol, .45, .9); }
-    if (called.length) lag(() => showMsg('追兵喊了一聲：附近 ' + called.length + ' 名衛兵走過來查看。'));
+    if (called.length) lag(() => showMsg('追兵喊了一聲，附近的衛兵圍過來了。'));
   } else if (e.a === 'search_start') n.searches++;
   else if (e.a === 'search_done') n.searchDone++;
   else if (e.a === 'hunt_heard') {
@@ -5986,7 +5997,7 @@ function stepRingFrame(show, alpha) {
     // 圈外按住：倒數到下一步（P1 步子跟著鼓）
     const a = num(P.lastStrideT, t), b = num(P.nextStrideT, t);
     u = b > a ? clamp((t - a) / (b - a), 0, 1) : 1;
-    text = '下一步 ' + Math.max(0, b - t).toFixed(2) + ' 秒';
+    text = '等圈合上';   // 12/25 使用者選：不寫秒數
   } else { box.hidden = true; return; }
   const R = 26 - 18 * u;                              // 外圈固定、內圈往裡縮
   box.classList.toggle('aim', FEEL_ON && !!P.inCircle);

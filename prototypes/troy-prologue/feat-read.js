@@ -51,6 +51,35 @@ html.bigText body #fail .dkBox h2 { font-size: max(28px, ${vh(46)}); }
 html.bigText body #fail .dkBox .where { font-size: max(16px, ${vh(30)}); }
 html.bigText body #fail #survey { width: 100%; max-width: none; box-sizing: border-box; }
 html.bigText body #failHint { font-size: max(18px, ${vh(34)}); }
+/* 12/25 選單：暫停、大廳（操作、設定）、失敗後快問、過關。小字一律 28px 起，按鈕 34px，面板跟著加寬；比畫面高時面板自己捲 */
+html.bigText body :is(#pause, #fail, #win) .dkBox { max-height: calc(100vh - ${vh(64)}); overflow-y: auto; }
+html.bigText body #pause .dkBox { width: min(max(520px, ${vh(900)}), 100%); }
+html.bigText body #pause .dkBox h2 { font-size: max(28px, ${vh(50)}); }
+html.bigText body :is(#pause, #win) .dkBox :is(.where, .keysLine, .note, .dim), html.bigText body #pauseSet :is(label, select) { font-size: max(15px, ${vh(28)}); }
+html.bigText body #pause .dkBox .keysLine { gap: ${vh(12)} ${vh(28)}; }
+html.bigText body #pauseSet label { grid-template-columns: 8em minmax(0, 1fr); }
+html.bigText body #pauseSet input[type=range] { width: min(${vh(320)}, 100%); }
+html.bigText body :is(#pause, #fail, #win) .dkBox .btns button { font-size: max(17px, ${vh(32)}); min-height: ${vh(76)}; padding: ${vh(12)}; }
+html.bigText body :is(#pause, #fail, #win) .dkBox .btns button.primary { font-size: max(19px, ${vh(36)}); }
+html.bigText body #win.dark .dkBox :is(.btns, .dkFold) { width: min(max(420px, ${vh(760)}), 100%); }
+html.bigText body .dkBox .dkFold > summary { font-size: max(16px, ${vh(30)}); }
+html.bigText body .dkBox #survey .q > span { font-size: max(17px, ${vh(32)}); }
+html.bigText body .dkBox #survey :is(.svHd, .scale small, .svNext, .thanks), html.bigText body #surveyThanks { font-size: max(15px, ${vh(28)}); }
+html.bigText body .dkBox #survey .scale label { font-size: max(17px, ${vh(32)}); min-height: ${vh(68)}; }
+html.bigText body .dkBox #survey :is(textarea, .row button) { font-size: max(16px, ${vh(28)}); }
+html.bigText body .feat-lobby .lbTitle p, html.bigText body .feat-lobby .lbFoot, html.bigText body .feat-lobby .lbSkip { font-size: max(15px, ${vh(30)}); }
+html.bigText body .feat-lobby .torch b { font-size: max(20px, ${vh(42)}); }
+html.bigText body .feat-lobby .lbPanel { width: min(max(440px, ${vh(960)}), 92vw); max-height: calc(100vh - ${vh(64)}); }
+html.bigText body .feat-lobby .lbPanel { background: rgb(18,22,36); }   /* 不透明：放大後會疊到火把，免得火把的字透上來 */
+/* 面板開著時，標題讓到面板右邊置中；畫面不夠寬放不下就先收起標題 */
+html.bigText body .feat-lobby:has(.lbPanel:not([hidden])) .lbTitle { left: calc(4% + min(max(440px, ${vh(960)}), 92vw)); }
+@media (max-aspect-ratio: 149/100), (max-width: 900px) { html.bigText body .feat-lobby:has(.lbPanel:not([hidden])) .lbTitle { visibility: hidden; } }
+html.bigText body .feat-lobby .lbPanel h2 { font-size: max(28px, ${vh(50)}); }
+html.bigText body .feat-lobby .lbPanel :is(.sub, dt, dd, .note), html.bigText body .feat-lobby .lbSet > :is(label, .mrow), html.bigText body .feat-lobby .lbSet :is(label, select, .mlabel) { font-size: max(15px, ${vh(28)}); line-height: 1.45; }
+html.bigText body .feat-lobby .lbPanel input[type=range] { width: min(${vh(320)}, 100%); }
+html.bigText body :is(#pause, #fail, #win) kbd, html.bigText body .feat-lobby kbd { font-size: 1em; }
+html.bigText body #story .storyFoot button { font-size: max(17px, ${vh(32)}); }
+html.bigText body .feat-lobby .lbClose { font-size: max(17px, ${vh(32)}); }
 @media (max-width: 840px), (max-aspect-ratio: 3/2) { html.bigText body #hint { max-width: calc(100vw - 32px); bottom: 24vh; } }   /* 畫面偏方：左下角擠，提示往上放 */
 `;
   const api = { pick, holdMs, LAST_MS, URGENT, CSS };
