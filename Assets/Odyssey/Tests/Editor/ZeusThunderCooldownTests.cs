@@ -179,5 +179,43 @@ namespace Odyssey.Core.Tests
             Assert.IsFalse(favor.Has);
             Assert.IsFalse(favor.Redeemed);
         }
+
+        /// <summary>雷鳴後衝刺途中撞到同伴開始吃：不再算雷鳴驅動，冷卻中偷襲照樣降雷。</summary>
+        [Test]
+        public void EatingDuringThunderCharge_EndsThunderDriven_AmbushThunders()
+        {
+            var brain = new CyclopsBrain(Vector2.Zero, new DecoyMemory(), () => 0.99);
+            var z = new ZeusThunder();
+            z.Strike(1, 0f);
+            brain.ThunderStun(PlayerAt);
+            brain.Tick(CyclopsBrain.StaggerSeconds + 0.001f, Hiding);
+            Assert.IsTrue(brain.ThunderDriven);
+
+            var crew = new[] { brain.Position };
+            CyclopsTick tick = brain.Tick(Frame, Hiding, crew);
+            Assert.AreEqual(0, tick.EatenCrew);
+            Assert.AreEqual(CyclopsState.Eat, brain.State);
+            Assert.IsFalse(brain.ThunderDriven);
+            Assert.IsFalse(brain.Charging);
+            Assert.AreEqual(ZeusHitOutcome.Ambush, z.Resolve(ZeusLaw.Judge(brain, true), 4f, brain.ThunderDriven));
+        }
+
+        /// <summary>雷鳴定身與衝刺中不開始禱告：先衝完，懲罰不會被禱告取消。</summary>
+        [Test]
+        public void Prayer_WaitsUntilThunderChargeEnds()
+        {
+            var brain = new CyclopsBrain(Vector2.Zero, new DecoyMemory(), () => 0.99);
+            brain.ThunderStun(PlayerAt);
+            Assert.IsFalse(brain.TryPray(), "定身中");
+            brain.Tick(CyclopsBrain.StaggerSeconds + 0.001f, Hiding);
+            Assert.IsTrue(brain.ThunderDriven);
+            Assert.IsFalse(brain.TryPray(), "衝刺中");
+            Assert.AreEqual(CyclopsState.Investigate, brain.State);
+
+            for (float t = 0f; t < 30f && brain.ThunderDriven; t += Frame)
+                brain.Tick(Frame, Hiding);
+            Assert.IsFalse(brain.ThunderDriven, "衝完、摸索完就結束");
+            Assert.IsTrue(brain.TryPray());
+        }
     }
 }

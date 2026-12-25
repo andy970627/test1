@@ -142,11 +142,11 @@ namespace Odyssey.Core
 
         /// <summary>
         /// 開始向父親波塞頓禱告（規格第 20 節 B）：停下、什麼都聽不到，8 秒後回到聆聽。
-        /// 守石、蓄力、吃人、喝酒或醉了、已在禱告時不行（回傳 false，等一下再試）。
+        /// 守石、蓄力、吃人、喝酒或醉了、雷鳴後的衝刺中、已在禱告時不行（回傳 false，等一下再試）。
         /// </summary>
         public bool TryPray()
         {
-            if (State is CyclopsState.Guard or CyclopsState.Throw or CyclopsState.Eat or CyclopsState.Pray or CyclopsState.Stagger or CyclopsState.Drink || OnGuard || Drunk || headingToWine)
+            if (State is CyclopsState.Guard or CyclopsState.Throw or CyclopsState.Eat or CyclopsState.Pray or CyclopsState.Stagger or CyclopsState.Drink || OnGuard || Drunk || headingToWine || ThunderDriven)
                 return false;
             wandering = false;
             Enter(CyclopsState.Pray);
@@ -405,6 +405,8 @@ namespace Odyssey.Core
                         if (State == CyclopsState.Throw)
                             ThrowCooldownLeft = 0f;
                         eaten = i;
+                        Charging = false;
+                        ThunderDriven = false;
                         Enter(CyclopsState.Eat);
                         break;
                     }
