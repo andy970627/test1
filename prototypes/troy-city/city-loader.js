@@ -134,7 +134,7 @@
 
     const T = { TERRAIN_MODE: 'open', GUARD_NAV: true };
     if (!level.horse) T.HORSE_MODE = false;
-    return { level, T, zoneOf, ports, regions, nav: Object.assign(makeNav(regions, openPorts, maxAwake), { idleWalk: !!(opts && opts.idleWalk) }) };
+    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake, !!(opts && opts.idleWalk)) };
   }
 
   /**
@@ -153,7 +153,7 @@
   }
 
   /** 給 createLevel 的 opts.nav：收規則檔的幾何工具，回傳分區找路。每一局各有自己的快取。 */
-  function makeNav(regions, openPorts, maxAwake) {
+  function makeNav(regions, openPorts, maxAwake, idleWalk) {
     return function (tools) {
       const { makeGraph, pathIn, sweepClear, walls, BODY_R } = tools;
       const links = openPorts.filter((p) => p.kind !== 'drop'), stats = { graphs: 0, buildMs: 0 };
@@ -235,7 +235,7 @@
         return { pts, len: L };
       }
       return {
-        path, stats,
+        path, stats, idleWalk,
         zoneAt: (x, z) => regionAt(x, z).zone,
         crosses: (a, b) => regionAt(a.x, a.z) !== regionAt(b.x, b.z),
         rects: (a, b) => both(regionAt(a.x, a.z), regionAt(b.x, b.z)),
