@@ -85,7 +85,7 @@ public partial class BlindGameLoop
     {
         player.DropStakeHere();
         wineskin.SetParent(body.CameraTransform, false);
-        wineskin.localPosition = new Vector3(0.3f, -0.35f, 0.55f);
+        wineskin.localPosition = new Vector3(0.18f, -0.35f, 0.55f);
         wineskin.localRotation = Quaternion.Euler(10f, 20f, 0f);
         wineskin.localScale = wineskinScale * HeldWineScale;
         carryingWine = true;
