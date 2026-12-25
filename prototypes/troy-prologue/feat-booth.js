@@ -47,14 +47,14 @@
       const dirty = () => !!document.querySelector('.feat-lobby .lbPanel:not([hidden])') || SET.some(id => $(id) && $(id).value !== base[id]) || ($('oPrompt') && $('oPrompt').value !== 'auto' && !host.query.get('prompt'));
       function reset() {
         box.hidden = true; at = performance.now(); resets++;
-        if (inLobby()) { const c = document.querySelector('.feat-lobby .lbPanel:not([hidden]) .lbClose'); if (c) c.click(); }
+        if (inLobby()) { const c = document.querySelector('.feat-lobby .lbPanel:not([hidden]) .lbClose'); if (c) c.click(); if (TF.lobby && TF.lobby.home) TF.lobby.home(); }
         else window.TroyDebug.backToIntro();
         restore();
       }
       setInterval(() => {
         if (document.hidden) { at = performance.now(); return; }
-        if (TF.pad && TF.pad.usedAt > at) touch();
-        if (inLobby() && !dirty()) { box.hidden = true; return; }   // 已經在乾淨的大廳：不用倒數
+        if (TF.pad && TF.pad.activeAt > at) touch();
+        if (inLobby() && !dirty()) { box.hidden = true; if (idle > 0 && performance.now() - at > idle * 1000 && TF.lobby && TF.lobby.home) TF.lobby.home(); return; }   // 只移過火把：靜靜選回「開始」； 已經在乾淨的大廳：不用倒數
         const s = stage((performance.now() - at) / 1000, idle);
         if (s === 'reset') reset();
         else if (s === '') box.hidden = true;

@@ -176,7 +176,14 @@
       };
       const hide = () => { closeP(); root.hidden = true; stopStills(); try { fly.pause(); } catch (e) {} };
 
-      ts.forEach((t, i) => { t.addEventListener('mouseenter', () => { if (!busy) sel(i); }); t.addEventListener('click', () => { if (!busy) open(i); }); });
+      // 滑鼠真的動了才跟著選：回到大廳時游標剛好停在某支火把上，不能替下一位選走
+      let clicked = false; const booth = host.query.get('booth') === '1';
+      ts.forEach((t, i) => {
+        t.addEventListener('mousemove', e => { if (!busy && i !== cur && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) sel(i); });
+        t.addEventListener('click', () => { if (busy) return; if (booth && !clicked && i > 0) { sel(0); return; } open(i); });   // 展場：開頁後的第一下是用來打開聲音的，點到操作、設定不打開
+      });
+      root.addEventListener('click', () => { clicked = true; });
+      TF.lobby.home = () => { if (!root.hidden && !busy && cur) sel(0); };   // 展場換人：選回「開始」
       window.addEventListener('keydown', e => {
         if (root.hidden) return;
         if (panel.contains(e.target) && !['Escape'].includes(e.key)) { e.stopImmediatePropagation(); return; }   // 面板裡的選單照常用，但不讓主檔接到

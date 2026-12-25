@@ -45,3 +45,22 @@ test('搖桿死區內是 0，推到底是 1', () => {
   assert.strictEqual(P.axis(-1), -1);
   assert.ok(P.axis(.5) > 0 && P.axis(.5) < .5);
 });
+test('沒整理過的 PS 手把換成標準排列；認不出來的只停掉右搖桿', () => {
+  const raw = (down, axes, id) => ({ ...pad(down, axes), mapping: '', id, index: 0, connected: true }), PS = 'DualSense Wireless Controller (Vendor: 054c Product: 0ce6)';
+  const rest = [0, 0, 0, -1, -1, 0, 0, 0, 0, 1.28];
+  const n = P.normalize(raw([1], rest, PS));
+  assert.ok(n.buttons[P.B.CROSS].pressed && !n.buttons[P.B.CIRCLE].pressed);
+  assert.deepStrictEqual(n.axes, [0, 0, 0, 0]);                                   // 扳機軸靜止在 -1，不能當成右搖桿
+  const hat = v => P.normalize(raw([], [...rest.slice(0, 9), v], PS)).buttons.map((b, i) => (b.pressed ? i : -1)).filter(i => i >= 0);
+  assert.deepStrictEqual(hat(-1), [P.B.UP]); assert.deepStrictEqual(hat(-1 + 4 / 7), [P.B.RIGHT]);
+  assert.deepStrictEqual(hat(1 / 7), [P.B.DOWN]); assert.deepStrictEqual(hat(5 / 7), [P.B.LEFT]);
+  assert.deepStrictEqual(hat(0), []); assert.deepStrictEqual(hat(1.28), []);      // 還沒動過、沒按
+  assert.deepStrictEqual(P.normalize(raw([], [.5, 0, -1, -1], 'Generic')).axes, [.5, 0, 0, 0]);
+  const std = { ...pad(), mapping: 'standard' }; assert.strictEqual(P.normalize(std), std);
+});
+test('字卡只收叉、三角、圈；握著不動也算有人', () => {
+  const S = { ...NONE, story: true };
+  assert.deepStrictEqual([...P.wanted(pad([4, 5, 6, 15], [1, 0, 0, 0]), S, ['KeyD', 'KeyF'])], []);
+  assert.deepStrictEqual([...P.wanted(pad([0]), S, ['KeyD', 'KeyF'])], ['Enter']);
+  assert.ok(P.engaged(pad([7])) && P.engaged(pad([], [0, 0, .45, 0])) && !P.engaged(pad([], [.15, 0, 0, .15])));
+});

@@ -87,13 +87,13 @@
 
       // 最後用的是哪個：手把由 feat-pad.js 記時間；鍵盤、滑鼠鍵一按就換回來，滑鼠要真的移了一段才算（碰到桌子不算）
       const kbd = () => { last = 'kbd'; seenPad = TF.pad ? TF.pad.usedAt : 0; apply(); };
-      let seenPad = TF.pad ? TF.pad.usedAt : 0, moved = 0, movedAt = 0;
-      window.addEventListener('keydown', e => { if (e.isTrusted) kbd(); }, true);
+      let seenPad = TF.pad ? TF.pad.usedAt : 0, mx = 0, my = 0, movedAt = 0;
+      for (const t of ['keydown', 'keyup']) window.addEventListener(t, e => { if (e.isTrusted) kbd(); }, true);   // 大廳、字卡、校準會攔走 keydown，所以也聽 keyup
       window.addEventListener('mousedown', e => { if (e.isTrusted) kbd(); }, true);
       window.addEventListener('mousemove', e => {
         if (!e.isTrusted || last === 'kbd') return;
-        if (e.timeStamp - movedAt > 400) moved = 0;
-        movedAt = e.timeStamp; moved += Math.abs(e.movementX) + Math.abs(e.movementY); if (moved > 80) { moved = 0; kbd(); }
+        if (e.timeStamp - movedAt > 400) mx = my = 0;
+        movedAt = e.timeStamp; mx += e.movementX; my += e.movementY; if (Math.hypot(mx, my) > 60) { mx = my = 0; kbd(); }   // 看離起點多遠：原地晃不算
       }, true);
       window.addEventListener('gamepaddisconnected', () => { if (![...(navigator.getGamepads ? navigator.getGamepads() : [])].some(p => p && p.connected)) kbd(); });
       const tick = () => { requestAnimationFrame(tick); if (TF.pad && TF.pad.usedAt > seenPad) { seenPad = TF.pad.usedAt; if (last !== 'pad') { last = 'pad'; apply(); } } };

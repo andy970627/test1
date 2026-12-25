@@ -108,6 +108,32 @@ check('第二位看得到故事字卡或鏡頭動畫', await until(() => window.
 await wait(1000); await page.evaluate(() => window.TroyFeatures.booth.api.reset()); await wait(1200);
 check('字卡／鏡頭動畫中途也能回大廳', await page.evaluate(() => { const d = window.TroyDebug; return !d.game && !d.story.kind && !d.cam.active && document.getElementById('story').hidden && !!document.querySelector('.lbTorches').offsetParent; })); await shot('15-中途回大廳');
 
+// 12/25 第二輪檢查找到的：大廳停在上一位選的火把、點正中央打開「操作」、兩支手把、非標準手把
+const torch = () => page.evaluate(() => [...document.querySelectorAll('.torch')].findIndex(t => t.classList.contains('on')));
+await tap(15); await tap(0); await wait(300); await page.evaluate(() => window.TroyFeatures.booth.api.reset()); await wait(300);
+check('上一位停在「操作」面板：回大廳後選回「開始」', await torch() === 0 && await page.evaluate(() => !document.querySelector('.lbPanel:not([hidden])')));
+await tap(15); await page.evaluate(() => { window.__pad.on = false; window.dispatchEvent(new Event('gamepaddisconnected')); }); await wait(300);
+check('大廳斷線：有說明', await page.evaluate(() => !document.getElementById('padNote').hidden));
+await page.keyboard.press('ArrowLeft'); await wait(200);
+check('大廳按鍵盤：說明收掉、提示換回鍵盤', await page.evaluate(() => document.getElementById('padNote').hidden && !document.documentElement.classList.contains('padUI')));
+await page.evaluate(() => { window.__pad.on = true; });
+await page.goto(url); await until(() => { const r = document.querySelector('.lbTorches'); return r && r.offsetParent; }); await wait(800);
+await page.mouse.move(600, 300); await page.mouse.click(640, 360); await wait(400);
+check('開頁後第一下點在正中央：不打開面板，仍選「開始」', await torch() === 0 && await page.evaluate(() => !document.querySelector('.lbPanel:not([hidden])')));
+await tap(0); check('接著按叉就開始', await until(() => !!window.TroyDebug.game)); await until(() => !!window.TroyDebug.story.kind);
+await wait(500); await axes([1, 0, 0, 0]); await wait(300); await axes([0, 0, 0, 0]); await wait(300);
+check('字卡：推左搖桿不會翻頁', await page.evaluate(() => window.TroyDebug.story.kind && window.TroyDebug.story.i === 0) );
+await page.goto(base + '/' + (SITE ? 'troy-prologue/index.html?pack=expo&' : 'expo.html?') + 'startZone=3&go=1&idle=0'); await page.mouse.click(640, 300); await wait(1500);
+await tap(4); await wait(1000);
+await page.evaluate(() => { const P = window.__pad, Q = window.__pad2 = { ...P, index: 1, id: '第二支', buttons: P.buttons.map(() => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] }; navigator.getGamepads = () => [P.on ? P : null, Q]; }); await wait(300);
+await page.evaluate(() => { window.__pad2.buttons[9].pressed = true; }); await wait(150); await page.evaluate(() => { window.__pad2.buttons[9].pressed = false; }); await wait(300);
+check('第二支手把按下去就換它', await page.evaluate(() => !document.getElementById('pause').hidden));
+await page.evaluate(() => { const P = window.__pad; P.mapping = ''; P.id = 'DualSense Wireless Controller (Vendor: 054c)'; P.axes = [0, 0, 0, -1, -1, 0, 0, 0, 0, 1.28]; navigator.getGamepads = () => [P]; }); await page.keyboard.press('KeyP'); await wait(400);
+const pitch0 = await page.evaluate(() => window.TroyDebug.V.pitch); await wait(1500);
+check('沒整理過的 PS 手把：放著不動鏡頭不會自己抬', Math.abs(await page.evaluate(() => window.TroyDebug.V.pitch) - pitch0) < .02);
+await tap(9); await wait(300); check('沒整理過的 PS 手把：Options 還是暫停', await page.evaluate(() => !document.getElementById('pause').hidden)); await tap(1); await wait(300);
+check('沒整理過的 PS 手把：叉（1 號鈕）＝選「繼續」', await page.evaluate(() => document.getElementById('pause').hidden));
+
 // 遊戲中的提示與失敗畫面：從第 3 區直接開
 const from = SITE ? 'troy-prologue/index.html?pack=expo&' : 'expo.html?';
 await page.goto(base + '/' + from + 'startZone=3&go=1&idle=4'); await page.mouse.click(640, 300); await wait(1500); await tap(4);

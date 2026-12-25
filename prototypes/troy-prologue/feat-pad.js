@@ -20,6 +20,7 @@
   const DEAD = .22;                 // 搖桿死區：推不到這麼多不算
   const TURN = 2.6, PITCH = 1.5;    // 右搖桿推到底每秒轉幾弧度（左右、上下）
   const DIR_ON = .5;                // 左搖桿推過這麼多才算按住那個方向
+  const HOLD_MS = 120000, SWAP_MS = 800;   // 壓著不動多久就不算有人；目前這支多久沒動，別支按了才換過去
   const TRIG_ON = .3;               // 扳機按到三成就算按住
   const B = { CROSS: 0, CIRCLE: 1, SQUARE: 2, TRIANGLE: 3, L1: 4, R1: 5, L2: 6, R2: 7, OPTIONS: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
   const RUMBLE = {                  // 事件名稱 → [弱馬達, 強馬達, 毫秒]
@@ -48,10 +49,11 @@
   function wanted(pad, ctx, feet) {
     const on = new Set(), b = i => { const q = pad.buttons[i]; return !!q && (q.pressed || q.value > TRIG_ON); };
     const lx = pad.axes[0] || 0, ly = pad.axes[1] || 0;
+    if (ctx.story) { if (b(B.CROSS) || b(B.TRIANGLE)) on.add('Enter'); if (b(B.CIRCLE)) on.add('Escape'); return on; }   // 字卡只收叉、三角、圈：推搖桿不會翻頁
     if (ctx.calib) { if (b(B.L1) || b(B.R1) || b(B.CROSS)) on.add('Space'); if (b(B.CIRCLE)) on.add('Escape'); return on; }   // 校準：踩拍的鍵都當空白鍵
     if (b(B.L1)) on.add(feet[0]);
     if (b(B.R1)) on.add(feet[1]);
-    if (ctx.story || ctx.cam || ctx.listen) { if (b(B.CIRCLE)) on.add('Escape'); }   // 遊戲中按圈不作用，免得誤觸暫停
+    if (ctx.cam || ctx.listen) { if (b(B.CIRCLE)) on.add('Escape'); }   // 遊戲中按圈不作用，免得誤觸暫停
     if (b(B.TRIANGLE)) on.add('Enter');
     if (b(B.SQUARE)) on.add('KeyQ');
     if (b(B.L2)) on.add('Space');
@@ -84,11 +86,23 @@
     for (let i = 0; i < 4; i++) { const v = pad.axes[i] || 0; if (Math.abs(v - (snap.a[i] || 0)) > .3) { snap.a[i] = v; if (Math.abs(v) > DIR_ON) hit = true; } }
     return hit;
   }
+  /** 有沒有人握著：按著鈕、或搖桿推著。蹲著等、慢慢轉頭也算（feat-booth.js 判斷有沒有人在玩） */
+  const engaged = pad => pad.buttons.some(q => q && (q.pressed || q.value > TRIG_ON)) || [0, 1, 2, 3].some(i => Math.abs(pad.axes[i] || 0) > .35);
+  /** 瀏覽器沒有整理過的 PS 手把（mapping 是空的）：鈕和軸的順序不同，換成標準排列。其他牌子認不出來，只把右搖桿停掉，免得扳機被當成搖桿、鏡頭自己抬起來。 */
+  function normalize(p) {
+    if (!p || p.mapping === 'standard') return p;
+    const off = { pressed: false, value: 0 }, b = i => p.buttons[i] || off, ax = i => p.axes[i] || 0;
+    const base = { index: p.index, id: p.id, connected: p.connected, vibrationActuator: p.vibrationActuator };
+    if (!/054c|dualsense|dualshock|wireless controller/i.test(p.id || '') || p.axes.length < 6) return { ...base, mapping: '', buttons: p.buttons, axes: [ax(0), ax(1), 0, 0] };
+    const h = p.axes[9], k = h ? Math.round((h + 1) * 3.5) : -1, hat = (...n) => { const v = n.includes(k); return { pressed: v, value: v ? 1 : 0 }; };   // 十字鍵是一個軸：-1 上，順時針每格 2/7；沒按＝超過 1，還沒動過＝0
+    return { ...base, mapping: 'ps-raw', buttons: [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(b).concat([hat(7, 0, 1), hat(3, 4, 5), hat(5, 6, 7), hat(1, 2, 3), b(12)]), axes: [ax(0), ax(1), ax(2), ax(5)] };
+  }
   const KEY_OF = { Escape: 'Escape', Enter: 'Enter', Space: ' ', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight' };
 
   TF.pad = {
-    feetCodes, axis, crossCode, wanted, navWanted, changed, B,
-    usedAt: -1e9,                       // 最後一次有人動手把的時間（performance.now）：feat-padhint.js、feat-booth.js 讀
+    feetCodes, axis, crossCode, wanted, navWanted, changed, engaged, normalize, B,
+    usedAt: -1e9,                       // 最後一次有人動手把的時間（performance.now）：feat-padhint.js 讀
+    activeAt: -1e9,                     // 最後一次有人握著手把的時間：feat-booth.js 讀；同一個姿勢壓著超過 HOLD_MS 不算，免得手把被東西壓住就永遠不回大廳
     init(host) {
       if (host.query.get('pad') !== '1') return {};
       const feet = feetCodes(host.query.get('keys'));
@@ -101,11 +115,19 @@
         (document.body || window).dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }));
       };
       const release = () => { for (const c of held) send('keyup', c); held.clear(); };
+      const pads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected && p.buttons.length >= 10);
       const pick = () => {
-        const list = navigator.getGamepads ? navigator.getGamepads() : [];
-        if (padIndex >= 0 && list[padIndex] && list[padIndex].connected) return list[padIndex];
-        for (const p of list) if (p && p.connected && p.buttons.length >= 10) { padIndex = p.index; return p; }
-        padIndex = -1; return null;
+        const list = pads(), p = list.find(x => x.index === padIndex) || list.find(x => x.mapping === 'standard') || list[0];
+        padIndex = p ? p.index : -1; return normalize(p) || null;
+      };
+      const others = new Map();                        // 沒在用的手把：上一格按著哪些鈕
+      /** 接了兩支以上：目前這支沒在動、別支有人按下去，就換成那一支 */
+      const swap = nowMs => {
+        const list = pads(); if (list.length < 2) { others.clear(); return; }
+        for (const x of list) {
+          const now = x.buttons.map(q => !!q && (q.pressed || q.value > TRIG_ON)), was = others.get(x.index); others.set(x.index, now);
+          if (x.index !== padIndex && was && now.some((v, i) => v && !was[i]) && nowMs - TF.pad.usedAt > SWAP_MS) { release(); padIndex = x.index; snap.b = []; snap.a = []; return; }
+        }
       };
       const context = () => {
         const d = TD(), g = host.game(), intro = host.$('intro');
@@ -176,33 +198,35 @@
         return true;
       };
       let padUsed = false;                             // 最後用的是不是手把：滑鼠鍵盤玩的人不要看到手把的黃框
-      for (const t of ['keydown', 'mousedown']) window.addEventListener(t, e => { if (e.isTrusted) { padUsed = false; if (at) focus(null); } }, true);
+      for (const t of ['keydown', 'keyup', 'mousedown']) window.addEventListener(t, e => { if (e.isTrusted) { padUsed = false; if (at) focus(null); } }, true);
       const snap = { b: [], a: [] };
       const soundLocked = () => !!(navigator.userActivation && !navigator.userActivation.hasBeenActive);
       let lost = false;
       window.addEventListener('gamepaddisconnected', e => {
-        release(); if (e.gamepad && padIndex >= 0 && e.gamepad.index !== padIndex) return;
-        padIndex = -1;
+        if (e.gamepad && padIndex >= 0 && e.gamepad.index !== padIndex) return;
+        release(); padIndex = -1;
+        if (!padUsed) return;                          // 正在用鍵盤玩：閒置的手把自己關機，不打斷
         const d = TD(), g = host.game(), c = context();
         if (g && g.phase === 'play' && !c.lobby && !c.calib && !c.story && !c.cam && d && d.lockState && !d.lockState().paused) { send('keydown', 'KeyP'); send('keyup', 'KeyP'); }
-        if (g) { lost = true; say('手把斷線了：接回來按任一顆鈕，或直接用鍵盤滑鼠玩'); }
+        { lost = true; say('手把斷線了：接回來按任一顆鈕，或直接用鍵盤滑鼠玩'); }
       });
-      window.addEventListener('keydown', e => { if (e.isTrusted && lost) { lost = false; say(''); } }, true);
-      window.addEventListener('mousedown', e => { if (e.isTrusted && lost) { lost = false; say(''); } }, true);
+      for (const t of ['keydown', 'keyup', 'mousedown']) window.addEventListener(t, e => { if (e.isTrusted && lost) { lost = false; say(''); } }, true);   // 大廳、字卡、校準會攔走 keydown，所以也聽 keyup
       window.addEventListener('blur', () => held.clear());   // 主檔在失焦時已把按住的鍵全放掉，這裡跟著忘記
 
       // 自己跑一個每格迴圈：大廳、暫停、失敗畫面主檔的 frame 鉤子不一定在跑，按鈕還是要收
       const tick = nowMs => {
         requestAnimationFrame(tick);
         const dt = Math.min(.05, last ? (nowMs - last) / 1000 : 0); last = nowMs;
+        swap(nowMs);
         const p = pick();
         if (!p) { if (held.size) release(); if (!lost && !note.hidden) say(''); return; }
         if (!seen) {
           seen = true;
-          host.msg(p.mapping === 'standard' ? '手把接上了：L1 R1 輪流踩，右搖桿轉頭' : '手把接上了，但按鈕排列不是標準的，位置可能不對');
+          host.msg(p.mapping ? '手把接上了：L1 R1 輪流踩，右搖桿轉頭' : '手把接上了，但按鈕排列不是標準的，位置可能不對');
         }
         const used = changed(p, snap);
         if (used) { TF.pad.usedAt = nowMs; padUsed = true; if (lost) { lost = false; say(''); } }
+        if (used || (engaged(p) && nowMs - TF.pad.usedAt < HOLD_MS)) TF.pad.activeAt = nowMs;
         const ctx = context(), noSound = ctx.lobby && soundLocked();
         if (!lost) { if (noSound && padUsed) say('先點一下滑鼠，或按一下鍵盤，聲音才會打開'); else if (!note.hidden) say(''); }
         if (menuTick(p, nowMs, used)) return;
