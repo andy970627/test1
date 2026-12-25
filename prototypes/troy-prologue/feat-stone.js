@@ -1,12 +1,12 @@
-// 新功能檔：石柱、神像台座、城門鐵件的造型（使用者 2026-12-25 選 A1「直溝柱＋回紋台座」，預設開）。約定：docs/process/architecture.md 第 6 節。
-//   直溝柱＋回紋台座，磚縫只留在牆上，城門鐵件改深褐。主檔 a3Apply 讀 TroyStone 換材質；?stone=old 看原本的（全部畫成磚）。
+// 新功能檔：石柱、神像台座、城門鐵件的造型（使用者 2026-12-25 選 A1「直紋柱＋回紋台座」，預設開）。約定：docs/process/architecture.md 第 6 節。
+//   直紋柱＋回紋台座，磚縫只留在牆上，城門鐵件改深褐。主檔 a3Apply 讀 TroyStone 換材質；?stone=old 看原本的（全部畫成磚）。
 //   只有陶瓶畫美術（?art=3）會用到；不動碰撞和規則。決定紀錄：docs/decisions/2026-12-25-石柱與台座造型.md
 (function (root) {
   'use strict';
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('stone') : null;
 
   const IRON = 0x2a120a;                                   // 鐵箍、鐵托架：深褐，不和牆同色
-  const COL_SEG = 16;                                      // 石柱的邊數（其他圓柱 6 邊；直溝要圓一點才看得出來）
+  const COL_SEG = 16;                                      // 石柱的邊數（其他圓柱 6 邊；直紋要圓一點才看得出來）
   /** 這個零件算哪一種（看建場景時的原色與形狀）；只有牆（brick）留磚縫。 */
   function kind(o) {
     const p = (o.geometry && o.geometry.parameters) || {}, c = o.material && o.material.color ? o.material.color.getHex() : 0;
