@@ -61,6 +61,9 @@ namespace Odyssey.Sim.Tests
         static Night NewNight(int seed, float seconds, IReadOnlyList<Vector2> crewSpots = null) =>
             new Night(new SimConfig { NightSeconds = seconds }, seed, new DecoyMemory(), crewSpots ?? Array.Empty<Vector2>(), crewSpots?.Count ?? 0, Array.Empty<Vector2>());
 
+        static Night NewNight(int seed, float seconds, float thunderCooldown) =>
+            new Night(new SimConfig { NightSeconds = seconds, ThunderCooldown = thunderCooldown }, seed, new DecoyMemory(), Array.Empty<Vector2>(), 0, Array.Empty<Vector2>());
+
         /// <summary>找出第一下就打中（判偷襲）的種子；打中機率 70%，前幾個種子一定有。</summary>
         static (NightResult Result, AmbushBot Bot) FirstAmbush(float seconds, float secondShotAt = -1f, int startSeed = 1)
         {
@@ -117,6 +120,45 @@ namespace Odyssey.Sim.Tests
                 Assert.AreEqual(0, r.FairHits, $"種子 {start}：雷鳴過場中的命中被判正面");
             }
             Assert.GreaterOrEqual(nights, 10);
+        }
+
+        /// <summary>
+        /// 選項分支 api/cave-1208-cooldown：跟遊戲端同一條規則（ZeusThunder.Resolve）。
+        /// 雷鳴後的衝刺中（過場 2.5 秒之後、降雷後 8 秒內）再打中：預設冷卻 8 秒 → 不降雷、巨人照樣衝刺，記一次冷卻中命中；
+        /// 冷卻設 0 → 跟現行一樣再降一次雷、再定身。同一個種子兩種設定的亂數順序相同，打中與否一致。
+        /// </summary>
+        [Test]
+        public void HitDuringThunderCharge_DefaultCooldown_NoSecondThunder_ZeroCooldown_ThundersAgain()
+        {
+            const float second = CyclopsBrain.StaggerSeconds + 0.5f;
+            int cooldownNights = 0;
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                var botOn = new AmbushBot(secondShotAt: second);
+                NightResult on = NewNight(seed, second + 0.5f, ZeusLaw.ThunderCooldownSeconds).Run(botOn);
+                if (on.Ambushes + on.FairHits == 0 || on.Slings < 2)
+                    continue;
+                Assert.AreEqual(1, on.Ambushes, $"種子 {seed}：冷卻中又降了一次雷");
+                Assert.AreEqual(0, on.FairHits);
+                Assert.LessOrEqual(on.CooldownHits, 1);
+
+                var botOff = new AmbushBot(secondShotAt: second);
+                NightResult off = NewNight(seed, second + 0.5f, 0f).Run(botOff);
+                Assert.AreEqual(0, off.CooldownHits, $"種子 {seed}：冷卻關掉還記冷卻中命中");
+                Assert.AreEqual(on.CooldownHits + 1, off.Ambushes, $"種子 {seed}：冷卻中命中在冷卻關掉時應該是第二次偷襲");
+                if (on.CooldownHits == 0)
+                    continue;
+                cooldownNights++;
+
+                // 冷卻中命中後幾幀（Decide 先記錄再出手，出手那一幀可能晚一幀）：巨人還在衝刺、仍是雷鳴驅動，沒有僵直；冷卻關掉則再次雷鳴定身。
+                Snapshot afterOn = botOn.Log.First(s => s.Time > second + 0.15f);
+                Assert.AreEqual(CyclopsState.Investigate, afterOn.State, $"種子 {seed}：冷卻中命中不該讓巨人僵直");
+                Assert.IsTrue(afterOn.Charging);
+                Assert.IsTrue(afterOn.ThunderDriven);
+                Snapshot afterOff = botOff.Log.First(s => s.Time > second + 0.15f);
+                Assert.AreEqual(CyclopsState.Stagger, afterOff.State, $"種子 {seed}：冷卻關掉時應再次雷鳴定身");
+            }
+            Assert.GreaterOrEqual(cooldownNights, 10, "冷卻中命中的夜太少，測試設定要調");
         }
 
         /// <summary>站在巨石推點、跟隨者貼在身邊，一直輕推。</summary>
