@@ -90,6 +90,7 @@
 | `read=1` | 提示字放大＋停久一點＋「正面容易被發現」小圖；單項用 `bigtext`、`hold`、`front`＝0 或 1 蓋過（例 `read=1&front=0`）。沒帶＝照舊（12/24，`feat-read.js`、`feat-front.js`） |
 | `startfar=1` | 第 2、6 區起點旁的衛兵提早折返，站著看字不會被抓；沒帶＝照舊，等使用者試過再決定（12/25，`feat-startfar.js`） |
 | `beat=flow｜far｜both｜soft` | 踩拍影響過關試玩版：`flow` 連續踩準步子變大、踩歪變短；`far` 連續踩歪聲音傳更遠；`both` 都開；`soft` 都開但踩歪罰得較輕。另加 `one=1`＝一聲鼓只算一步（同一聲踩兩步算亂按，可和任何 `beat=` 一起開）。沒帶＝照舊。試驗場 `lab=flow`（沒帶 beat＝都開，`beat=off`＝都關）（12/25，`feat-beatflow.js`） |
+| `beat=road`／`road=1` | **暫選**（12/25）：`beat=road`＝`beat=soft` 加上第 2、4 區出口前來回走的衛兵；`road=1`＝只換衛兵。沒帶＝照舊（`feat-roadguard.js`，還沒經使用者試過） |
 | `startZone=N` | 從第 N 段開始 |
 | `level=local` | 玩關卡編輯器存在本機的關卡 |
 | `moves=0` | 退回報告版（關搭配動作）；`drums=old` 用舊鼓聲；`drive=0` 關越來越急的層 |

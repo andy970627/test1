@@ -79,6 +79,7 @@
     // 只有帶網址參數才開，還沒進整關
     { id: 'solid', name: '柱子會擋路', since: null, status: 'off', on: null, hint: null, do: '', look: '', files: ['feat-solid.js'] },
     { id: 'startfar', name: '起點衛兵讓遠', since: null, status: 'off', on: null, hint: null, do: '', look: '', files: ['feat-startfar.js'] },
+    { id: 'roadguard', name: '出口前有衛兵', since: null, status: 'off', on: null, hint: null, do: '', look: '', files: ['feat-roadguard.js'] },
     { id: 'beatflow', name: '踩拍影響過關', since: null, status: 'off', on: null, hint: null, do: '', look: '', files: ['feat-beatflow.js'] },
     // 還沒上線：PR 92（?jump=1、jump=feet）合併時由那條串把欄位補齊、status 改 test
     { id: 'jump', name: '影子跳點', since: null, status: 'off', on: null, hint: null, do: '', look: '', files: [] },

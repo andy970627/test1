@@ -1,6 +1,6 @@
 // 左右腳程式玩家（12/23 從 zone-difficulty.mjs 抽出來，走法一字未改）：難度量測和整關流程檢查共用同一位玩家。
 //   makeFeetWorld(R, makeBot, level, BO) → makePlayer(seed, P) → (g) => 這一幀的輸入
-//   P＝{ sigma 踩拍誤差秒數, avoid 會避人, kill 第 5 區會從背後下手, waitP 節奏多快以後附近有人就站住 }
+//   P＝{ sigma 踩拍誤差秒數, avoid 會避人, kill 第 5 區會從背後下手, waitP 節奏多快以後附近有人就站住, hz 有給就不聽鼓、每秒亂按幾下 }
 // 注意：流程檢查把 makeFeetWorld 用 toString() 送進頁面，函式裡不能用模組層的東西，要用的都從參數進來。
 'use strict';
 function makeFeetWorld(R, makeBot, level, BO) {
@@ -61,6 +61,7 @@ function makeFeetWorld(R, makeBot, level, BO) {
     const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-12, rng()))) * Math.cos(2 * Math.PI * rng());
     let foot = 'R', press = null, src = '', lastPress = -9, lat = null, bd = 1, wi = 0, zone = -1, dashT = -9, hitT = -9, wary = false, src2 = '';
     const aimRoute = (g, t) => {
+      if (P.hz) return Math.max(t, lastPress + (1 / P.hz) * (1 + 0.12 * gauss()));   // 12/25 亂按：不聽鼓，每秒踩 hz 下（快慢差約一成二）
       if (g.cycle.blind) return Math.max(t, lastPress + 0.3);
       let a = null; const from = Math.max(t, lastPress + 0.4);
       for (let u = from; u < from + 1.5; u += 0.02) {
@@ -94,6 +95,7 @@ function makeFeetWorld(R, makeBot, level, BO) {
       // 一步約 0.9 公尺，踩不到正中間：離路線點 1.1 公尺內就算到了（門閂那點要到 0.8 公尺內）
       while (wi < W.length - 1 && Math.hypot(W[wi].x - pl.x, W[wi].z - pl.z) < 1.1) wi++;
       if (gate && wi === W.length - 1 && Math.hypot(W[wi].x - pl.x, W[wi].z - pl.z) < 0.8) wi = W.length;
+      if (P.human && wi >= W.length && Math.hypot(W[wi - 1].x - pl.x, W[wi - 1].z - pl.z) > 1.3) wi = W.length - 1;   // 12/25 被趕離門閂要走回去；只給像真人的版本，舊玩家的數字才不會變
       if (wi >= W.length) {   // 門閂旁：每個最響一擊推一下，其他時候等
         if (g.cycle.blind && t - hitT > 1.2) { hitT = t; return { takedown: true }; }
         press = null; return { breath: breath() };
@@ -146,6 +148,7 @@ function makeFeetWorld(R, makeBot, level, BO) {
         if (!inp.dash) { inp.foot = foot; inp.footAt = t; }
         lastPress = t; press = null;
       }
+      if (press != null && lat) { inp.want = lat; inp.next = press; }   // 12/25 只給 human-player.js 看：下一步想往哪走、打算什麼時候踩（人要先轉頭才踩得過去）；規則和頁面都不讀
       return inp;
     }
   }

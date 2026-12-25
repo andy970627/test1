@@ -148,7 +148,7 @@ test('較寬容版（?beat=soft）：踩歪那步 0.8 倍，前兩步照平常�
   assert.equal(SOFT.FLOW_MISS_LEN, 0.8); assert.deepEqual(SOFT.FAR_R, [K.MANUAL_STEP_R, K.MANUAL_STEP_R, 7, 10, 13]);
   assert.ok(SOFT.FLOW_MISS_LEN < 1, '踩歪仍比平常短');
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  assert.match(html, /if \(bq === 'soft'\) Object\.assign\(opts\.T, TroyFeatures\.beatflow\.SOFT\)/);
+  assert.match(html, /if \(bq === 'soft' \|\| bq === 'road'\) Object\.assign\(opts\.T, TroyFeatures\.beatflow\.SOFT\)/);
 });
 
 /** 找一聲前後都空得夠開的鼓，在它前後 d1、d2 秒各踩一步，回傳兩步的事件。 */
