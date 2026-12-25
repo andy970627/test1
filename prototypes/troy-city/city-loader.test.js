@@ -159,6 +159,19 @@ test('分批啟用：每區只醒離玩家最近的幾名，數量可調；正�
   assert.deepStrictEqual([...up].map((q) => q.id).sort(), ['d05-g1', 'd05-g5', 'd05-g6']);
 });
 
+test('待命的照樣巡邏（idleWalk）：會走自己的路線，但不看不聽；沒開就定在原地', () => {
+  const D = fakeDistrict('d05', 0, 0), r = master.districts.find((d) => d.id === 'd05').rect, z = (r.z0 + r.z1) / 2;
+  D.guards = [{ id: 'd05-g1', route: [{ x: 180, z: z + 12 }] }, { id: 'd05-g2', route: [{ x: 200, z }, { x: 200, z: z + 6 }] }];
+  const run = (opt) => {   // 玩家站在 g2 旁邊亂動 12 秒，可是名額給了更近的 g1，g2 一直待命
+    const g = game(Loader.build(master, GB, { d05: D }, Object.assign({ maxAwake: 1 }, opt)), 1), q = g.guards.find((o) => o.id === 'd05-g2'), xs = [], zs = []; let t = 2;
+    g.nav.awake = () => new Set();
+    for (let k = 0; k < 720; k++) { t += 1 / 60; g.player.x = 200; g.player.z = z + 9; g.player.y = 0; g.step(t, { mx: k % 2 ? 1 : -1, mz: 0 }); g.drain(); assert.strictEqual(q.active, false); assert.strictEqual(q.state, 'patrol'); assert.strictEqual(q.susp, 0); assert.ok(!g.hunted); xs.push(q.x); zs.push(q.z); }
+    return Math.max(...zs) - Math.min(...zs);
+  };
+  assert.ok(run({ idleWalk: true }) > 5.5);
+  assert.strictEqual(run({}), 0);
+});
+
 test('跨區：玩家從 d04 走進 d05 會換區並存檔；追兵跟著過接口，不卡牆', () => {
   const c = cityOf(['d04', 'd05'], [0, 1]), g = game(c, 1, { CATCH_R: 0, CONTACT_MODE: null, REFLEX_MAX: 0 }), q = g.guards.find((o) => o.id === 'd04-g1'), z5 = c.zoneOf.d05;
   let t = 2;

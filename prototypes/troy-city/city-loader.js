@@ -11,6 +11,7 @@
  *   只給幾區也能跑：鄰區沒給的接口會封起來（牆名「未蓋好的門」），zones[i].goal 仍記著主線出口在哪，測試用它判斷有沒有走到。
  *
  * 分批啟用：每區只醒離玩家最近的 3 名（build 第四個參數 { maxAwake: 3 }，0＝整區都醒），其餘停在原地待命，不看也不聽。
+ *   { idleWalk: true }＝待命的照樣走巡邏路線（還是不看不聽、沒有腳步聲），遠遠看不會像雕像；預設關。
  *   正在起疑、查看、追人的一律醒著，也占名額；放倒的不占。
  *
  * 分區找路：每區只用自己的牆建一張路口圖，第一次要用到那一區才建；跨區先選經過哪些接口，再把各區的路接起來。
@@ -133,7 +134,7 @@
 
     const T = { TERRAIN_MODE: 'open', GUARD_NAV: true };
     if (!level.horse) T.HORSE_MODE = false;
-    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake) };
+    return { level, T, zoneOf, ports, regions, nav: Object.assign(makeNav(regions, openPorts, maxAwake), { idleWalk: !!(opts && opts.idleWalk) }) };
   }
 
   /**

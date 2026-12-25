@@ -3,7 +3,7 @@
  * 規則角色維護。只讀 ../troy-prologue 的規則與聲音，不改任何玩法數值；七區正式版、灰模頁都不受影響。
  *
  * 規則只看平面，這裡的高度一律由灰模的 heightAt 補上。
- * 網址參數：?awake=0～9 每區同時醒著的衛兵上限（預設 3，0＝全醒）；
+ * 網址參數：?awake=0～9 每區同時醒著的衛兵上限（預設 3，0＝全醒）；?idle=stand 待命的衛兵定在原地（預設照樣巡邏，只是不看不聽）；
  *           ?mute=1 不出聲；?nolock=1 不鎖滑鼠；?info=1 一開始就顯示衛兵資料。
  */
 (function () {
@@ -16,7 +16,7 @@
   const CYCLE = 10, EYE = 1.62, VIEW_TAU = 0.07, CHORD_MS = 70, GOAL_R = 1.8, LIGHTS = 12, GUARD_LIGHTS = 4;
   const awakeQ = Q.has('awake') ? Math.max(0, Q.get('awake') | 0) : undefined;
 
-  const city = window.TroyCityLoader.build(M, GB, { d01: FILES.d01, d04: FILES.d04, d05: FILES.d05 }, { maxAwake: awakeQ });
+  const city = window.TroyCityLoader.build(M, GB, { d01: FILES.d01, d04: FILES.d04, d05: FILES.d05 }, { maxAwake: awakeQ, idleWalk: Q.get('idle') !== 'stand' });
   const world = GB.build(M, { size: 'l', fill: M.scale.fillerDensity, districts: FILES });
   // 追人的衛兵也會繞路：大城牆多，不開會頂著牆不動。三區的過關率（PR 186、187、189、190）都是開著量的；七區正式版的預設不變
   const CITY_T = Object.assign({ HUNT_NAV: true }, city.T);

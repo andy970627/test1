@@ -14,9 +14,11 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'prototypes'), SHOTS = arg('shots', ''), MAX_S = +arg('max', 900), MAX_FAILS = 20;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
-function driver({ worldSrc, botSrc, blSrc, seed, sigma, zone, every, lookOn, QUIET_MS }) {
-  const R = window.RissetRules, C = window.CityPlay, load = (s, ...n) => new Function(...n, 'return (' + s + ')');
-  const player = load(worldSrc)()(R, load(botSrc, 'R')(R), C.level, load(blSrc)()(C.level)), held = new Set(); let shotAt = 66, taps = [], me = null, lives = 0, lastE = -9, idle = 0, frames = 0;
+function driver({ worldSrc, botSrc, blSrc, seed, sigma, zone, every, lookOn, QUIET_MS, route }) {
+  const R = window.RissetRules, C = window.CityPlay, side = route && window.TroyDistricts[route.split(':')[0]].sideRoutes.find((o) => o.id === route.split(':')[1]).route;
+  const LV = side ? { ...C.level, zones: C.level.zones.map((z) => z.district === route.split(':')[0] ? { ...z, botRoute: side } : z) } : C.level, END = side && side[side.length - 1], atEnd = () => !!(END && C.game && C.game.phase === 'play' && Math.hypot(C.game.player.x - END.x, C.game.player.z - END.z) < 1.8);
+  const load = (s, ...n) => new Function(...n, 'return (' + s + ')');
+  const player = load(worldSrc)()(R, load(botSrc, 'R')(R), LV, load(blSrc)()(LV)), held = new Set(); let shotAt = 66, taps = [], me = null, lives = 0, lastE = -9, idle = 0, frames = 0;
   const ev = (type, code) => document.body.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
   const down = (c) => { if (!held.has(c)) { held.add(c); ev('keydown', c); } }, up = (c) => { if (held.delete(c)) ev('keyup', c); }, tap = (c) => { down(c); taps.push(c); };
   const draw = C.renderer.render.bind(C.renderer); C.renderer.render = (s, c) => { if (frames % every === 0) draw(s, c); };
@@ -40,7 +42,7 @@ function driver({ worldSrc, botSrc, blSrc, seed, sigma, zone, every, lookOn, QUI
     for (const z of C.level.zones) S.maxAwake = Math.max(S.maxAwake, g.guards.filter((q) => q.active !== false && q.state !== 'down' && q.zone === z.id).length);
   }
   document.querySelector(`#picks [data-z="${zone}"]`).click();
-  S.run = (n) => { if (!S.quiet && window.__vc.now > QUIET_MS && C.audio) { S.quiet = true; C.audio.update = C.audio.cue = () => {}; } for (let i = 0; i < n && !shown('done') && !(S.look && lookOn); i++) { act(); window.__vc.tick(1 / 60); frames++; } const g = C.game; return { ...S, run: undefined, done: shown('done'), result: document.getElementById('result').textContent, t: g && +g.time.toFixed(1), x: g && +g.player.x.toFixed(1), z: g && +g.player.z.toFixed(1), errors: window.__vc.errors.slice(0, 5) }; };
+  S.run = (n) => { if (!S.quiet && window.__vc.now > QUIET_MS && C.audio) { S.quiet = true; C.audio.update = C.audio.cue = () => {}; } for (let i = 0; i < n && !shown('done') && !atEnd() && !(S.look && lookOn); i++) { act(); window.__vc.tick(1 / 60); frames++; } const g = C.game; return { ...S, run: undefined, done: shown('done') || atEnd(), result: document.getElementById('result').textContent, t: g && +g.time.toFixed(1), x: g && +g.player.x.toFixed(1), z: g && +g.player.z.toFixed(1), errors: window.__vc.errors.slice(0, 5) }; };
   S.why = () => { const g = C.game, P = g.player; return { 位置: [P.x, P.z], 步數: g.feet.n, 屏息: P.breathing, 憋了: P.breathT, 喘: P.panting, 影子裡: P.hidden, 按著: [...held], 區: g.zone, 被追: g.hunted, 衛兵: g.guards.filter((q) => q.active !== false).map((q) => [q.id, q.state, +q.susp.toFixed(2), +Math.hypot(q.x - P.x, q.z - P.z).toFixed(1), +q.x.toFixed(1), +q.z.toFixed(1)]) }; };
   // 轉頭看著某位衛兵拍一張（只動鏡頭，不動玩家）
   S.aim = (id) => { const q = C.game.guards.find((o) => o.id === id), P = C.game.player, r = C.camera.rotation.clone(); C.camera.rotation.set(-0.02, Math.atan2(P.x - q.x, P.z - q.z), 0); frames = 0; C.renderer.render(C.scene, C.camera); S.look = null; return { r: [r.x, r.y, r.z], active: q.active !== false, d: Math.hypot(q.x - P.x, q.z - P.z) }; };
@@ -56,7 +58,7 @@ const t0 = Date.now(); await page.goto(`http://127.0.0.1:${srv.address().port}/t
 await page.waitForFunction(() => window.CityPlay, null, { timeout: 60000 }); const loadMs = Date.now() - t0;
 const shot = async (n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.evaluate(() => window.__walk && window.__walk.snap()); await page.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
 await shot('00-開始');
-await page.evaluate(driver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), seed: +arg('seed', 1), sigma: +arg('sigma', .12), zone: +arg('zone', 1), every: 30, QUIET_MS: 120000, lookOn: !!SHOTS });
+await page.evaluate(driver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), seed: +arg('seed', 1), sigma: +arg('sigma', .12), zone: +arg('zone', 1), every: 30, QUIET_MS: 120000, route: arg('route', ''), lookOn: !!SHOTS });
 let s = null, seen = 0, k = 0, nShot = 0; const standby = [];
 async function lookAt(id, tag) { const a = await page.evaluate((i) => window.__walk.aim(i), id); await page.screenshot({ path: path.join(SHOTS, `待命${tag}.png`) }); await page.evaluate((r) => window.CityPlay.camera.rotation.set(...r), a.r); standby.push([id, tag, a.active, +a.d.toFixed(1)]); }
 do {

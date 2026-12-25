@@ -2763,9 +2763,9 @@
         }
       }
 
-      // 衛兵行動
+      // 衛兵行動（大城可選：待命的照樣走巡邏路線，只是不看不聽；沒給 nav.idleWalk 就和以前逐幀相同）
       for (const q of g.guards) {
-        if (!q.active) continue;
+        if (!q.active && !(NAV && NAV.idleWalk && q.state === 'patrol')) continue;
         if (q.state === 'patrol') {
           if (q.route.length === 1) {
             const s = q.route[0];
