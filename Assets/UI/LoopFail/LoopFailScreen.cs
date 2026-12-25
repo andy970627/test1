@@ -91,7 +91,7 @@ public class LoopFailScreen : MonoBehaviour
 
     /// <summary>
     /// 轉場正在播時又收到請求：排到後面，這次播完再完整播一次（文字保留，回呼在它自己那次全黑時才跑，
-    /// 不會在呼叫端堆疊裡同步執行）；跟正在播或已排隊的請求完全相同就丟掉。規則在 Core 的 TransitionQueue。
+    /// 不會在呼叫端堆疊裡同步執行）；跟已排隊、或還沒過全黑的請求完全相同就丟掉。規則在 Core 的 TransitionQueue。
     /// 物件被停用（Instance 只在 OnDestroy 清，停用時還指著這裡）時不排隊：直接同步跑回呼，佇列不會卡死。
     /// </summary>
     void Submit(TransitionRequest request)
@@ -182,6 +182,8 @@ public class LoopFailScreen : MonoBehaviour
         yield return Fade(screenGroup, 0f, 1f, (withText ? fadeToBlack : quickFade) * k);
         // 回呼丟例外也要把轉場播完，不然 IsPlaying 一直是 true、畫面卡在全黑。
         SafeInvoke(request.OnBlackout);
+        // 過了全黑：之後再來相同的請求照常排隊再播，不當重複丟掉。
+        queue.PassBlackout(request);
         if (withText)
         {
             yield return Fade(contentGroup, 0f, 1f, textFadeIn * k);
