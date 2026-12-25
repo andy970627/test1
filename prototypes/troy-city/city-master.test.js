@@ -163,6 +163,7 @@ test('各區的指定量體：神殿 6 柱 16 階、木馬架高 2.5、攤棚高
   assert.ok(Math.abs(horse.y - plain.heightAt(75, 150) - 2.5) < 1e-9);
   assert.ok(B.filter((b) => b.name === '攤棚').length > 100 && B.filter((b) => b.name === '攤棚').every((b) => b.h === 1));
   assert.ok(of('d10', 'merlon').length > 150);
+  if (districts.d10) for (const w of districts.d10.walls) assert.ok(cityL.blocks.some((b) => b.g === 'd10' && b.collide && Math.abs(b.x0 - w.x0) + Math.abs(b.x1 - w.x1) + Math.abs(b.z0 - w.z0) + Math.abs(b.z1 - w.z1) < 1e-6), `城牆走道的「${w.name}」沒放進灰模`);   // 有區檔時換成區檔的牆，每一道都要在
   assert.ok(B.filter((b) => b.name === '營帳').length > 60);
   for (const c of [plain, cityL]) {
     assert.strictEqual(c.fires.filter((f) => f.g === 'd08').length, 0, '後街不能有火');

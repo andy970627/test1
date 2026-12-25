@@ -1,9 +1,9 @@
 /*
- * 大城三區試玩頁（play.html）的主程式：把載入檔（city-loader.js）合出來的關卡接上現有的規則、鼓聲與按鍵，畫面用灰模方塊。
+ * 大城試玩頁（play.html）的主程式：把載入檔（city-loader.js）合出來的關卡接上現有的規則、鼓聲與按鍵，畫面用灰模方塊。
  * 規則角色維護。只讀 ../troy-prologue 的規則與聲音，不改任何玩法數值；七區正式版、灰模頁都不受影響。
  *
  * 規則只看平面，這裡的高度一律由灰模的 heightAt 補上。
- * 網址參數：?awake=0～9 每區同時醒著的衛兵上限（預設 3，0＝全醒）；待命的衛兵預設在 d01、d05 照樣巡邏，只是不看不聽；?idle=stand 全部定在原地，?idle=walk 三區都巡邏；
+ * 網址參數：?awake=0～9 每區同時醒著的衛兵上限（預設 3，0＝全醒）；待命的衛兵預設照樣巡邏，只是不看不聽；?idle=stand 全部定在原地；
  *           ?mute=1 不出聲；?nolock=1 不鎖滑鼠；?info=1 一開始就顯示衛兵資料。
  */
 (function () {
@@ -16,12 +16,15 @@
   const CYCLE = 10, EYE = 1.62, VIEW_TAU = 0.07, CHORD_MS = 70, GOAL_R = 1.8, LIGHTS = 12, GUARD_LIGHTS = 4;
   const awakeQ = Q.has('awake') ? Math.max(0, Q.get('awake') | 0) : undefined;
 
-  const city = window.TroyCityLoader.build(M, GB, { d01: FILES.d01, d04: FILES.d04, d05: FILES.d05 }, { maxAwake: awakeQ, idleWalk: Q.get('idle') === 'stand' ? null : Q.get('idle') === 'walk' ? true : ['d01', 'd05'] });   // 坡道 d04 不開：全開時坡道被抓從 19 次變 77 次（100 局）
+  const city = window.TroyCityLoader.build(M, GB, FILES, { maxAwake: awakeQ, idleWalk: Q.get('idle') !== 'stand' });
   const world = GB.build(M, { size: 'l', fill: M.scale.fillerDensity, districts: FILES });
   // 追人的衛兵也會繞路：大城牆多，不開會頂著牆不動。三區的過關率（PR 186、187、189、190）都是開著量的；七區正式版的預設不變
   const CITY_T = Object.assign({ HUNT_NAV: true }, city.T);
   const level = R.resolveLevel(city.level), Z = level.zones, H = (x, z) => world.heightAt(x, z);
-  const lastRoute = Z[Z.length - 1].botRoute, GOAL = lastRoute[lastRoute.length - 1];
+  // 主線照總圖的先後走（區號不是先後）；岔出去的區（d08）另外畫一條。終點：城門蓋好了就要推開城門，不然走到最後一區的路線尾就算到
+  const mainIds = M.mainRoute.map((p) => p.d).filter((d, i, a) => a.indexOf(d) === i && FILES[d]);
+  const mainZ = mainIds.map((d) => Z[city.zoneOf[d]]), sideZ = Z.filter((z) => z.district && !mainIds.includes(z.district)), GATE = !!level.gate;
+  const lastRoute = mainZ[mainZ.length - 1].botRoute, GOAL = GATE ? level.gate.latch : lastRoute[lastRoute.length - 1];
 
   // ── 場景 ──
   const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true }), scene = new THREE.Scene();
@@ -42,6 +45,17 @@
   // 鄰區還沒蓋的門：規則封住了，畫面也要看得到門板，不然像撞到隱形牆
   const shut = level.walls.filter((w) => w.name === '未蓋好的門');
   scene.add(new THREE.Mesh(geoOf(shut.map((w) => ({ x0: w.x0, x1: w.x1, z0: w.z0, z1: w.z1, y: H((w.x0 + w.x1) / 2, (w.z0 + w.z1) / 2) - 0.2, h: 3.4, c: 'door' })), { door: '#4A3324' }), solid));
+
+  // 台座與階梯側面走不過去的地方：載入檔加的擋牆，畫成一道矮欄（一公尺一段，貼著斜面走）
+  const rail = level.walls.filter((w) => w.name === '崖邊').flatMap((w) => {
+    const ax = w.x1 - w.x0 > w.z1 - w.z0 ? 'x' : 'z', o = ax === 'x' ? 'z' : 'x', out = [];
+    for (let k = w[ax + '0']; k < w[ax + '1'] - 1e-6; k += 1) {
+      const e = Math.min(k + 1, w[ax + '1']), at = (d) => (ax === 'x' ? H((k + e) / 2, d) : H(d, (k + e) / 2)), a = at(w[o + '0']), b = at(w[o + '1']);
+      out.push({ [ax + '0']: k, [ax + '1']: e, [o + '0']: w[o + '0'], [o + '1']: w[o + '1'], y: Math.min(a, b), h: Math.abs(a - b) + 0.7, c: 'rail' });
+    }
+    return out;
+  });
+  if (rail.length) scene.add(new THREE.Mesh(geoOf(rail, { rail: '#646C80' }), solid));
 
   const flame = new THREE.MeshBasicMaterial({ color: 0xE0865A }), bright = new THREE.MeshBasicMaterial({ color: 0xFFC79A, fog: false });
   const cubes = (k, dy) => geoOf(world.fires.map((f) => { const s = f.s * k / 2; return { x0: f.x - s, x1: f.x + s, z0: f.z - s, z1: f.z + s, y: f.y - s + dy * f.s, h: 2 * s, c: 'f', float: true }; }), { f: '#ffffff' });
@@ -65,13 +79,14 @@
     scene.add(new THREE.LineSegments(buf(edge), new THREE.LineBasicMaterial({ color: 0x8A8FA3 })));
   })();
 
-  // 地上的路線：三區區檔的 botRoute 接起來
-  const routePts = Z.slice(1).flatMap((z) => z.botRoute);
-  const routeLine = (function () {
+  // 地上的路線：各區區檔的 botRoute 接起來
+  const lines = [mainZ.flatMap((z) => z.botRoute)].concat(sideZ.map((z) => z.botRoute));
+  const routeLine = new THREE.Group(); scene.add(routeLine);
+  for (const pts of lines) {
     const v = [];
-    routePts.forEach((p, i) => { const a = routePts[i - 1] || p, n = Math.max(1, Math.ceil(Math.hypot(p.x - a.x, p.z - a.z))); for (let k = i ? 1 : 0; k <= n; k++) { const x = a.x + (p.x - a.x) * k / n, z = a.z + (p.z - a.z) * k / n; v.push(new THREE.Vector3(x, H(x, z) + 0.12, z)); } });
-    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(v), new THREE.LineBasicMaterial({ color: 0xB9B29C, transparent: true, opacity: 0.6 })); scene.add(l); return l;
-  })();
+    pts.forEach((p, i) => { const a = pts[i - 1] || p, n = Math.max(1, Math.ceil(Math.hypot(p.x - a.x, p.z - a.z))); for (let k = i ? 1 : 0; k <= n; k++) { const x = a.x + (p.x - a.x) * k / n, z = a.z + (p.z - a.z) * k / n; v.push(new THREE.Vector3(x, H(x, z) + 0.12, z)); } });
+    routeLine.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v), new THREE.LineBasicMaterial({ color: 0xB9B29C, transparent: true, opacity: 0.6 })));
+  }
   const goalMark = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6, 0.5), new THREE.MeshBasicMaterial({ color: 0x6FB3A6, transparent: true, opacity: 0.55, fog: false }));
   goalMark.position.set(GOAL.x, H(GOAL.x, GOAL.z) + 3, GOAL.z); scene.add(goalMark);
 
@@ -198,13 +213,13 @@
       if (tally.t0 == null) tally.t0 = t;
       const id = Z[game.zone] && Z[game.zone].district; if (id && !(id in tally.enter)) tally.enter[id] = t - tally.t0;
       if (game.phase === 'fail') { tally.caught[id] = (tally.caught[id] || 0) + 1; $('failWhy').textContent = game.failLine || game.failReason || '衛兵發現了你。'; $('failHow').textContent = game.failHowLine || ''; halt('fail'); }
-      else if (Math.hypot(P.x - GOAL.x, P.z - GOAL.z) < GOAL_R) { tally.end = t - tally.t0; $('result').textContent = result(); halt('done'); }
+      else if (GATE ? game.phase === 'win' : Math.hypot(P.x - GOAL.x, P.z - GOAL.z) < GOAL_R) { tally.end = t - tally.t0; $('result').textContent = result(); halt('done'); }
     }
     if (game) { view(dt); if (!paused) hud(now); renderer.render(scene, camera); }
   }
   function result() {
     const n = Object.values(tally.caught).reduce((a, b) => a + b, 0);
-    return `從${Z[tally.from].name}走到大街尾，用了 ${Math.round(tally.end)} 秒，被抓 ${n} 次` + (n ? '（' + Z.filter((z) => tally.caught[z.district]).map((z) => z.name + ' ' + tally.caught[z.district] + ' 次').join('、') + '）' : '') + '。';
+    return `從${Z[tally.from].name}走到${GATE ? '城門並推開它' : '路線盡頭'}，用了 ${Math.round(tally.end)} 秒，被抓 ${n} 次` + (n ? '（' + Z.filter((z) => tally.caught[z.district]).map((z) => z.name + ' ' + tally.caught[z.district] + ' 次').join('、') + '）' : '') + '。';
   }
 
   const tmp = new THREE.Color(), CALM = new THREE.Color(0xFFBA44), RED = new THREE.Color(0xFF3A20);
@@ -240,7 +255,7 @@
 
   // ── 介面 ──
   const beatC = $('beat'), bx = beatC.getContext('2d'), mapC = $('map'), mx = mapC.getContext('2d');
-  const MAP = (function () {   // 只畫三區附近，北在上
+  const MAP = (function () {   // 只畫蓋好的區附近，北在上
     const rs = Z.slice(1).map((z) => z.area), m = 6, MW = 400, x0 = Math.min(...rs.map((r) => r.x0)) - m, x1 = Math.max(...rs.map((r) => r.x1)) + m, z0 = Math.min(...rs.map((r) => r.z0)) - m, z1 = Math.max(...rs.map((r) => r.z1)) + m, s = MW / (x1 - x0);
     const base = document.createElement('canvas'); mapC.width = base.width = MW; mapC.height = base.height = Math.round((z1 - z0) * s);
     const c = base.getContext('2d'), X = (x) => (x - x0) * s, Y = (z) => (z - z0) * s;
@@ -267,7 +282,7 @@
     beatC.classList.toggle('ok', R.stepMasked(t, g));
     if (!$('mapbox').hidden) {
       mx.drawImage(MAP.base, 0, 0);
-      if (showRoute) { mx.strokeStyle = 'rgba(185,178,156,.7)'; mx.beginPath(); routePts.forEach((p, i) => mx[i ? 'lineTo' : 'moveTo'](MAP.X(p.x), MAP.Y(p.z))); mx.stroke(); }
+      if (showRoute) { mx.strokeStyle = 'rgba(185,178,156,.7)'; mx.beginPath(); for (const pts of lines) pts.forEach((p, i) => mx[i ? 'lineTo' : 'moveTo'](MAP.X(p.x), MAP.Y(p.z))); mx.stroke(); }
       mx.fillStyle = '#6FB3A6'; mx.fillRect(MAP.X(GOAL.x) - 3, MAP.Y(GOAL.z) - 3, 6, 6);
       if (info) for (const q of g.guards) if (q.state !== 'down') { mx.fillStyle = q.active === false ? '#7C8194' : '#E0865A'; mx.fillRect(MAP.X(q.x) - 2, MAP.Y(q.z) - 2, 4, 4); }
       const f = R.forward(V.yaw), a = MAP.X(P.x), b = MAP.Y(P.z); mx.fillStyle = '#F2ECDD'; mx.beginPath(); mx.moveTo(a + f.x * 7, b + f.z * 7); mx.lineTo(a - f.x * 4 - f.z * 4, b - f.z * 4 + f.x * 4); mx.lineTo(a - f.x * 4 + f.z * 4, b - f.z * 4 - f.x * 4); mx.fill();
@@ -278,10 +293,11 @@
   function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
+  mainZ.concat(sideZ).forEach((z, i) => { const b = document.createElement('button'); b.dataset.z = z.id; b.textContent = i ? z.name : '從' + z.name + '開始'; if (!i) b.className = 'main'; $('picks').append(b); });
   $('picks').addEventListener('click', (e) => { const z = e.target.dataset && +e.target.dataset.z; if (z) start(z); });
   $('bResume').onclick = resume; $('bRetry').onclick = retry;
   for (const b of ['bMenu', 'bMenu2', 'bMenu3']) $(b).onclick = () => only('start');
-  $('bCopy').onclick = () => { const s = '大城三區試玩：' + result(); (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => { $('bCopy').textContent = '已複製'; }, () => { $('result').textContent = s + '（這裡不能自動複製，請自己選取）'; }); };
+  $('bCopy').onclick = () => { const s = '大城試玩：' + result(); (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => { $('bCopy').textContent = '已複製'; }, () => { $('result').textContent = s + '（這裡不能自動複製，請自己選取）'; }); };
   // 檢查工具與除錯用
   window.CityPlay = { get game() { return game; }, get paused() { return paused; }, get tally() { return tally; }, get audio() { return audio; }, V, level, city, world, renderer, camera, scene, figures, GOAL, CITY_T, start, retry };
   requestAnimationFrame(frame);

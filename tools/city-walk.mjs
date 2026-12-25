@@ -1,6 +1,7 @@
-/* 大城三區試玩頁檢查：在真頁面（troy-city/play.html）裡按 D、F 從木馬廣場走到大街尾，記下錯誤、被抓次數，並替待命衛兵拍照。
+/* 大城試玩頁檢查：在真頁面（troy-city/play.html）裡按 D、F 從木馬廣場走到城門，記下錯誤、被抓次數，並替待命衛兵拍照。
  *
  *   node tools/city-walk.mjs [--seed 1] [--sigma .12] [--shots 資料夾] [--zone 1]
+ *   --via d01:temple,d02,d03,d11,d07:well,d10,d09　改走岔路：依序走這些區，冒號後面是那一區區檔的 sideRoutes 編號；從第一區開始走。
  * 時鐘和整關流程檢查（tools/flow-full.mjs）同一套：一格固定 1/60 秒，音訊節點照建但不播放。
  * 音訊節點在假時鐘下永遠播不完、會一直堆在記憶體，所以 120 秒以後不再餵聲音（真實時間下試玩頁的記憶體是平的，12/25 量過 130 秒）。
  * 玩家是 tools/telemetry/feet-player.js，輸出全部轉成 keydown／keyup；轉頭直接設 V.yaw，滑鼠不在這裡測。
@@ -14,9 +15,17 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'prototypes'), SHOTS = arg('shots', ''), MAX_S = +arg('max', 900), MAX_FAILS = 20;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
-function driver({ worldSrc, botSrc, blSrc, seed, sigma, zone, every, lookOn, QUIET_MS, route }) {
+function driver({ worldSrc, botSrc, blSrc, seed, sigma, zone, every, lookOn, QUIET_MS, route, via }) {
   const R = window.RissetRules, C = window.CityPlay, side = route && window.TroyDistricts[route.split(':')[0]].sideRoutes.find((o) => o.id === route.split(':')[1]).route;
-  const LV = side ? { ...C.level, zones: C.level.zones.map((z) => z.district === route.split(':')[0] ? { ...z, botRoute: side } : z) } : C.level, END = side && side[side.length - 1], atEnd = () => !!(END && C.game && C.game.phase === 'play' && Math.hypot(C.game.player.x - END.x, C.game.player.z - END.z) < 1.8);
+  const legs = via ? via.split(',').map((o) => o.split(':')) : [], routeOf = ([d, id]) => (id ? window.TroyDistricts[d].sideRoutes.find((o) => o.id === id).route : window.TroyDistricts[d].botRoute);
+  function reroute(z) {   // 岔路：換掉這一區的路線與出口（給程式玩家看的，規則不受影響）
+    const k = legs.findIndex(([d]) => d === z.district); if (k < 0) return z;
+    if (!legs[k + 1]) return { ...z, botRoute: routeOf(legs[k]) };
+    const to = legs[k + 1][0], p = C.city.ports.find((o) => (o.a === z.district && o.b === to) || (o.b === z.district && o.a === to)), at = p.cross[p.axis], v = p.axis === 'x' ? 'z' : 'x';
+    return { ...z, botRoute: routeOf(legs[k]), exit: { kind: 'rect', rect: { [p.axis + '0']: at - 0.3, [p.axis + '1']: at + 0.3, [v + '0']: p.lat - p.w / 2, [v + '1']: p.lat + p.w / 2 }, to: C.city.zoneOf[to], axis: p.axis, dir: p.from === z.district ? p.dir : -p.dir, at } };
+  }
+  if (legs.length) zone = C.city.zoneOf[legs[0][0]];
+  const LV = legs.length ? { ...C.level, zones: C.level.zones.map(reroute) } : side ? { ...C.level, zones: C.level.zones.map((z) => z.district === route.split(':')[0] ? { ...z, botRoute: side } : z) } : C.level, END = side && side[side.length - 1], atEnd = () => !!(END && C.game && C.game.phase === 'play' && Math.hypot(C.game.player.x - END.x, C.game.player.z - END.z) < 1.8);
   const load = (s, ...n) => new Function(...n, 'return (' + s + ')');
   const player = load(worldSrc)()(R, load(botSrc, 'R')(R), LV, load(blSrc)()(LV)), held = new Set(); let shotAt = 66, taps = [], me = null, lives = 0, lastE = -9, idle = 0, frames = 0;
   const ev = (type, code) => document.body.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
@@ -58,7 +67,7 @@ const t0 = Date.now(); await page.goto(`http://127.0.0.1:${srv.address().port}/t
 await page.waitForFunction(() => window.CityPlay, null, { timeout: 60000 }); const loadMs = Date.now() - t0;
 const shot = async (n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.evaluate(() => window.__walk && window.__walk.snap()); await page.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
 await shot('00-開始');
-await page.evaluate(driver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), seed: +arg('seed', 1), sigma: +arg('sigma', .12), zone: +arg('zone', 1), every: 30, QUIET_MS: 120000, route: arg('route', ''), lookOn: !!SHOTS });
+await page.evaluate(driver, { worldSrc: makeFeetWorld.toString(), botSrc: makeBot.toString(), blSrc: forBotLevel.toString(), seed: +arg('seed', 1), sigma: +arg('sigma', .12), zone: +arg('zone', 1), every: 30, QUIET_MS: 120000, route: arg('route', ''), via: arg('via', ''), lookOn: !!SHOTS });
 let s = null, seen = 0, k = 0, nShot = 0; const standby = [];
 async function lookAt(id, tag) { const a = await page.evaluate((i) => window.__walk.aim(i), id); await page.screenshot({ path: path.join(SHOTS, `待命${tag}.png`) }); await page.evaluate((r) => window.CityPlay.camera.rotation.set(...r), a.r); standby.push([id, tag, a.active, +a.d.toFixed(1)]); }
 do {
