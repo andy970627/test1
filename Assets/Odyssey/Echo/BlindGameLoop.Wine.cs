@@ -194,7 +194,7 @@ public partial class BlindGameLoop
     {
         if (carryingWine)
             return (PromptKind.Pour, "按住 G 倒酒", body.CameraTransform.position + body.CameraTransform.forward * 1.6f - Vector3.up * 0.3f);
-        if (WineInReach)
+        if (WineInReach && !player.RecruitFirst)
             return (PromptKind.TakeWine, "E 拿起酒囊", wineskin.position + Vector3.up * 0.6f);
         return null;
     }

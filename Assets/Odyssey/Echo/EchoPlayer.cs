@@ -116,6 +116,12 @@ public class EchoPlayer : MonoBehaviour
     /// <summary>手上是不是拿著木樁以外的東西（酒囊）。</summary>
     public Func<bool> CarryingOther;
 
+    /// <summary>手上拿著木樁或酒囊。</summary>
+    public bool HandsFull => CarryingStake || (CarryingOther != null && CarryingOther());
+
+    /// <summary>這一下 E 會先帶同伴（手上有東西、旁邊有躲著的同伴）：提示也不要寫「拿起」。</summary>
+    public bool RecruitFirst => HandsFull && crew.NearestHiding(transform.position, CrewReach) != null;
+
     /// <summary>玩家用了某個操作（給遊戲內提示計次）。</summary>
     public event Action<PromptKind> Used;
 
@@ -250,7 +256,7 @@ public class EchoPlayer : MonoBehaviour
         }
         var hiding = crew.NearestHiding(transform.position, CrewReach);
         // 手上已經拿著木樁或酒囊時先帶同伴：不然另一樣也在腳邊時，E 只會兩樣輪流換，永遠帶不到他。
-        if (hiding != null && (CarryingStake || (CarryingOther != null && CarryingOther())))
+        if (RecruitFirst)
         {
             RecruitHiding(hiding);
             return true;
