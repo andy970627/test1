@@ -12,6 +12,7 @@
  *
  * 分批啟用：每區只醒離玩家最近的 3 名（build 第四個參數 { maxAwake: 3 }，0＝整區都醒），其餘停在原地待命，不看也不聽。
  *   { idleWalk: true }＝待命的照樣走巡邏路線（還是不看不聽、沒有腳步聲），遠遠看不會像雕像；預設關。
+ *   也可以只開幾區：{ idleWalk: ['d05'] }。難度靠「玩家進來時衛兵剛從起點出發」的區（d04）不要開，時機會變成隨機。
  *   正在起疑、查看、追人的一律醒著，也占名額；放倒的不占。
  *
  * 分區找路：每區只用自己的牆建一張路口圖，第一次要用到那一區才建；跨區先選經過哪些接口，再把各區的路接起來。
@@ -134,7 +135,7 @@
 
     const T = { TERRAIN_MODE: 'open', GUARD_NAV: true };
     if (!level.horse) T.HORSE_MODE = false;
-    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake, !!(opts && opts.idleWalk)) };
+    return { level, T, zoneOf, ports, regions, nav: makeNav(regions, openPorts, maxAwake, idleOf(opts && opts.idleWalk, zoneOf)) };
   }
 
   /**
@@ -153,6 +154,14 @@
   }
 
   /** 給 createLevel 的 opts.nav：收規則檔的幾何工具，回傳分區找路。每一局各有自己的快取。 */
+  // 哪些區的待命衛兵照樣巡邏：true＝全部、['d05']＝只有這幾區、其他＝都不走（null）
+  function idleOf(v, zoneOf) {
+    if (!v) return null;
+    if (v === true) return () => true;
+    const on = new Set(v.map((id) => zoneOf[id]));
+    return (q) => on.has(q.zone);
+  }
+
   function makeNav(regions, openPorts, maxAwake, idleWalk) {
     return function (tools) {
       const { makeGraph, pathIn, sweepClear, walls, BODY_R } = tools;

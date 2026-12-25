@@ -169,6 +169,8 @@ test('待命的照樣巡邏（idleWalk）：會走自己的路線，但不看不
     return Math.max(...zs) - Math.min(...zs);
   };
   assert.ok(run({ idleWalk: true }) > 5.5);
+  assert.ok(run({ idleWalk: ['d05'] }) > 5.5);
+  assert.strictEqual(run({ idleWalk: ['d04'] }), 0);
   assert.strictEqual(run({}), 0);
 });
 
