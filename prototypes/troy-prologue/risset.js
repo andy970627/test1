@@ -87,6 +87,9 @@
     //   畫面送 inp.bellyOpen（Esc 略過）＝同伴立刻拉開木栓，不用等掩護窗。0 或不是數字＝關掉那一條
     BELLY_OPEN_AFTER: 20,
     BELLY_OPEN_MISSES: 3,
+    // 12/25 自己按鍵開暗門時，等下一次最響一擊才拉開木栓（試玩版，頁面 ?newbie=1 開）。false＝按了立刻開（原本）
+    //   原因：落地那一刻衛兵附近、鼓又快時，約 1 秒就會過來查看；自動開門本來就會等那一擊。Enter 略過（inp.bellyOpen）照舊立刻開。
+    BELLY_HAND_WAIT: false,
     // 下馬後站在木馬底下（落地點 HORSE_RETURN_R 公尺內）、沒被追、沒有衛兵在查看時，按 E 爬回腹中重走一次教學（安全地）
     HORSE_RETURN_R: 2.5,
     // 12/20 支援（衛兵定住修正）：地形甲（TERRAIN_MODE 'open'）下了木馬後，所有區的衛兵都醒著（巡邏、偵測）。false＝回到只有本區和查看／追殺中的醒著
@@ -2568,9 +2571,12 @@
       // 12/20 教學 A 保底：起步後 BELLY_OPEN_AFTER 秒、或起步踩歪 BELLY_OPEN_MISSES 次，同伴照樣開門（下一個掩護窗）；
       //   inp.bellyOpen（畫面的 Esc 略過）＝立刻拉開木栓
       if (K.HORSE_MODE && !lab && isBelly(g.zone) && !g.belly.open) {   // ?lab=belly 是量時間用的，不加保底
-        if (inp.bellyHold) g.belly = freshBelly();   // 引導中亂踩不會提早開門，不然還沒學完就走出木馬
+        if (inp.bellyHold && !g.belly.asked) g.belly = freshBelly();   // 引導中亂踩不會提早開門，不然還沒學完就走出木馬
         const B = g.belly;
-        if (inp.bellyOpen || (inp.takedown && nearTrapdoor())) {   // 畫面送的略過，或站在暗門木板上按 E
+        if (K.BELLY_HAND_WAIT && !inp.bellyOpen && inp.takedown && nearTrapdoor()) {   // 12/25：先握住木栓，等下一次最響一擊（下面那段開）
+          if (!B.asked) { B.ready = true; B.assist = true; B.hand = true; B.asked = true; emit('sfx', 'belly_ready', { assist: true, hand: true }); }
+        }
+        else if (inp.bellyOpen || (inp.takedown && nearTrapdoor())) {   // 畫面送的略過，或站在暗門木板上按 E
           const hand = !inp.bellyOpen;
           B.ready = true; B.assist = true; B.open = true; B.hand = hand; emit('sfx', 'trapdoor_open', { skip: true, hand });
         }

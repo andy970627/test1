@@ -19,7 +19,7 @@
 | `alerted` | `alerted` | 進高度警覺 |
 | `alert_over` | `alertOver` | 警覺解除 |
 | `belly_hush` | `bellyHush` | 腹中起步踩歪，同伴按住你 |
-| `belly_ready` | `bellyReady` | 腹中刻痕亮滿 |
+| `belly_ready` | `bellyReady` | 腹中刻痕亮滿（12/25：`BELLY_HAND_WAIT` 開著、玩家自己在暗門旁按鍵時帶 `hand: true`，門等下一次最響一擊才開） |
 | `breath_in` | `breathIn` | 開始屏息 |
 | `breath_out` | `breathOut` | 屏息結束 |
 | `calm_ok` | `calmOk` | 安撫踩準 |
