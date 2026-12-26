@@ -14,7 +14,7 @@
   };
   // 12/25 班展版（12月27～29日）：?pack=expo，或直接開 ../expo.html。全部融合＋大字、新手教學、起點衛兵站遠、手把、展場模式；沒有換版按鈕，也不列在上面的切換表。
   //   換鼓聲只改 EXPO.drum 一格：'' 現在的鼓，'1' 大皮鼓、'2' 遠處祭鼓、'3' 木身鼓、'4' 放大的框鼓（使用者選好才填）；撥弦同理改 lyre。
-  const EXPO = { ...PACKS.all.q, map: 'final', art: '3', gate: 'hits', aid: 'on', clean: '1', read: '1', newbie: '1', startfar: '1', pad: '1', booth: '1', drum: '', lyre: '' };
+  const EXPO = { ...PACKS.all.q, map: 'final', art: '3', gate: 'hits', aid: 'on', clean: '1', read: '1', newbie: '1', startfar: '1', pad: '1', booth: '1', keycap: '1', drum: '', lyre: '' };
   /** 補好開關的網址參數；沒帶 pack 或名稱不認得就回 null。 */
   function apply(search) {
     const q = new URLSearchParams(search), P = q.get('pack') === 'expo' ? { q: EXPO } : PACKS[q.get('pack')];

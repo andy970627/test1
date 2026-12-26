@@ -98,6 +98,24 @@ await page.evaluate(() => { window.__pad.on = false; window.dispatchEvent(new Ev
 check('手把斷線：自動暫停、有說明、提示換回鍵盤', await page.evaluate(() => !document.getElementById('pause').hidden && !document.getElementById('padNote').hidden && !document.documentElement.classList.contains('padUI'))); await shot('13-斷線');
 await page.evaluate(() => { window.__pad.on = true; }); await tap(4); check('接回來：說明收掉', await page.evaluate(() => document.getElementById('padNote').hidden));
 await tap(1); await wait(300);
+// 12/26 按鍵提示統一：鍵盤版每個畫面的鍵名都在鍵帽裡、沒有「（Esc）」這種寫法；「跟著敲」用走路的兩顆鍵
+{
+  const p2 = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); p2.on('pageerror', e => errors.push(String(e)));
+  const bare = () => p2.evaluate(() => { const o = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, e = n.parentElement, t = n.data.trim(); if (!t || e.closest('script,style,option,dl.keys,kbd,.k,.bs-key') || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue; if (/空白鍵|左鍵|（Esc|（R）|(^|[^A-Za-z0-9])([ADEFSZR]|Esc|Enter)([^A-Za-z0-9]|$)/.test(t)) o.push(t); } return o; });
+  const tidy = async n => { const b = await bare(); check('鍵盤版 ' + n + '：鍵名都在鍵帽裡', !b.length, b.join('｜')); };
+  await p2.goto(url); await p2.waitForTimeout(2500); await p2.mouse.click(640, 60); await p2.waitForTimeout(300); await tidy('大廳'); await p2.keyboard.press('Enter');
+  let story = false, calib = false, taps = -1;
+  for (let i = 0; i < 120; i++) {
+    const s = await p2.evaluate(() => { const d = window.TroyDebug; return { story: d.story.kind, calib: d.calib.open, phase: d.calib.phase, basics: !!d.game && window.TroyFeatures.basics.api.active() }; });
+    if (s.story) { if (!story) { story = true; await p2.waitForTimeout(600); await tidy('字卡'); } await p2.keyboard.press('Enter'); }
+    else if (s.calib && s.phase === 'listen' && !calib) { calib = true; await tidy('跟著敲'); await p2.keyboard.press('KeyD'); await p2.keyboard.press('KeyF'); await p2.keyboard.press('Space'); taps = await p2.evaluate(() => window.TroyDebug.calib.taps.length); await p2.keyboard.press('Escape'); }
+    else if (s.basics) break;
+    await p2.waitForTimeout(250);
+  }
+  check('跟著敲：D、F、空白鍵都收得到', taps === 3, String(taps));
+  await p2.waitForTimeout(800); await tidy('基本操作引導'); await p2.keyboard.press('Enter'); await p2.waitForTimeout(1500); await tidy('練習清單');
+  await p2.keyboard.press('KeyP'); await p2.waitForTimeout(500); await tidy('暫停'); await p2.close();
+}
 // 閒置：直接叫展場模式回大廳，看第二位是不是從頭來
 await page.evaluate(() => { const g = window.TroyDebug.game; window.TroyDebug.trim.seen.x = 1; document.getElementById('oSynthVol').value = '0.3'; window.TroyFeatures.booth.api.reset(); });
 await wait(1500);

@@ -91,6 +91,7 @@
 | `startfar=1` | 第 2、6 區起點旁的衛兵提早折返，站著看字不會被抓；沒帶＝照舊，等使用者試過再決定（12/25，`feat-startfar.js`） |
 | `pack=expo` | 班展版（12月27～29日，固定連結 `expo.html`）：全部融合＋`read=1`、`newbie=1`、`startfar=1`、`pad=1`、`booth=1`。內容寫在 `feat-pack.js` 的 `EXPO`；檢查用 `tools/expo-check.mjs`，整關檢查加 `--query idle=0` |
 | `pad=1` | 手把；提示照最後用的裝置換鍵名，`prompt=pad`／`prompt=kbd` 直接指定；`padbeat=1` 最響一擊時震動（12/25，預設關） |
+| `keycap=1` | 按鍵提示統一成鍵帽、「跟著他敲」收 D F（12/26，班展版內開） |
 | `booth=1` | 展場模式：`idle=秒數` 沒人動多久後倒數 10 秒回大廳（預設 60，0＝不回去） |
 | `startZone=N` | 從第 N 段開始 |
 | `level=local` | 玩關卡編輯器存在本機的關卡 |

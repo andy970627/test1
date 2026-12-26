@@ -73,6 +73,7 @@ body:has(.bs-card:not([hidden])) :is(#stepRing, .feat-etip .et) { visibility: hi
       let F = null, K = null, onDone = null, timer = 0, idle = 0, playing = false, hit = 0, dir = null;
       const el = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; };
 
+      const CAP = host.query.get('keycap') === '1', keyed = (cls, text) => { if (!CAP) return el(cls, text); const d = el(cls); host.keyText(d, text); return d; };   // 12/26 句子裡的鍵名也框成鍵帽
       function draw(side) {
         card.textContent = '';
         const row = el('bs-row'), key = (t, c) => row.appendChild(el('bs-key' + c, t));
@@ -81,10 +82,10 @@ body:has(.bs-card:not([hidden])) :is(#stepRing, .feat-etip .et) { visibility: hi
           const need = F.step === 1 ? 'L' : F.step === 2 ? 'R' : F.last === 'L' ? 'R' : 'L';
           for (const s of ['L', 'R']) key(K[s], (!F.wait && s !== need ? ' off' : F.step < 3 && s !== need ? ' off' : F.wait && F.step < 3 ? ' on' : '') + (side === s ? ' hit' : ''));
         }
-        const say = [`滑鼠往左、往右轉，看看四周${K.turn ? '（' + K.turn + ' 也能轉）' : ''}`, `按一下 ${K.L}：踏出左腳`, `按一下 ${K.R}：踏出右腳`, `${K.L}、${K.R} 輪流按，跟著鼓走 ${WALK_NEED} 步`][F.step];
-        card.append(row, el('bs-say', (F.wait ? '✓ ' : '') + say));
+        const say = [`滑鼠往左、往右轉，看看四周${K.turn ? '（' + K.turn + ' 也能轉）' : ''}`, `按一下 ${K.L}：踏出左腳`, `按一下 ${K.R}：踏出右腳`, `${K.L}${CAP ? ' ' : '、'}${K.R} 輪流按，跟著鼓走 ${WALK_NEED} 步`][F.step];
+        card.append(row, keyed('bs-say', (F.wait ? '✓ ' : '') + say));
         if (F.step === 3) { const d = el('bs-dots'); for (let i = 0; i < WALK_NEED; i++) { const o = document.createElement('i'); o.className = (i < F.n ? 'on' : '') + (F.on[i] ? ' beat' : ''); d.appendChild(o); } card.appendChild(d); }
-        card.append(el('bs-note', F.note), el('bs-foot', `第 ${F.step + 1} 個，共 4 個・按 Enter 全部略過`));
+        card.append(el('bs-note', F.note), keyed('bs-foot', `第 ${F.step + 1} 個，共 4 個・按 Enter 全部略過`));
         clearTimeout(hit); if (side) hit = setTimeout(() => { if (F) draw(); }, 140);
       }
       function finish(run) {

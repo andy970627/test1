@@ -97,7 +97,7 @@
       const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
       const root = host.layer; root.hidden = true;
       const t3 = q.get('ltorch') !== 'old'; root.classList.toggle('t3', t3);
-      const base = 'media/lobby/';
+      const base = 'media/lobby/', CAP = host.query.get('keycap') === '1';   // 12/26 按鍵提示統一
       root.innerHTML = `<div class="lbScene">
   <div class="lbBg"><video class="lbFly" muted playsinline preload="none"></video><img class="hold" alt=""></div>
   <div class="lbShade"></div>
@@ -106,7 +106,7 @@
   <p class="lbFoot"><kbd>←</kbd><kbd>→</kbd> 換火把　<kbd>Enter</kbd> 確定　戴上耳機效果最好</p>
 </div>
 <div class="lbPanel" role="dialog" aria-modal="false" hidden></div>
-<button type="button" class="lbSkip">跳過運鏡</button>`;
+<button type="button" class="lbSkip">${CAP ? '略過' : '跳過'}運鏡</button>`;
       const $ = s => root.querySelector(s);
       const bg = $('.lbBg'), fly = $('.lbFly'), hold = $('.hold'), skip = $('.lbSkip'), panel = $('.lbPanel'), box = $('.lbTorches');
       hold.src = base + 'fly-last.jpg';
@@ -154,7 +154,7 @@
           h.innerHTML = '工坊<span class="tag">開發用</span>'; sub.textContent = '試驗場和除錯工具都收在這裡，評審不會看到。'; body.className = 'lbDev';
           borrow(host.$('opts'), body);
         }
-        const c = document.createElement('button'); c.type = 'button'; c.className = 'lbClose'; c.textContent = '關閉（Esc）'; c.onclick = closeP; panel.appendChild(c);
+        const c = document.createElement('button'); c.type = 'button'; c.className = 'lbClose'; c.innerHTML = CAP ? '<kbd>Esc</kbd> 關閉' : '關閉（Esc）'; c.onclick = closeP; panel.appendChild(c);
         panel.hidden = false;
       };
 

@@ -8,8 +8,8 @@ function hints(search) {
   const i = html.indexOf('const HINT_SHORT = {'), j = html.indexOf('// 格子傳聲：第一次在外面踩歪');
   assert.ok(i > 0 && j > i, '找不到提示短句表');
   const URLQ = new URLSearchParams(search), FIT = URLQ.get('keys') === 'fit';
-  return new Function('URLQ', 'FEET_Q', 'FIT', 'KL', 'K', 'num', 'gateHits', html.slice(i, j) + ';return HINT_SHORT')(
-    URLQ, true, FIT, { L: 'D', R: 'F', pair: 'D F', chord: 'D＋F' }, () => ({ ...Rules.T, HUNT_NO_RUN: true }), (v, d) => (Number.isFinite(v) ? v : d), () => true);
+  return new Function('URLQ', 'FEET_Q', 'FIT', 'KL', 'K', 'num', 'gateHits', 'CAP_Q', html.slice(i, j) + ';return HINT_SHORT')(
+    URLQ, true, FIT, { L: 'D', R: 'F', pair: 'D F', chord: 'D＋F' }, () => ({ ...Rules.T, HUNT_NO_RUN: true }), (v, d) => (Number.isFinite(v) ? v : d), () => true, URLQ.get('keycap') === '1');
 }
 const { apply } = require('./feat-pack.js');
 
@@ -20,6 +20,11 @@ test('全部融合：大衝照大圈、放倒看鍵變亮、被查看時側移�
   assert.match(H.crouch()[2], /站起來/);
   assert.match(H.check()[0], /^A S /);
   assert.match(H.hunted()[2], /跑不贏/);
+});
+test('班展版：按住的鍵一律寫「按住 X 做什麼」', () => {
+  const H = hints(apply('?pack=expo'));
+  for (const k of ['breath', 'huntSearch', 'check', 'crouch']) for (const t of H[k]()) if (/空白鍵/.test(t)) assert.match(t, /按住 空白鍵 屏息/);
+  assert.match(H.crouch()[0], /^按住 Alt /);
 });
 test('定版：句子和原本一樣，不提大圈、側移、連按', () => {
   const H = hints(apply('?pack=final'));

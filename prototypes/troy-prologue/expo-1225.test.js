@@ -44,6 +44,15 @@ test('主檔的短提示換完沒有殘留鍵盤鍵名', () => {
   for (const t of Object.values(TXT)) { const o = toPad(t, ''); if (/空白鍵|左鍵|\bAlt\b|(^|[^A-Za-z])E([^A-Za-z]|$)/.test(o)) left.push(o); }
   assert.deepStrictEqual(left, []);
 });
+test('按鍵提示統一（12/26）：班展版開 keycap；一顆鍵一個鍵帽時手把字也對', () => {
+  assert.strictEqual(new URLSearchParams(apply('?pack=expo')).get('keycap'), '1');
+  assert.strictEqual(new URLSearchParams(apply('?pack=all')).get('keycap'), null);
+  assert.deepStrictEqual(['A', 'S', 'D', 'F', 'Esc', '空白鍵', ' 往左、', '；都不按就朝你看的方向'].map(t => toPad(t, '')), ['左搖桿', '', 'L1', 'R1', '○', 'L2', ' 往左、', '；不推就朝你看的方向']);
+  assert.strictEqual(toPad('Enter', 'story'), '✕');
+  const src = read('index.html');
+  assert.match(src, /foot = CAP_Q && !!FEET_KEYS\[e\.code\]/, '跟著敲：走路的兩顆鍵都收');
+  assert.match(src, /e\.code === 'Space' \|\| foot\) calibTap/, '空白鍵照收');
+});
 test('手動指定優先，自動跟最後用的裝置', () => {
   assert.strictEqual(modeOf('auto', 'pad'), 'pad'); assert.strictEqual(modeOf('auto', 'kbd'), 'kbd');
   assert.strictEqual(modeOf('kbd', 'pad'), 'kbd'); assert.strictEqual(modeOf('pad', 'kbd'), 'pad');
