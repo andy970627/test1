@@ -511,4 +511,5 @@
 
 ### 12/25 整關重跑（量測）
 - `flow-smoke.mjs` 加 `--query`，full 項可再補網址參數（例 `--pack all --query read=1`）。加新按鍵配置時，`flow-full.mjs` 的 `LAYOUTS` 要跟著加；會重新載入頁面的鍵寫進 `skip`。
+- `flow-smoke.mjs --only full --overlap [--size 1920x1080]`：整關順便查畫面文字有沒有疊在一起、跑出畫面（規則在 `tools/overlap-scan.js`）。改版面、提示、字級後跑；新的介面文字要把選擇器加進 `SEL`，還沒決定要不要改的疊字放 `KNOWN`。拿修正前的 07cdd79 跑會抓到 5 處。一次約 95 秒，1920×1080 要單獨跑。
 - 一次最多開 2～3 個無頭瀏覽器；1280×720 開 4 個並反覆截圖會記憶體不足。

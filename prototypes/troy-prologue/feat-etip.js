@@ -73,7 +73,7 @@
       const el = document.createElement('div'); el.className = 'et';
       el.innerHTML = '<kbd>' + (FITK ? '左鍵' : 'E') + '</kbd><i></i>';
       host.layer.appendChild(el);
-      const arrow = el.lastChild, cap = el.firstChild, KEY = cap.textContent;
+      const arrow = el.lastChild, cap = el.firstChild, KEY = cap.textContent, CAP = host.query.get('keycap') === '1';
       const newbie = () => (TF.newbie && TF.newbie.api) || null;   // 12/25 ?newbie=1：爬回木馬的鍵寫出動作，剛落地幾秒先不出
       const ST = { kind: null, id: null, x: 0, y: 0, off: false, mate: 0, said: {}, lost: 0 };
       window.TroyEtip = ST;                          // 自動驗證讀；不是給別的功能用的介面
@@ -119,11 +119,14 @@
         if (!p) { hide(); return; }
         const fresh = ST.kind !== t.kind, jump = fresh || ST.id !== t.id;
         ST.kind = t.kind; ST.id = t.id;
-        const label = t.kind === 'horse' && newbie() ? KEY + ' ' + newbie().horseText : KEY;
-        if (cap.textContent !== label) { cap.textContent = label; cap.style.whiteSpace = 'nowrap'; }
+        const more = t.kind === 'horse' && newbie() ? newbie().horseText : '', label = more && !CAP ? KEY + ' ' + more : KEY;
+        if (ST.label !== label) { ST.label = label; cap.textContent = label; cap.style.whiteSpace = 'nowrap'; }
+        if (CAP) cap.classList.toggle('flip', ST.x > .8);
+        if (CAP && (cap.dataset.say || '') !== more) { if (more) cap.dataset.say = more; else delete cap.dataset.say; }   // 12/26 鍵帽裡只放鍵名，要說的字放旁邊
         const cam = host.view().camera; cam.updateMatrixWorld();
         const at = place(toCam(p), Math.tan(cam.fov * Math.PI / 360), cam.aspect);
-        if (at.off && at.x < .3) at.y = Math.min(at.y, .62);   // 左下角是屏息條和腳步說明，指向畫面外的鍵不壓上去
+        if (at.off && at.x < .3) at.y = Math.min(at.y, CAP ? .52 : .62);   // 左下角是屏息條和腳步說明，指向畫面外的鍵不壓上去
+        if (at.off && at.x < .3) at.y = Math.max(at.y, .24);   // 左上角是區名和這一區的目標，同樣讓開（12/25 班展版大字＋新手教學才會碰到）
         const k = jump ? 1 : 1 - Math.exp(-SLIDE * dt);
         ST.x += (at.x - ST.x) * k; ST.y += (at.y - ST.y) * k; ST.off = at.off;
         el.style.transform = 'translate(' + (ST.x * innerWidth).toFixed(1) + 'px,' + (ST.y * innerHeight).toFixed(1) + 'px)';

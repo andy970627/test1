@@ -61,6 +61,19 @@ body { background: var(--night); color: var(--ash); font-family: var(--text); fo
 /* 按鍵：鍵帽（城牆石底、青銅細框），鍵名寫在最前面 */
 kbd, #hint .k, #failHint .k { display: inline-block; min-width: 1.9em; padding: 0 .45em; margin: 0 .1em; font: 500 .875em/1.55 var(--text); text-align: center; white-space: nowrap;
   color: var(--parchment); background: var(--stone); border: 1px solid var(--bronze); border-bottom-width: 2px; border-radius: var(--r-btn); }
+/* 12/26 ?keycap=1：大廳、引導、練習、左下角、貼在物件旁的鍵，全部同一種鍵帽 */
+html.keycap :is(kbd, .k, .bs-key), html.keycap .feat-lobby kbd, html.keycap .feat-etip .et kbd, html.keycap .feat-basics .bs-key { color: var(--parchment); background: linear-gradient(#2c3142, #1b1f2b); border: 1px solid rgba(201, 165, 92, .7); border-bottom: 2px solid var(--torch); border-radius: var(--r-btn); font-weight: 700; box-shadow: none; }
+html.keycap .k { display: inline-block; min-width: 1.9em; padding: 0 .45em; margin: 0 .1em; font-size: .875em; line-height: 1.55; text-align: center; white-space: nowrap; box-sizing: border-box; }
+html.keycap :is(kbd, .k):empty { display: none !important; }   /* 手把的左搖桿一顆抵 A、S 兩顆 */
+html.keycap button .k { font-size: .9em; margin-right: .35em; }
+html.keycap #feetKeys span:not(.k) { display: block; }
+html.keycap #breath #shade { flex-basis: 100%; }   /* 鍵帽比較寬，「身在暗處」固定自己一行；沒出現時也留位子，左下角才不會跳 */
+html.keycap #breath #shade[hidden] { display: block !important; visibility: hidden; }
+html.keycap.bigText body #teachBox { width: max(330px, 63vh); }
+html.keycap .feat-etip .et kbd[data-say]::after { content: attr(data-say); position: absolute; left: calc(100% + .5em); top: 50%; transform: translateY(-50%); white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+html.keycap .feat-etip .et kbd.flip::after { left: auto; right: calc(100% + .5em); }
+html.keycap .feat-basics .bs-key.on { background: #c9a55c; color: #0e1322; }
+html.keycap .feat-basics .bs-key.hit { background: #f2ecdd; color: #0e1322; }
 /* 狀態字（試驗場面板）：一色一義；血紅當字對比不夠，改成血紅底＋羊皮紙字 */
 .st-beat { color: var(--beat); } .st-torch { color: var(--torch); } .st-blood { color: var(--parchment); background: var(--blood); border-radius: var(--r-btn); padding: 0 .3em; }
 body:not(.playing) .hud { display: none !important; }
@@ -704,6 +717,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-newbie.js"></script>    <!-- 12/25 新手最容易卡住的五個地方：只在 ?newbie=1 開（畫面串） -->
 <script src="feat-front.js"></script>    <!-- 12/24 教「正面較容易被發現」的俯視小圖：只在 ?read=1 或 ?front=1 開（畫面串） -->
 <script src="feat-shortdrum.js"></script>    <!-- 12/23 鼓聲短音新舊對照：只在 ?shortdrum=1 開，遊戲中按 G 切換（聲音串） -->
+<script src="feat-lowdrum.js"></script>    <!-- 12/25 低沉鼓聲與撥弦替代試聽：只在 ?drum=1～4 或 ?lyre=1、2 開，遊戲中按 G、L 切換（聲音串） -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
 <script src="feat-bellytalk.js"></script>  <!-- 12/18 腹中「按 E 聽同伴說」三句（可選看） -->
 <script src="feat-alertdir.js"></script>  <!-- 12/15 追殺脫身：起疑方向弧形、補救拍、警報倒數（規則串） -->
@@ -714,6 +728,10 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-chasetest.js"></script>   <!-- 12/24 被追時連按上限的試玩輔助：只有 ?huntcap=、?chase=1 才出現（規則串） -->
 <script src="feat-report.js"></script>    <!-- 12/22 試玩紀錄與問題標記：只在 ?report=1 開（B 標問題、自動數值、自動錄影、一鍵匯出 zip） -->
 <script src="feat-review.js"></script>    <!-- 12/22 暫停時試看試聽素材並寫回饋：只在 ?report=1 開，點了才下載 -->
+<script src="feat-pad.js"></script>       <!-- 12/24 手把快速試玩版：只在 ?pad=1 開（設計串） -->
+<script src="feat-padhint.js"></script>   <!-- 12/25 操作提示在鍵盤和手把按鍵之間切換：只在 ?pad=1 開 -->
+<script src="feat-booth.js"></script>   <!-- 12/25 展場模式：沒人玩自動回大廳，只在 ?booth=1 開（班展版 ?pack=expo） -->
+<script src="feat-quiet.js"></script>   <!-- 12/27 被抓後安靜、切走自動靜音：只在 ?quiet=1 開（班展版 ?pack=expo） -->
 <script>
 (() => {
 'use strict';
@@ -809,6 +827,7 @@ const ERGO = FEET_Q && ['sd', 'dfas'].includes(URLQ.get('keys')) ? URLQ.get('key
 if (ERGO === 'sd') { delete FEET_KEYS.KeyF; FEET_KEYS.KeyS = 'L'; FEET_KEYS.KeyD = 'R'; Object.assign(KL, { L: 'S', R: 'D', pair: 'S D', chord: 'S＋D' }); }
 const ERGO_TURN = ERGO === 'sd' ? { KeyA: 1, KeyF: -1 } : ERGO === 'dfas' ? { KeyA: 1, KeyS: -1 } : null, ERGO_TK = ERGO === 'sd' ? 'A F' : 'A S';
 const FIT = FEET_Q && (URLQ.get('keys') === 'fit' || !!ERGO);
+const CAP_Q = URLQ.get('keycap') === '1';   // 12/26 班展版按鍵提示統一：鍵名一律用同一種鍵帽、不寫括號（使用者：「提示部分做一致」）；沒開照舊
 const ACT_KEY = FIT ? '左鍵' : 'E', CROUCH_KEY = FIT ? 'Z' : 'Alt';   // 畫面上的鍵名跟著配置換   // D 當腳或轉頭時，A、D 不管左右（側走用方向鍵）；W、S 不撞鍵，照舊管前後（被追時按住 W 照拍子走還能用）
 let feetLast = null;                               // 上一下腳鍵 {code, at（performance.now）}
 // 12/08 城門三擊落閂（gate-design 第 7 節、規則 GATE_MODE）：12/18 起整關預設 hits（和地形、走法、追殺一樣由頁面打開）；?gate=hold 回到按住推門；試驗場沒帶就交給規則（規則預設 hold）
@@ -1156,6 +1175,7 @@ const LEVEL_LOCAL = (() => {
 })();
 // 錄影模式 ?clean=1：不讀也不寫首頁存檔（每次都是 HTML 預設），相位條、試玩數據摘要強制關，不掛說明欄、不放「回試玩切換台」。
 // 給報告錄影用：使用者自己電腦上存過的除錯開關不會出現在畫面上
+const BOOTH_Q = URLQ.get('booth') === '1';   // 12/25 班展版展場模式（feat-booth.js）：回大廳＝換下一位，K 換按鍵配置不收
 const CLEAN_Q = URLQ.get('clean') === '1' || MAP_DEMO_Q;   // 短展示關卡也不讀存檔：別人留下的除錯開關不會帶進展示
 const MOVES_SUPPORTED = !!(Rules.T && 'MOVES_MODE' in Rules.T);
 const movesOn = () => !!K().MOVES_MODE;
@@ -3791,6 +3811,7 @@ if (FIT) TEACH_ITEMS.splice(1, 1,
   { id: 'side', need: 2, label: 'A S 按住一個再踩：往旁邊走', sub: 'A 往左、S 往右；都不按就朝你看的方向' },
   { id: 'dash', need: 1, label: '最響一擊落下，' + KL.chord + ' 一起按：大衝', sub: '木魚一響就準備，下一擊一落就按；慢了會沒反應' });
 if (typeof ERGO !== 'undefined' && ERGO) Object.assign(TEACH_ITEMS.find(x => x.id === 'side'), { label: ERGO_TK + ' 按住一個再踩：邊走邊轉', sub: ERGO_TK[0] + ' 往左轉、' + ERGO_TK[2] + ' 往右轉；滑鼠也能轉' });   // 12/24 ?keys=sd｜dfas：沒有側移，改練按住轉向
+if (CAP_Q) TEACH_ITEMS.find(x => x.id === 'breath').label = '按住 空白鍵 屏息一秒';
 const NEWBIE = () => (window.TroyFeatures && TroyFeatures.newbie && TroyFeatures.newbie.api) || null;   // 12/25 ?newbie=1 新手試玩版；沒開是 null
 const TB = { on: false, i: 0, n: {}, el: null, breathT: 0, wasBlind: false, demoTimer: 0, doneAll: false };
 function teachBoxEl() {
@@ -3808,7 +3829,7 @@ function teachBoxDraw(popId) {
     const bx = document.createElement('span'); bx.className = 'bx'; bx.textContent = done ? '✓' : cur ? '→' : '·';
     const tx = document.createElement('span'); keyText(tx, it.label + (it.need > 1 && !done ? '（' + (TB.n[it.id] || 0) + '／' + it.need + '）' : ''));
     row.append(bx, tx); d.appendChild(row);
-    if (cur) { const sb = document.createElement('div'); sb.className = 'sub'; sb.textContent = it.sub; d.appendChild(sb); }
+    if (cur) { const sb = document.createElement('div'); sb.className = 'sub'; if (CAP_Q) keyText(sb, it.sub); else sb.textContent = it.sub; d.appendChild(sb); }
   });
   if (TB.doneAll) { const ok = document.createElement('div'); ok.className = 'ok'; if (NEWBIE()) keyText(ok, NEWBIE().doneText); else ok.textContent = '都會了。同伴替你拉開暗門。'; d.appendChild(ok); }
   const ft = document.createElement('div'); ft.className = 'ft'; keyText(ft, '不想練了：走到前端的暗門按 E 爬下去'); d.appendChild(ft);
@@ -3878,7 +3899,7 @@ function teachEvent(e) {
   if (e.a === 'step_masked' && game.player && game.player.inBelly && e.start) {   // 腹中練習清單：起步踩準
     teachBoxGot('step');
     if (game.cycle && game.cycle.blind) teachBoxGot('loud');
-    if (FIT && (keys.KeyA || keys.KeyS)) teachBoxGot('side');
+    if (FIT && (keys.KeyA || keys.KeyS || keys.ArrowLeft || keys.ArrowRight)) teachBoxGot('side');   // 方向鍵：手把左搖桿送的（feat-pad.js）
     if (typeof ERGO !== 'undefined' && ERGO === 'sd' && (keys.KeyA || keys.KeyF)) teachBoxGot('side');
   } else if (FIT && e.a === 'dash' && game.player && game.player.inBelly) { teachBoxGot('dash');
   } else if (e.a === 'belly_hush') teachDemo();               // 起步踩歪：同伴示範下一個鼓點
@@ -3985,8 +4006,8 @@ function calibDots(n) {
 }
 function calibUi(msg, go, skip) {
   if (CAL.mode === 'belly' && (msg || '') !== $('calibMsg').textContent) { paceOff(CAL.paceMsg); CAL.paceMsg = msg ? paceOn('calibMsg', msg) : null; CAL.msgAt = performance.now(); }
-  $('calibMsg').textContent = msg || '';
-  $('calibGo').hidden = !go; if (go) $('calibGo').textContent = go;
+  capText($('calibMsg'), msg || '');
+  $('calibGo').hidden = !go; if (go) capText($('calibGo'), go);
   $('calibSkip').hidden = !skip;
   if (go) { try { $('calibGo').focus({ preventScroll: true }); } catch (e) {} }
 }
@@ -3997,6 +4018,7 @@ function calibShowBelly() {   // 11/28 做法丙第二步：校準搬進腹中�
   $('calib').classList.add('inBelly');
   $('calibTitle').textContent = INTRO_TEXT.tap;
   $('calibText').innerHTML = '<p>身邊的同伴用指節輕敲木板數拍。</p><p><kbd>空白鍵</kbd> 敲</p>';
+  if (CAP_Q) { const p = $('calibText').lastChild; p.textContent = ''; keyText(p, KL.L + ' 或 ' + KL.R + ' 跟著敲'); }   // 12/26 敲拍和走路用同一組鍵；空白鍵照收
   calibDots(0); calibUi('', null, true);
   $('calib').style.opacity = 0; $('calib').hidden = false;
   requestAnimationFrame(() => { if (CAL.mode === 'belly') $('calib').style.opacity = 1; });
@@ -4086,7 +4108,7 @@ function calibFinish() {
   } else {
     CAL.phase = 'retry';
     const n = CAL.taps.length;
-    if (CAL.mode === 'belly') calibUi('沒跟上。空白鍵 再跟他敲一次', null, true);
+    if (CAL.mode === 'belly') calibUi('沒跟上。' + (CAP_Q ? KL.L + ' 或 ' + KL.R : '空白鍵') + ' 再跟他敲一次', null, true);
     else calibUi(n < CAL_N / 2 ? '只收到 ' + n + ' 下，判定維持原樣。' : '這幾下和鼓點差得太多，判定維持原樣。', '再試一次（空白鍵）', true);
   }
 }
@@ -4107,8 +4129,9 @@ window.addEventListener('keydown', e => {                // 校準開著：先�
   e.preventDefault(); e.stopImmediatePropagation();
   if (e.repeat) return;
   if (e.code === 'Escape') { calibSkip(); return; }
-  if (CAL.phase === 'listen') { if (e.code === 'Space') calibTap(); return; }
-  if (['Space', 'Enter', 'NumpadEnter'].includes(e.code)) calibPrimary();
+  const foot = CAP_Q && !!FEET_KEYS[e.code];
+  if (CAL.phase === 'listen') { if (e.code === 'Space' || foot) calibTap(); return; }
+  if (foot || ['Space', 'Enter', 'NumpadEnter'].includes(e.code)) calibPrimary();
 }, true);
 function demoFocus(id) { try { $(id).focus({ preventScroll: true }); } catch (e) {} }
 function storyRender() {
@@ -4116,7 +4139,7 @@ function storyRender() {
   const seq = STORY.kind === 'prologue';
   $('story').classList.toggle('seqCard', seq);
   clearTimeout(STORY.timer);
-  $('storySkip').textContent = seq ? '略過（Esc）' : '略過';
+  capText($('storySkip'), seq || CAP_Q ? '略過（Esc）' : '略過');
   if (seq) {   // 序：黑底一次一句，淡入；停 SEQ_MS 自動換下一句
     const ps = (c.lines || [c.line]).map(t => { const p = document.createElement('p'); if (t) p.textContent = t; else p.className = 'gap'; return p; });   // 12/18 一張可以有兩句（lines），一起淡入；12/20 '' 是空一行
     $('storyText').replaceChildren(...ps); setTimeout(() => ps.forEach(p => p.classList.add('on')), 30);
@@ -4133,7 +4156,7 @@ function storyRender() {
   $('storyKeys').hidden = !c.keys;
   $('storyKeys').replaceChildren(...(c.keys || []).flatMap(([k, t]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); const m = /^(.*?)( 按住)$/.exec(k), b = document.createElement('kbd'); b.textContent = m ? m[1] : k; dt.appendChild(b); if (m) dt.appendChild(document.createTextNode(m[2])); dd.textContent = t; return [dt, dd]; }));
   $('storyPage').textContent = demo || n < 2 ? '' : (STORY.i + 1) + ' / ' + n;   // 只有一張（終）不寫 1 / 1
-  $('storyNext').textContent = demo ? '開始（空白鍵）' : STORY.i + 1 < n ? '下一張（空白鍵）' : (STORY.kind === 'intro' ? '進木馬（空白鍵）' : '繼續（空白鍵）');
+  capText($('storyNext'), demo ? '開始（空白鍵）' : STORY.i + 1 < n ? '下一張（空白鍵）' : (STORY.kind === 'intro' ? '進木馬（空白鍵）' : '繼續（空白鍵）'));
   $('storySkip').hidden = STORY.i + 1 >= n;
 }
 function storyShow(kind, done) {
@@ -4200,7 +4223,7 @@ const desync = () => game && game.cycle && (game.cycle.desync != null ? !!game.c
 function lag(fn) { if (desync()) { const g0 = game, e0 = playEpoch; setTimeout(() => { if (game === g0 && playEpoch === e0) fn(); }, num(K().DESYNC_LAG, .15) * 1000); } else fn(); }   // 延遲期間換局（R 重來、從頭開始）就不顯示舊提示
 
 const KEYNAMES = { ...(FIT ? { 'A S': 'A S', 'A F': 'A F' } : {}), [KL.pair]: KL.pair, [KL.chord]: KL.chord, 'E': 'E', 'Q': 'Q', 'V': 'V', 'Shift': 'Shift', 'Alt': 'Alt', '空白鍵': '空白鍵', 'W A S D': 'W A S D', 'Enter': 'Enter' };
-const KEY_RE = new RegExp('(' + KL.chord + '|' + KL.pair + '|空白鍵|Shift|Alt|W A S D|' + (FIT ? 'A S|A F|' : '') + 'Enter|\\bE\\b|\\bQ\\b|\\bV\\b)');   // V：彈弓弦（失敗畫面第 3 階）
+const KEY_RE = new RegExp('(' + KL.chord + '|' + KL.pair + '|空白鍵|Shift|Alt|W A S D|' + (FIT ? 'A S|A F|' : '') + 'Enter|\\bE\\b|\\bQ\\b|\\bV\\b' + (CAP_Q ? '|左鍵|\\b[ADFSZR]\\b|Esc' : '') + ')');   // V：彈弓弦（失敗畫面第 3 階）
 // 提示排隊：一次一則，每則至少 HINT_MIN 秒；排隊中有下一則時，顯示滿 HINT_SKIP 秒後按任意鍵可提早換
 // （避免一進區就連發的提示互相覆蓋，屏息提示一定看得到）；同一則已在顯示或排隊中就不再排
 const HINT_MIN = 4000, HINT_SKIP = 2500, HINT_LAST = 7000;   // 12/22 Andy：提示切太快看不到，提早換從 1.2 秒拉到 2.5 秒
@@ -4247,6 +4270,12 @@ if (FIT) {
 }
 if (typeof ERGO !== 'undefined' && ERGO) HINT_SHORT.check = () => [ERGO_TK + ' 按住轉開再踩，讓開；他走近就按住 空白鍵', '讓開或按 空白鍵'];
 if (parseFloat(URLQ.get('huntcap')) > 0) { const h0 = HINT_SHORT.hunted; HINT_SHORT.hunted = () => h0().slice(0, 2).concat('連按跑不贏他，柱子也擋不住他，要躲進暗處'); }
+if (CAP_Q) {   // 12/26 按住的鍵一律寫「按住 X 做什麼」，屏息每一句都寫全
+  HINT_SHORT.breath = () => ['按住 空白鍵 屏息，站著別動', '按住 空白鍵 屏息'];
+  HINT_SHORT.huntSearch = () => ['他在找你：躲在暗處，他走近就按住 空白鍵 屏息', '他走近就按住 空白鍵 屏息'];
+  HINT_SHORT.check = () => ['A S 按住再踩，往旁邊讓開；他走近就按住 空白鍵 屏息', '讓開，或按住 空白鍵 屏息'];
+  HINT_SHORT.crouch = () => ['按住 Alt 蹲走，矮物擋視線', '按住 Alt 蹲走', '要從背後放倒他，先放開 Alt 站起來'];
+}
 // 格子傳聲：第一次在外面踩歪、腳下格子亮橘色時說一次
 const SOUND_GRID_HINT = '橘色格子亮到哪，你的腳步聲就傳到哪';
 function soundGridHint(e) {
@@ -4371,9 +4400,20 @@ function skipHint() {                                   // 任意鍵：排隊中
 function clearHints() { hintQ.length = 0; hintCur = null; hintFading = false; clearTimeout(hintTimer); paceOff(hintPace); $('hint').textContent = ''; $('hint').style.opacity = 0; }
 function keyText(el, text) {                       // 把「按 Q」「按住 E」裡的鍵名框起來
   String(text).split(KEY_RE).forEach(part => {
-    if (KEYNAMES[part]) { const k = document.createElement('span'); k.className = 'k'; k.textContent = FIT && part === 'E' ? ACT_KEY : FIT && part === 'Alt' ? CROUCH_KEY : part; el.appendChild(k); }
+    if (CAP_Q && part && part.replace(KEY_RE, '') === '') capKeys(el, FIT && part === 'E' ? ACT_KEY : FIT && part === 'Alt' ? CROUCH_KEY : part);
+    else if (KEYNAMES[part]) { const k = document.createElement('span'); k.className = 'k'; k.textContent = FIT && part === 'E' ? ACT_KEY : FIT && part === 'Alt' ? CROUCH_KEY : part; el.appendChild(k); }
     else el.appendChild(document.createTextNode(part));
   });
+}
+/** 12/26 ?keycap=1：一顆鍵一個鍵帽，「D＋F」是兩顆中間一個＋ */
+function capKeys(el, keys) { keys.split(/([ ＋])/).forEach(x => { if (x === ' ' || x === '＋') el.appendChild(document.createTextNode(x)); else if (x) { const k = document.createElement('span'); k.className = 'k'; k.textContent = x; el.appendChild(k); } }); }
+/** 按鈕、面板上的字：「繼續（Esc）」改成鍵帽放前面「Esc 繼續」；確定類一律寫 Enter（空白鍵照收），空白鍵留給屏息。沒開 ?keycap=1 就照原字 */
+function capText(el, text) {
+  if (!CAP_Q) { setText(el, text); return; }
+  if (!el || el.capSrc === text) return;
+  el.capSrc = text; el.textContent = '';
+  const m = /^(.+?)（(空白鍵|Enter|Esc|R)）$/.exec(text);
+  if (m) { capKeys(el, m[2] === '空白鍵' ? 'Enter' : m[2]); el.appendChild(document.createTextNode(' ' + m[1].replace('跳過', '略過'))); } else keyText(el, text);
 }
 function showHint(text) {
   if (!text) return;
@@ -6533,7 +6573,7 @@ function hud(dt) {
   $('breath').classList.toggle('on', !!P.breathing);
   $('breath').classList.toggle('low', used > .7);
   const wantBreath = !!(keys.Space || mouseBreath), cantBreath = wantBreath && !P.breathing && (P.panting || P.breathLock);   // 規則 1e9c677：喘的時候空白鍵只停下、不屏息
-  setText($('breathText'), cantBreath ? (P.panting ? '還在喘，屏不住氣' : '喘不過氣，等一下才能屏') : P.breathing ? (used > .7 ? '快撐不住了' : '屏息中') : '屏息（' + BREATH_KEYS + '）');
+  capText($('breathText'), cantBreath ? (P.panting ? '還在喘，屏不住氣' : '喘不過氣，等一下才能屏') : P.breathing ? (used > .7 ? '快撐不住了' : '屏息中') : CAP_Q ? (SPACE_FOOT ? '右鍵' : '空白鍵') + ' 屏息' : '屏息（' + BREATH_KEYS + '）');
   if (cantBreath) $('breath').classList.add('low');
   if (cantBreath && P.panting && !HW.pantTold) { HW.pantTold = true; showMsg(HINT_TRIM ? '還在喘，屏不住氣。' : '還在喘，屏不住氣：人停住了，呼吸聲照樣傳得遠。喘完還按著就會屏住。'); }
   $('shade').hidden = !P.hidden;
@@ -6888,7 +6928,7 @@ const FREE = { x: null, y: null, edge: 0, EDGE: .08, TURN: 1.8 };   // EDGE：�
 //   claude.ai 的框架允許在點擊當下鎖）。點擊當下也鎖不了才當作這頁鎖不了，改用上面的「自由看」頂著（不再一開始就放棄鎖）。
 let locked = false, lockFailed = NOLOCK, drag = null, lockSelfExit = false, lockLostAt = -1e9, lockReqClick = false, clickAt = -1e9, pausedAt = -1e9;
 const LOCK_COOLDOWN_MS = 1500, LOCK = { req: 0, err: 0, lost: 0, self: 0, hintShown: 0 };   // LOCK：自動檢查讀的計數
-['mousedown', 'pointerdown', 'click'].forEach(t => window.addEventListener(t, () => { clickAt = performance.now(); }, true));
+['mousedown', 'pointerdown', 'click'].forEach(t => window.addEventListener(t, e => { if (e.isTrusted) clickAt = performance.now(); }, true));
 function lockBlocked() { return !!(STORY.kind || CAL.open || CAMI.active); }   // 這些畫面要滑鼠點按鈕，不鎖
 function lockPointer() {
   // 12/20 支援（jerry 回報「滑鼠沒鎖在遊戲裡，可以一直移到視窗外」）：以前點擊鎖不到一次就永遠放棄；現在之後每次點畫面還會再試一次（點擊當下才試，不會一直跳要求）
@@ -7034,7 +7074,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') pend.dash = true;
   if (e.code === 'Space' && !SPACE_FOOT) { pend.beatTap = true; pend.beatTapAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }   // 12/2 節拍鍵：按下那一刻
   if (FEET_Q && FEET_KEYS[e.code]) footPress(e.code);
-  if (FIT && e.code === 'KeyK' && !LAB) { const q = new URLSearchParams(location.search), order = ['fit', 'sd', 'dfas']; q.set('keys', order[(order.indexOf(URLQ.get('keys')) + 1) % 3]); location.search = '?' + q; }   // 12/24：K 換按鍵配置（重新載入，回到這一局的起點）
+  if (FIT && e.code === 'KeyK' && !LAB && !BOOTH_Q) { const q = new URLSearchParams(location.search), order = ['fit', 'sd', 'dfas']; q.set('keys', order[(order.indexOf(URLQ.get('keys')) + 1) % 3]); location.search = '?' + q; }   // 12/24：K 換按鍵配置（重新載入，回到這一局的起點）
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();   // Windows 的 Chrome／Edge 是放開 Alt 時才把焦點移到選單，放開也要擋
@@ -7047,7 +7087,7 @@ document.addEventListener('visibilitychange', () => {
   if (game.phase === 'play' || game.phase === 'intro') pause();
 });
 
-const PAUSE_SET = ['oSynthVol', 'oAid', 'oMotion', 'oT'];   // 12/15 暫停頁「設定」只放玩家會用的四項，其餘實驗開關留在「工坊」
+const PAUSE_SET = ['oSynthVol', 'oPrompt', 'oAid', 'oMotion', 'oT'];   // 12/15 暫停頁「設定」只放玩家會用的四項，其餘實驗開關留在「工坊」
 function pauseSetMove(toPause) {
   for (const id of PAUSE_SET) {
     const el = $(id), lab = el && el.closest('label'); if (!lab) continue;
@@ -7103,6 +7143,11 @@ function backToIntro() {
   pauseSetMove(false); $('optSlotIntro').appendChild($('opts'));
   FEAT.call('menu');                             // 新功能檔：回到開場
   if (DEMO_ON) { TRIM.seen = {}; HINT_KEY.clear(); CAL.done = false; CAL.offsetMs = null; CAL.spreadMs = null; demoCard(); return; }   // 短展示：回到乾淨的開場字卡，下一位觀眾不必重新整理；提示「第一次長句＋旁白」重新給下一位（12/17 外部審查第 4 題）   // 12/18：每位觀眾重新校準（換人可能換耳機）
+  if (BOOTH_Q) {   // 展場：下一位從頭來——還開著的字卡、鏡頭動畫收掉，教過的提示重新教，重新校準
+    if (STORY.kind) { STORY.done = null; STORY.skipped = true; storyEnd(); }
+    if (CAMI.active) camEnd();
+    TRIM.seen = {}; HINT_KEY.clear(); CAL.done = false; CAL.offsetMs = null; CAL.spreadMs = null; INTRO.seen = false;   // 序和開場鏡頭動畫也重新放
+  }
   $('intro').hidden = false; $('intro').scrollTop = 0; introBase();
   telSurveyShow('intro'); telCount();               // 回開場＝一局結束：還沒問過就在開場畫面問
 }
@@ -7124,9 +7169,16 @@ if (FEET_Q) {
 }
 if (FEET_Q) {
   const d = document.createElement('div'); d.id = 'feetKeys';
-  const say = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺・A S 側移・Z 蹲・K 換配置' : '');
-  for (const part of say.split(/(?<=・)/)) { const s = document.createElement('span'); s.textContent = part; d.appendChild(s); }
+  const say = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺・A S 側移・Z 蹲' + (BOOTH_Q ? '' : '・K 換配置') : '');
+  if (CAP_Q) for (const [k, t] of [[KL.pair, '輪流踩＝走'], [KL.chord, '大衝'], ['滑鼠', '轉頭'], [ACT_KEY, '背刺'], ['A S', '側移'], [CROUCH_KEY, '蹲']]) { const s = document.createElement('span'); capKeys(s, k); s.appendChild(document.createTextNode(' ' + t)); d.appendChild(s); }
+  else for (const part of say.split(/(?<=・)/)) { const s = document.createElement('span'); s.textContent = part; d.appendChild(s); }
   $('breath').appendChild(d);   // 12/23 掛進屏息欄：暫停、失敗、字卡、過關時跟著 HUD 收起來
+}
+if (CAP_Q) {   // 12/26 頁面上寫死的字換成同一種寫法（右鍵、E 也能用，寫在操作表的說明裡）
+  document.documentElement.classList.add('keycap');
+  for (const id of ['camSkip', 'calibGo', 'calibSkip', 'btnResume', 'btnRetry']) capText($(id), $(id).textContent.replace('Esc／空白鍵', 'Esc'));
+  if (!SPACE_FOOT) { const dt = $('kBreathDt'); dt.innerHTML = '<kbd>空白鍵</kbd> 按住'; dt.nextElementSibling.textContent += '（滑鼠右鍵也可以）'; }
+  const kl = document.querySelector('#pause .keysLine'); if (kl) kl.innerHTML = kl.innerHTML.replace('暗殺、', '背刺、') + (TURN_KEYS ? '' : '<span><kbd>滑鼠</kbd> 轉頭</span>');
 }
 // 返回鈕：從哪個入口進來就回哪個入口（../nav.js 決定去處，也負責換按鈕上的名稱）；沒載到或沒有入口可去就隱藏
 const NAV = window.OdysseyNav;
@@ -7209,6 +7261,7 @@ const FEAT = (() => {
       now: () => (audio ? audio.now() : null),               // 音訊時鐘（秒）；畫面時間用 frame 的 nowMs
       cue: (n, data) => { try { if (audio && typeof audio.cue === 'function') audio.cue(n, data); } catch (e) {} },   // 只能叫聲音已有的名稱；新聲音找聲音角色加
       storyCue: (n, dur) => storyCue(n, dur),                // 序的聲音（聲音角色 audio.raw.storyCue 的包裝，沒有就略過）
+      keyText: (el, text) => keyText(el, text),              // 把句子裡的鍵名框成鍵帽（12/26）
       msg: text => showMsg(text),                            // 畫面中間的短訊息
       warn: (...a) => console.warn('[feat:' + name + ']', ...a),
       cam: {                                                 // 開場鏡頭動畫（?intro=cam）：在演嗎、演了幾秒、提早收掉（等於按略過）

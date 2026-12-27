@@ -1,5 +1,12 @@
 # 角色筆記：聲音
 
+## 12/25 低沉鼓聲試玩版（`DRUM_VOICE` 1～4、`LYRE_VOICE` 1～2，預設 0＝不變）
+
+- 全文與數字：`docs/design/2026-12-25-低沉鼓聲試玩版.md`。`feat-lowdrum.js`：`?drum=`、`?lyre=`，遊戲中按 G、L 換。
+- `playHit` 改走 `strike(i, …)`，沒選版就是原本的 `INST`。改 `DRUM_VOICES` 的長度時，同一版的 `sec`（短音每格幾秒）要跟著夠長，測試會查。
+- 低頻全加在基頻會讓耳機變大聲、筆電反而變小聲（第一輪：整段大 3 dB、筆電模擬小 8 dB）；要把能量放在 110～200 Hz 的泛音。
+- 沒有真人聽過。
+
 ## 12/22 讓衛兵腳步聽得出方向（`GUARD_HEAR`，預設 2＝中，使用者 12/23 選定）
 
 - 使用者選「甲 先補聲音」（`docs/decisions/2026-12-22-判斷敵人位置先補聲音.md`）。`C.GUARD_HEAR` 0 以前的聲音、1 小、2 中（設計串試聽的數值）、3 大；數值在 `GUARD_HEAR_LEVELS`：`bright`（脛甲碰撞聲 1.8、2.3 kHz 乘幾倍）、`voice`（代替 `MOVES_VOICE_MUL`）、`duck`（代替 `LISTEN_DUCK_DB`）。每一步即時讀，遊戲中改常數馬上生效。

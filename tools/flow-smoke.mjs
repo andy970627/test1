@@ -6,6 +6,7 @@
  *   node tools/flow-smoke.mjs --only lobby,fail
  *   node tools/flow-smoke.mjs --only full --pack safe   # 報告候選版（feat-pack.js）：safe、low、all 各跑一遍
  *   node tools/flow-smoke.mjs --only full --pack all --query read=1   # full 項再補網址參數（12/25）
+ *   node tools/flow-smoke.mjs --only full --overlap --size 1920x1080   # full 項順便查畫面文字有沒有疊在一起（12/25，overlap-scan.js；沒寫 --size＝1280x720）
  *   node tools/flow-smoke.mjs --strict                 # 已知問題也算失敗（12/18 兩個舊 bug 與每人重校已修，CI 用這個）
  *   node tools/flow-smoke.mjs --chrome                 # 用裝好的 Google Chrome（有 H.264）
  *   node tools/flow-smoke.mjs --repo ~/test1           # 從別的資料夾跑
@@ -45,6 +46,7 @@ const SITE = opt('site', '') && path.resolve(expand(opt('site', '')));   // 離�
 const ROOT = SITE || path.join(REPO, 'prototypes');
 const GAME = 'troy-prologue/index.html';
 const ALL = ['lobby', 'belly', 'pause', 'fail', 'tap', 'demo', 'keys', 'full'];
+const [W, H] = opt('size', '1280x720').split('x').map(Number), SIZE = { width: W, height: H };
 const ONLY = (opt('only', '') || '').split(',').map((s) => s.trim()).filter(Boolean);
 const RUN = ONLY.length ? ALL.filter((k) => ONLY.includes(k)) : ALL;
 const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
@@ -283,7 +285,7 @@ for (const k of RUN) {
     else if (k === 'tap') await tTap();
     else if (k === 'demo') await tDemo();
     else if (k === 'keys') await runKeys({ open, rec, shot, close });
-    else if (k === 'full') await runFull({ open, rec, shot, close, pack: opt('pack', ''), query: opt('query', '') });
+    else if (k === 'full') await runFull({ open, rec, shot, close, pack: opt('pack', ''), query: opt('query', ''), overlap: flag('overlap') && SIZE });
   } catch (e) { rec(k, '腳本例外', 'fail', String(e && e.message || e).split('\n')[0]); }
 }
 if (lobbyPage) await lobbyPage.context().close();
