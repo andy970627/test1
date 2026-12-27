@@ -701,6 +701,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
 <script src="feat-basics.js"></script>    <!-- 12/24 最開始的基本操作引導：一次教一個，只在 ?basics=1（全部融合版）開 -->
 <script src="feat-stone.js"></script>    <!-- 12/25 石柱直紋、台座回紋、鐵件深褐（預設開，?stone=old 看原本的）；a3Apply 讀它（畫面串） -->
+<script src="feat-paint.js"></script>    <!-- 12/27 畫面質感試做（斑駁、角落壓暗、火星）：只在 ?paint=1 開，1、2、3 鍵各自開關（畫面串） -->
 <script src="feat-read.js"></script>    <!-- 12/24 提示字放大、停久一點：只在 ?read=1（或 ?bigtext=1、?hold=1）開；主檔的提示排隊也讀它（畫面串） -->
 <script src="feat-front.js"></script>    <!-- 12/24 教「正面較容易被發現」的俯視小圖：只在 ?read=1 或 ?front=1 開（畫面串） -->
 <script src="feat-shortdrum.js"></script>    <!-- 12/23 鼓聲短音新舊對照：只在 ?shortdrum=1 開，遊戲中按 G 切換（聲音串） -->
@@ -1997,6 +1998,7 @@ function a3StoneGlsl() {
   ].join('\n');
 }
 const STONE = window.TroyStone && TroyStone.on ? TroyStone : null;   // 12/25 石柱、台座、鐵件的造型（feat-stone.js）；?stone=old 時是 null
+const PAINT = window.TroyPaint && TroyPaint.on ? TroyPaint : null;   // 12/27 質感試做（feat-paint.js）；沒帶 ?paint= 時是 null，材質完全照舊
 function a3Toon(hex, side, floor, kind) {                // 陶土色的分階材質（同色共用；門檻與階數是共用的 uniform，可即時調）；floor＝地面那組邊界
   const k = hex + ':' + (side || 0) + (floor ? ':f' : '') + (kind ? ':' + kind : '');   // kind＝零件種類（TroyStone.kind）
   if (A3.mats[k]) return A3.mats[k];
@@ -2008,6 +2010,7 @@ function a3Toon(hex, side, floor, kind) {                // 陶土色的分階�
     if (stone) sh.vertexShader = A3_STONE_V[0] + '\n' + sh.vertexShader.replace('#include <begin_vertex>', A3_STONE_V[1]);
   };
   m.customProgramCacheKey = () => floor ? 'a3toonF' : stone ? 'a3toonS' + (carve ? kind : '') : 'a3toon'; m.extensions = { derivatives: true };
+  if (PAINT) PAINT.wrap(m, { floor, brick: stone && !carve, stone: A3.STONE });
   return (A3.mats[k] = m);
 }
 function a3HullMat(hex) { if (hex === A3.C_LINE_DARKZONE) return a3HullLitMat(); return A3.hullMats[hex] || (A3.hullMats[hex] = new THREE.MeshBasicMaterial({ color: hex, side: THREE.BackSide })); }
@@ -2046,6 +2049,7 @@ function a3PartMat(o, kind) {                      // 零件的陶土材質：�
   return a3Toon(h, o.material.side, false, kind);
 }
 function a3Apply(L) {
+  if (PAINT) PAINT.bake(arr(L.walls).filter(w => w && Number.isFinite(w.x0)), L.size || { w: 60, h: 30 });
   A3U.a3T.value.set(A3.T[0], A3.T[1], A3.T[2]); A3U.a3S.value.set(A3.STEP[0], A3.STEP[1], A3.STEP[2]); A3U.a3Amb.value = A3.AMB;
   A3UF.a3T.value.set(A3.TF[0], A3.TF[1], A3.TF[2]); A3UF.a3S.value.set(A3.SF[0], A3.SF[1], A3.SF[2]); a3Glow(A3_GLOW_Q);
   const zs = arr(L.zones), dark = zs.find(z => z && z.dark && z.area), prev = dark && zs.find(z => z && z.id === dark.id - 1 && z.area);
@@ -2160,6 +2164,7 @@ function a3FloorMat(w, h) {                       // 地面：赤陶分階材質
   const m = new THREE.MeshToonMaterial({ color: A3.C_FLOOR, map: t, gradientMap: a3Grad() });
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, A3UF); sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n#include <aomap_fragment>'); };
   m.customProgramCacheKey = () => 'a3toonmap'; m.extensions = { derivatives: true }; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;   // 第 3 項：蓋在原本地面上，不打架
+  if (PAINT) PAINT.wrap(m, { floor: true });
   return (A3.mats.floorTex = m);
 }
 function a3Details(L, done) {                     // 牆面細節：屋頂板改深色當屋簷線、屋子加黑窗；遠景剪影壓成黑褐；第 6 段甲版的街口光帶
@@ -7200,7 +7205,7 @@ const FEAT = (() => {
     if (pick === '0' || (only && !only.has(name)) || URLQ.get(name) === '0') continue;
     const F = { name, on: true, hooks: {}, group: null, layer: null };
     const host = {
-      version: 3, name,                                      // 第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars；第 3 版（12/23 互動鍵）：加 host.hint、host.spots
+      version: 4, name,                                      // 第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars；第 3 版（12/23 互動鍵）：加 host.hint、host.spots；第 4 版（12/27 火星）：加 host.fires
       rules: Rules,                                          // 規則的純函式與常數 T（唯讀）
       game: () => game,                                      // 目前這局；只讀，不改欄位、不呼叫 step（沒開局時是 null）
       view: () => ({ THREE, scene, camera, renderer }),      // 3D：自己的物件掛 host.group，別碰 world（換局會重建）
@@ -7233,6 +7238,7 @@ const FEAT = (() => {
           guard: id => { const F = S && S.guards.get(id); return F ? { x: F.g.position.x, y: .8, z: F.g.position.z } : null; },   // 身體下半，不擋頭
         };
       },
+      fires: () => (S ? S.fires.filter(F => F.f && F.f.visible).map(F => F.f).concat([...S.guards.values()].filter(F => F.tf && F.g.visible && !F.a3down).map(F => F.tf)).map(o => o.getWorldPosition(new THREE.Vector3())) : []),   // 場上火焰的世界座標（火盆、牆上火把、衛兵火把；倒下的不算）
       bars: () => (A3.bars ? { top: A3.bars.top, bot: A3.bars.bot } : null),   // 陶瓶畫上下回紋節拍條的兩張 canvas（沒開陶瓶畫時 null）；只改位置，不改畫法
     };
     try { F.hooks = def.init(host) || {}; list.push(F); } catch (e) { console.error('[feat:' + name + '] init 失敗，這個新檔已停用', e); }
