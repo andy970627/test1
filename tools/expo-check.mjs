@@ -23,6 +23,12 @@ const browser = await chromium.launch({ args: ['--mute-audio', '--use-gl=swiftsh
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 const errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && !/404|ERR_/.test(m.text())) errors.push(m.text()); });
 await page.addInitScript(() => {
+  // 量喇叭前最後一段的音量（12/27）；焦點、分頁狀態可以從外面改
+  const c0 = AudioNode.prototype.connect; let an = null; window.__away = null;
+  AudioNode.prototype.connect = function (d, ...a) { if (d instanceof AudioDestinationNode && this.context instanceof AudioContext) { if (!an || an.context !== this.context) { an = this.context.createAnalyser(); an.fftSize = 8192; } c0.call(this, an); } return c0.call(this, d, ...a); };
+  window.__peak = () => { if (!an || an.context.state !== 'running') return 0; const f = new Float32Array(8192); an.getFloatTimeDomainData(f); let m = 0; for (const v of f) m = Math.max(m, Math.abs(v)); return m; };
+  const focus0 = document.hasFocus.bind(document); document.hasFocus = () => (window.__away ? false : focus0());
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__away === 'tab' });
   const P = { index: 0, id: '模擬手把', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), on: true };
   window.__pad = P; navigator.getGamepads = () => (P.on ? [P] : []);
   // Playwright 的 evaluate 會被瀏覽器當成使用者點過頁面，所以「有沒有點過」改成自己記真的點擊
@@ -34,6 +40,9 @@ const wait = ms => page.waitForTimeout(ms);
 const down = (i, v = true) => page.evaluate(([i, v]) => { const b = window.__pad.buttons[i]; b.pressed = v; b.value = v ? 1 : 0; }, [i, v]);
 const tap = async (i, ms = 90) => { await down(i); await wait(ms); await down(i, false); await wait(ms); };
 const axes = a => page.evaluate(a => { window.__pad.axes = a; }, a);
+/** ms 毫秒內喇叭的最大音量 */
+const peak = async (ms = 2500) => { let m = 0; const t = Date.now(); while (Date.now() - t < ms) { m = Math.max(m, await page.evaluate(() => window.__peak())); await wait(60); } return m; };
+const goAway = how => page.evaluate(how => { window.__away = how; window.dispatchEvent(new Event(how ? 'blur' : 'focus')); document.dispatchEvent(new Event('visibilitychange')); }, how);
 const shot = n => page.screenshot({ path: path.join(OUT, n + '.png') });
 const until = async (f, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await page.evaluate(f)) return true; await wait(150); } return false; };
 // 「鎖住滑鼠」那句：無頭瀏覽器鎖不了滑鼠才會出現，不算
@@ -123,6 +132,8 @@ check('回大廳：遊戲收掉、教過的提示清空、音量還原、校準�
 await shot('14-回大廳');
 await tap(0); check('第二位訪客能直接用手把開始', await until(() => !!window.TroyDebug.game));
 check('第二位看得到故事字卡或鏡頭動畫', await until(() => window.TroyDebug.story.kind || window.TroyDebug.cam.active));
+{ const a = await peak(1500); await goAway('tab'); await wait(300); const b = await peak(1500), run = await page.evaluate(() => window.TroyDebug.actx.state); await goAway(null); await wait(200); const c = await peak(1500);
+  check('字卡播到一半切到別的分頁：靜音，回來恢復', a > 0 && b === 0 && c > 0, [a, b, c].map(v => v.toExponential(1)).join('、') + '，音訊時鐘 ' + run); }
 await wait(1000); await page.evaluate(() => window.TroyFeatures.booth.api.reset()); await wait(1200);
 check('字卡／鏡頭動畫中途也能回大廳', await page.evaluate(() => { const d = window.TroyDebug; return !d.game && !d.story.kind && !d.cam.active && document.getElementById('story').hidden && !!document.querySelector('.lbTorches').offsetParent; })); await shot('15-中途回大廳');
 
@@ -161,7 +172,19 @@ await page.goto(base + '/' + from + 'startZone=3&go=1&idle=4'); await page.mouse
 await wait(1500); await clean('第 3 區'); await shot('16-第3區');
 const bump = () => page.evaluate(() => { const g = window.TroyDebug.game, q = g.guards[0]; g.player.x = q.x + Math.sin(q.yaw || 0) * -1; g.player.z = q.z + Math.cos(q.yaw || 0) * -1; });   // 站到衛兵面前
 const failed = await (async () => { for (let i = 0; i < 80; i++) { if (await page.evaluate(() => !document.getElementById('fail').hidden)) return true; await bump(); await tap(4 + (i % 2)); } return false; })();
-check('撞衛兵後出現失敗畫面', failed); if (failed) { await wait(900); await clean('失敗畫面'); await shot('17-失敗'); await tap(0); await wait(900); check('叉＝從這一區重來', await page.evaluate(() => document.getElementById('fail').hidden && window.TroyDebug.game.phase === 'play')); }
+check('撞衛兵後出現失敗畫面', failed); if (failed) { await wait(900); await clean('失敗畫面'); await shot('17-失敗'); await wait(1200);
+  { const m = await peak(4000); check('被抓後停住的畫面全靜', m === 0, m.toExponential(1)); }
+  await tap(0); await wait(900); check('叉＝從這一區重來', await page.evaluate(() => document.getElementById('fail').hidden && window.TroyDebug.game.phase === 'play')); }
+{
+  const heard = async () => { const m = await peak(); return m > .01; }, still = async () => { await wait(300); const m = await peak(); return m === 0; };
+  await tap(4); check('重來後聲音恢復', await heard());
+  await goAway('window'); check('切到別的視窗：靜音', await still());
+  await tap(4); await tap(5); await wait(200); check('視窗沒焦點但手把還在按：有聲音', await heard());
+  await goAway(null); await tap(4); check('回到視窗：有聲音', await heard());
+  await goAway('tab');
+  check('遊玩中切到別的分頁：靜音而且暫停', await still() && await page.evaluate(() => !document.getElementById('pause').hidden));
+  await goAway(null); await tap(1); await tap(4); check('回到分頁、按繼續：有聲音', await heard());
+}
 check('不動 4 秒後出現倒數', await until(() => !document.getElementById('boothNote').hidden, 9000)); await shot('18-倒數');
 await tap(4); check('動一下倒數就收掉', await until(() => document.getElementById('boothNote').hidden, 2000));
 check('再不動就回大廳', await until(() => !window.TroyDebug.game, 24000));

@@ -19,6 +19,16 @@ test('踩拍影響過關、大地圖不放進班展版；鼓聲還沒選，不�
   assert.strictEqual(q.get('beat'), null);
   assert.strictEqual(q.get('drum'), EXPO.drum || null);
 });
+test('被抓後安靜、切走靜音（12/27）：班展版開 quiet；手把還在按就不誤靜音', () => {
+  const { away, failLevel, CUE_S, FADE_S } = require('./feat-quiet.js');
+  assert.strictEqual(new URLSearchParams(apply('?pack=expo')).get('quiet'), '1');
+  assert.strictEqual(new URLSearchParams(apply('?pack=all')).get('quiet'), null);
+  assert.strictEqual(away({ hidden: false, focus: true, lostAt: null, padAt: -1e9 }), false);
+  assert.strictEqual(away({ hidden: false, focus: false, lostAt: 1000, padAt: 900 }), true);
+  assert.strictEqual(away({ hidden: false, focus: false, lostAt: 1000, padAt: 2000 }), false, '視窗沒焦點但手把還在動');
+  assert.strictEqual(away({ hidden: true, focus: false, lostAt: 1000, padAt: 2000 }), true, '頁面看不到就一定靜音');
+  assert.strictEqual(failLevel(0), 1); assert.strictEqual(failLevel(CUE_S), 1); assert.strictEqual(failLevel(CUE_S + FADE_S), 0);
+});
 test('固定連結 expo.html 轉到班展版', () => assert.match(read('../expo.html'), /troy-prologue\/index\.html\?/));
 
 test('換成手把的字：遊戲中', () => {
