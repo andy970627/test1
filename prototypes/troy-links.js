@@ -100,6 +100,13 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'scroll', name: '回紋帶往前捲', branch: 'claude/project-thread-ltjbr9', test: '畫面上下的回紋一直往前捲，最響一擊時停一下，看不看得出「現在可以走」', what: '先站著看兩三圈，再照著停住的那一下走；遊戲中按 <kbd>T</kbd> 可以輪流換三種', look: '米白的花走進正中央的框、整條停住變亮；會不會頭暈，會不會讓你分心不看衛兵',
+      vers: [
+        { k: '往前捲', q: RUN + '&startZone=3&scroll=1', rec: true, note: '照鼓的速度，越近越快' },
+        { k: '慢一半', q: RUN + '&startZone=3&scroll=2', note: '容易頭暈的話試這個' },
+        { k: '被追時', q: FORMAL + '&lab=hunt&scroll=1', note: '花和框收掉，一直捲不停' },
+        { k: '現在的樣子', q: RUN + '&startZone=3', note: '回紋不動，亮格往右走' },
+      ] },
     { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '直接從第 2 區開始，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
       vers: [
         { k: '丁 雙手輪流', q: FORMAL + '&gate=hits&startZone=2&keys=duo', rec: true, note: 'F 左腳、滑鼠左鍵右腳' },
