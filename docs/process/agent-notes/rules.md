@@ -775,3 +775,8 @@
       - 40 局目前過 39 局（第 22 號失敗）；200 局的通過率是 95.5%（HEAD 是 99.5%）。
       - 門檻留一截空間，給之後小改規則用。
     - 驗證：全套 435／435 通過、嚴格檢查通過，全套約 100 秒。
+
+- 2026-12-28 無限錯覺試驗場（`?lab=illu`，預設關）：
+  - 「腳步踩不踩得到」一律走 `maskBeats`，不要再直接呼叫 `beatsBetween(..., {minGain: MASK_GAIN})`，否則穩鼓開著時會對不上。
+  - 動靜在 `updateStir`，讀當幀的 `step_masked`／`step_loud`／`dash` 事件；`updatePace` 的 `'stir'` 階再換成一圈長度與急度。
+  - 量測 `tools/telemetry/illu-sim.js`；數字、數值與四種組合的說明在 `docs/process/2026-12-28-無限錯覺試驗場.md`。

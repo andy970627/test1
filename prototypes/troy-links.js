@@ -45,6 +45,7 @@
     check:    { name: '查看', final: true, q: 'lab=check', what: '<kbd>N</kbd>／<kbd>M</kbd> 製造聲響、<kbd>V</kbd> 彈弓弦，讓查看的衛兵找不到你', test: '讓過來查看的衛兵找不到你、走回去', look: '「衛兵：查看・」哪一段、「疑心 n%」' },
     backstab: { name: '背刺', final: true, q: 'lab=backstab', what: '繞到衛兵背後，最響的一擊按 <kbd>E</kbd> 放倒；<kbd>B</kbd> 讓衛兵站回去', test: '背後扇形看不看得出「站對了」', look: '扇形亮兩階、面板「ready」' },
     beat:     { name: '節拍試驗場', final: true, q: 'lab=beat', what: '只有鼓。<kbd>1</kbd> 切一圈固定／跟衛兵距離・<kbd>,</kbd> <kbd>.</kbd> 假衛兵距離・<kbd>空白鍵</kbd> 跟著鼓點一下・走動、躲影子會換處境', test: '一圈長度固定好，還是跟衛兵距離變好？哪一種聽久了不煩、又抓得到最響一擊？', look: '「一圈 n 秒」「下一次最響一擊 n 秒」、處境與急度、每一下離拍幾毫秒' },
+    illu:     { name: '無限錯覺：穩鼓與動靜', final: true, q: 'lab=illu', what: '<kbd>D</kbd> <kbd>F</kbd> 踩步、滑鼠管方向。<kbd>1</kbd>～<kbd>4</kbd> 切四種組合・<kbd>5</kbd> 衛兵走開／回來・<kbd>,</kbd> <kbd>.</kbd> 穩鼓放慢／加快', test: '鼓越來越急時，你守不守得住自己的步子？加速該跟著衛兵，還是跟著你自己的動靜？', look: '上方拍點條：上排是踩得到的拍、下排是加速的鼓；下面那條是現在多急、為什麼' },
     walkCmp:  { name: '走法對照', final: true, q: 'lab=walk&step=glide', what: '同一條街、同一名衛兵，<kbd>1</kbd>～<kbd>4</kbd> 切 現行按住走／小衝／P1 步子跟鼓／P2 圈內自己踩（切了從起點重來）', test: '四種走法裡，哪一種走過衛兵時最好玩、又不會太忙？', look: '面板最上面【】框起來的是現在的走法；各踩準幾步、出聲幾步' },
     walkP0:   { name: '走法 P0 現狀', final: true, q: 'lab=walk&step=glide', what: '按住滑著走', test: '現行走法：按住就滑著走', look: '「按住走的步」踩準幾步、出聲幾步' },
     walkP1:   { name: '走法 P1 步子跟著鼓', final: true, q: 'lab=walk&step=stride', what: '按住走，一步落在一個鼓點', test: '步子跟著鼓，手感比現行好嗎', look: '「按住走的步」踩準幾步、出聲幾步' },
@@ -76,7 +77,7 @@
       sheet: 'L0', labs: [['run', 'Mac：Shift 會不會卡鍵'], ['crouch', 'Mac：Option 蹲'], ['listen', 'Mac：空白鍵／觸控板屏息']],
       todo: ['校準單獨頁（只做「跟著敲」，顯示量到的延遲）'] },
     { no: 1, name: '節奏本體', what: '一圈多長、動態循環、最響一擊與掩護窗、DRIVE', why: '第 2～7 層的時機都靠它',
-      labs: [['beat', ''], ['belly', '最響一擊好不好認、第一步能不能踩上'], ['drive', '越來越急：各段夠不夠急'], ['flash', '最響一擊照亮場景']] },
+      labs: [['beat', ''], ['illu', ''], ['belly', '最響一擊好不好認、第一步能不能踩上'], ['drive', '越來越急：各段夠不夠急'], ['flash', '最響一擊照亮場景']] },
     { no: 2, name: '踩拍動作與回饋', what: '走路落拍、衝刺、跑、蹲、屏息、小衝、步子跟鼓', why: '設計題 A（走路手上要不要有事做）還沒定',
       sheet: 'L1', labs: ['walkCmp', 'beatkey', 'walkP1', 'walkP2', 'walkP0', 'listen', 'run', 'crouch'] },
     { no: 3, name: '衛兵感知', what: '感知半徑跟著節奏長大、視野、呼吸聽力、過來查看', why: '玩家知不知道為什麼被聽到',
@@ -100,6 +101,13 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'illu', name: '無限錯覺：穩鼓與動靜', branch: 'claude/project-thread-oxd57u', test: '鼓越來越急該當干擾嗎？加速要跟衛兵，還是跟你自己的動靜？', what: '先試第 2 種。照鼓踩十步，再故意亂按五下，聽鼓有沒有急起來；然後踩準，或躲進右手邊的影子，把它壓下去。遊戲裡按 <kbd>1</kbd>～<kbd>4</kbd> 隨時換；2、4 一開始沒有衛兵，按 <kbd>5</kbd> 叫他回來', look: '哪一種最像在穩住自己？鼓急起來時，你知不知道為什麼',
+      vers: [
+        { k: '2 動靜推動加速', q: FORMAL + '&lab=illu&illu=2', rec: true, note: '先試這個：你越吵，鼓越急' },
+        { k: '4 穩鼓＋動靜', q: FORMAL + '&lab=illu&illu=4', note: '只能踩那條不變速的鼓，你越吵，旁邊的鼓越急' },
+        { k: '3 只踩穩鼓', q: FORMAL + '&lab=illu&illu=3', note: '只能踩不變速的鼓，衛兵越近越急' },
+        { k: '1 現況', q: FORMAL + '&lab=illu&illu=1', note: '所有鼓都能踩，衛兵越近越急' },
+      ] },
     { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '直接從第 2 區開始，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
       vers: [
         { k: '丁 雙手輪流', q: FORMAL + '&gate=hits&startZone=2&keys=duo', rec: true, note: 'F 左腳、滑鼠左鍵右腳' },

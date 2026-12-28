@@ -85,5 +85,6 @@
 
 - `?lab=beat`：`game.beatInfo` 每幀更新：`cycle`（ `'fixed'`／`'dynamic'`）、`dist`（假衛兵距離，公尺）、`tier`／`why`（新節奏現在哪一階與原因）、`highZone`（DRIVE ≥ 0.7 或一圈 < 5 秒）、`T`／`targetT`（一圈實際／目標秒數）、`p`、`cover`（在掩護窗裡）、`hitIn`（下一次最響一擊幾秒後，掩護窗裡＝0）、`beatIn`／`beatPeriod`（下一個低鼓拍）、`driveV`（＝`game.drive`）、`taps`（最近 12 下：`{at, beatMs, beatOk, hitMs, cover}`，毫秒正＝早按）、`stats {n, ok, meanAbsMs}`。
   切換：`game.labBeat({cycle, dist, clearTaps})` 只給要改的欄位；段用 `labDriveSeg(n)`（和 `?lab=drive` 同一組函式）。空白鍵照常送 `beatTap`／`beatTapAt`。
+- `?lab=illu`（12/28 無限錯覺試驗場）：`game.illuInfo` 每幀更新：`steady`（腳步只認穩鼓）、`push`（`'dist'`／`'stir'`）、`div`／`period`（穩鼓間隔）、`guard`、`stir`／`why`（動靜 0～1 與最近一次原因）、`T`、`drive`、`dist`、`n`／`ok`／`recent`（切組合後的踩準統計）。切換：`game.labIllu({steady, push, div, guard})`。拍點：`maskBeats(a, b, game)` 是現在踩得到的拍，`steadyBeats` 是穩鼓；聲音與畫面都從這裡拿。
 - `?lab=walk`：`game.walkMode`（`'glide'`／`'hop'`／`'stride'`／`'manual'`）、`game.labWalkMode(m)` 切走法並從起點重來。
 - 整關（12/14 新節奏，`PACE_MODE 'tier'`）：`game.pace = {tier: 'low'|'mid'|'high'|'top'|'hold', why, cycleGoal, drive, high}` 每幀更新，除錯文字可直接顯示。
