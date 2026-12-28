@@ -170,7 +170,7 @@ public partial class BlindGameLoop
         {
             CrewMember struck = Crew.Followers[Crew.Followers.Count - 1];
             feedback.CrewEaten(struck.transform.position);
-            LoseCrew(struck);
+            LoseCrew(struck, lifted: false);
             sounds.PlayLossChord();
         }
         else

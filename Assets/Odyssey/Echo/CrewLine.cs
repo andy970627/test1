@@ -114,7 +114,8 @@ public class CrewLine : MonoBehaviour
         }
     }
 
-    public void Remove(CrewMember m)
+    /// <param name="lifted">被巨人抓起來吃掉（不是被岩石砸到）。</param>
+    public void Remove(CrewMember m, bool lifted)
     {
         if (m == null)
             return;
@@ -123,7 +124,7 @@ public class CrewLine : MonoBehaviour
         stepTimers.Remove(m);
         lastPositions.Remove(m);
         pantTimers.Remove(m);
-        m.Kill();
+        m.Kill(lifted);
     }
 
     // Positions 每幀重用的清單（巨人大腦每幀呼叫一次，當幀用完）。
@@ -168,6 +169,7 @@ public class CrewLine : MonoBehaviour
             if (helping && FlatV(m.transform.position - goal).magnitude <= HelpArrive)
             {
                 Helpers++;
+                m.Face(Vector3.forward);
                 // 用力推會喘：巨人聽得到，不照亮。
                 pantTimers.TryGetValue(m, out float pant);
                 pant += Time.deltaTime;
