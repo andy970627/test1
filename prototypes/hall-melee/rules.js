@@ -278,7 +278,8 @@
     if (kind === 'off') g.streak = 0;
     else if (kind === 'bash' ? bashed.length : e) g.streak++;      // 沒打到任何人：連珠不變
     g.bestStreak = Math.max(g.bestStreak, g.streak);
-    emit(g, 'thrust', at, { kind, offset: info.offset, streak: g.streak, slot });
+    // 盾撞的偏差從重擊那一拍算起（盾撞窗晚邊會超過半拍，離最近一拍算會變成「早」）
+    emit(g, 'thrust', at, { kind, offset: kind === 'bash' ? at - beatTime(g, bashBarAt(g, at) * K.BAR) : info.offset, streak: g.streak, slot });
 
     if (kind === 'bash') {
       g.bashBar = bashBarAt(g, at);
