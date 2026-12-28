@@ -39,7 +39,7 @@ namespace Odyssey.Core
             {
                 case CyclopsState.Search:
                     // 彎下腰，兩手在人的高度左右掃。
-                    return new(52f, -8f + MathF.Sin(time * 5f) * 40f, 12f, 180f, 20f, 8f, 4f);
+                    return new(52f, -16f + MathF.Sin(time * 5f) * 32f, 12f, 180f, 20f, 8f, 4f);
                 case CyclopsState.Throw:
                 {
                     // 蓄力丟岩石：雙臂舉過頭頂，邊吼；手肘彎著，指尖才不會穿出洞頂。
@@ -60,7 +60,7 @@ namespace Odyssey.Core
                     return new(24f, -10f, 34f, 90f, 12f, 4f, 6f);
                 default:
                     // 聆聽：自然微晃。
-                    return new(4f + MathF.Sin(time * 1.5f) * 4f, -4f, 14f, 0f, 5f, 3f, 2f);
+                    return new(4f + MathF.Sin(time * 1.5f) * 4f, -7f, 14f, 0f, 5f, 3f, 2f);
             }
         }
 

@@ -16,6 +16,10 @@ namespace Odyssey.Core
         /// <summary>坐著睡時髖關節的高度。</summary>
         public const float SeatedHipHeight = 0.44f;
 
+        /// <summary>箭射中頭的範圍（頭的座標，原點在頸部轉軸）。</summary>
+        public static readonly Vector3 HeadHitCenter = new(0f, 0.45f, 0.1f);
+        public const float HeadHitRadius = 0.6f;
+
         /// <summary>踝關節離地多高；腳掌繞著它轉，走路時才能保持水平。</summary>
         public const float AnkleHeight = 0.1f;
 

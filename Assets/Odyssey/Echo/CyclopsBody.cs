@@ -28,6 +28,11 @@ public class CyclopsBody : MonoBehaviour
         PropMeshes.Part(upper, "Torso", PropMeshes.GiantTorso, skin, Vector3.zero, Vector3.one);
 
         head = Joint(upper, "HeadPivot", ToUnity(GiantShapes.Neck));
+        // 彎腰時頭會伸到身體的命中範圍外，箭要另外認得出頭。
+        var headHit = head.gameObject.AddComponent<SphereCollider>();
+        headHit.isTrigger = true;
+        headHit.center = ToUnity(GiantShapes.HeadHitCenter);
+        headHit.radius = GiantShapes.HeadHitRadius;
         PropMeshes.Part(head, "Head", PropMeshes.GiantHead, skin, Vector3.zero, Vector3.one);
         PropMeshes.Part(head, "Mouth", PropMeshes.GiantMouth, OdysseyPalette.Charred, Vector3.zero, Vector3.one);
         PropMeshes.Part(head, "BlindEyeSocket", PropMeshes.GiantEyeSocket, OdysseyPalette.Charred, Vector3.zero, Vector3.one);

@@ -94,6 +94,22 @@ namespace Odyssey.Core.Tests
             AssertOutside(GiantShapes.Torso(), upper, hand, "身體");
         }
 
+        /// <summary>掃手時兩手各掃一邊，不會插進彼此。</summary>
+        [Test]
+        public void Searching_HandsDoNotCross([Values(0f, 0.3141593f, 0.6f, 0.94f)] float time)
+        {
+            var pose = GiantPose.For(CyclopsState.Search, 1f, time);
+            Assert.GreaterOrEqual(Hand(RightForearm(pose, Upper(pose, GiantShapes.HipHeight))).Min(p => p.X), 0f);
+        }
+
+        /// <summary>頭的外形都在箭的命中範圍附近，射到頭不會穿過去。</summary>
+        [Test]
+        public void HeadHitRange_CoversHead()
+        {
+            float farthest = Vertices(GiantShapes.Head()).Max(v => Vector3.Distance(v, GiantShapes.HeadHitCenter));
+            Assert.Less(farthest, GiantShapes.HeadHitRadius + 0.15f);
+        }
+
         /// <summary>舉石時指尖不能穿出洞頂（中央 7 公尺高）。</summary>
         [Test]
         public void Throwing_StaysUnderCeiling([Values(0f, 0.4f, 0.8f, 1.2f)] float elapsed)

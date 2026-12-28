@@ -23,6 +23,8 @@ public class BlindCyclops : MonoBehaviour
     // 演出擺好的姿勢（岸邊坐著、天亮推石），不照大腦的狀態動。
     bool staged;
     bool seated;
+    // 大腦停下後過了多久，用來把停下那一刻的動作做完。
+    float stoppedSeconds;
     AudioSource roar;
     float soundTimer;
 
@@ -185,9 +187,13 @@ public class BlindCyclops : MonoBehaviour
         {
             // 抓到人的那一刻大腦就停了，身體還要把動作做完，不然會定格在半路。
             if (!staged)
-                body.Animate(Brain.State, Brain.StateElapsed, 0f, Time.deltaTime);
+            {
+                stoppedSeconds += Time.deltaTime;
+                body.Animate(Brain.State, Brain.StateElapsed + stoppedSeconds, 0f, Time.deltaTime);
+            }
             return;
         }
+        stoppedSeconds = 0f;
         CyclopsTick tick = Brain.Tick(Time.deltaTime, Flat(player.position), crewPositions());
         Vector3 before = transform.position;
         SyncTransform();
