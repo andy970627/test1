@@ -226,6 +226,7 @@
     st.i = st.segs.indexOf(hv); st.x = mid.x; st.z = mid.z; st.yaw = Math.atan2(-(nx.x - mid.x), -(nx.z - mid.z)); D.V.yaw = st.yaw;
     const base = ren.getPixelRatio(), A3 = D.a3, hulls = []; D.scene.traverse((o) => { if (o.userData && o.userData.a3hull) hulls.push(o); });
     const spots = A3.gpool.map((q) => q.l), pts = A3.pool.map((q) => q.l), vis = (list, n) => list.forEach((l, i) => { l.visible = i < n; });
+    const PT = W.TroyPaint, ps = Object.assign({}, PT && PT.state);   // 帶 ?paint= 開了質感試做才多量一項
     const V = [
       { k: '現在的設定' },
       { k: '解析度降到四分之三', on: () => ren.setPixelRatio(base * .75), off: () => ren.setPixelRatio(base) },
@@ -234,7 +235,7 @@
       { k: '同時亮的燈少四盞', on: () => { vis(spots, spots.length - 2); vis(pts, pts.length - 2); }, off: () => { vis(spots, 99); vis(pts, 99); } },
       { k: '拿掉物件外圍的描邊', on: () => hulls.forEach((h) => { h.visible = false; }), off: () => hulls.forEach((h) => { h.visible = true; }) },
       { k: '現在的設定（再量一次）' },
-    ];
+    ].concat(PT && PT.on ? [{ k: '關掉畫面質感（斑駁、角落壓暗、火星）', on: () => Object.keys(ps).forEach((k) => PT.set(k, false)), off: () => Object.keys(ps).forEach((k) => PT.set(k, ps[k])) }] : []);
     st.ab = { V, i: 0, n: 0, a: [], zone: hv.name, hulls: hulls.length, base }; R.ab = { zone: hv.name, pixelRatio: base, rows: [] };
     if (V[0].on) V[0].on();
   }
