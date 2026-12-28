@@ -100,6 +100,11 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'paint', name: '畫面質感', test: '石頭斑駁、角落壓暗、火星，哪幾項要留', what: '從神殿廣場開始，先站著看神殿和火盆，再照平常的方式走。按 <kbd>1</kbd> 斑駁、<kbd>2</kbd> 角落壓暗、<kbd>3</kbd> 火星各自開關，<kbd>0</kbd> 全部一起', look: '衛兵和藏身的黑影是不是一樣好認；牆面會不會太花',
+      vers: [
+        { k: '三項全開', q: FORMAL + '&gate=hits&startZone=3&paint=1', rec: true, note: '按 1、2、3 隨時切換' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&startZone=3', note: '牆和地是單一顏色' },
+      ] },
     { id: 'startfar', name: '第 2 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 40 秒左右看衛兵走動，再照平常的方式走過這一區', look: '站著看字安不安心；衛兵走遠一點後，這一區會不會太輕鬆',
       vers: [
         { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=2&startfar=1', rec: true, note: '早 4 公尺回頭' },
