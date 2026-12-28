@@ -9,11 +9,14 @@ namespace Odyssey.Core
     public sealed class LegSwing
     {
         const float BlendPerSecond = 6f;
+        // 跟隨的同伴慢走時一頓一頓地移動；停不到這麼久不算停下，腿才不會一直收回去。
+        const float RestSeconds = 0.15f;
 
         readonly float strideMeters;
         readonly float maxDegrees;
         float walked;
         float weight;
+        float still = RestSeconds;
 
         /// <param name="strideMeters">走多遠算一個完整的前後擺。</param>
         /// <param name="maxDegrees">最多擺幾度。</param>
@@ -26,7 +29,8 @@ namespace Odyssey.Core
         /// <param name="movedMeters">這一幀水平移動的距離。</param>
         public void Tick(float movedMeters, float dt)
         {
-            bool walking = movedMeters > 0.05f * dt;
+            still = movedMeters > 0.05f * dt ? 0f : still + dt;
+            bool walking = still < RestSeconds;
             // 只留一圈以內的零頭，整夜走下來精度也不會變差。
             walked = (walked + movedMeters) % strideMeters;
             weight = Math.Clamp(weight + (walking ? BlendPerSecond : -BlendPerSecond) * dt, 0f, 1f);
@@ -37,6 +41,7 @@ namespace Odyssey.Core
         {
             walked = 0f;
             weight = 0f;
+            still = RestSeconds;
         }
 
         /// <param name="phase">0～1；左右腿差 0.5 就是交替。</param>

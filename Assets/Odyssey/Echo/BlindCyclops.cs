@@ -19,6 +19,10 @@ public class BlindCyclops : MonoBehaviour
     Vector3 seat;
     Transform player;
     CyclopsBody body;
+    CapsuleCollider hitBox;
+    // 演出擺好的姿勢（岸邊坐著、天亮推石），不照大腦的狀態動。
+    bool staged;
+    bool seated;
     AudioSource roar;
     float soundTimer;
 
@@ -27,7 +31,7 @@ public class BlindCyclops : MonoBehaviour
     /// <summary>參考電影的巨人比例（規格第 33 節 D）：放大 1.4 倍，約 6 m，頭快碰到洞頂。只是外觀與箭的判定範圍，大腦的距離規則不變。</summary>
     public const float Scale = 1.4f;
 
-    public Vector3 HeadPosition => transform.position + Vector3.up * 3.8f * Scale;
+    public Vector3 HeadPosition => seated ? body.HeadCenter : transform.position + Vector3.up * 3.8f * Scale;
 
     public event Action<FailReason> CaughtPlayer;
     public event Action<int> AteCrew;
@@ -53,7 +57,7 @@ public class BlindCyclops : MonoBehaviour
         body = gameObject.AddComponent<CyclopsBody>();
         body.Build();
         // 只給箭判斷「射中巨人」用的觸發範圍；巨人碰撞仍由 CyclopsBrain 的距離規則決定。跟著整體一起放大。
-        Arrow.AddHitBox(gameObject, Vector3.up * 2.1f, 4.2f, 0.9f);
+        hitBox = Arrow.AddHitBox(gameObject, Vector3.up * 2.1f, 4.2f, 0.9f);
         transform.localScale = Vector3.one * Scale;
 
         var breath = new GameObject("Breath").AddComponent<AudioSource>();
@@ -91,7 +95,8 @@ public class BlindCyclops : MonoBehaviour
         rock = null;
         transform.rotation = Quaternion.identity;
         SyncTransform();
-        body.Stand();
+        Stand();
+        staged = false;
         SetMoonlit(false);
     }
 
@@ -127,18 +132,34 @@ public class BlindCyclops : MonoBehaviour
     {
         PlaceMoonlit(ground, face);
         body.Sit();
+        SetSeated(true);
     }
 
     /// <summary>天亮推回巨石：巨人站在 ground 處，面向 face。</summary>
     public void PlaceStanding(Vector3 ground, Vector3 face)
     {
         PlaceMoonlit(ground, face);
+        Stand();
+    }
+
+    void Stand()
+    {
         body.Stand();
+        SetSeated(false);
+    }
+
+    /// <summary>坐下時箭的命中範圍跟著變矮、往前移（頭垂在膝蓋上方）。</summary>
+    void SetSeated(bool sit)
+    {
+        seated = sit;
+        hitBox.center = sit ? new Vector3(0f, 1.25f, 0.6f) : Vector3.up * 2.1f;
+        hitBox.height = sit ? 2.5f : 4.2f;
     }
 
     void PlaceMoonlit(Vector3 ground, Vector3 face)
     {
         Active = false;
+        staged = true;
         if (rock != null)
             Destroy(rock.gameObject);
         rock = null;
@@ -158,8 +179,15 @@ public class BlindCyclops : MonoBehaviour
 
     void Update()
     {
-        if (!Active || Brain == null)
+        if (Brain == null)
             return;
+        if (!Active)
+        {
+            // 抓到人的那一刻大腦就停了，身體還要把動作做完，不然會定格在半路。
+            if (!staged)
+                body.Animate(Brain.State, Brain.StateElapsed, 0f, Time.deltaTime);
+            return;
+        }
         CyclopsTick tick = Brain.Tick(Time.deltaTime, Flat(player.position), crewPositions());
         Vector3 before = transform.position;
         SyncTransform();

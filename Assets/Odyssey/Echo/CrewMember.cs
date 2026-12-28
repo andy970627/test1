@@ -22,6 +22,8 @@ public class CrewMember : MonoBehaviour
     readonly LegSwing swing = new(StrideMeters, SwingDegrees);
     Transform squat, walk;
     Vector3 lastPosition;
+    Vector3 turnedAt;
+    CapsuleCollider hitBox;
     float risen;
 
     System.Random rng;
@@ -36,7 +38,7 @@ public class CrewMember : MonoBehaviour
     {
         rng = new System.Random(seed);
         BuildBody();
-        Arrow.AddHitBox(gameObject, Vector3.up * 0.6f, 1.2f, 0.35f);
+        hitBox = Arrow.AddHitBox(gameObject, Vector3.up * 0.6f, 1.2f, 0.35f);
         voice = gameObject.AddComponent<AudioSource>();
         voice.clip = ProceduralAudio.Gasp();
         voice.spatialBlend = 1f;
@@ -48,7 +50,7 @@ public class CrewMember : MonoBehaviour
 
         transform.position = Ground(hidePos);
         transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
-        lastPosition = transform.position;
+        lastPosition = turnedAt = transform.position;
         Current = Mode.Hiding;
         nextWhimper = Time.time + Range(MinWhimper, MaxWhimper);
     }
@@ -59,12 +61,19 @@ public class CrewMember : MonoBehaviour
     /// <summary>移到隊伍裡的位置（貼地、面向前進方向）。</summary>
     public void MoveTo(Vector3 p)
     {
-        Vector3 to = p - transform.position;
-        to.y = 0f;
         transform.position = Ground(p);
+        // 走滿 1 公分才轉向；用累積的距離，畫面更新再快也轉得到。
+        Vector3 to = p - turnedAt;
+        to.y = 0f;
         if (to.sqrMagnitude > 1e-4f)
+        {
             transform.rotation = Quaternion.LookRotation(to);
+            turnedAt = p;
+        }
     }
+
+    /// <summary>站定推石時面向石頭。</summary>
+    public void Face(Vector3 direction) => transform.rotation = Quaternion.LookRotation(direction);
 
     /// <param name="lifted">被巨人抓起來吃掉；false 是被岩石砸到。</param>
     public void Kill(bool lifted)
@@ -72,6 +81,7 @@ public class CrewMember : MonoBehaviour
         if (dying)
             return;
         dying = true;
+        hitBox.enabled = false;
         StartCoroutine(lifted ? LiftAndVanish() : FallAndVanish());
     }
 
@@ -85,6 +95,13 @@ public class CrewMember : MonoBehaviour
         voice.pitch = Range(0.9f, 1.1f);
         voice.Play();
         SoundBus.Emit(SoundKind.Whimper, transform.position + Vector3.up * 0.6f);
+    }
+
+    /// <summary>消失的動作做到一半就換場時，協程會中斷；直接清掉，不留在半空。</summary>
+    void OnDisable()
+    {
+        if (dying)
+            Destroy(gameObject);
     }
 
     /// <summary>被拉起來：腳離地、兩腿亂踢，拉到半空就不見。</summary>

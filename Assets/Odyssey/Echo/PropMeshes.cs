@@ -54,6 +54,7 @@ public static class PropMeshes
         : Get("GiantForearmR", GiantShapes.Forearm);
     public static Mesh GiantThigh => Get("GiantThigh", GiantShapes.Thigh);
     public static Mesh GiantShin => Get("GiantShin", GiantShapes.Shin);
+    public static Mesh GiantFoot => Get("GiantFoot", GiantShapes.Foot);
     public static Mesh CrewSquatTunic => Get("CrewSquatTunic", CrewShapes.SquatTunic);
     public static Mesh CrewSquatSkin => Get("CrewSquatSkin", CrewShapes.SquatSkin);
     public static Mesh CrewSquatHair => Get("CrewSquatHair", CrewShapes.SquatHair);

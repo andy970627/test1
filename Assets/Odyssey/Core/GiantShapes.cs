@@ -14,7 +14,10 @@ namespace Odyssey.Core
         public const float HipHeight = 1.65f, HipSide = 0.45f, ThighLength = 0.82f, ShinLength = HipHeight - ThighLength;
 
         /// <summary>坐著睡時髖關節的高度。</summary>
-        public const float SeatedHipHeight = 0.47f;
+        public const float SeatedHipHeight = 0.44f;
+
+        /// <summary>踝關節離地多高；腳掌繞著它轉，走路時才能保持水平。</summary>
+        public const float AnkleHeight = 0.1f;
 
         /// <summary>肩關節、頸關節（上半身的座標，原點在兩髖中間）。</summary>
         public static readonly Vector3 Shoulder = new(0.96f, 1.36f, -0.04f);
@@ -106,18 +109,26 @@ namespace Odyssey.Core
             new(new(0f, -ThighLength, 0.02f), 0.22f, 0.23f), new(new(0f, -ThighLength - 0.12f, 0.02f), 0.14f, 0.15f),
         }, 8, Vector3.UnitX);
 
-        /// <summary>小腿加腳掌（原點在膝）：腳掌是一塊扁方，前端是五根腳趾的寬度。</summary>
-        public static LowPolyShape Shin() => LowPolyShape.Merge(
-            LowPolyShape.Sweep(new LowPolyShape.Station[]
-            {
-                new(new(0f, 0.12f, 0f), 0.13f, 0.14f), new(new(0f, -0.02f, 0.02f), 0.23f, 0.24f), new(new(0f, -0.3f, -0.04f), 0.23f, 0.25f),
-                new(new(0f, -0.62f, 0f), 0.15f, 0.16f), new(new(0f, -ShinLength + 0.06f, 0f), 0.17f, 0.18f),
-            }, 8, Vector3.UnitX),
-            LowPolyShape.Sweep(new LowPolyShape.Station[]
-            {
-                new(new(0f, -ShinLength + 0.09f, -0.24f), 0.15f, 0.09f), new(new(0f, -ShinLength + 0.12f, 0f), 0.2f, 0.12f),
-                new(new(0f, -ShinLength + 0.09f, 0.28f), 0.25f, 0.09f), new(new(0f, -ShinLength + 0.06f, 0.5f), 0.22f, 0.06f),
-            }, 4, Vector3.UnitX));
+        /// <summary>小腿（原點在膝）。</summary>
+        public static LowPolyShape Shin() => LowPolyShape.Sweep(new LowPolyShape.Station[]
+        {
+            new(new(0f, 0.12f, 0f), 0.13f, 0.14f), new(new(0f, -0.02f, 0.02f), 0.23f, 0.24f), new(new(0f, -0.3f, -0.04f), 0.23f, 0.25f),
+            new(new(0f, -0.6f, 0f), 0.15f, 0.16f), new(new(0f, -ShinLength + AnkleHeight, 0f), 0.14f, 0.14f),
+        }, 8, Vector3.UnitX);
+
+        /// <summary>腳掌（原點在踝）：一塊扁方，前端是五根腳趾的寬度。</summary>
+        public static LowPolyShape Foot() => LowPolyShape.Sweep(new LowPolyShape.Station[]
+        {
+            new(new(0f, 0.09f - AnkleHeight, -0.24f), 0.15f, 0.09f), new(new(0f, 0.13f - AnkleHeight, 0f), 0.2f, 0.13f),
+            new(new(0f, 0.09f - AnkleHeight, 0.28f), 0.25f, 0.09f), new(new(0f, 0.06f - AnkleHeight, 0.5f), 0.22f, 0.06f),
+        }, 4, Vector3.UnitX);
+
+        /// <summary>腳掌踩平時，髖關節比腳底高多少（大腿往前抬、膝蓋彎的角度）。</summary>
+        public static float HipAboveSole(float forward, float knee)
+        {
+            const float Rad = MathF.PI / 180f;
+            return ThighLength * MathF.Cos(forward * Rad) + (ShinLength - AnkleHeight) * MathF.Cos((forward - knee) * Rad) + AnkleHeight;
+        }
 
         static LowPolyShape Lump(int seed, int detail, Vector3 center, Vector3 half, float bumpiness) =>
             LowPolyShape.Rock(seed, detail, bumpiness).Warped(p => center + p * 2f * half);

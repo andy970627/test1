@@ -38,7 +38,7 @@ namespace Odyssey.Core.Tests
             Assert.AreEqual(-SheepShapes.HipHeight, Axis(SheepShapes.Leg(), 1).Min(), 0.01f);
 
         /// <summary>點在封閉外形裡面嗎：各三角形張開的立體角加起來，裡面是 4π、外面是 0。</summary>
-        static bool Inside(LowPolyShape shape, Vector3 p)
+        internal static bool Inside(LowPolyShape shape, Vector3 p)
         {
             var c = shape.Coordinates;
             double sum = 0;

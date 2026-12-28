@@ -21,6 +21,7 @@ namespace Odyssey.Core.Tests
             yield return Case("巨人前臂", GiantShapes.Forearm());
             yield return Case("巨人大腿", GiantShapes.Thigh());
             yield return Case("巨人小腿", GiantShapes.Shin());
+            yield return Case("巨人腳掌", GiantShapes.Foot());
             yield return Case("同伴蹲袍", CrewShapes.SquatTunic());
             yield return Case("同伴蹲身", CrewShapes.SquatSkin());
             yield return Case("同伴蹲髮", CrewShapes.SquatHair());
@@ -78,21 +79,77 @@ namespace Odyssey.Core.Tests
             Assert.That(1.4f * RightForearm(pose, Upper(pose, GiantShapes.HipHeight)).Point(Palm).Y, Is.InRange(0.8f, 2.2f));
         }
 
+        /// <summary>吃和禱告時手貼近臉和胸口，但不能插進頭、下顎或身體；兩手也不交叉。</summary>
         [Test]
-        public void Shin_ReachesTheGround() =>
-            Assert.AreEqual(-GiantShapes.ShinLength, Vertices(GiantShapes.Shin()).Min(v => v.Y), 0.02f);
+        public void Hands_DoNotPierceBody([Values(CyclopsState.Eat, CyclopsState.Pray)] CyclopsState state, [Values(0f, 0.125f, 0.25f, 0.375f)] float time)
+        {
+            var pose = GiantPose.For(state, 1f, time);
+            var upper = Upper(pose, GiantShapes.HipHeight);
+            var head = Joint(upper, GiantShapes.Neck, HandsLayout.Euler(pose.Nod, 0f, 0f));
+            var jaw = Joint(head, GiantShapes.JawHinge, HandsLayout.Euler(System.Math.Max(0f, pose.Jaw), 0f, 0f));
+            var hand = Hand(RightForearm(pose, upper));
+            Assert.GreaterOrEqual(hand.Min(p => p.X), 0f, "過了中線，會和另一隻手穿在一起");
+            AssertOutside(GiantShapes.Head(), head, hand, "頭");
+            AssertOutside(GiantShapes.Jaw(), jaw, hand, "下顎");
+            AssertOutside(GiantShapes.Torso(), upper, hand, "身體");
+        }
 
-        /// <summary>坐著睡：腳跟碰到地、屁股貼地，手也沒有插進地裡。</summary>
+        /// <summary>舉石時指尖不能穿出洞頂（中央 7 公尺高）。</summary>
+        [Test]
+        public void Throwing_StaysUnderCeiling([Values(0f, 0.4f, 0.8f, 1.2f)] float elapsed)
+        {
+            var pose = GiantPose.For(CyclopsState.Throw, elapsed, 0f);
+            Assert.Less(1.4f * Hand(RightForearm(pose, Upper(pose, GiantShapes.HipHeight))).Max(p => p.Y), 6.95f);
+        }
+
+        static List<Vector3> Hand(Placement forearm) => Vertices(GiantShapes.Forearm()).Where(v => v.Y < -0.7f).Select(forearm.Point).ToList();
+
+        static void AssertOutside(LowPolyShape shape, Placement at, List<Vector3> points, string name)
+        {
+            var back = Quaternion.Conjugate(at.Rotation);
+            Assert.AreEqual(0, points.Count(p => SheepShapesTests.Inside(shape, Vector3.Transform(p - at.Position, back))), name);
+        }
+
+        [Test]
+        public void Foot_SoleIsBelowAnkle() =>
+            Assert.AreEqual(-GiantShapes.AnkleHeight, Vertices(GiantShapes.Foot()).Min(v => v.Y), 0.01f);
+
+        /// <summary>站直時髖關節的高度要和腿長對得上。</summary>
+        [Test]
+        public void StandingHip_MatchesLegLength() => Assert.AreEqual(GiantShapes.HipHeight, GiantShapes.HipAboveSole(0f, 0f), 0.001f);
+
+        /// <summary>坐著睡：腳底和屁股貼地，手擱在膝蓋上、沒有插進腿裡。</summary>
         [Test]
         public void Asleep_SitsOnTheGround()
         {
-            var hip = new Placement(new(GiantShapes.HipSide, GiantShapes.SeatedHipHeight, 0f), HandsLayout.Euler(-GiantPose.SeatedThigh, 0f, 0f));
-            var knee = Joint(hip, new(0f, -GiantShapes.ThighLength, 0f), HandsLayout.Euler(GiantPose.SeatedKnee, 0f, 0f));
-            Assert.That(Vertices(GiantShapes.Shin()).Min(v => knee.Point(v).Y), Is.InRange(-0.12f, 0.08f), "腳");
+            Assert.AreEqual(GiantShapes.SeatedHipHeight, GiantShapes.HipAboveSole(GiantPose.SeatedThigh, GiantPose.SeatedKnee), 0.02f, "腳");
             var upper = Upper(GiantPose.Asleep, GiantShapes.SeatedHipHeight);
             Assert.That(Vertices(GiantShapes.Torso()).Min(v => upper.Point(v).Y), Is.InRange(-0.15f, 0.1f), "屁股");
+
+            var thigh = new Placement(new(GiantShapes.HipSide, GiantShapes.SeatedHipHeight, 0f), HandsLayout.Euler(-GiantPose.SeatedThigh, 0f, 0f));
+            var shin = Joint(thigh, new(0f, -GiantShapes.ThighLength, 0f), HandsLayout.Euler(GiantPose.SeatedKnee, 0f, 0f));
             var forearm = RightForearm(GiantPose.Asleep, upper);
-            Assert.Greater(Vertices(GiantShapes.Forearm()).Min(v => forearm.Point(v).Y), 0f, "手");
+            Assert.Less(Vector3.Distance(forearm.Point(Palm), shin.Position), 0.5f, "手離膝蓋太遠");
+            AssertOutside(GiantShapes.Thigh(), thigh, Hand(forearm), "大腿");
+            AssertOutside(GiantShapes.Shin(), shin, Hand(forearm), "小腿");
+        }
+
+        /// <summary>慢走的同伴一頓一頓地移動，腿仍要擺得開；真的停下才收回。</summary>
+        [Test]
+        public void LegSwing_KeepsGoingThroughShortPauses()
+        {
+            const float dt = 1f / 60f;
+            var swing = new LegSwing(1.3f, 26f);
+            float widest = 0f;
+            for (int i = 0; i < 240; i++)
+            {
+                swing.Tick(i % 8 < 4 ? 1.8f * dt : 0f, dt);
+                widest = System.Math.Max(widest, System.Math.Abs(swing.Degrees(0f)));
+            }
+            Assert.Greater(widest, 23f);
+            for (int i = 0; i < 30; i++)
+                swing.Tick(0f, dt);
+            Assert.AreEqual(0f, swing.Degrees(0.25f), 0.01f);
         }
 
         // ── 同伴 ──────────────────────────────────────────────

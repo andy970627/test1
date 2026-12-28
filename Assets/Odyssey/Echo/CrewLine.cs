@@ -169,6 +169,7 @@ public class CrewLine : MonoBehaviour
             if (helping && FlatV(m.transform.position - goal).magnitude <= HelpArrive)
             {
                 Helpers++;
+                m.Face(Vector3.forward);
                 // 用力推會喘：巨人聽得到，不照亮。
                 pantTimers.TryGetValue(m, out float pant);
                 pant += Time.deltaTime;

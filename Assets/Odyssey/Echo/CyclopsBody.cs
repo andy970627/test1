@@ -13,10 +13,13 @@ public class CyclopsBody : MonoBehaviour
     const float KneeLift = 1.6f;
     const float PoseBlendPerSecond = 12f;
 
-    readonly Transform[] thighs = new Transform[2], shins = new Transform[2], arms = new Transform[2], forearms = new Transform[2];
+    readonly Transform[] thighs = new Transform[2], shins = new Transform[2], feet = new Transform[2], arms = new Transform[2], forearms = new Transform[2];
     readonly LegSwing swing = new(StrideMeters, SwingDegrees);
     Transform upper, head, jaw;
     GiantPose pose;
+
+    /// <summary>頭的中心，會跟著姿勢動。</summary>
+    public Vector3 HeadCenter => head.TransformPoint(Vector3.up * 0.5f);
 
     public void Build()
     {
@@ -42,6 +45,7 @@ public class CyclopsBody : MonoBehaviour
             thighs[i] = Joint(transform, "Leg", new Vector3(side * GiantShapes.HipSide, GiantShapes.HipHeight, 0f));
             PropMeshes.Part(thighs[i], "Thigh", PropMeshes.GiantThigh, skin, Vector3.zero, Vector3.one);
             shins[i] = PropMeshes.Part(thighs[i], "Shin", PropMeshes.GiantShin, skin, Vector3.down * GiantShapes.ThighLength, Vector3.one);
+            feet[i] = PropMeshes.Part(shins[i], "Foot", PropMeshes.GiantFoot, skin, Vector3.down * (GiantShapes.ShinLength - GiantShapes.AnkleHeight), Vector3.one);
         }
         Stand();
     }
@@ -90,15 +94,17 @@ public class CyclopsBody : MonoBehaviour
 
     void ApplyLegs()
     {
-        float spread = swing.Degrees(0f);
-        // 腿張開時髖會低一點，撐地的那隻腳才留在地上。
-        SetHips(GiantShapes.HipHeight * Mathf.Cos(spread * Mathf.Deg2Rad));
+        float hips = 0f;
         for (int i = 0; i < 2; i++)
         {
             float phase = i * 0.5f;
             // 往前跨的那條腿才彎膝。
-            SetLeg(i, swing.Degrees(phase), KneeLift * Mathf.Max(0f, swing.Degrees(phase + 0.25f)));
+            float forward = swing.Degrees(phase), knee = KneeLift * Mathf.Max(0f, swing.Degrees(phase + 0.25f));
+            SetLeg(i, forward, knee);
+            // 髖的高度看撐地的那條腿，那隻腳才剛好踩在地上，另一隻離地。
+            hips = Mathf.Max(hips, GiantShapes.HipAboveSole(forward, knee));
         }
+        SetHips(hips);
     }
 
     void SetHips(float height)
@@ -112,6 +118,7 @@ public class CyclopsBody : MonoBehaviour
     {
         thighs[i].localRotation = Quaternion.Euler(-forward, 0f, 0f);
         shins[i].localRotation = Quaternion.Euler(knee, 0f, 0f);
+        feet[i].localRotation = Quaternion.Euler(forward - knee, 0f, 0f);
     }
 
     static Transform Joint(Transform parent, string name, Vector3 at)

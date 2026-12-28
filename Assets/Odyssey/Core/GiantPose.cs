@@ -29,7 +29,7 @@ namespace Odyssey.Core
         public const float SeatedThigh = 108f, SeatedKnee = 72f;
 
         /// <summary>坐著睡：上身前傾、頭垂下、手搭在膝上。</summary>
-        public static readonly GiantPose Asleep = new(80f, 30f, 38f, 180f, 26f, 30f, 6f);
+        public static readonly GiantPose Asleep = new(-8f, 21f, 126f, 180f, 26f, 30f, 6f);
 
         /// <param name="elapsed">進入這個狀態多久。</param>
         /// <param name="time">一直往前走的時間（晃動用）。</param>
@@ -42,19 +42,19 @@ namespace Odyssey.Core
                     return new(52f, -8f + MathF.Sin(time * 5f) * 40f, 12f, 180f, 20f, 8f, 4f);
                 case CyclopsState.Throw:
                 {
-                    // 蓄力丟岩石：雙臂舉過頭頂，邊吼。
+                    // 蓄力丟岩石：雙臂舉過頭頂，邊吼；手肘彎著，指尖才不會穿出洞頂。
                     float t = Math.Clamp(elapsed / CyclopsBrain.WindupSeconds, 0f, 1f);
-                    return new(10f + 145f * t, 12f, 20f + 25f * t, 0f, -10f * t, -8f * t, 30f);
+                    return new(10f + 115f * t, 12f, 20f + 60f * t, 0f, -10f * t, -8f * t, 30f);
                 }
                 case CyclopsState.Pray:
                 {
                     // 向波塞頓禱告：雙手按在胸口微微顫抖，仰頭。
                     float tremble = MathF.Sin(time * 20f) * 2f;
-                    return new(14f + tremble, 48f, 112f, 0f, 0f, -16f, 8f + 5f * MathF.Sin(time * 4f));
+                    return new(20f + tremble, 40f, 112f, -30f, 0f, -16f, 8f + 5f * MathF.Sin(time * 4f));
                 }
                 case CyclopsState.Eat:
                     // 手捧到嘴前，下顎一秒嚼兩下（和嚼食聲同拍）。
-                    return new(42f, 52f, 112f, 0f, 6f, 10f, 12f + 12f * MathF.Sin(time * 4f * MathF.PI));
+                    return new(41f, 42f, 110f, -60f, 6f, 10f, 12f + 12f * MathF.Sin(time * 4f * MathF.PI));
                 case CyclopsState.Guard:
                     // 守石：手低垂張開，隨時要抓。
                     return new(24f, -10f, 34f, 90f, 12f, 4f, 6f);

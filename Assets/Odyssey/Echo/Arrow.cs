@@ -54,13 +54,14 @@ public class Arrow : MonoBehaviour
     }
 
     /// <summary>給羊、同伴、巨人加一個只讓箭判斷「射中」的觸發範圍（不影響其他碰撞）。</summary>
-    public static void AddHitBox(GameObject target, Vector3 center, float height, float radius)
+    public static CapsuleCollider AddHitBox(GameObject target, Vector3 center, float height, float radius)
     {
         var box = target.AddComponent<CapsuleCollider>();
         box.isTrigger = true;
         box.center = center;
         box.height = height;
         box.radius = radius;
+        return box;
     }
 
     /// <summary>停下來且伸手搆得到（不是釘在高處的牆上）。</summary>
