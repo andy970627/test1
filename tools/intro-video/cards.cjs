@@ -11,7 +11,7 @@ const cards = {
   t7: [TOP, L('正面，他看得見。')], t8: [TOP, L('最響的一擊，蓋得住奔跑。')],
   end: [MID, L('木馬之夜', 200) + L('製作：陳宏恩', 92) + L('可玩網址（待填）', 92) + `<div style="font-size:34px;margin-top:70px;opacity:.75">拍點線為影片說明用，遊戲中沒有這條線。</div>`],
 };
-for (const [k, t] of Object.entries({ c1: '占位｜城門鐵件還會改色', s08: '占位｜石柱、衛兵路線還會改', s10: '占位｜石柱還會改', n3: '占位｜城門鐵件還會改色' })) cards['ph_' + k] = ['left:60px;right:auto;bottom:70px;', `<div style="font-size:38px;background:#160a05;padding:10px 24px;border:3px solid #efe3c8">${t}</div>`];
+for (const [k, t] of Object.entries({ n3: '占位｜敲門的節奏還沒定' })) cards['ph_' + k] = ['left:60px;right:auto;bottom:70px;', `<div style="font-size:38px;background:#160a05;padding:10px 24px;border:3px solid #efe3c8">${t}</div>`];
 (async () => { fs.mkdirSync(out, { recursive: true }); const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
   fs.writeFileSync(out + '/_.html', `${css.map(f => `<link rel=stylesheet href="file://${f}">`).join('')}<style>body{margin:0;background:transparent}#c{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:14px;font-family:"Noto Sans TC";font-weight:900;color:#f6ecd4;line-height:1.22;letter-spacing:.03em;text-shadow:0 0 26px #120602,0 0 12px #120602,0 4px 8px #120602;white-space:nowrap}</style><div id=c></div>`);
   await p.goto('file://' + path.resolve(out, '_.html'));

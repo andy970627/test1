@@ -1,7 +1,7 @@
 // 1月8日 介紹影片（75 秒字卡版）的鏡頭。錄影台沿用 ../promo-v1；鏡頭寫法也相同。
 //   全部用預設走法（左右腳踩拍）。q 參數、setup、until、drive 的意思見 ../promo-v1/shots.cjs。
 //   hold：成片會用到的長度；len：實際錄的長度（頭尾各留 1.5 秒，另外多 3 秒給之後的旁白版）。
-//   draft：畫面還會改（石柱、城門鐵件），只錄低解析度占位。
+//   draft：還會改，只錄低解析度占位。
 const old = require('../promo-v1/shots.cjs').shots;
 
 // 踩一步：on＝等鼓響那一刻踩；off＝踩在兩下鼓的正中間。S.n 踩了幾步，S.last 上一步的時間。
@@ -61,11 +61,17 @@ module.exports = { H, shots: {
   s14r: { q: 'startZone=6', hold: 6, len: 10, setup: g => { put(g, 67, 13.9, -2.2); }, until: g => g.cycle.p > .8 && g.cycle.p < .82, drive: (g, D) => { turn(lookAt(g, 74, 16.4), .05); pitch(-.05); if (!window.__rec) return {}; const m = go(g, 71, 16.6); return g.cycle.blind && !S.d ? (S.d = 1, { mx: m.mx, mz: m.mz, dash: true }) : g.cycle.blind ? { mx: m.mx, mz: m.mz, run: true } : { breath: true }; } },
   c2: { ...old.c2, hold: 5, len: 11 },
   // 城門三擊：只有最響那一下敲門閂才不會被聽見，一輪鼓敲一下。gN＝第 N 下（前幾下在開拍前先敲好）
-  ...Object.fromEntries([1, 2, 3].map(N => ['n3' + 'abc'[N - 1], { q: 'startZone=7&gate=hits', draft: '城門鐵箍要改色', hold: N < 3 ? 1.5 : 5, len: N < 3 ? 4 : 9, nth: N,
+  ...Object.fromEntries([1, 2, 3].map(N => ['n3' + 'abc'[N - 1], { q: 'startZone=7&gate=hits', draft: '節奏還沒定', hold: N < 3 ? 1.5 : 5, len: N < 3 ? 4 : 9, nth: N,
     setup: g => { put(g, 87.08, 15.25, -1.5708); },
     until: 'g => g.gate.hits === ' + (N - 1) + ' && g.cycle.p > .86 && g.cycle.p < .9', drive: gate, ...(N === 3 ? { view: (c, g) => { const k = Math.min(1, Math.max(0, (window.__t - (window.S.t9 = window.S.t9 || window.__t)) / 8)); c.position.set(84.6 + .9 * k, 1.8, 15.6 - .3 * k); c.lookAt(89.9, 2.1, 15); } } : {}) }])),
-  // 以下畫面還會改，先放占位
-  c1: { ...old.c1, draft: '城門鐵箍要改色', hold: 5, len: 8 },
-  s08: { ...old.s08, draft: '神殿石柱、衛兵路線', hold: 5, len: 7 },
-  s10: { ...old.s10, draft: '神殿石柱', hold: 2, len: 5 },
+  // 石柱、台座與城門鐵件用 A1 定案版（feat-stone.js）
+  c1: { ...old.c1, hold: 5, len: 8 },
+  // 跟在火把衛兵背後：每一步都踩在鼓上，離他 3 公尺以上，整段不被發現
+  s08: { ...old.s08, q: 'startZone=3', hold: 5, len: 8, drive: (g, D) => { const q = Q(g, 'g3a'); S.px = S.cx; S.cx = q.x; if (!window.__rec) return {};
+    turn(lookAt(g, q.x + .3, q.z), .05); pitch(-.03); const m = go(g, 32, 9.9); return q.x - g.player.x > 3 ? step1(g, m, { gap: .5 }) : { breath: true }; } },
+  // 站在衛兵背後，一秒多後踩歪一步：衛兵當下轉頭（鼓夠急的時候，一步出聲就會被發現）
+  s10: { ...old.s10, hold: 2, len: 5, until: g => { const q = Q(g, 'g3b'), ok = q.x < 30.5 && q.x > 28 && S.px > q.x && g.cycle.p > .55 && g.cycle.p < .62; S.px = q.x; return ok; }, drive: (g, D) => { const q = Q(g, 'g3b'); S.px = S.cx; S.cx = q.x; if (!window.__rec) return {}; const s = sec();
+    if (s < .02) { put(g, q.x + 1.8, 20, null); D.V.yaw = lookAt(g, q.x, q.z); }
+    turn(lookAt(g, q.x, q.z), .1); pitch(-.03);
+    return s < 1.5 || q.state !== 'patrol' ? { breath: true } : step1(g, go(g, q.x, q.z), { gap: .5, off: true }); } },
 } };
