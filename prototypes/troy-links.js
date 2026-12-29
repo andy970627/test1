@@ -100,6 +100,11 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'jan8', name: '1月8日 交件候選版', test: '拿來當最後交的版本，還缺什麼、哪裡不順', what: '從這一區玩到過關一次', look: '第 3、5 區的石柱；放著不動不會自己回大廳',
+      vers: [
+        { k: '候選版', q: 'pack=jan8&startZone=3', rec: true, note: '這裡直接從第 3 區開始，要從大廳開始就開同一站的 jan8.html；班展版加上直溝石柱，沒有「沒人玩自動回大廳」' },
+        { k: '同一版，石柱用以前的', q: 'pack=jan8&stone=old&startZone=3', note: '只差石柱、台座和城門鐵件' }
+      ] },
     { id: 'expo', name: '班展版（12月27～29日）', test: '現場直接能玩：手把和鍵盤都行，沒人玩會自己回大廳', what: '玩一輪；手把和鍵盤交替用，看提示有沒有跟著換；放著 70 秒看會不會回大廳', look: '每個畫面的鍵名都和你手上用的一樣；第二位從頭教起',
       vers: [
         { k: '班展版（正式設定）', q: 'pack=expo&startZone=1', rec: true, note: '這裡直接從木馬裡開始；現場用的固定連結是同一站的 expo.html，會從大廳開始；第一次要先點一下滑鼠，聲音才會開' },

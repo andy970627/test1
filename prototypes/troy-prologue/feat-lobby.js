@@ -177,7 +177,7 @@
       const hide = () => { closeP(); root.hidden = true; stopStills(); try { fly.pause(); } catch (e) {} };
 
       // 展場：滑鼠在火把上真的移了一小段才跟著選（回到大廳時游標剛好停在某支火把上，不能替下一位選走）；其他版本照舊，一移進去就選
-      let clicked = false, slid = 0; const booth = host.query.get('booth') === '1';
+      let clicked = false, slid = 0; const booth = /^1$|\bnext\b/.test(host.query.get('booth') || '');
       ts.forEach((t, i) => {
         t.addEventListener('mouseenter', () => { slid = 0; if (!booth && !busy) sel(i); });
         if (booth) t.addEventListener('mousemove', e => { slid += Math.abs(e.movementX) + Math.abs(e.movementY); if (!busy && i !== cur && slid > 8) sel(i); });

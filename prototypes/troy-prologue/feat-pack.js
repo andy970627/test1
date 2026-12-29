@@ -15,19 +15,22 @@
   // 12/25 班展版（12月27～29日）：?pack=expo，或直接開 ../expo.html。全部融合＋大字、新手教學、起點衛兵站遠、手把、展場模式；沒有換版按鈕，也不列在上面的切換表。
   //   換鼓聲只改 EXPO.drum 一格：'' 現在的鼓，'1' 大皮鼓、'2' 遠處祭鼓、'3' 木身鼓、'4' 放大的框鼓（使用者選好才填）；撥弦同理改 lyre。
   const EXPO = { ...PACKS.all.q, map: 'final', art: '3', gate: 'hits', aid: 'on', clean: '1', read: '1', newbie: '1', startfar: '1', pad: '1', booth: '1', keycap: '1', quiet: '1', drum: '', lyre: '' };
+  // 12/29 1月8日交件候選版：?pack=jan8，或直接開 ../jan8.html。內容和班展版一樣，展場行為只留三項（收起測試鍵、不出快問、不讓螢幕關掉）；
+  //   沒人玩回大廳（idle）、換下一位歸零（next）不開，等使用者決定。直溝石柱是預設，不用寫。踩拍方向、選單面板、畫面質感還沒定，沒放。
+  const JAN8 = { ...EXPO, booth: 'keys,ask,wake' };
   /** 補好開關的網址參數；沒帶 pack 或名稱不認得就回 null。 */
   function apply(search) {
-    const q = new URLSearchParams(search), P = q.get('pack') === 'expo' ? { q: EXPO } : PACKS[q.get('pack')];
+    const q = new URLSearchParams(search), P = q.get('pack') === 'expo' ? { q: EXPO } : q.get('pack') === 'jan8' ? { q: JAN8 } : PACKS[q.get('pack')];
     if (!P) return null;
     for (const k of Object.keys(P.q)) if (!q.has(k) && P.q[k] !== '') q.set(k, P.q[k]);
     return '?' + q.toString();
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { PACKS, EXPO, apply }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { PACKS, EXPO, JAN8, apply }; return; }
   const next = apply(location.search);
   if (!next) return;
   if (next !== location.search) history.replaceState(history.state, '', next + location.hash);
   const cur = new URLSearchParams(next).get('pack');
-  if (cur === 'expo') return;                        // 班展版沒有換版按鈕
+  if (cur === 'expo' || cur === 'jan8') return;      // 班展版、交件候選版沒有換版按鈕
 
   /** 換版的網址：地圖與美術照舊，這一版自己的開關全部換掉；人已經離開木馬就從同一段開始，還在大廳或腹中就從頭。 */
   function hrefOf(k) {
