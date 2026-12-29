@@ -327,6 +327,9 @@
     FAIL_BACK: 0.3,            // 離開失敗（按 R 重來）後回到原音量的時間（秒）
     FAIL_CUE_GAIN: 0.32,       // 被抓那一聲的音量（原本約 1；0.32 ≈ −10 dB）
     FAIL_LIMIT_DB: -12,        // 被抓那一聲的限制器門檻（dBFS）
+    // 被抓那一聲用哪一版（12/23 試聽，暫停時「試看試聽素材」第 17 項；選定前維持 'bell'）：
+    //   'bell' 現行，重擊加警鐘｜'grab' 一把抓住｜'drumstop' 鼓聲斷掉｜'horn' 號角傳開
+    CAUGHT_MODE: 'bell',
     // 背刺定格（docs/design/2026-12-01-backstab.md 做法乙）：放倒成功時鼓聲悶一下再回來；只動濾波與增益，不停鼓、不動時鐘。都是【假設】
     KILL_LP: 450,              // 悶的時候只留這以下（Hz）
     KILL_DB: -8,               // 悶的時候再壓低多少（dB）
@@ -2655,6 +2658,29 @@
     }
 
     // ---------- 音效 ----------
+    // 被抓那一聲的試聽版（CAUGHT_MODE）：都走 failCueBus（同一個音量與限制器），最響不超過現行
+    var CAUGHT = {
+      grab: function (t, out) {           // 一把抓住：拉到布、手甲撞上、一口氣突然斷掉；全是貼身的小聲音，沒有鐘也沒有低音轟
+        noise(out, t, 'bandpass', 1700, 0.8, 1.0, 0.012, 0.14);
+        tone(out, t + 0.03, 'sine', 125, 72, 0.1, 0.8, 0.005, 0.2);
+        noise(out, t + 0.03, 'lowpass', 480, 0.8, 0.75, 0.004, 0.1);
+        tone(out, t + 0.05, 'sine', 1240, 0, 0, 0.2, 0.002, 0.16); tone(out, t + 0.05, 'sine', 1890, 0, 0, 0.12, 0.002, 0.11);
+        noise(out, t + 0.17, 'bandpass', 1050, 0.9, 1.0, 0.05, 0.22);
+        noise(out, t + 0.5, 'bandpass', 1500, 2.2, 0.95, 0.13, 0.03);
+      },
+      drumstop: function (t, out) {       // 鼓聲斷掉：同一種鼓拖慢四下、一下比一下低、一下比一下輕，最後只剩夜裡的空氣
+        [[0, 0.3, 0.8, 1], [0.24, 0.24, 0.62, 0.85], [0.6, 0.15, 0.47, 0.72], [1.14, 0.05, 0.33, 0.6]].forEach(function (h) { playHit(out, h[1], t + h[0], h[2], h[3]); });
+        noise(out, t + 0.3, 'bandpass', 420, 0.6, 0.09, 0.9, 1.6);
+      },
+      horn: function (t, out) {           // 號角傳開：身邊的衛兵先吹，城裡遠處兩支接著回應；起音慢，不突然
+        [[0.02, 196, 1000, 0.3, 0.09, 1.1], [0.78, 294, 620, 0.13, 0.14, 1.2], [1.3, 220, 420, 0.1, 0.18, 1.5]].forEach(function (h) {
+          var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = h[2]; f.Q.value = 0.8; f.connect(out);
+          tone(f, t + h[0], 'sawtooth', h[1] * 0.94, h[1], 0.12, h[3], h[4], h[5]);
+          tone(f, t + h[0], 'sawtooth', h[1] * 0.945, h[1] * 1.006, 0.12, h[3] * 0.6, h[4], h[5]);
+        });
+        noise(out, t, 'lowpass', 420, 0.8, 0.3, 0.006, 0.12);
+      }
+    };
     var CUES = {
       breathIn: function (t) {            // 屏息：急吸一口氣
         var f = noise(cueBus, t, 'bandpass', 600, 1.2, 0.35, 0.25, 0.25);
@@ -2964,6 +2990,7 @@
       caught: function (t) {              // 被抓：重擊＋警鐘（停掉高度警覺嗡鳴）；走被抓的匯流排（FAIL_CUE_GAIN＋限制器），遊戲各層由 failUpdate 退下去
         stopAlertedDrone(t);
         var out = failCueBus();
+        if (CAUGHT[C.CAUGHT_MODE]) { CAUGHT[C.CAUGHT_MODE](t, out); return; }
         tone(out, t, 'sine', 90, 35, 0.5, 1.0, 0.002, 0.9);
         noise(out, t, 'lowpass', 600, 0.8, 0.7, 0.002, 0.3);
         CUES.bell(t + 0.15, null, out);
