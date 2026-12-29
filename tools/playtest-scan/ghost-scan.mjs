@@ -3,7 +3,7 @@
 //   「隨機走撞」那種測試拿 walls 檢查 walls，永遠不會發現這些東西能穿。這支改成拿「畫面上真的有的幾何體」對照碰撞。
 // 做法：開正式地圖（?a3=nomerge 讓零件不合併），把每個實心零件在身體高度（0.35～1.6 公尺）的頂點壓到地面，
 //   每 0.1 公尺取一點：零件蓋到、碰撞沒擋＝看得到卻穿得過；碰撞擋、沒有任何零件蓋到＝看不到卻擋路。
-// 用法：NODE_PATH=$(npm root -g) node tools/playtest-scan/ghost-scan.mjs [--json 輸出.json]
+// 用法：NODE_PATH=$(npm root -g) node tools/playtest-scan/ghost-scan.mjs [--json 輸出.json] [--solid]
 //   KNOWN 是已知、列管中的項目；出現清單外的新東西就以結束碼 1 失敗。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,14 +11,16 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-const L = require(path.join(repo, 'prototypes/troy-prologue/level-troy-final.js'));
+const SOLID = process.argv.includes('--solid');   // 試玩版 ?solid=1：棚柱、火盆、木馬腿輪會擋路（feat-solid.js）
+const RAW = require(path.join(repo, 'prototypes/troy-prologue/level-troy-final.js'));
+const L = SOLID ? require(path.join(repo, 'prototypes/troy-prologue/feat-solid.js')).apply(RAW) : RAW;
 const jsonOut = process.argv.includes('--json') ? process.argv[process.argv.indexOf('--json') + 1] : null;
 // 列管清單：12/23 使用者選先改拱廊石柱，其餘 12/24 後再改（docs/process/collision-audit-2026-12-23.md）
-const KNOWN = [/^火盆/, /^木馬/, /^影子「(?!南側拱廊).*」的柱子/, /^暗門繩子/, /^倒塌的屋子/, /^水缸/, /^貨堆/, /^城門/, /^神殿/];
+const KNOWN = [...(SOLID ? [/^木馬/] : [/^火盆/, /^木馬/, /^影子「(?!南側拱廊).*」的柱子/]), /^暗門繩子/, /^倒塌的屋子/, /^水缸/, /^貨堆/, /^城門/, /^神殿/];
 
 const browser = await chromium.launch({ args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
-await page.goto('file://' + path.join(repo, 'prototypes/troy-prologue/index.html') + '?map=final&art=3&a3=nomerge&mute=1&nolock=1&clean=1&lobby=0&startZone=2');
+await page.goto('file://' + path.join(repo, 'prototypes/troy-prologue/index.html') + '?map=final&art=3&a3=nomerge&mute=1&nolock=1&clean=1&lobby=0&startZone=2' + (SOLID ? '&solid=1' : ''));
 await page.waitForFunction(() => window.TroyDebug, null, { timeout: 60000 });
 await page.evaluate(() => document.getElementById('btnStart').click());
 await page.waitForFunction(() => TroyDebug.game && TroyDebug.game.phase === 'play', null, { timeout: 30000 });
