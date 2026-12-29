@@ -63,8 +63,8 @@
       laps: 0, tries: [], last: null, out: null, up: 0, steps: 0, t0: null, floor: 0,
     };
     let prev = shape.passed(game.player), lastBlind = -1e9, lastHit = null, wasBlind = false;
-    const orig = game.step;
-    game.step = function (t, inp) {
+    const orig = game.step.stairsBase || game.step;                  // 同一局再接一次（從這一區重來）：先拆掉上一次包的，不然露台的範圍和催急的鼓會留著
+    const step = game.step = function (t, inp) {
       const pl = game.player, n0 = game.out.length, r = orig.call(game, t, inp), c = game.cycle;
       if (st.t0 == null) st.t0 = t;
       const fresh = game.out.slice(Math.min(n0, game.out.length));
@@ -91,6 +91,7 @@
       pl.floorY = st.floor = shape.floor(pl, st, t);
       return r;
     };
+    step.stairsBase = orig;
     return st;
   }
   const TER = { LEN: 6.5 };
@@ -117,7 +118,7 @@
   };
   TF.stairs = {
     init(host) {
-      let st = null, THREE = null, built = null, game = null, worldG = null, outK = 0, inK = 0, fill = 0, said = 0, textT = 0, panelOn = Q.get('clean') !== '1';
+      let st = null, THREE = null, built = null, game = null, worldG = null, outK = 0, inK = 0, fill = 0, said = 0, textT = 0, live = false, panelOn = Q.get('clean') !== '1';
       const shape = loop ? loop.makeShape() : null;
       const opt = { shape, dashOnly: Q.get('stairsby') === 'dash', rise: Q.get('stairsrise') !== '0' };
 
@@ -246,13 +247,13 @@
       const restart = () => {                       // 站回起點，圈數歸零（鼓照走）
         const s = game.level.zones[1].start, V = root.TroyDebug && root.TroyDebug.V;
         const keep = { shape, dashOnly: st.dashOnly, rise: st.rise };
-        game.player.x = s.x; game.player.z = s.z; game.player.slide = null; game.step = base; if (loop) { shape.reset(); if (built) built.loop.reset(); }
-        st = attach(game, keep); outK = inK = 0; said = 0; el.style.opacity = 0;
+        game.player.x = s.x; game.player.z = s.z; game.player.slide = null; if (loop) { shape.reset(); if (built) built.loop.reset(); }
+        st = attach(game, keep); outK = inK = 0; said = 0; hush();
         if (V) { V.yaw = s.yaw; V.pitch = -0.02; V.snap = true; V.eye = 1.62 + (shape || straight).floor(game.player, st, 0); }
       };
-      let base = null;
+      const hush = () => { textT = 0; el.style.transition = 'none'; el.style.opacity = 0; void el.offsetWidth; el.style.transition = 'opacity .6s'; };   // 重來、回開場：上一局的字馬上收掉
       root.addEventListener('keydown', (e) => {
-        if (!st || e.repeat || !game || game.phase !== 'play' || e.ctrlKey || e.metaKey) return;
+        if (!st || !live || e.repeat || !game || game.phase !== 'play' || e.ctrlKey || e.metaKey) return;
         if (e.code === 'Digit1') st.dashOnly = opt.dashOnly = !st.dashOnly;
         else if (e.code === 'Digit2') st.rise = opt.rise = !st.rise;
         else if (e.code === 'Digit3') panelOn = !panelOn;
@@ -261,10 +262,12 @@
 
       return {
         start(g) {
-          game = g; base = g.step; if (loop) { shape.reset(); if (built) built.loop.reset(); } st = attach(g, opt); outK = inK = 0; said = 0; worldG = null; root.TroyStairs.state = () => st;
+          game = g; hush(); if (loop) { shape.reset(); if (built) built.loop.reset(); } st = attach(g, opt); outK = inK = 0; said = 0; worldG = null; root.TroyStairs.state = () => st;
           const V = root.TroyDebug && root.TroyDebug.V; if (V) { V.pitch = -0.02; V.eye = 1.62 + (shape || straight).floor(g.player, st, 0); }
         },
+        menu() { live = false; hush(); pn.hidden = true; },
         view({ dt, playing }) {
+          live = !!playing; el.style.visibility = playing ? 'visible' : 'hidden';                    // 暫停、失敗、回開場時：字不蓋選單，數字鍵沒作用
           if (!st || !game) return;
           const B = build(), v = host.view(), P = game.player, c = game.cycle, dtt = Math.min(dt, 0.1);
           // 原本的地圖（平地、遠景屋子）整個不畫

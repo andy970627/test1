@@ -131,3 +131,18 @@ test('整圈樓梯的錯覺：每一階都比前一階高，繞完一圈在畫�
   const a = K.PEN.see(K.PEN.steps[0]), b = K.PEN.see(K.PEN.end); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9);
   const p = K.PEN.see(K.PEN.walk(N - 1e-4)), q = K.PEN.see(K.PEN.walk(0)); assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-3, '小人接回原點不跳');
 });
+
+// ---------- 12/29 自動找錯：從這一區重來（頁面對同一局再接一次） ----------
+for (const loop of [false, true]) test((loop ? '輪迴樓梯' : '直階梯') + '：走出去後從這一區重來，人在起點、鼓退回原本、走得過上一局的露台', () => {
+  const G = loop ? makeLoop() : make(), go = (plan, secs, w) => (loop ? runLoop(G, secs, plan, w) : run(G, secs, plan, w));
+  const again = () => { G.g.retry(); if (loop) G.shape.reset(); G.st = S.attach(G.g, loop ? { shape: G.shape } : {}); G.g.step(G.g.time + DT, { yaw: 0 }); };
+  const x0 = G.g.player.x, z0 = G.g.player.z, base = G.g.step.stairsBase, calm = () => { let d = 0; for (let i = 0; i < 60; i++) { G.g.step(G.g.time + DT, {}); d = G.g.drive; } return d; };
+  const d0 = calm();
+  G.st.up = 0.6; G.g.step(G.g.time + DT, {}); assert.ok(G.g.drive >= 0.8); again();
+  assert.ok(Math.abs(calm() - d0) < 0.05, '鼓沒退回：' + G.g.drive); assert.equal(G.g.step.stairsBase, base, '沒有越包越多層');
+  G.st.out = { t: G.g.time, door: 40, laps: 0, secs: 1 }; G.g.step(G.g.time + DT, {}); again();
+  assert.ok(Math.hypot(G.g.player.x - x0, G.g.player.z - z0) < 0.05, '不在起點'); assert.equal(G.st.laps, 0); assert.equal(G.st.out, null);
+  const T0 = G.g.time, step0 = G.g.step; G.g.step = Object.assign((t, inp) => { if (inp.footAt != null) inp.footAt += T0; inp.actAt = t + T0; return step0(t + T0, inp); }, { stairsBase: base });
+  go(loop ? (L, t, since, A) => loopMiss(L, t + T0, since, A) : (g, st, t, since) => { if (toDoor(g) > 0.95) return since >= 0.5 ? 'step' : null; const lead = g.cycle.blind ? 0 : g.cycle.blindFrom - g.time; return lead > 2 && g.time - g.cycle.start > 1.2 && since >= 0.5 ? 'step' : null; }, 60);
+  assert.ok(G.st.laps >= 3, '卡住，只走了 ' + G.st.laps + ' 段');
+});
