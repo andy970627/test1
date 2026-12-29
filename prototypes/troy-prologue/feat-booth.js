@@ -4,8 +4,13 @@
 //   (3) 收起試聽、換按鍵配置這些測試用的鍵（G、K、L、H、\）和右鍵選單；工坊、回測試入口本來就不在展示路線出現。
 //       一局結束的快問三題也不出現（觀察紀錄改用紙本）。
 //   (4) 請系統不要關螢幕（手把按鍵不算使用電腦，光用手把玩，螢幕可能自己變暗）；瀏覽器不支援就略過，電腦的省電仍要手動關。
+//   12/29 可以只開其中幾項：?booth=1 全開（班展版），?booth=keys,ask,wake 只開列出來的。
+//     idle 沒人玩自動回大廳｜next 回大廳＝換下一位（教學、校準、設定歸零）｜keys 收起測試用的鍵和右鍵選單｜ask 不出快問三題｜wake 不讓螢幕關掉
 (function () {
   'use strict';
+  const PARTS = ['idle', 'next', 'keys', 'ask', 'wake'];
+  /** ?booth= 的值 → 開了哪幾項 */
+  const partsOf = v => new Set(v === '1' ? PARTS : String(v || '').split(',').filter(p => PARTS.includes(p)));
   const IDLE_S = 60, WARN_S = 10;
   const HUSH = new Set(['KeyG', 'KeyK', 'KeyL', 'KeyH', 'Backslash', 'IntlBackslash']);
   /** 閒置 sec 秒時該做什麼：'' 沒事｜數字＝倒數剩幾秒｜'reset' 回大廳 */
@@ -15,16 +20,16 @@
     return left > 0 ? left : 'reset';
   }
   const idleOf = q => { const v = q.get('idle'); return v !== null && v !== '' && Number.isFinite(+v) && +v >= 0 ? +v : IDLE_S; };
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { stage, idleOf, IDLE_S, WARN_S, HUSH }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { PARTS, partsOf, stage, idleOf, IDLE_S, WARN_S, HUSH }; return; }
 
   const TF = window.TroyFeatures = window.TroyFeatures || {};
   TF.booth = {
     stage, idleOf, api: null,
     init(host) {
-      if (host.query.get('booth') !== '1') return {};
-      const idle = idleOf(host.query), $ = host.$;
+      const on = partsOf(host.query.get('booth')); if (!on.size) return {};
+      const idle = on.has('idle') ? idleOf(host.query) : 0, $ = host.$;
       const css = document.createElement('style');
-      css.textContent = '#survey,.surveySlot,#surveyThanks,details.sv{display:none !important}#boothNote{position:fixed;inset:0;z-index:8900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;background:rgba(10,8,14,.78);color:#f2ecdd;text-align:center;font:700 max(28px,5vh)/1.5 "Noto Sans TC",sans-serif}#boothNote[hidden]{display:none}#boothNote small{font-size:.6em;font-weight:500;color:#c9a55c}';
+      css.textContent = (on.has('ask') ? '#survey,.surveySlot,#surveyThanks,details.sv{display:none !important}' : '') + '#boothNote{position:fixed;inset:0;z-index:8900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;background:rgba(10,8,14,.78);color:#f2ecdd;text-align:center;font:700 max(28px,5vh)/1.5 "Noto Sans TC",sans-serif}#boothNote[hidden]{display:none}#boothNote small{font-size:.6em;font-weight:500;color:#c9a55c}';
       document.head.appendChild(css);
       const box = document.createElement('div'); box.id = 'boothNote'; box.hidden = true; box.setAttribute('role', 'status');
       const l1 = document.createElement('div'), l2 = document.createElement('small'); l1.textContent = '還在玩嗎？動一下就繼續'; box.append(l1, l2); document.body.appendChild(box);
@@ -33,8 +38,8 @@
       const touch = () => { at = performance.now(); if (!box.hidden) box.hidden = true; };
       for (const t of ['keydown', 'keyup', 'mousedown', 'wheel', 'touchstart']) window.addEventListener(t, e => { if (e.isTrusted) touch(); }, { capture: true, passive: true });
       window.addEventListener('mousemove', e => { if (e.isTrusted && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) touch(); }, true);
-      window.addEventListener('contextmenu', e => e.preventDefault(), true);
-      window.addEventListener('keydown', e => { if (HUSH.has(e.code) && !e.ctrlKey && !e.metaKey) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+      if (on.has('keys')) window.addEventListener('contextmenu', e => e.preventDefault(), true);
+      if (on.has('keys')) window.addEventListener('keydown', e => { if (HUSH.has(e.code) && !e.ctrlKey && !e.metaKey) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
       // 開展時的設定；下一位從這裡開始
       const SET = ['oSynthVol', 'oAid', 'oMotion', 'oT'];
@@ -51,7 +56,7 @@
         else window.TroyDebug.backToIntro();
         restore();
       }
-      setInterval(() => {
+      if (idle > 0) setInterval(() => {
         if (document.hidden) { at = performance.now(); return; }
         if (TF.pad && TF.pad.activeAt > at) touch();
         if (inLobby() && !dirty()) { box.hidden = true; if (idle > 0 && performance.now() - at > idle * 1000 && TF.lobby && TF.lobby.home) TF.lobby.home(); return; }   // 只移過火把：靜靜選回「開始」； 已經在乾淨的大廳：不用倒數
@@ -63,11 +68,11 @@
 
       let lock = null;
       const awake = () => { if (lock || document.hidden || !navigator.wakeLock) return; navigator.wakeLock.request('screen').then(w => { lock = w; w.addEventListener('release', () => { lock = null; }); }).catch(() => {}); };
-      for (const t of ['mousedown', 'keydown']) window.addEventListener(t, awake, true);
-      document.addEventListener('visibilitychange', awake); awake();
+      if (on.has('wake')) { for (const t of ['mousedown', 'keydown']) window.addEventListener(t, awake, true); document.addEventListener('visibilitychange', awake); awake(); }
 
       TF.booth.api = { reset, get resets() { return resets; }, idle };
       const fromTop = () => { const q = new URLSearchParams(location.search); if (q.has('startZone') || q.has('go')) { q.delete('startZone'); q.delete('go'); history.replaceState(history.state, '', '?' + q + location.hash); } };   // 替卡住的人直接開某一區之後，下一位照樣從頭玩
+      if (!on.has('next')) return {};
       return { menu() { at = performance.now(); fromTop(); setTimeout(restore, 0); } };   // 自己按「回到大廳」也換下一位的設定
     },
   };

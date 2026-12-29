@@ -29,6 +29,16 @@ test('被抓後安靜、切走靜音（12/27）：班展版開 quiet；手把還
   assert.strictEqual(away({ hidden: true, focus: false, lostAt: 1000, padAt: 2000 }), true, '頁面看不到就一定靜音');
   assert.strictEqual(failLevel(0), 1); assert.strictEqual(failLevel(CUE_S), 1); assert.strictEqual(failLevel(CUE_S + FADE_S), 0);
 });
+test('1月8日候選版：和班展版只差展場行為；沒定案的不帶', () => {
+  const { JAN8 } = require('./feat-pack.js'), { partsOf, PARTS } = require('./feat-booth.js');
+  const { booth, ...rest } = JAN8, { booth: b0, ...expo } = EXPO;
+  assert.deepStrictEqual(rest, expo);
+  assert.deepStrictEqual([...partsOf(booth)], ['keys', 'ask', 'wake']); assert.deepStrictEqual([...partsOf(b0)], PARTS);
+  assert.strictEqual(partsOf(null).size, 0);
+  const q = new URLSearchParams(apply('?pack=jan8')); for (const k of ['beat', 'look', 'paint', 'scroll', 'stone', 'drum']) assert.strictEqual(q.get(k), null, k);
+  assert.match(read('../jan8.html'), /set\('pack', 'jan8'\)/);
+  assert.strictEqual(read('index.html').split('src="feat-basics.js"').length, 2, 'feat-basics.js 只載入一次');
+});
 test('固定連結 expo.html 轉到班展版', () => assert.match(read('../expo.html'), /troy-prologue\/index\.html\?/));
 
 test('換成手把的字：遊戲中', () => {
