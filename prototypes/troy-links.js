@@ -130,7 +130,8 @@
       ] },
     { id: 'stairs', name: '走不完的階梯', branch: 'claude/project-thread-8dr3ds', test: '怎麼走都是同一扇門，只有鼓最響的那一下跨過門檻才走得出去：這樣的謎題有沒有意思', what: '<kbd>D</kbd> <kbd>F</kbd> 輪流按往上走。先隨便走，不用急著解；<kbd>4</kbd> 從頭來，<kbd>3</kbd> 收起右上角數字', look: '第幾段開始覺得不對勁；是覺得有謎題，還是以為遊戲壞了；會不會暈',
       vers: [
-        { k: '踩步、大衝都算', q: FORMAL + '&stairs=1&startZone=1&direct=1', rec: true, note: '最響一擊時踏一步或衝刺都出得去；亂走每跨一次門約一成會碰巧出去' },
+        { k: '輪迴樓梯（新）', q: FORMAL + '&stairs=2&startZone=1&direct=1', rec: true, note: '繞著天井一直往上轉，用滑鼠轉過每個轉角；走出去後正對整圈樓梯。規則和直階梯完全相同' },
+        { k: '直階梯', q: FORMAL + '&stairs=1&startZone=1&direct=1', note: '對照：最響一擊時踏一步或衝刺都出得去；亂走每跨一次門約一成會碰巧出去' },
         { k: '只認大衝', q: FORMAL + '&stairs=1&startZone=1&direct=1&stairsby=dash', note: '一定要在最響一擊按 D＋F 衝過去，比較不會碰巧' },
         { k: '鼓不會越走越急', q: FORMAL + '&stairs=1&startZone=1&direct=1&stairsrise=0', note: '對照：鼓照原本的，沒有越走越急的壓力' },
       ] },

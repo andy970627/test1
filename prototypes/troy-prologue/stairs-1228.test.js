@@ -81,3 +81,53 @@ test('沒帶 ?stairs=1 時頁面完全不動：不換地圖、不登記功能', 
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'feat-stairs.js'), 'utf8'), { window: w });
   assert.equal(w.TroyLevelFinal, 'keep'); assert.ok(!w.TroyFeatures || !w.TroyFeatures.stairs);
 });
+
+// ---------- 12/29 輪迴樓梯（?stairs=2）：同一套判門檻，只換形狀 ----------
+const K = require('./feat-stairs-loop.js');
+const makeLoop = (opts, more) => { const shape = K.makeShape(), g = R.createLevel({ seed: 3, level: R.resolveLevel(K.makeLevel()), startZone: 1, T: Object.assign({}, T, more) }); return { g, shape, st: S.attach(g, Object.assign({ shape }, opts)) }; };
+/** 沿著走道中線走到下一扇門還有多遠，以及現在該面向哪裡（轉角前瞄準轉角，過了瞄準門）。 */
+function ahead(L) {
+  const p = K.toCell(L.shape.n, L.g.player.x, L.g.player.z), mid = (K.L.IN + K.L.OUT) / 2, corner = p.x > mid - 0.5;
+  const aim = corner ? K.toMap(L.shape.n + 1, 1, -mid) : K.toMap(L.shape.n, mid + 0.4, -mid);
+  return { left: corner ? -K.L.IN - K.toCell(L.shape.n + 1, L.g.player.x, L.g.player.z).x : mid - p.x + mid - K.L.IN, yaw: Math.atan2(-(aim.x - L.g.player.x), -(aim.z - L.g.player.z)), corner };
+}
+function runLoop(L, secs, plan, watch) {
+  let t = 0, foot = 'L', last = -9;
+  while (t < secs && !L.st.out) {
+    t += DT; const A = ahead(L), a = plan(L, t, t - last, A), inp = { yaw: A.yaw, mx: 0, mz: 0, actAt: t };
+    if (a === 'step') { inp.foot = foot; inp.footAt = t; foot = foot === 'L' ? 'R' : 'L'; last = t; } else if (a === 'dash') inp.dash = true;
+    L.g.step(t, inp); if (watch) watch(t); L.g.out.length = 0;
+  }
+  return t;
+}
+const loopWait = (how) => (L, t, since, A) => (A.left > 0.8 ? (since >= 0.5 ? 'step' : null) : L.g.cycle.blind && since >= 0.3 ? how : null);
+const loopMiss = (L, t, since, A) => { if (A.left > 0.8) return since >= 0.5 ? 'step' : null; const c = L.g.cycle, lead = c.blind ? 0 : c.blindFrom - t; return lead > 2 && t - c.start > 1.2 && since >= 0.5 ? 'step' : null; };
+
+test('輪迴樓梯：地圖通過規則檢查，到第一扇門的距離、每段長度、每段升高都和直階梯一樣', () => {
+  const L = makeLoop(); L.g.step(0, { yaw: 0 }); assert.equal(L.g.phase, 'play'); assert.equal(L.g.level.zones[1].name, '輪迴樓梯');
+  assert.ok(Math.abs(ahead(L).left - toDoor(make().g)) < 0.2, ahead(L).left.toFixed(2));
+  assert.ok(Math.abs(K.L.IN + K.L.OUT - S.G.P) < 1e-9); assert.ok(Math.abs(K.L.H - S.G.H) < 1e-9);
+});
+test('輪迴樓梯：避開最響的那一下，繞再多圈都出不去；一步都沒有跳，高度只往上接', () => {
+  const L = makeLoop(); let x = L.g.player.x, z = L.g.player.z, y = null, m = 0, my = 0, down = 0;
+  runLoop(L, 300, loopMiss, () => { const p = L.g.player; m = Math.max(m, Math.hypot(p.x - x, p.z - z)); if (y != null) { my = Math.max(my, Math.abs(p.floorY - y)); down = Math.min(down, p.floorY - y); } x = p.x; z = p.z; y = p.floorY; });
+  assert.equal(L.st.out, null); assert.ok(L.st.laps >= 12, '白走 ' + L.st.laps + ' 段'); assert.equal(L.shape.n, 39 + L.st.laps);
+  assert.ok(m < 0.35, '一幀最多 ' + m.toFixed(2)); assert.ok(my < 0.16, '高度一幀最多 ' + my.toFixed(3)); assert.ok(down > -0.02, '往下掉 ' + down.toFixed(3));
+});
+for (const how of ['step', 'dash']) test('輪迴樓梯：等最響的那一下再跨（' + how + '），第一次就走得出去；之後留在露台上', () => {
+  const L = makeLoop(); const t = runLoop(L, 60, loopWait(how)); assert.ok(L.st.out, '沒走出去'); assert.equal(L.st.laps, 0); assert.equal(L.st.last.by, how);
+  let foot = 'L'; for (let i = 1; i < 60 * 20; i++) { const u = t + i * DT, inp = { yaw: K.yawOf(L.st.out.door) + (i > 600 ? Math.PI : 0) }; if (i % 30 === 0) { inp.foot = foot; inp.footAt = u; foot = foot === 'L' ? 'R' : 'L'; } L.g.step(u, inp); L.g.out.length = 0;
+    const p = K.toCell(L.st.out.door, L.g.player.x, L.g.player.z); assert.ok(p.x >= -K.L.IN && p.x <= K.L.OUT - 1.3 && p.z < -K.L.IN, JSON.stringify(p)); }
+  assert.ok(Math.abs(L.g.player.floorY - (L.st.out.door - K.L.START) * K.L.H) < 1e-6, '露台和門同高');
+});
+test('輪迴樓梯：最響一擊讀規則，一圈 6、20 秒都出得去；往回走一段再走上來，段數對得上', () => {
+  for (const c of [6, 20]) { const L = makeLoop({}, { CYCLE_FAR: c, CYCLE: c }); runLoop(L, 90, loopWait('step')); assert.ok(L.st.out, '一圈 ' + c); }
+  assert.ok(!/CYCLE_FAR|BASS_PERIOD|BLIND_LEN/.test(fs.readFileSync(path.join(__dirname, 'feat-stairs-loop.js'), 'utf8')));
+  const sh = K.makeShape(), at = (u) => { const n = Math.floor(u), k = u - n, p = k < 2 / 3 ? K.toMap(n, -2.8 + k * 8.4 + 0.01, -4.2) : K.toMap(n, 4.2, -4.2); return sh.passed(p); };
+  for (let u = 39; u < 48; u += 0.05) at(u); assert.equal(sh.n, 47); for (let u = 47.9; u > 35; u -= 0.05) at(u); assert.equal(sh.n, 35);
+});
+test('整圈樓梯的錯覺：每一階都比前一階高，繞完一圈在畫面上剛好接回第一階', () => {
+  const N = K.PEN.steps.length; assert.equal(N, 18); for (let i = 1; i < N; i++) assert.ok(K.PEN.steps[i][1] > K.PEN.steps[i - 1][1]);
+  const a = K.PEN.see(K.PEN.steps[0]), b = K.PEN.see(K.PEN.end); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9);
+  const p = K.PEN.see(K.PEN.walk(N - 1e-4)), q = K.PEN.see(K.PEN.walk(0)); assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-3, '小人接回原點不跳');
+});
