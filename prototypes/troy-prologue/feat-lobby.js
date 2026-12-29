@@ -82,6 +82,7 @@
       if (!intro || !btnStart) { host.warn('找不到開場頁或開始鍵，大廳不開'); return {}; }
 
       const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+      if (q.get('pixelfont') === '1') { const px = document.createElement('script'); px.src = 'vendor/pixel/pixel-font.js'; px.dataset.scope = 'lobby'; document.head.appendChild(px); }   // 12/23 大廳換像素字，預設關
       const root = host.layer; root.hidden = true;
       const base = 'media/lobby/';
       root.innerHTML = `<div class="lbScene">
