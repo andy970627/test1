@@ -62,3 +62,11 @@ test('聲音與畫面都從規則拿拍；新畫面只在 ?lab=illu 開', () => 
   const F = require('./feat-illu.js');
   for (const q of ['', '?lab=beat']) assert.deepEqual(F.init({ query: new URLSearchParams(q) }), {});
 });
+
+test('失敗卡上按 1～5、, . 不切組合：只有正在玩時才收鍵（12/29 自動找錯）', () => {
+  const src = read('index.html'), i = src.indexOf("if (LAB !== 'illu' || e.repeat"), key = src.slice(src.lastIndexOf('window.addEventListener', i), src.indexOf('\n});', i) + 4);
+  const run = (phase) => { let n = 0, on = null; const game = { phase, illuInfo: { guard: true }, labIllu: () => n++ };
+    new Function('window', 'LAB', 'paused', 'game', 'ILLU', 'ILLU_SETS', 'clamp', key)({ addEventListener: (_, f) => { on = f; } }, 'illu', false, game, { div: 4 }, [[0, 0], [0, 1], [1, 0], [1, 1]], (v, a, b) => Math.max(a, Math.min(b, v)));
+    for (const code of ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Comma', 'Period']) on({ code }); return n; };
+  assert.equal(run('play'), 7); assert.equal(run('fail'), 0); assert.equal(run('win'), 0);
+});
