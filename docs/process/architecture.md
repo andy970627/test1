@@ -178,6 +178,7 @@ flowchart LR
 - **主檔面板接點登記**：要把元素放進主檔既有面板（例如開場選單）時，在這裡列出元素 id 與誰在用。
   - `feat-frieze`（`?frieze=1`）：只用樣式搬動 `#zone`、`#msgs`、`#gateBar`、`#breath`、`#shade`、`#hint`、`#whisper` 的位置與字級（`<html>` 上掛 `feat-frieze-on` 時），不改內容；節拍條 canvas 經 `host.bars()` 改 `top`／`bottom`。
   - `feat-alertdir`（12/22）：兩側漸層的畫布用 `host.$('stage').after()` 插在 `#stage` 後面、介面文字前面，讓漸層在區名、屏息條底下；不改 `#stage` 內容。
+  - `feat-contactview`（12/23 試做，預設關）：撞衛兵前的預警與被抓那一刻的畫面，只在 `?cwarn=1～3`、`?ccatch=1～3` 開；只讀規則狀態，2D 畫布同樣插在 `#stage` 後面，被抓時在 `view` 鉤子覆寫鏡頭（轉向衛兵、退後）。
 
 ### 6.6 範本
 
