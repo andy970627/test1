@@ -693,6 +693,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-lobby.js"></script>   <!-- 城牆火把大廳（開場選單） -->
 <script src="feat-frieze.js"></script>  <!-- 介面飾帶 -->
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
+<script src="feat-camtune.js"></script> <!-- 12/23 鏡頭調整面板：只在 ?camtune=1 開（畫面串） -->
 <script src="feat-stills.js"></script>  <!-- 開場六定格 -->
 <script src="feat-bellytalk.js"></script>  <!-- 12/18 腹中「按 E 聽同伴說」三句（可選看） -->
 <script src="feat-alertdir.js"></script>  <!-- 12/15 追殺脫身：起疑方向弧形、補救拍、警報倒數（規則串） -->
@@ -2693,17 +2694,41 @@ function bsFreeze(e) {                            // 規則 emit('freeze', id, {
 }
 // 12/22 鏡頭 A1（使用者選）：平常視野 72 度不動，被追時平滑拉寬、甩掉後平滑收回。?chasefov=88 打開（上限 100），沒帶或 0＝關。
 //   減少動態開著不拉寬。背刺定格會暫時改視野（BS.fov0 記著原值），定格中只改那個原值，兩邊不打架。
-const CHASE = { BASE: camera.fov, MAX: 100, IN: .7, OUT: 1.4, k: 0, g: null };
+const CHASE = { BASE: camera.fov, MAX: 100, IN: .7, OUT: 1.4, k: 0, g: null, peek: false };   // peek：鏡頭調整面板「先看拉寬的樣子」，沒被追也拉寬
 CHASE.to = (v => (v > CHASE.BASE ? Math.min(v, CHASE.MAX) : 0))(parseFloat(URLQ.get('chasefov')));
 function chaseFov(g, dt) {                        // sync() 擺好鏡頭之後、bsCamera 之前呼叫
   if (!CHASE.to) return;
   if (CHASE.g !== g) { CHASE.g = g; CHASE.k = 0; }                       // 新的一局從平常視野開始
-  const on = g.phase === 'play' && !!g.hunted && !REDUCED_MOTION;
+  const on = g.phase === 'play' && (!!g.hunted || CHASE.peek) && !REDUCED_MOTION;
   CHASE.k = on ? Math.min(1, CHASE.k + dt / CHASE.IN) : Math.max(0, CHASE.k - dt / CHASE.OUT);
   const fov = CHASE.BASE + (CHASE.to - CHASE.BASE) * CHASE.k * CHASE.k * (3 - 2 * CHASE.k);
   if (BS.fov0 != null) { BS.fov0 = fov; return; }
   if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
+// 12/23 轉頭跟隨快慢（?turnlag=毫秒，沒帶或 0＝現行：滑鼠動多少、畫面當下就轉多少）。大於 0 時畫面用這個時間常數追上滑鼠，看起來比較穩、比較慢。
+//   只改畫面：走路方向、聽聲方位、判定照舊用 V.yaw。重來、換局、一幀跳超過 1 弧度時直接對齊。
+const TURN = { ms: 0, MAX: 200, yaw: 0, pitch: 0, last: null, g: null };
+function turnSet(v) { v = parseFloat(v); TURN.ms = v > 0 ? Math.min(v, TURN.MAX) : 0; TURN.last = null; }
+turnSet(URLQ.get('turnlag'));
+function turnLag(g, dt) {                         // sync() 擺好鏡頭之後、背刺鏡頭之前呼叫
+  if (!TURN.ms) return;
+  if (TURN.g !== g || TURN.last == null || Math.abs(V.yaw - TURN.last) > 1 || g.phase !== 'play') { TURN.g = g; TURN.yaw = V.yaw; TURN.pitch = V.pitch; }
+  TURN.last = V.yaw;
+  const k = 1 - Math.exp(-dt * 1000 / TURN.ms);
+  TURN.yaw += (V.yaw - TURN.yaw) * k; TURN.pitch += (V.pitch - TURN.pitch) * k;
+  camera.rotation.y += TURN.yaw - V.yaw; camera.rotation.x += TURN.pitch - V.pitch;
+}
+const LENS = {                                    // 鏡頭調整面板（feat-camtune.js，?camtune=1）用的接點
+  get: () => ({ turnlag: TURN.ms, chasefov: CHASE.to || CHASE.BASE, peek: CHASE.peek, base: CHASE.BASE }),
+  set(o) {
+    if (o.turnlag != null) turnSet(o.turnlag);
+    if (o.peek != null) CHASE.peek = !!o.peek;
+    if (o.chasefov != null) {
+      CHASE.to = o.chasefov > CHASE.BASE ? Math.min(o.chasefov, CHASE.MAX) : 0;
+      if (!CHASE.to) { CHASE.k = 0; if (BS.fov0 != null) BS.fov0 = CHASE.BASE; else if (camera.fov !== CHASE.BASE) { camera.fov = CHASE.BASE; camera.updateProjectionMatrix(); } }   // 調回現行：視野馬上回平常
+    }
+  },
+};
 function bsFovBack() { if (BS.fov0 != null) { camera.fov = BS.fov0; camera.updateProjectionMatrix(); BS.fov0 = null; } }
 function bsCamera(g) {                            // sync() 擺好鏡頭之後呼叫；沒有定格時什麼都不做
   const T0 = BS.td;
@@ -4672,6 +4697,7 @@ function sync(dt, now) {
   camera.position.set(V.dx + rand(-shake, shake), V.eye + bob + thump - .035 * Math.sin(Math.PI * clamp(num(V.dip, 0), 0, 1)), V.dz);   // V.dip：走法 P1／P2 每一步落下
   const roll = g.phase === 'play' && !REDUCED_MOTION ? Math.sin(now * 2.6) * DESYNC_ROLL * desyncAmt() : 0;   // p>0.8 耳鳴般搖晃
   camera.rotation.set(V.pitch - RUN_LEAN * V.lean, V.yaw, roll);
+  turnLag(g, dt);                                 // 12/23 轉頭跟隨快慢（?turnlag= 才有作用）
   chaseFov(g, dt);                                // 12/22 被追時拉寬視野（?chasefov=88 才開）
   bsCamera(g);                                    // 12/1 背刺做法乙：放倒時的定格鏡頭（沒有定格時不動）
 
@@ -7139,6 +7165,7 @@ const FEAT = (() => {
         };
       },
       bars: () => (A3.bars ? { top: A3.bars.top, bot: A3.bars.bot } : null),   // 陶瓶畫上下回紋節拍條的兩張 canvas（沒開陶瓶畫時 null）；只改位置，不改畫法
+      lens: URLQ.get('camtune') === '1' ? LENS : null,       // 12/23 鏡頭調整面板：讀寫轉頭跟隨、被追視野；沒開面板時 null
     };
     try { F.hooks = def.init(host) || {}; list.push(F); } catch (e) { console.error('[feat:' + name + '] init 失敗，這個新檔已停用', e); }
   }

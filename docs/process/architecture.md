@@ -153,6 +153,7 @@ flowchart LR
 | `host.warn(…)` | console 警告，前面自動標 `[feat:名稱]` | — |
 | `host.cam` | 開場鏡頭動畫（`?intro=cam`）：`active()` 在演嗎、`elapsed()` 演了幾秒、`end()` 提早收掉（等於按略過）。第 2 版加，六定格用 | 鏡頭要覆寫請在 `view` 鉤子做 |
 | `host.bars()` | 陶瓶畫上下回紋節拍條的兩張 canvas `{ top, bot }`（沒開陶瓶畫時 `null`）。第 2 版加，回紋帶用 | 只改位置，不改畫法 |
+| `host.lens` | 鏡頭調整接點：`get()` 讀、`set({turnlag, chasefov, peek})` 寫。只有網址帶 `?camtune=1` 時有，平常是 `null` | 只給鏡頭調整面板用 |
 | `host.hint` | 底部提示列：`say(文字, 還有效嗎的函式, 要不要先清掉前面的)`、`state()` 目前這則與排隊、`taughtReturn()`。第 3 版加，互動鍵用 | 文字別和規則的教學句重複 |
 | `host.spots()` | 能按 E 的物件在世界的哪裡：`door`、`horse`、`latch`、`mates`（陣列）、`guard(id)`；沒有就 `null`。第 3 版加 | 只讀位置；能不能按由規則說 |
 
