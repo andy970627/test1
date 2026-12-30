@@ -82,6 +82,7 @@
 | `report=1` | 試玩紀錄：按 B 標問題、自動數值與錄影、一鍵匯出（`feat-report.js`）。暫停畫面另有「試看試聽素材」（`feat-review.js`，12/22）：播宣傳片、新舊聲音對照，寫的回饋進同一份紀錄。**加素材**：檔案放 `troy-prologue/media/review/`（影片壓成 720p、faststart，單檔 8 MB 內），在 `feat-review.js` 的 `ITEMS` 加一筆；`review=0` 只關這顆 |
 | `clean=1` | 不讀也不寫首頁存檔、相位條與數據摘要關、不掛說明欄 |
 | `lab=…` | 試驗場：`belly`（腹中）、`horse`、`run`、`crouch`、`listen`、`hunt`、`check`、`walk`（配 `step=glide｜stride｜manual`）、`drive`、`flash`、`backstab`、`beatkey`、`gate`（12/08 城門三擊落閂，配 `map=final&art=3`）。12/14 起全部試驗場都配 `map=final&art=3`：`hunt`、`check`、`walk`、`backstab`、`beatkey` 在正式地圖搬到第 3 區神殿廣場（主角衛兵 g3b），舊地圖照舊 |
+| `stairs=1` | 走不完的階梯試驗場（【原創】，`feat-stairs.js`，12/28，未合併）；`stairsby=dash` 只認大衝、`stairsrise=0` 鼓不越走越急。`stairs=2` 是輪迴樓梯（繞天井，走出來看到整圈，12/29，`feat-stairs-loop.js`），參數共用 |
 | `gate=hits`／`gate=hold` | 城門玩法：`hits` 三擊落閂（整關都換）；`?lab=gate` 預設 hits，加 `gate=hold` 對照現行按住推（12/08） |
 | `hear=1～3` | 衛兵腳步聲加亮加大（1 小、2 中、3 大），遊戲中按 0～3 換檔；0 是 12/22 以前的聲音；沒帶＝中（使用者 12/23 選定，`feat-hear.js`） |
 | `startZone=N` | 從第 N 段開始 |
@@ -225,6 +226,15 @@ python -I prototypes/troy-prologue/vendor/make-fonts.py
   - 驗收一定並排：新東西和正本的標準件放進同一張圖或同一個試聽頁，附在回報裡；並排的對象是遊戲實機畫面或定案音檔，不是別的原型頁。聲音要真人聽過才能變預設。
   - 被指出不搭：除了修，照正本第 6 節回寫（加一條錯的例子、寫漏在哪一步、能自動查的加進 `docs/process/2026-12-24-風格檢查規格.md`）。
   - 修錯、調數字、補測試不用寫對齊聲明。
+
+### 同一件事檢查（12/30，輪迴樓梯的教訓）
+
+提出新機制、新畫面，或要把兩個方案合成一個之前，先寫下四題的答案；有一題答不出來，就不給推薦、不動工：
+
+1. **一句話**：玩家在這段體會到什麼？只能有一件事。
+2. **同一個東西**：玩家操作的和看到的，形狀與規則是不是同一個？
+3. **拿掉試試**：拿掉其中一半，另一半會不會少了什麼？不會，就是硬接。
+4. **形象換了規則要不要跟著換**：不用換，表示形象只是貼上去的。
 
 ## 9. 待確認
 
