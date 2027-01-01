@@ -19,7 +19,7 @@
   let three = null, clock = 0, lastBeat = -1, holdT = 0, holdK = 0, fireT = 0, flags = {}, gasp = 0, mixKey = '';
 
   // ---- 按鈕 ----
-  const group = (id, items, cur, pick) => { const f = $(id); f.querySelectorAll('button').forEach(b => b.remove()); for (const [k, n] of items) { const b = document.createElement('button'); b.textContent = n + (k === 'k3' || k === 'b2' ? '（推薦）' : ''); b.setAttribute('aria-pressed', k === cur); b.onclick = () => { pick(k); ui(); }; f.appendChild(b); } };
+  const group = (id, items, cur, pick) => { const f = $(id); f.querySelectorAll('button').forEach(b => b.remove()); for (const [k, n] of items) { const b = document.createElement('button'); b.textContent = n + (k === 'b2' ? '（推薦）' : ''); b.setAttribute('aria-pressed', k === cur); b.onclick = () => { pick(k); ui(); }; f.appendChild(b); } };
   function ui() {
     group('fM', [['kill', '背刺'], ['breath', '屏息']], st.mode, k => { st.mode = k; reset(); });
     group('fV', Object.entries(st.mode === 'kill' ? KV : BV), st.mode === 'kill' ? st.kv : st.bv, k => { if (st.mode === 'kill') st.kv = k; else st.bv = k; reset(); });
