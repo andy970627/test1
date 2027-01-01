@@ -122,6 +122,17 @@
         { k: '3 只踩穩鼓', q: FORMAL + '&lab=illu&illu=3', note: '只能踩不變速的鼓，衛兵越近越急' },
         { k: '1 現況', q: FORMAL + '&lab=illu&illu=1', note: '所有鼓都能踩，衛兵越近越急' },
       ] },
+    { id: 'accel', name: '加速拉長（1月1日，暫選 24 秒）', branch: 'thread/tryout-0101', test: '時間拉長以後，有沒有「一直在變快、卻沒有盡頭」的感覺；被追時還夠不夠急', what: '從第 2 區開始，先站著聽半分鐘，再讓衛兵追你一次，撐 15 秒。遊戲裡按 <kbd>9</kbd> 輪流換 24 秒、48 秒、以前', look: '聽旁邊的鼓，不看數字：你會不會還顧得到自己的步子',
+      vers: [
+        { k: 'A 24 秒快一倍', q: 'pack=jan8&startZone=2&accel=24', rec: true, note: '被追最密約每秒 8 下' },
+        { k: 'B 48 秒快一倍', q: 'pack=jan8&startZone=2&accel=48', note: '更慢，被追最密約每秒 9 下' },
+        { k: '以前', q: 'pack=jan8&startZone=2&accel=old', note: '跟著最響一擊，被追 3 秒快一倍，最密每秒 52 下' }
+      ] },
+    { id: 'midring', name: '中間的圈：跟著鼓（1月1日）', branch: 'thread/tryout-0101', test: '只看中間的圈，踩不踩得準', what: '從第 3 區開始，外圈縮到小圓就踩；故意踩早、踩晚各幾下，看留下的那圈離小圓多遠', look: '圈會不會擋到前面的衛兵',
+      vers: [
+        { k: '跟著鼓', q: 'pack=jan8&startZone=3', rec: true, note: '按鍵不會讓圈重來，只留一圈記號' },
+        { k: '以前', q: 'pack=jan8&startZone=3&mid=old', note: '按下去圈才從頭縮' }
+      ] },
     { id: 'calfast', name: '教學跟鼓：不用等、鼓更清楚（1月1日）', test: '敲滿八下會不會馬上往下走、鼓點夠不夠明顯、還有沒有別的聲音混進來', what: '從木馬裡開始，跟著同伴敲。再玩一次，故意亂敲，看沒跟上之後多快能重來', look: '預備的兩下就跟著敲也算；覺得太大聲或太趕，記下來告訴我',
       vers: [
         { k: '照平常', q: 'pack=jan8&startZone=1', rec: true, note: '教學時只聽得到同伴敲的鼓' }

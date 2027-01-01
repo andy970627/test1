@@ -227,6 +227,12 @@
     //   速度從 1 倍直線升到 2 倍（原本是指數），所以一圈 16／8／4 拍時，都有一層在最響一擊那一刻剛好和穩鼓同速，其他層是它的整數倍；換圈照樣接得上。
     BAR_RETURN: false,
     BAR_RETURN_M: 6,      // ＝4 × 1.5：直線升兩倍時，一圈的拍數是開頭速度的 1.5 倍
+    //   BAR_ACCEL（使用者 1/1：「應該把整個時間長度拉長，才會真正能體驗到無限加速的感受」）：加速那組鼓自己一圈幾拍，固定不變，從 c.t0 數，不跟最響一擊走。
+    //     32 拍＝24 秒快一倍【暫選】；64＝48 秒；0＝以前的樣子（跟著最響一擊，12／6／3 秒快一倍）。最響一擊、掩護窗、感知半徑都照舊讀 cycle.p，不讀這個。
+    //     只在 BAR_RETURN 開著時有用。開著時 DRIVE 最高只到 BAR_DRIVE_TOP，被追時每秒升 BAR_DRIVE_UP（約 8 秒到頂就停）。
+    BAR_ACCEL: 32,
+    BAR_DRIVE_TOP: 0.5,
+    BAR_DRIVE_UP: 0.025,
     BAR_NEAR_M: 12,       // 衛兵多近算近（公尺）：【暫選】現行連續版在 12 公尺時一圈剛好 9 秒，是 12 與 6 的中點
     SUSP_STEP: 0.2,       // 聽到一次不合拍腳步增加的疑心
     BLIND_LEN: 0.6,       // 盲區秒數（感知 = 0）：相位跳回 0 之後；警戒時是兩個低音拍正中央
@@ -489,6 +495,11 @@
   // ---------- Risset 拍點公式（從 audio.js 移來，規則是節拍的唯一來源） ----------
   const log2 = (v) => Math.log(v) / Math.LN2;
   /** 第 k 層每循環的拍數 M·2^k。 */
+  /** 加速拉長：一圈幾拍只收 16 的倍數（拍數才是整數、換圈接得上），其他當 0（跟著最響一擊）。 */
+  function accelBeats(n) { return n > 0 && n % 16 === 0 ? +n : 0; }
+  function accelOn(K) { return !!(K.BAR_MODE && K.BAR_RETURN && K.BAR_ACCEL > 0); }
+  /** 最慢層一圈幾拍：圈拉長幾倍就多幾倍，起始速度才不會變慢。 */
+  function returnM(K) { return K.BAR_ACCEL > 0 ? K.BAR_RETURN_M * K.BAR_ACCEL / 16 : K.BAR_RETURN_M; }
   function layerBeats(k, K) { return (K || T).RISSET_M * Math.pow(2, k); }
   /**
    * 第 k 層第 n 拍的相位 log2(1 + n ÷ (M·2^k))；不給 n 就回傳這一層整個循環的相位陣列。
@@ -626,7 +637,8 @@
   function beatsBetween(a, b, game, opts) {
     opts = opts || {};
     const K = (game && game.T) || T, c = game.cycle;
-    const an = c.anchor || { t: game.time || 0, p: c.p || 0, T: c.T || K.CYCLE, index: c.index || 0, start: c.start };
+    const ac = c.accel;   // 加速拉長（BAR_ACCEL）：拍點照它自己的週期，掩護窗仍照最響一擊
+    const an = ac || c.anchor || { t: game.time || 0, p: c.p || 0, T: c.T || K.CYCLE, index: c.index || 0, start: c.start };
     const u0 = (an.index != null ? an.index : (c.index || 0)) + an.p;
     const ua = u0 + (a - an.t) / an.T, ub = u0 + (b - an.t) / an.T;
     const hunted = !!game.hunted;
@@ -639,7 +651,9 @@
     const startOf = (cyc) => (cyc === aIdx && Number.isFinite(an.start)) ? an.start : an.t + (cyc - u0) * an.T;
     const curStart = startOf(aIdx);
     /** 時間 t（屬於第 cyc 輪的拍）是否落在一般盲區（含假驟降例外）。 */
+    const wins = ac && !alert && !opts.includeBlind ? blindWindows(a - BL, b, game) : [];
     const inBlindAt = (t, cyc) => {
+      if (ac) return wins.some((w) => t >= w.from - 1e-9 && t < w.to);
       if (t >= curStart - 1e-9 && t - curStart < BL) return !fakeCyc(aIdx);          // 本輪的真盲區（updateClock 同一個算法）
       if (cyc !== aIdx && t - startOf(cyc) < BL) return !fakeCyc(cyc);              // 其他輪：外推的開頭
       return false;
@@ -1239,7 +1253,7 @@
     const BLAB = lab === 'beat' ? { cycle: 'dynamic', dist: 20, taps: [] } : null;
     // 12/14 新節奏的狀態：tier 現在哪一階、why 白話原因、sT 平滑後的一圈目標秒數、sv 平滑後的 DRIVE（null＝還沒開始，用段的算法起頭）
     const baseM = K.RISSET_M;
-    if (K.BAR_MODE) { K.STEADY_MODE = true; if (K.BAR_RETURN) K.RISSET_M = K.BAR_RETURN_M; } else K.BAR_RETURN = false;   // 小節制：腳步只認穩鼓
+    if (K.BAR_MODE) { K.STEADY_MODE = true; if (K.BAR_RETURN) { K.BAR_ACCEL = accelBeats(K.BAR_ACCEL); K.RISSET_M = returnM(K); } } else K.BAR_RETURN = false;   // 小節制：腳步只認穩鼓
     const paceOn = () => K.PACE_MODE !== 'old';
     const PACE = { tier: 'low', why: '', sT: K.CYCLE_FAR, sv: null, lastT: null };
     const horseLab = lab === 'belly' || lab === 'horse';
@@ -2134,8 +2148,9 @@
       if ((o.push === 'dist' || o.push === 'stir') && o.push !== K.PACE_BY) { g.stir = { v: 0, why: '', dv: 0 }; K.PACE_BY = o.push; }
       if (o.bar != null && !!o.bar !== !!K.BAR_MODE) { K.BAR_MODE = !!o.bar; g.cycle.bar = null; if (ILAB) ILAB.hold = null; }
       if (o.ret != null) K.BAR_RETURN = !!o.ret;
+      if (o.accel != null) K.BAR_ACCEL = accelBeats(o.accel);
       if (K.BAR_MODE) K.STEADY_MODE = true; else K.BAR_RETURN = false;
-      K.RISSET_M = K.BAR_RETURN ? K.BAR_RETURN_M : baseM;
+      K.RISSET_M = K.BAR_RETURN ? returnM(K) : baseM;
       return g;
     };
     /** 小節制：下一圈幾拍。只在換圈那一刻採用；走動看整圈（踩步之間會停一下，不能只看那一瞬間）。 */
@@ -2212,6 +2227,11 @@
       }
       c.desync = c.p > K.DESYNC_P;
       c.anchor = { t, p: c.p, T: c.T, index: c.index, start: c.start };
+      c.accel = null;
+      if (accelOn(K)) {   // 加速那組自己的時鐘：只看時間，平常、起疑、被追都不變、不重來
+        const AT = K.BAR_ACCEL * K.BAR_BEAT, u = (t - c.t0) / AT, i = Math.floor(u + 1e-9);
+        c.accel = { t, p: Math.max(0, u - i), T: AT, index: i, start: c.t0 + i * AT, t0: c.t0 };
+      }
       g.barInfo = barInfo(t, g);   // 小節制：規則時間的第幾拍（沒開＝null）；畫面要用聽到的時間再問一次 RissetRules.barInfo
       g.danger = dangerOf(g);
       g.fire = fireBrightness(g);
@@ -3331,11 +3351,12 @@
       // DRIVE：中階不超過這一段的「止」（段只定上限）
       if (K.DRIVE_MODE) {
         if (PACE.sv == null) PACE.sv = Number.isFinite(g.drive) ? g.drive : K.DRIVE_MIN;
+        const slow = accelOn(K), hi = slow ? K.BAR_DRIVE_TOP : K.DRIVE_MAX, sc = slow ? (hi - K.DRIVE_MIN) / (K.DRIVE_MAX - K.DRIVE_MIN) : 1;   // 加速拉長：急迫感設上限，升降照比例放慢
         if (tier !== 'hold') {
-          let goal = tier === 'stir' ? K.DRIVE_MIN + (K.DRIVE_MAX - K.DRIVE_MIN) * g.stir.v : K.PACE_DRIVE[tier];
+          let goal = tier === 'stir' ? K.DRIVE_MIN + (hi - K.DRIVE_MIN) * g.stir.v : Math.min(hi, K.PACE_DRIVE[tier]);
           if (tier === 'mid') { const sg = K.DRIVE_SEGS[Math.max(0, Math.min(K.DRIVE_SEGS.length - 1, driveSegNow() | 0))]; goal = Math.min(goal, Math.max(K.DRIVE_MIN, sg[1])); }
-          const up = tier === 'top' ? K.PACE_DRIVE_HUNT_UP : tier === 'stir' ? K.STIR_DRIVE_UP : K.PACE_DRIVE_UP, down = tier === 'stir' ? K.STIR_DRIVE_DOWN : K.PACE_DRIVE_DOWN;
-          PACE.sv = Math.max(K.DRIVE_MIN, Math.min(K.DRIVE_MAX, PACE.sv + Math.max(-down * dt, Math.min(up * dt, goal - PACE.sv))));
+          const up = tier === 'top' ? (slow ? K.BAR_DRIVE_UP : K.PACE_DRIVE_HUNT_UP) : tier === 'stir' ? K.STIR_DRIVE_UP * sc : K.PACE_DRIVE_UP, down = tier === 'stir' ? K.STIR_DRIVE_DOWN * sc : K.PACE_DRIVE_DOWN;
+          PACE.sv = Math.max(K.DRIVE_MIN, Math.min(hi, PACE.sv + Math.max(-down * dt, Math.min(up * dt, goal - PACE.sv))));
         }
       }
       g.pace = paceOn() ? { tier, why, cycleGoal: PACE.sT, drive: PACE.sv, high: !!((PACE.sv != null && PACE.sv >= 0.7) || c.T < 5) } : null;
@@ -3396,7 +3417,7 @@
         ILAB.n++; if (ok) ILAB.ok++;
         ILAB.recent.push(ok); if (ILAB.recent.length > 10) ILAB.recent.shift();
       }
-      g.illuInfo = { steady: !!K.STEADY_MODE, push: K.PACE_BY, div: K.STEADY_DIV, period: K.BAR_MODE ? K.BAR_BEAT : K.BASS_PERIOD / K.STEADY_DIV, guard: ILAB.guard, bar: !!K.BAR_MODE, ret: !!K.BAR_RETURN, nextLen: K.BAR_MODE ? pickBar() : null, hold: ILAB.hold || null, alertLen: K.BAR_ALERT, stir: g.stir.v, why: g.stir.why,
+      g.illuInfo = { steady: !!K.STEADY_MODE, push: K.PACE_BY, div: K.STEADY_DIV, period: K.BAR_MODE ? K.BAR_BEAT : K.BASS_PERIOD / K.STEADY_DIV, guard: ILAB.guard, bar: !!K.BAR_MODE, ret: !!K.BAR_RETURN, accel: accelOn(K) ? K.BAR_ACCEL : 0, nextLen: K.BAR_MODE ? pickBar() : null, hold: ILAB.hold || null, alertLen: K.BAR_ALERT, stir: g.stir.v, why: g.stir.why,
         T: g.cycle.T, drive: g.drive, dist: nearestGuardDist(), n: ILAB.n, ok: ILAB.ok, recent: ILAB.recent.slice() };
     }
     const stepRules = g.step;
