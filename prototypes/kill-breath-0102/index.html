@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>木馬之夜背刺與屏息演出</title>
+<meta name="claude:search" content="木馬之夜背刺和屏息演出的原型頁。可以切換現在、補上反應、兩拍第一人稱、兩拍瓶畫帶四種背刺演出，和五種屏息呈現，也能換雙手的粗細、開示意聲音、自己按住屏息。黑底陶土橘的古希臘陶瓶畫風格，3D 畫面固定在最上面，按鈕在下面。">
+<style>
+:root{color-scheme:dark;--bg:#0c0604;--ink:#f2ecdd;--dim:#c3b59c;--clay:#e0865a;--line:#5a3322;--cream:#e6dcc4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:0 auto;padding:0 16px 56px}
+h1{font:900 clamp(25px,5vw,36px)/1.15 "Noto Serif TC","Songti TC",serif;margin:18px 0 4px}
+h2{font:900 22px/1.3 "Noto Serif TC","Songti TC",serif;margin:38px 0 8px}
+p{margin:6px 0;max-width:68ch}
+a{color:var(--clay)}
+.stage{position:sticky;top:0;z-index:2;margin:10px -16px 0;background:var(--bg)}
+.view{position:relative;aspect-ratio:16/9;max-height:56vh;width:100%;overflow:hidden;border-block:3px solid var(--clay)}
+canvas{display:block;width:100%;height:100%}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+#key{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(12,6,4,.9);border:1px solid var(--cream);padding:3px 12px;font-size:15px;white-space:nowrap}
+#key.hit{background:var(--cream);color:#120804}
+#beat{position:absolute;right:12px;top:10px;display:flex;gap:8px;align-items:center}
+#beat i{width:10px;height:10px;border:2px solid var(--cream);transform:rotate(45deg)}#beat i.on{background:var(--cream)}#beat i:first-child{width:17px;height:17px}
+#band{position:absolute;left:0;right:0;display:none;pointer-events:none}
+#band::before,#band::after{content:"";position:absolute;left:0;right:0;height:13px;background:#060403 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='13'%3E%3Cpath d='M0 11.5H19.5V2.5H5.5V8H13.5' fill='none' stroke='%23e6dcc4' stroke-width='1.7'/%3E%3C/svg%3E") repeat-x;border-block:1.5px solid var(--cream)}
+#band::before{top:0}#band::after{bottom:0}
+#ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2.5px solid var(--cream);border-radius:50%;box-shadow:0 0 0 200vmax #060403;display:none;pointer-events:none}
+#cells{position:absolute;left:12px;bottom:10px;display:flex;gap:5px;align-items:center;font-size:13px;color:var(--dim)}
+#cells b{display:block;width:14px;height:14px;border:2px solid var(--cream)}#cells b.f{background:var(--cream)}
+#cells.low b{border-color:#b02a1e}#cells.low b.f{background:#b02a1e}
+[hidden]{display:none!important}
+#say{padding:8px 16px;min-height:96px;font-size:15px;line-height:1.5;border-bottom:1px solid var(--line)}
+fieldset{border:0;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+legend{padding:0 0 5px;color:var(--dim);font-size:14px}
+button{font:inherit;font-size:16px;min-height:46px;padding:6px 14px;color:var(--ink);background:#1d0f0a;border:1px solid #7a4a33;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:var(--cream);color:#120804;border-color:var(--cream);font-weight:700}
+button:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+#snd{min-height:56px;padding:6px 20px;font-weight:700;background:#b9542a;border-color:#b9542a;color:#fff}
+#snd[aria-pressed=true]{background:var(--cream);color:#120804}
+#hold{min-height:56px;padding:6px 20px;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}
+dl{margin:0;display:grid;gap:0}
+dl div{border-top:1px solid var(--line);padding:10px 0}
+dt{font-weight:700}dd{margin:2px 0 0;color:var(--dim)}dd b{color:var(--ink)}
+ul{margin:6px 0;padding-left:1.2em}li{margin:4px 0}
+.note{color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>背刺和屏息，要演到什麼程度</h1>
+<p>先選「背刺」或「屏息」，再換做法。畫面會自己重播。右上角四顆菱形是鼓，大的那顆是最響一擊。</p>
+<div class="stage">
+  <div class="view"><canvas id="c"></canvas><div id="wait">載入 3D 畫面…</div><div id="band"></div><div id="ring"></div>
+    <div id="beat"><i></i><i></i><i></i><i></i></div><div id="cells" hidden></div><div id="key">E</div></div>
+  <div id="say" aria-live="polite"></div>
+</div>
+<fieldset id="fM"><legend>看哪一個</legend></fieldset>
+<fieldset id="fV"><legend>做法</legend></fieldset>
+<fieldset><legend>聲音和操作</legend>
+  <button id="snd" aria-pressed="false">開聲音（示意）</button>
+  <button id="hold" hidden>按住＝屏息</button>
+  <button id="slow" aria-pressed="false">慢動作</button>
+</fieldset>
+<fieldset id="fH"><legend>雙手的粗細</legend></fieldset>
+<fieldset><legend>其他</legend><button id="lit" aria-pressed="false">手被火照到</button></fieldset>
+<p class="note">聲音是瀏覽器當場合成的示意，沒有人聽過，不是遊戲的音色。只用來聽每一聲落在哪一拍、屏息時誰退後誰往前。</p>
+
+<h2>鼓不停，動作落在拍上</h2>
+<p>這是這一頁所有做法共用的規則。背刺再長也不暫停、不放慢鼓；抓住、放下各落在一個鼓點上，聲音剛好被鼓蓋住。屏息時鼓可以變悶，拍子不變。只有 B4 故意違反，放在這裡讓你聽差別。</p>
+
+<h2>背刺四種差在哪</h2>
+<dl>
+<div><dt>現在</dt><dd>不到 1 秒。衛兵整個人像木板往旁邊倒，沒有被抓住、掙扎的反應。</dd></div>
+<div><dt>K1 補上反應</dt><dd>長度和操作都不變，只補衛兵的反應和你的手。<b>代價</b> 最省工，但還是一下就結束，不像「進入一段動畫」。</dd></div>
+<div><dt>K2 兩拍・第一人稱</dt><dd>鎖住 1.5 秒，鏡頭被帶著走，最像黑魂。<b>代價</b> 貼這麼近，方塊做的衛兵和手會露出粗糙；鎖住的 1.5 秒比最響一擊的掩護 0.6 秒長，規則要決定這段算不算安全。</dd></div>
+<div><dt>K3 兩拍・瓶畫帶（推薦）</dt><dd>同樣兩拍，但中間用一條側面的瓶畫演。<b>代價</b> 有一瞬間離開第一人稱；每次都演會膩，第三次起要縮成一拍。規則的問題同 K2。</dd></div>
+</dl>
+
+<h2>屏息五種差在哪</h2>
+<dl>
+<div><dt>現在</dt><dd>幾乎只有左下角六格在告訴你正在憋氣。</dd></div>
+<div><dt>B1 摀口、收邊</dt><dd>手和一圈收邊，圈本身就是剩幾秒。<b>代價</b> 視野變小，正是要看衛兵的時候。</dd></div>
+<div><dt>B2 再加聽線（推薦）</dt><dd>把「憋氣才聽得清楚」畫出來，補回被收掉的視野。<b>代價</b> 會不會蓋掉用耳朵聽，要試；12月23日 做過的「格子傳聲」是同一類，可以共用。</dd></div>
+<div><dt>B3 再加褪色、火變慢</dt><dd>最有「世界慢下來」的感覺，規則沒動。<b>代價</b> 顏色褪掉後，起疑的黃火把、邊緣紅光會變不明顯。</dd></div>
+<div><dt>B4 真的變慢（不建議）</dt><dd>鼓一慢，踩拍就亂了，和「靠鼓聲移動」衝突。</dd></div>
+</dl>
+
+<h2>手為什麼要變細</h2>
+<p>陶瓶畫的人手是細長的：前臂往手腕收細，指頭長，肌肉和指節用細線刻出來。現在的方塊手配護腕，比較像戴手套。細長版把護腕換成兩道皮繩，短刀換成中段最寬的葉形短劍。按上面「雙手的粗細」可以直接比。</p>
+
+<h2>這個時代的人怎麼動手</h2>
+<ul>
+<li>《伊利亞德》第 10 卷有一段夜襲：奧德修斯和狄俄墨得斯半夜摸進敵營。這是史詩裡最接近「潛行」的一段，主角正是奧德修斯。</li>
+<li>那一段裡，劍是砍在脖子上的。所以 K1 到 K3 把刀從背後往下刺向頸邊，不是現在的從腰後往前捅。</li>
+<li>那一夜奧德修斯戴的是皮帽，外面縫野豬牙，不是會反光的銅盔。瓶畫帶裡的主角照這個畫。</li>
+<li>同一段裡，奧德修斯負責把倒下的人拖開。之後要做「把衛兵拖進暗處」，有出處。</li>
+</ul>
+<p class="note">以上取自英譯本，是改編的依據，不是考據結論。「瓶畫上常見抓住頭髮或羽冠再刺」是我的印象，這次沒查到可以引用的出處，所以沒有用。</p>
+
+<h2>這頁沒有的</h2>
+<p>真的遊戲場景、判定、做不到時的動作（沿用 1月1日 選的「先擺好再出手」）。場景是照尺寸搭的簡化版。沒有在真手機和 Mac 上量過順不順。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="figures.js"></script>
+<script src="sound.js"></script>
+<script src="stage.js"></script>
+</body>
+</html>
