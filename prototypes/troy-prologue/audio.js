@@ -109,6 +109,11 @@
     GATE_FLOOR: 0.03,  // 盲區時節奏匯流排殘留增益
     GATE_FALL: 0.08,   // 進盲區前的下滑時間（秒）
     GATE_RISE: 0.12,   // 出盲區後的回升時間（秒）
+    // 12/28 無限錯覺試驗場的穩鼓（規則 T.STEADY_MODE，預設關）：拍點全部從規則 steadyBeats 拿，這裡只管聲音長什麼樣；之後要換外部鼓檔，換掉 steadyHit 就好
+    STEADY_GAIN: 0.55,        // 一般的一拍【假設，聲音串再調】
+    STEADY_STRONG: 0.75,      // 和低鼓同時落下的那一拍【假設】
+    STEADY_X: 0.2,            // 音色位置：低鼓為主、帶一點框鼓（筆電喇叭聽得到）
+    STEADY_FAST_MUL: 0.5,     // 穩鼓開著時，加速的那組鼓乘多少（讓兩條聽得出是兩條）【假設】
     LOOKAHEAD: 0.5,    // 預先排程長度（秒）：主執行緒每幀卡到約 0.4 秒也不丟拍
     CATCHUP_MAX: 4,    // 落後超過這麼多秒（分頁休眠）就不回頭掃，直接從現在接上
     TICK_MS: 25,       // 補排程間隔
@@ -972,6 +977,23 @@
     }
 
     var bassPending = [];                 // 已排程、還沒響的低音拍（重新對齊時取消舊網格）
+    // ---------- 12/28 穩鼓（規則 STEADY_MODE；無限錯覺試驗場） ----------
+    var steadyBus = ctx.createGain(); steadyBus.gain.value = 0; steadyBus.connect(master);
+    var steadyIs = false, steadyLast = -1e9;
+    function steadyOn() { var K = lastState && lastState.T; return !!(K && K.STEADY_MODE === true); }
+    function barOn() { var K = lastState && lastState.T; return !!(K && K.BAR_MODE === true); }   // 1/1 小節制
+    function steadyHit(t, strong) { playHit(steadyBus, C.STEADY_X, t, strong ? C.STEADY_STRONG : C.STEADY_GAIN); }
+    function scheduleSteady(end, now) {   // 不經過最響一擊的讓開、屏息退後與躲藏悶住：任何時候都要聽得到
+      var on = steadyOn() && !mute.rhythm;
+      if (on !== steadyIs) { steadyIs = on; steadyBus.gain.cancelScheduledValues(now); steadyBus.gain.setTargetAtTime(on ? 1 : 0, now, 0.02); }
+      if (!on) return;
+      var Rr = getRules(); if (!Rr || typeof Rr.steadyBeats !== 'function') return;
+      Rr.steadyBeats(now + 0.004, end, lastState).forEach(function (b) {
+        if (b.t <= steadyLast + 0.05) return;
+        steadyLast = b.t; steadyHit(b.t, b.strong);
+        if (log) log.push({ type: 'steady', t: b.t, strong: b.strong });
+      });
+    }
     function bassHit(t, k) {              // 極慢重低音：深鼓 + 一聲低吟般的嗡；k＝音量倍數（新訊號強調用，預設 1）
       var d = ctx.createGain(); d.gain.value = k > 0 ? k : 1; d.connect(bassBus);
       bassPending.push({ t: t, out: d });
@@ -1415,11 +1437,12 @@
             var p = tab[n], P = c + p, t = tAt(P);
             if (t < from || t >= end || inWins(t, ws) || gateR.forced) continue;
             var g = dnGain(j, p, t, c, st.hunted);
+            if (steadyOn()) g *= C.STEADY_FAST_MUL;   // 12/28 穩鼓：加速的這組退到後面
             if (hm.mode !== 'none' || hm.back) { var hk = hideKeep(k, p, st.hunted); g *= hk * rissetFade(t); if (hk < 1 && g < C.HIDE_OTHER_MIN) continue; }   // 第 18 節：躲、甩掉
             if (g < C.DN_MIN_GAIN || (j >= nB && g < C.DRIVE_MIN_GAIN)) continue;   // DRIVE 疊上去的快層門檻較高（太密）
             var le = log ? { type: 'beat', k: k, n: nn, c: c, t: t, p: p, g: g, drums: 'new' } : null;
             if (le) log.push(le);
-            var xT = driveNow() > 0 ? driveTimbre(j, p, nL, st.hunted) : C.ILL_TIMBRE_X;   // 13.2 試聽：踩得上的拍換較低較厚的鼓、疊上去的快層較亮
+            var xT = steadyOn() ? C.DRIVE_HIGH_X : driveNow() > 0 ? driveTimbre(j, p, nL, st.hunted) : C.ILL_TIMBRE_X;   // 13.2 試聽：踩得上的拍換較低較厚的鼓、疊上去的快層較亮
             (function (g, x) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g); }, true, le); })(g, xT);
           }
         }
@@ -1573,7 +1596,7 @@
       return bell((k + p) / nL, sig * baseLayerCount(false) / nL);         // 備援：層距隨層數縮，σ 同比例
     }
     var tables = [], tabFromRules = false, tabTried = null, tabTriedT = null, tabTriedK = null;   // tabTried：上次試過的規則物件（規則沒給拍點表時不要每幀重試）
-    function ownTable(k, M) { var Mk = (M || ruleM()) * Math.pow(2, k), a = []; for (var n = 0; n < Mk; n++) a.push(log2(1 + n / Mk)); return a; }
+    function ownTable(k, M) { var K = RK(), ret = !!(K && K.BAR_RETURN), Mk = (M || ruleM()) * Math.pow(2, k), a = []; for (var n = 0; n < Mk; n++) a.push(ret ? Math.sqrt(1 + 3 * n / Mk) - 1 : log2(1 + n / Mk)); return a; }
     function validTab(a) {
       if (!a || a.length < 2) return false;
       for (var i = 0; i < a.length; i++) if (!(isFinite(a[i]) && a[i] >= 0 && a[i] < 1) || (i && a[i] <= a[i - 1])) return false;
@@ -2405,7 +2428,7 @@
       var ws = windowsBetween(now - 1, end + C.BASS_TAIL + 0.2);
       // 殘響掩護：靜音用的時段傳空（節奏、音樂、衛兵、暗示、失控層、低音都照常），殘響 gate 改用這份時段在窗內推高
       var cov = coverMode(), wq = cov ? [] : ws;
-      var wh = (cov && st.hunted && huntInf()) ? [] : ws;   // 12/15 被追時無限加速：不打最響一擊（也不推它前後的變亮、殘響），聽不出一圈從哪裡重來；規則的窗照舊
+      var wh = (cov && st.hunted && huntInf() && !barOn()) ? [] : ws;   // 1/1 小節制照打（被追每 4 拍一次）；其他：12/15 被追時無限加速：不打最響一擊（也不推它前後的變亮、殘響），聽不出一圈從哪裡重來；規則的窗照舊
       if (cov !== lastCover) {          // 模式切換：已排的靜音全部收回、殘響回平時
         lastCover = cov;
         if (cov) { gateR.force(false, now); gateM.force(false, now); gateG.force(false, now); gateH.force(false, now); }
@@ -2423,6 +2446,7 @@
       var from = now + 0.004;
       if (cov) scheduleCoverHits(from, end, wh);
       scheduleBeats(from, end, wq);
+      scheduleSteady(end, now);
       scheduleMusic(from, end);
       planShep(end, now);
       // 落後太久（分頁休眠）就不回頭補，直接從現在接上；已經過的拍各自跳過，不累積誤差

@@ -37,3 +37,12 @@ node --test tools/telemetry/*.test.js
 ```
 
 用一份手算得出答案的假資料驗算：平均、σ、盲區成功判定、N1、每區用時、localStorage 上限（20 局、存滿丟最舊、沒有 storage 照樣能玩）、匯出檔名與 CSV 列數、多局依裝置合併、讀資料夾去重。
+
+## 風格檢查（只警告）
+
+```bash
+node tools/telemetry/style-check.js         # 色碼、字體、故事字句各幾處，和現況比多了哪些
+node tools/telemetry/style-check.js --all   # 逐條列出
+```
+
+規格、結果與白名單怎麼用：`docs/process/2026-12-24-風格檢查規格.md` 第 5 節。
