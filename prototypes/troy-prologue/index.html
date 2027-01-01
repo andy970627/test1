@@ -3454,14 +3454,14 @@ LAB_HELP.backstab = {   // 12/1 背刺做法甲乙（docs/design/2026-12-01-back
   questions: ['扇形亮起來之後，你還需不需要看提示字才知道可以出手？', '定格演出播到第幾次開始覺得煩？'],
   src: ['2026-12-01-backstab.md 第 3、5 節']
 };
-LAB_BRIEF.illu = [['測', '鼓越來越急時，你守不守得住自己的步子；加速該跟著衛兵，還是跟著你自己的動靜'], ['操作', '1～4 切組合・5 衛兵走開／回來（2、4 一開始沒有衛兵）・, . 穩鼓放慢／加快'], ['看', '上方拍點條：上排是踩得到的拍，下排是加速的鼓；下面那條是現在多急、為什麼']];
+LAB_BRIEF.illu = [['測', '鼓越來越急時，你守不守得住自己的步子；加速該跟著衛兵，還是跟著你自己的動靜'], ['操作', '1～4 切組合・5 衛兵走開／回來（2、4 一開始沒有衛兵）・, . 穩鼓放慢／加快・6 小節制（7 固定 16／8／4 拍，, . 起疑 8／4 拍）'], ['看', '上方拍點條：上排是踩得到的拍，下排是加速的鼓；下面那條是現在多急、為什麼']];
 LAB_HELP.illu = {   // 12/28 無限錯覺試驗場（docs/design/2026-12-27-無限加速能不能當玩法.md 第 10 節）
   title: '無限錯覺：穩鼓與動靜',
-  what: ['神殿廣場，右手邊的拱廊有影子可以躲，出口擋住。1、3 有一名衛兵在前方來回；2、4 一開始沒有衛兵，按 5 叫他回來。', '1 現況：所有鼓都能踩，衛兵越近越急。2 所有鼓都能踩，你越吵越急。3 只能踩一條不變速的穩鼓，衛兵越近越急。4 只能踩穩鼓，你越吵越急。', '動靜：踩歪、亂按、衝刺會升；踩準、躲進影子、屏息會降。站著不動會停在原來的急度。'],
-  watch: ['故意亂按幾下，鼓有沒有跟著急起來？', '急起來之後連續踩準幾步，或躲進影子，它有沒有退下去？', '切到 3 或 4，兩條鼓聽不聽得出是兩條？'],
+  what: ['神殿廣場，右手邊的拱廊有影子可以躲，出口擋住。1、3 有一名衛兵在前方來回；2、4 一開始沒有衛兵，按 5 叫他回來。', '1 現況：所有鼓都能踩，衛兵越近越急。2 所有鼓都能踩，你越吵越急。3 只能踩一條不變速的穩鼓，衛兵越近越急。4 只能踩穩鼓，你越吵越急。', '6 小節制：穩鼓固定 0.75 秒一拍，最響一擊一定落在穩鼓上，平常每 16 拍、衛兵近每 8 拍、被追每 4 拍一次，只在最響一擊那一下換。', '動靜：踩歪、亂按、衝刺會升；踩準、躲進影子、屏息會降。站著不動會停在原來的急度。'],
+  watch: ['故意亂按幾下，鼓有沒有跟著急起來？', '急起來之後連續踩準幾步，或躲進影子，它有沒有退下去？', '切到 3 或 4，兩條鼓聽不聽得出是兩條？', '6：不看上面的格子，數不數得出下一次最響一擊？'],
   panel: [['腳步認', '踩在哪些鼓上才不出聲'], ['加速跟', '鼓為什麼變急'], ['一圈、急度', '一圈越短、急度越高，聽起來越急'], ['踩準', '切到這種組合之後的踩準比例']],
   questions: ['哪一種最像「我在穩住自己」？', '哪一種只是吵？', '鼓急起來的時候，你知不知道為什麼？'],
-  src: ['docs/design/2026-12-27-無限加速能不能當玩法.md 第 10 節', 'docs/process/2026-12-28-無限錯覺試驗場.md']
+  src: ['docs/design/2026-12-27-無限加速能不能當玩法.md 第 10 節', 'docs/process/2026-12-28-無限錯覺試驗場.md', 'docs/design/2026-12-28-節奏核心.md 第 2 節（PR 207）']
 };
 LAB_BRIEF.gate = [['測', '最響的那一擊落下時按一下 E 推門閂，推三次城門開；兩擊之間躲衛兵'], ['操作', '站在門閂旁・最響的一擊落下時按一下 E・其他時候別碰・空白鍵 屏息・WASD 躲進影子'], ['看', '門閂一次滑一格、上方三個刻痕亮到第幾個；面板「已推 n / 3」「現在推得動嗎」「最近一下」']];
 LAB_HELP.gate = {   // 12/08 城門三擊落閂（gate-design-1207.md 第 7 節；規則 GATE_MODE 'hits'、latch_hit 事件）
@@ -3604,7 +3604,7 @@ function newGame() {
   if (FEET_Q) { opts.T.FEET_MODE = true; if (opts.T.STEP_MODE !== 'manual') opts.T.STEP_MODE = 'manual'; opts.T.MANUAL_MASH = true; }   // 12/21 左右腳
   if (LAB === 'walk' && STEP_Q && !FEET_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
-  if (LAB === 'illu') { opts.T.STEADY_MODE = ILLU.steady; opts.T.PACE_BY = ILLU.push; opts.T.STEADY_DIV = ILLU.div; }
+  if (LAB === 'illu') { opts.T.STEADY_MODE = ILLU.steady; opts.T.PACE_BY = ILLU.push; opts.T.STEADY_DIV = ILLU.div; opts.T.BAR_MODE = ILLU.bar; opts.T.BAR_ALERT = ILLU.alert; }
   if (LAB) opts.lab = LAB === 'flash' ? 'run' : LAB;          // ?lab=flash（2026-11-14 發想第 4 節）只動畫面：借規則 run 試驗場的場景（第 2 區、衛兵照常、出口擋住）
   if (LAB === 'horse') { opts.T.HORSE_MODE = true; opts.startZone = 2; }   // 規則的 lab: 'horse' 也會這樣設；先寫上，規則還沒支援時一樣能看共鳴
   if (LEVEL_LOCAL) opts.level = LEVEL_LOCAL;                          // ?level=local：關卡編輯器的關卡
@@ -5899,7 +5899,7 @@ function stepRingFrame(show, alpha) {
   const box = $('stepRing'); if (!box) return;
   box.hidden = !show; if (!show) return;
   box.style.opacity = alpha == null ? '' : String(alpha);
-  const g = game, P = g.player, T = K(), t = num(g.time, audio ? audio.now() : 0);
+  const g = game, P = g.player, T = K(), t = barHeardT(num(g.time, audio ? audio.now() : 0));
   const cv = box.firstChild, c2 = cv.getContext('2d'), lab = box.lastChild;
   c2.clearRect(0, 0, 64, 64);
   let u = 0, hit = false, text = '';
@@ -6230,9 +6230,17 @@ window.addEventListener('keydown', e => {
 });
 // 12/28 無限錯覺試驗場（?lab=illu；?illu=1～4 從哪一種開始，預設 2）：數字鍵切組合，畫面上方的拍點條在 feat-illu.js
 const ILLU_SETS = [[false, 'dist', '現況'], [false, 'stir', '動靜推動加速'], [true, 'dist', '只踩穩鼓'], [true, 'stir', '穩鼓＋動靜推動']];
-const ILLU = (() => { const n = [1, 2, 3, 4].includes(+URLQ.get('illu')) ? +URLQ.get('illu') : 2, s = ILLU_SETS[n - 1]; return { steady: s[0], push: s[1], div: 4 }; })();
+// 1/1 第 6 種 小節制（BAR_MODE）：?illu=6 或按 6；5 早就是衛兵鍵，所以跳號。,（起疑 8 拍）.（起疑 4 拍）也能用 ?baralert=4 開場就給
+const ILLU_BAR = [true, 'dist', '小節制'];
+const ILLU = (() => { const q = +URLQ.get('illu'), bar = q === 6, s = bar ? ILLU_BAR : ILLU_SETS[([1, 2, 3, 4].includes(q) ? q : 2) - 1]; return { steady: s[0], push: s[1], div: 4, bar, alert: URLQ.get('baralert') === '4' ? 4 : 8 }; })();
+// 小節制的畫面提示照玩家聽到的時間畫（扣聲音輸出延遲與校準）。PR 218 合進來後改用它的 heardT()，這個就可以拿掉；原本四種照舊不扣。
+function barHeardT(t) { return game && game.T && game.T.BAR_MODE && actx ? t - (actx.outputLatency || actx.baseLatency || 0) - Rules.inputOffsetSec(game) : t; }
+const barWhy = I => I.hold ? '固定 ' + I.hold + ' 拍' : '照衛兵';
 function illuLabLines() {
   const I = game && game.illuInfo; if (!I) return ['無限錯覺試驗場'];
+  if (I.bar) { const b = Rules.barInfo(barHeardT(game.time), game) || {};
+    return ['無限錯覺試驗場（?lab=illu）', '現在：6 ' + ILLU_BAR[2], '穩鼓每 ' + I.period + ' 秒一拍，腳步只認它', '這一圈 ' + b.len + ' 拍，現在第 ' + b.beat + ' 拍（第 1 拍是最響一擊）',
+      '下一圈 ' + I.nextLen + ' 拍（' + barWhy(I) + '）・起疑 ' + I.alertLen + ' 拍（暫選）', '切到這種之後：踩準 ' + I.ok + '／' + I.n + (I.n ? '（' + Math.round(I.ok / I.n * 100) + '%）' : ''), '衛兵：' + (I.guard ? (Number.isFinite(I.dist) ? I.dist.toFixed(1) + ' 公尺' : '在') : '走開了')]; }
   const i = ILLU_SETS.findIndex(s => s[0] === I.steady && s[1] === I.push);
   return ['無限錯覺試驗場（?lab=illu）', '現在：' + (i + 1) + ' ' + ILLU_SETS[i][2],
     '腳步認：' + (I.steady ? '只認穩鼓，每 ' + I.period.toFixed(2) + ' 秒一拍' : '所有聽得到的鼓'),
@@ -6244,7 +6252,10 @@ function illuLabLines() {
 window.addEventListener('keydown', e => {
   if (LAB !== 'illu' || e.repeat || paused || !game || game.phase !== 'play' || typeof game.labIllu !== 'function') return;   // 12/29 失敗卡上按數字鍵不切（labIllu 會重新開局，卡片卻收不掉）
   const m = /^Digit([1-4])$/.exec(e.code), I = game.illuInfo || {};
-  if (m) { const s = ILLU_SETS[+m[1] - 1]; ILLU.steady = s[0]; ILLU.push = s[1]; game.labIllu({ steady: s[0], push: s[1] }); }
+  if (m) { const s = ILLU_SETS[+m[1] - 1]; ILLU.steady = s[0]; ILLU.push = s[1]; ILLU.bar = false; game.labIllu({ steady: s[0], push: s[1], bar: false }); }
+  else if (e.code === 'Digit6') { ILLU.steady = true; ILLU.push = 'dist'; ILLU.bar = true; game.labIllu({ steady: true, push: 'dist', bar: true }); }
+  else if (e.code === 'Digit7' && I.bar) game.labIllu({ hold: { 16: 8, 8: 4, 4: null }[I.hold] === undefined ? 16 : { 16: 8, 8: 4, 4: null }[I.hold] });
+  else if (I.bar && (e.code === 'Comma' || e.code === 'Period')) { ILLU.alert = e.code === 'Comma' ? 8 : 4; game.labIllu({ alert: ILLU.alert }); }
   else if (e.code === 'Digit5') game.labIllu({ guard: !I.guard });
   else if (e.code === 'Comma' || e.code === 'Period') { ILLU.div = clamp(ILLU.div + (e.code === 'Comma' ? -1 : 1), 3, 5); game.labIllu({ div: ILLU.div }); }
 });
@@ -7147,6 +7158,7 @@ const FEAT = (() => {
       $: id => document.getElementById(id),                  // 讀主檔既有元素；要放進主檔的面板時先在約定裡登記接點
       query: URLQ,                                           // 網址參數（唯讀）
       art3: () => !!A3.on, reduced: () => !!REDUCED_MOTION,  // 陶瓶畫美術開著嗎、減少動態開著嗎
+      heard: () => ({ t: audio ? barHeardT(audio.now()) : null }),   // 1/1 小節制：玩家這一刻聽到的時間（PR 218 的同名介面合進來後以它為準）
       now: () => (audio ? audio.now() : null),               // 音訊時鐘（秒）；畫面時間用 frame 的 nowMs
       cue: (n, data) => { try { if (audio && typeof audio.cue === 'function') audio.cue(n, data); } catch (e) {} },   // 只能叫聲音已有的名稱；新聲音找聲音角色加
       storyCue: (n, dur) => storyCue(n, dur),                // 序的聲音（聲音角色 audio.raw.storyCue 的包裝，沒有就略過）

@@ -45,7 +45,7 @@
     check:    { name: '查看', final: true, q: 'lab=check', what: '<kbd>N</kbd>／<kbd>M</kbd> 製造聲響、<kbd>V</kbd> 彈弓弦，讓查看的衛兵找不到你', test: '讓過來查看的衛兵找不到你、走回去', look: '「衛兵：查看・」哪一段、「疑心 n%」' },
     backstab: { name: '背刺', final: true, q: 'lab=backstab', what: '繞到衛兵背後，最響的一擊按 <kbd>E</kbd> 放倒；<kbd>B</kbd> 讓衛兵站回去', test: '背後扇形看不看得出「站對了」', look: '扇形亮兩階、面板「ready」' },
     beat:     { name: '節拍試驗場', final: true, q: 'lab=beat', what: '只有鼓。<kbd>1</kbd> 切一圈固定／跟衛兵距離・<kbd>,</kbd> <kbd>.</kbd> 假衛兵距離・<kbd>空白鍵</kbd> 跟著鼓點一下・走動、躲影子會換處境', test: '一圈長度固定好，還是跟衛兵距離變好？哪一種聽久了不煩、又抓得到最響一擊？', look: '「一圈 n 秒」「下一次最響一擊 n 秒」、處境與急度、每一下離拍幾毫秒' },
-    illu:     { name: '無限錯覺：穩鼓與動靜', final: true, q: 'lab=illu', what: '<kbd>D</kbd> <kbd>F</kbd> 踩步、滑鼠管方向。<kbd>1</kbd>～<kbd>4</kbd> 切四種組合・<kbd>5</kbd> 衛兵走開／回來・<kbd>,</kbd> <kbd>.</kbd> 穩鼓放慢／加快', test: '鼓越來越急時，你守不守得住自己的步子？加速該跟著衛兵，還是跟著你自己的動靜？', look: '上方拍點條：上排是踩得到的拍、下排是加速的鼓；下面那條是現在多急、為什麼' },
+    illu:     { name: '無限錯覺：穩鼓與動靜', final: true, q: 'lab=illu', what: '<kbd>D</kbd> <kbd>F</kbd> 踩步、滑鼠管方向。<kbd>1</kbd>～<kbd>4</kbd> 切四種組合・<kbd>6</kbd> 小節制・<kbd>5</kbd> 衛兵走開／回來・<kbd>,</kbd> <kbd>.</kbd> 穩鼓放慢／加快', test: '鼓越來越急時，你守不守得住自己的步子？加速該跟著衛兵，還是跟著你自己的動靜？', look: '上方拍點條：上排是踩得到的拍、下排是加速的鼓；下面那條是現在多急、為什麼' },
     walkCmp:  { name: '走法對照', final: true, q: 'lab=walk&step=glide', what: '同一條街、同一名衛兵，<kbd>1</kbd>～<kbd>4</kbd> 切 現行按住走／小衝／P1 步子跟鼓／P2 圈內自己踩（切了從起點重來）', test: '四種走法裡，哪一種走過衛兵時最好玩、又不會太忙？', look: '面板最上面【】框起來的是現在的走法；各踩準幾步、出聲幾步' },
     walkP0:   { name: '走法 P0 現狀', final: true, q: 'lab=walk&step=glide', what: '按住滑著走', test: '現行走法：按住就滑著走', look: '「按住走的步」踩準幾步、出聲幾步' },
     walkP1:   { name: '走法 P1 步子跟著鼓', final: true, q: 'lab=walk&step=stride', what: '按住走，一步落在一個鼓點', test: '步子跟著鼓，手感比現行好嗎', look: '「按住走的步」踩準幾步、出聲幾步' },
@@ -101,9 +101,10 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'illu', name: '無限錯覺：穩鼓與動靜', branch: 'claude/project-thread-oxd57u', test: '鼓越來越急該當干擾嗎？加速要跟衛兵，還是跟你自己的動靜？', what: '先試第 2 種。照鼓踩十步，再故意亂按五下，聽鼓有沒有急起來；然後踩準，或躲進右手邊的影子，把它壓下去。遊戲裡按 <kbd>1</kbd>～<kbd>4</kbd> 隨時換；2、4 一開始沒有衛兵，按 <kbd>5</kbd> 叫他回來', look: '哪一種最像在穩住自己？鼓急起來時，你知不知道為什麼',
+    { id: 'illu', name: '無限錯覺：穩鼓與動靜', branch: 'claude/project-thread-oxd57u', test: '鼓越來越急該當干擾嗎？加速要跟衛兵，還是跟你自己的動靜？', what: '先試第 6 種：按 <kbd>5</kbd> 讓衛兵走開，不看格子，只聽穩鼓數到下一次最響一擊；再按 <kbd>7</kbd> 聽 16、8、4 拍。接著按 <kbd>2</kbd>：照鼓踩十步，再故意亂按五下，聽鼓有沒有急起來；然後踩準，或躲進右手邊的影子，把它壓下去。遊戲裡按 <kbd>1</kbd>～<kbd>4</kbd> 隨時換；2、4 一開始沒有衛兵，按 <kbd>5</kbd> 叫他回來', look: '哪一種最像在穩住自己？鼓急起來時，你知不知道為什麼',
       vers: [
-        { k: '2 動靜推動加速', q: FORMAL + '&lab=illu&illu=2', rec: true, note: '先試這個：你越吵，鼓越急' },
+        { k: '6 小節制', q: FORMAL + '&lab=illu&illu=6', rec: true, note: '1月1日 新做，先試這個：穩鼓不變速，最響一擊每 16／8／4 拍落在穩鼓上' },
+        { k: '2 動靜推動加速', q: FORMAL + '&lab=illu&illu=2', note: '先試這個：你越吵，鼓越急' },
         { k: '4 穩鼓＋動靜', q: FORMAL + '&lab=illu&illu=4', note: '只能踩那條不變速的鼓，你越吵，旁邊的鼓越急' },
         { k: '3 只踩穩鼓', q: FORMAL + '&lab=illu&illu=3', note: '只能踩不變速的鼓，衛兵越近越急' },
         { k: '1 現況', q: FORMAL + '&lab=illu&illu=1', note: '所有鼓都能踩，衛兵越近越急' },

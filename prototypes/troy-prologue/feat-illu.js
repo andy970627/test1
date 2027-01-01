@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const TF = window.TroyFeatures = window.TroyFeatures || {};
-  const NAMES = ['1 現況', '2 動靜推動', '3 只踩穩鼓', '4 穩鼓＋動靜'], W = 560, H = 74, X0 = 128, FUT = 2.6, PAST = .3;
+  const NAMES = ['1 現況', '2 動靜推動', '3 只踩穩鼓', '4 穩鼓＋動靜', '6 小節制'], W = 560, H = 74, X0 = 128, FUT = 2.6, PAST = .3;
 
   TF.illu = {
     init(host) {
@@ -27,15 +27,26 @@
       box.append(tabs, cv, why); host.layer.appendChild(box);
       const R = host.rules, x = cv.getContext('2d'), font = '700 14px ' + getComputedStyle(box).fontFamily;
 
+      // 小節制：一格一拍，第 1 格（最響一擊）比較高、用亮黃；走過的格子填滿，現在這格填亮
+      function bars(b) {
+        if (!b) return;
+        const w = (W - X0) / b.len;
+        for (let i = 1; i <= b.len; i++) {
+          const hit = i === b.hit, y = hit ? 54 : 58, h = hit ? 20 : 12;
+          x.globalAlpha = i === b.beat ? 1 : i < b.beat ? .55 : .25; x.fillStyle = hit ? '#ffd23f' : '#e6dcc4'; x.fillRect(X0 + (i - 1) * w + 1, y, w - 3, h);
+        }
+        x.globalAlpha = 1;
+      }
       function draw(g, I, t) {
         x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
         x.font = font; x.textBaseline = 'middle'; x.fillStyle = '#e6dcc4';
-        x.fillText('踩得到的拍', 0, 16); x.fillText('加速的鼓', 0, 42); x.fillText('多急', 0, 65);
+        x.fillText('踩得到的拍', 0, 16); x.fillText('加速的鼓', 0, 42); x.fillText(I.bar ? '這一圈' : '多急', 0, 65);
         const px = b => X0 + 30 + (b - t) / FUT * (W - X0 - 30);
         const row = (list, y, r, col) => { for (const b of list) { const X = px(b.t); if (X < X0 || X > W) continue; x.globalAlpha = Math.min(1, .35 + .65 * b.gain); x.fillStyle = col; x.beginPath(); x.arc(X, y, (b.strong ? 1.35 : 1) * r * (.5 + .5 * b.gain), 0, 7); x.fill(); } x.globalAlpha = 1; };
         row(R.beatsBetween(t - PAST, t + FUT, g), 42, 5, '#b8643a');
         row(R.maskBeats(t - PAST, t + FUT, g), 16, 7, '#6FB3A6');
         x.fillStyle = '#e6dcc4'; x.fillRect(px(t) - 1, 4, 2, 48);
+        if (I.bar) { bars(R.barInfo(t, g)); return; }
         const k = Math.max(0, Math.min(1, ((I.drive == null ? .3 : I.drive) - .3) / .7));
         x.fillStyle = 'rgba(230,220,196,.2)'; x.fillRect(X0, 60, W - X0, 10); x.fillStyle = '#b8643a'; x.fillRect(X0, 60, (W - X0) * k, 10);
       }
@@ -43,10 +54,12 @@
         frame({ playing }) {
           const g = host.game(), I = g && g.illuInfo;
           box.hidden = !playing || !I; if (box.hidden) return;
-          const i = (I.steady ? 2 : 0) + (I.push === 'stir' ? 1 : 0);
-          for (let j = 0; j < 4; j++) tabs.children[j].classList.toggle('on', i === j);
-          const t = host.now(); draw(g, I, t == null ? g.time : t);
-          const s = g.hunted ? '被追：最急，躲進影子甩掉他' : I.push === 'stir'
+          const i = I.bar ? 4 : (I.steady ? 2 : 0) + (I.push === 'stir' ? 1 : 0);
+          for (let j = 0; j < 5; j++) tabs.children[j].classList.toggle('on', i === j);
+          const t = I.bar && host.heard ? host.heard().t : host.now(); draw(g, I, t == null ? g.time : t);
+          const b = I.bar && R.barInfo(t == null ? g.time : t, g);
+          const s = b ? '第 ' + b.beat + ' 拍／' + b.len + '，再 ' + b.left + ' 拍最響一擊　下一圈 ' + I.nextLen + ' 拍：' + (I.hold ? '固定' : g.hunted ? '被追' : I.guard ? '衛兵 ' + I.dist.toFixed(0) + ' 公尺' : '沒有衛兵')
+            : g.hunted ? '被追：最急，躲進影子甩掉他' : I.push === 'stir'
             ? '你的動靜 ' + Math.round(I.stir * 100) + '%' + (I.why ? '　最近：' + I.why : '')
             : I.guard ? '跟著衛兵：離你 ' + I.dist.toFixed(0) + ' 公尺（走動時才變）' : '跟著衛兵：衛兵走開了';
           if (why.textContent !== s) why.textContent = s;

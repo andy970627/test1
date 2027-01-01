@@ -895,6 +895,7 @@
     var steadyBus = ctx.createGain(); steadyBus.gain.value = 0; steadyBus.connect(master);
     var steadyIs = false, steadyLast = -1e9;
     function steadyOn() { var K = lastState && lastState.T; return !!(K && K.STEADY_MODE === true); }
+    function barOn() { var K = lastState && lastState.T; return !!(K && K.BAR_MODE === true); }   // 1/1 小節制
     function steadyHit(t, strong) { playHit(steadyBus, C.STEADY_X, t, strong ? C.STEADY_STRONG : C.STEADY_GAIN); }
     function scheduleSteady(end, now) {   // 不經過最響一擊的讓開、屏息退後與躲藏悶住：任何時候都要聽得到
       var on = steadyOn() && !mute.rhythm;
@@ -2321,7 +2322,7 @@
       var ws = windowsBetween(now - 1, end + C.BASS_TAIL + 0.2);
       // 殘響掩護：靜音用的時段傳空（節奏、音樂、衛兵、暗示、失控層、低音都照常），殘響 gate 改用這份時段在窗內推高
       var cov = coverMode(), wq = cov ? [] : ws;
-      var wh = (cov && st.hunted && huntInf()) ? [] : ws;   // 12/15 被追時無限加速：不打最響一擊（也不推它前後的變亮、殘響），聽不出一圈從哪裡重來；規則的窗照舊
+      var wh = (cov && st.hunted && huntInf() && !barOn()) ? [] : ws;   // 1/1 小節制照打（被追每 4 拍一次）；其他：12/15 被追時無限加速：不打最響一擊（也不推它前後的變亮、殘響），聽不出一圈從哪裡重來；規則的窗照舊
       if (cov !== lastCover) {          // 模式切換：已排的靜音全部收回、殘響回平時
         lastCover = cov;
         if (cov) { gateR.force(false, now); gateM.force(false, now); gateG.force(false, now); gateH.force(false, now); }

@@ -7,9 +7,11 @@ const R = require(path.join(P, 'risset.js')), LV = require(path.join(P, 'level-t
 // 和整關網頁相同的走法開關（index.html newGame）
 const FULL = { TERRAIN_MODE: 'open', STEP_MODE: 'manual', MANUAL_TRIGGER: 'light', HUNT_MODE: 'mgs', HOP_MODE: true, HOP_HUNT_ONLY: true, MANUAL_MASH: true, GATE_MODE: 'hits', HUNT_NO_RUN: true, HUNT_HOLD_WALK: true, FEET_MODE: true };
 const SETS = [['1 現況', false, 'dist'], ['2 只換加速來源', false, 'stir'], ['3 只踩穩鼓', true, 'dist'], ['4 兩個都換', true, 'stir']];
+// 1/1 小節制：另外放，原本四種的清單與按鍵不動
+const BAR = ['6 小節制', true, 'dist', true];
 
 function make(set, seed, T) {
-  const g = R.createLevel({ seed, lab: 'illu', level: R.resolveLevel(LV), startZone: 2, T: Object.assign({}, FULL, { STEADY_MODE: set[1], PACE_BY: set[2] }, T) });
+  const g = R.createLevel({ seed, lab: 'illu', level: R.resolveLevel(LV), startZone: 2, T: Object.assign({}, FULL, { STEADY_MODE: set[1], PACE_BY: set[2], BAR_MODE: !!set[3] }, T) });
   g.step(0, {}); return g;
 }
 /** who：{sigma} 對準下一個踩得到的拍再加誤差；{rate} 每秒亂按幾下。near＝衛兵固定在幾公尺外背對你（量測用，null＝走開）。 */
@@ -40,12 +42,12 @@ function play(set, who, o) {
   out.hit = out.ok / Math.max(1, out.n); return out;
 }
 const WHO = { '踩得準（誤差 0.03 秒）': { sigma: 0.03 }, '一般（誤差 0.08 秒）': { sigma: 0.08 }, '每秒亂按 3 下': { rate: 3 }, '每秒亂按 6 下': { rate: 6 } };
-module.exports = { SETS, WHO, play, make };
+module.exports = { SETS, BAR, WHO, play, make };
 
 if (require.main === module) {
   const N = Math.max(1, +process.argv[2] || 12);
   console.log('| 組合 | 踩法 | 踩準 | 平均一圈（秒） | 平均動靜 |\n|---|---|---|---|---|');
-  for (const s of SETS) for (const [name, who] of Object.entries(WHO)) {
+  for (const s of [...SETS, BAR]) for (const [name, who] of Object.entries(WHO)) {
     const a = { hit: 0, T: 0, stir: 0 }; let m = 0;
     for (let i = 0; i < N; i++) {
       const r = play(s, who, { seed: i + 1, near: s[2] === 'dist' ? 6 : null });
