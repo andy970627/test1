@@ -1245,6 +1245,16 @@
       if (Math.abs(sg.a) < 1e-7) return sg.t + dP * sg.T;
       return sg.t + sg.T * (Math.exp(sg.a * dP) - 1) / sg.a;
     }
+    // 加速拉長（規則 BAR_ACCEL）：加速那組鼓有自己的時鐘 cycle.accel（速度固定、不跟最響一擊重來），只有鼓拍排程用它；最響一擊、配樂、預告照舊用上面的 seg。
+    var acc = null;                           // {t0, T}，沒開＝null
+    function Pbeat(s) { return acc ? (s - acc.t0) / acc.T : Pof(s); }
+    function tBeat(P) { return acc ? acc.t0 + P * acc.T : tAt(P); }
+    function takeAccel(cy, now) {
+      var a = cy.accel, n = a && isFinite(a.t0) && a.T > 0 ? { t0: +a.t0, T: +a.T } : null;
+      if (!n && !acc || n && acc && Math.abs(n.t0 - acc.t0) < 1e-6 && Math.abs(n.T - acc.T) < 1e-6) return;
+      acc = n; killBeatsAfter(now + C.RESCHED_MARGIN, now);   // 換了時鐘：還沒響的鼓拍收掉重排，舊編號清掉
+      for (var k in evs) if (k.charAt(0) === 'b') delete evs[k];
+    }
     function Tof(s) { var ts = segTs(seg); return s >= ts ? seg.Tt : Math.max(0.5, seg.T + seg.a * (s - seg.t)); }
 
     // ---------- 拍點相位表：以規則為準 ----------
@@ -1313,7 +1323,7 @@
     function driveNow() {
       var d = ill.drive != null ? ill.drive : (lastState && lastState.drive);
       d = (typeof d === 'number' && isFinite(d)) ? Math.max(0, Math.min(1, d)) : 0;
-      if (ill.drive == null && st.hunted && huntInf()) { var hu = huntUrge(); if (hu != null) return hu; }   // 被追：催促照被追的時間走（試聽頁 setDrive 仍優先）
+      if (ill.drive == null && st.hunted && huntInf() && !acc) { var hu = huntUrge(); if (hu != null) return hu; }   // 被追：催促照被追的時間走（試聽頁 setDrive 仍優先）
       return (radar && radar.u > 0) ? radarDrive(d, radar.u) : d;   // 衛兵越近鼓越急：沒傳距離時 radar.u 一直是 0
     }
     // 衛兵越近鼓越急：距離來源＝試驗場 setRadar(公尺)，沒有就讀 state.radarDist；都沒有＝關。每幀在 update 裡平滑
@@ -1344,6 +1354,17 @@
     function dnGain(j, p, t, c, hunted) {
       var gs = dnGains(p, hunted), nS = gs.length, g = gs[j];
       if (ill.free) return fGain(j, t, gs, hunted);   // 第三步試聽 G2、G3：那一擊與預告照時間表，每圈起點不再發生任何事
+      if (acc) {                          // 加速拉長：衝進最響一擊的漸強、前後讓開都照最響一擊的圈，不照加速那圈
+        if (hunted) return g;
+        var ph = frac(Pof(t)), ch = Math.floor(Pof(t) + 1e-9);
+        if (j === nS - 1 && ph >= C.ILL_ROLL_FROM) {
+          var S1 = 0, g1 = 0; for (var q = 0; q < nS; q++) { S1 += gs[q]; g1 = Math.max(g1, gs[q]); }
+          var t1 = Math.min(g1, C.DN_ROLL_CAP * S1) * C.DN_ROLL_MUL, u1 = (ph - C.ILL_ROLL_FROM) / (1 - C.ILL_ROLL_FROM);
+          if (t1 > g) g = g > 0 ? g * Math.pow(t1 / g, u1) : t1 * u1;
+        }
+        if (coverMode()) { if (t - tAt(ch) < C.DN_CLEAR_AFTER) return 0; if (tAt(ch + 1) - t < C.DN_PRE) g *= Math.pow(10, C.DN_PRE_DB / 20); }
+        return g;
+      }
       if (j === nS - 1 && p >= C.ILL_ROLL_FROM && !hunted) {   // 每圈末最快那條越打越密衝進那一擊（U4；追殺時不做，第 18 節）
         var S = 0, gm = 0; for (var i = 0; i < nS; i++) { S += gs[i]; gm = Math.max(gm, gs[i]); }
         var g0 = dnGains(C.ILL_ROLL_FROM, hunted)[nS - 1], tgt = Math.min(gm, C.DN_ROLL_CAP * S) * C.DN_ROLL_MUL, u = (p - C.ILL_ROLL_FROM) / (1 - C.ILL_ROLL_FROM);
@@ -1425,7 +1446,7 @@
         rollFrom: a.next ? a.next.rollFrom : null, gapCyc: a.prev && a.next ? +(a.next.P - a.prev.P).toFixed(2) : null, blindLen: BL };
     }
     function scheduleBeatsNew(from, end, ws) {
-      var Pa = Pof(from), Pb = Pof(end), nL = layerCount(st.hunted), nB = dnLines(st.hunted), nS = nB + (driveNow() > 0 ? 3 : 0);   // 被追時無限加速：nB = 6 條   // DRIVE：多疊三條（追殺時也疊；「逃」走脈衝不經這裡，「躲」的悶住照樣疊上去）
+      var Pa = Pbeat(from), Pb = Pbeat(end), nL = layerCount(st.hunted), nB = dnLines(st.hunted), nS = nB + (driveNow() > 0 ? 3 : 0);   // 被追時無限加速：nB = 6 條   // DRIVE：多疊三條（追殺時也疊；「逃」走脈衝不經這裡，「躲」的悶住照樣疊上去）
       if (tables.length < nL) refreshTables();
       var M0 = tables[0] ? tables[0].length : ruleM();
       while (tables.length < nS - 1) tables.push(ownTable(tables.length, M0));   // 最上面那條：規則表再往上一層（拍數照第 0 層擴展）；DRIVE 時再多三層
@@ -1436,7 +1457,7 @@
           for (var n = lowerBound(tab, Pa - c); n < tab.length && c + tab[n] < Pb; n++) {
             var nn = k < 0 ? n * 2 : n, key = 'b' + c + ':' + k + ':' + nn;
             if (evs[key]) continue;
-            var p = tab[n], P = c + p, t = tAt(P);
+            var p = tab[n], P = c + p, t = tBeat(P);
             if (t < from || t >= end || inWins(t, ws) || gateR.forced) continue;
             var g = dnGain(j, p, t, c, st.hunted);
             if (steadyOn()) g *= C.STEADY_FAST_MUL;   // 12/28 穩鼓：加速的這組退到後面
@@ -1445,7 +1466,7 @@
             var le = log ? { type: 'beat', k: k, n: nn, c: c, t: t, p: p, g: g, drums: 'new' } : null;
             if (le) log.push(le);
             var xT = steadyOn() ? C.DRIVE_HIGH_X : driveNow() > 0 ? driveTimbre(j, p, nL, st.hunted) : C.ILL_TIMBRE_X;   // 13.2 試聽：踩得上的拍換較低較厚的鼓、疊上去的快層較亮
-            (function (g, x) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g); }, true, le); })(g, xT);
+            (function (g, x) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g); }, true, le, true); })(g, xT);
           }
         }
       }
@@ -1882,8 +1903,8 @@
       try { rec.out.gain.setValueAtTime(0, now); rec.out.disconnect(); } catch (e) {}
       rec.nodes = [];
     }
-    function addEvent(key, P, dest, play, gated, logRef) {
-      var rec = { key: key, P: P, t: tAt(P), dest: dest, play: play, gated: !!gated, logRef: logRef || null, nodes: [] };
+    function addEvent(key, P, dest, play, gated, logRef, beat) {   // beat：P 是鼓拍時鐘的相位（加速拉長時和 seg 不同）
+      var rec = { key: key, P: P, beat: !!beat, t: beat ? tBeat(P) : tAt(P), dest: dest, play: play, gated: !!gated, logRef: logRef || null, nodes: [] };
       evs[key] = rec; fire(rec); pending.push(rec);
       return rec;
     }
@@ -1896,7 +1917,7 @@
         if (r.t < now - 0.05) continue;                       // 已響過：不再追蹤（evs 留著做去重）
         if (r.fixed) { keep.push(r); continue; }              // 第 18 節「逃」的脈衝拍：時間是自己算的，不跟循環外推搬
         if (r.t < now + C.RESCHED_MARGIN) { keep.push(r); continue; }
-        var t2 = tAt(r.P), blocked = r.gated && !coverMode() && (inWins(t2, ws) || gateR.forced);
+        var t2 = r.beat ? tBeat(r.P) : tAt(r.P), blocked = r.gated && !coverMode() && (inWins(t2, ws) || gateR.forced);
         if (Math.abs(t2 - r.t) <= C.RESCHED_TOL && !blocked) { keep.push(r); continue; }
         kill(r, now);
         if (!blocked && t2 > now + 0.004) { r.t = t2; fire(r); keep.push(r); stats.resched++; }
@@ -3518,6 +3539,7 @@
         var bm = cy.alertBlind != null ? !!cy.alertBlind : !!(s.panic && typeof s.panic === 'object' && s.panic.active && !s.hunted);
         var changed = bm !== bassMode; bassMode = bm;
         // 節拍：讀 anchor 外推；有新 anchor、盲區規則或假驟降改了，就把已預排的拍對到新預測
+        takeAccel(cy, now);
         var took = takeAnchor(cy, now);
         if (cy.fake != null || cy.nextFake != null) {   // 假驟降：規則提早一個循環決定，這裡記到累計相位的循環編號上
           var c0 = Math.floor(seg.P + 1e-9), f0 = !!cy.fake, f1 = !!cy.nextFake;

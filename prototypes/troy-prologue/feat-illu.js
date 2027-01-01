@@ -14,7 +14,7 @@
     return {
       frame({ playing, nowMs }) {
         const now = nowMs == null ? performance.now() : nowMs;
-        if (playing && seen !== RH.changed) { seen = RH.changed; until = now + 6000; el.textContent = '節奏：' + RH.name() + '　（1 舊版・6 小節制・7 最新）'; }
+        if (playing && seen !== RH.changed) { seen = RH.changed; until = now + 6000; el.textContent = '節奏：' + RH.name() + '　（1 舊版・6 小節制・7 最新・9 換加速長短）'; }
         el.hidden = !playing || now > until;
       },
       menu() { el.hidden = true; },

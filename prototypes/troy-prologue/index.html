@@ -294,6 +294,7 @@ body.camIntro .hud, body.camIntro #msgs, body.camIntro #hint, body.camIntro .odn
 #teachBox .ft { margin-top: 8px; font-size: 13px; opacity: .75; }
 #teachBox .ok { margin-top: 6px; color: #f0a85a; }
 #stepRing.aim { top: 50%; transform: translate(-50%, -32px); }   /* 12/20 手感 C：自己一步一步踩時，圈直接套在畫面正中（準星）上往中心收 */
+#stepRing.beat { top: 50%; transform: translate(-50%, -64px); }   /* 1/1 跟著鼓的圈：正中間，畫布大一倍 */
 #stepRing { left: 50%; top: 58%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font: 12px/1.4 var(--text); color: var(--ash); text-shadow: 0 1px 3px #000, 0 0 8px #000; }   /* 走法試驗場：下一步什麼時候 */
 #labPanel { left: calc(18px + var(--sl)); top: 70px; width: 320px; font: 13px/1.6 var(--text); color: var(--ash); background: var(--panel); border-radius: var(--r-panel); padding: 10px 12px; white-space: pre-wrap; }
 #labPanel .lpTitle { display: block; font: 900 20px/1.3 var(--display); letter-spacing: .04em; margin-bottom: 4px; white-space: normal; }   /* 試驗場名：題字 20px */
@@ -3698,7 +3699,7 @@ function newGame() {
   if (URLQ.get('newbie') === '1' && URLQ.get('dropwait') !== '0') opts.T.BELLY_HAND_WAIT = true;   // 12/25 新手試玩版：按鍵下木馬時，等下一次最響一擊才開門；?dropwait=0 退回按了立刻開
   if (LAB === 'walk' && STEP_Q && !FEET_Q) opts.T.STEP_MODE = STEP_Q;              // 走法試驗場：P0／P1／P2                         // ?moves=0：報告版（沒帶參數就交給規則的預設：開）
   if (HORSE_Q || HORSE_DEFAULT) opts.T.HORSE_MODE = true;              // 木馬第 1 批：腹中練習 11/28 起預設開（?horse=0 或 ?intro=old 關）
-  if (RHYTHM_ON) { opts.T.BAR_RETURN = ILLU.ret; opts.T.STEADY_MODE = ILLU.steady; opts.T.PACE_BY = ILLU.push; opts.T.STEADY_DIV = ILLU.div; opts.T.BAR_MODE = ILLU.bar; opts.T.BAR_ALERT = ILLU.alert; }
+  if (RHYTHM_ON) { opts.T.BAR_RETURN = ILLU.ret; opts.T.BAR_ACCEL = ILLU.accel; opts.T.STEADY_MODE = ILLU.steady; opts.T.PACE_BY = ILLU.push; opts.T.STEADY_DIV = ILLU.div; opts.T.BAR_MODE = ILLU.bar; opts.T.BAR_ALERT = ILLU.alert; }
   if (LAB) opts.lab = LAB === 'flash' ? 'run' : LAB;          // ?lab=flash（2026-11-14 發想第 4 節）只動畫面：借規則 run 試驗場的場景（第 2 區、衛兵照常、出口擋住）
   if (LAB === 'horse') { opts.T.HORSE_MODE = true; opts.startZone = 2; }   // 規則的 lab: 'horse' 也會這樣設；先寫上，規則還沒支援時一樣能看共鳴
   if (LEVEL_LOCAL) opts.level = LEVEL_LOCAL;                          // ?level=local：關卡編輯器的關卡
@@ -6100,8 +6101,31 @@ const loudestBeats = bs => Rules.loudestBeats(bs, FEEL_LOUD_FRAC);   // 1/1 搬�
 const STEP_MISS = { text: '', until: 0, off: null }, STEP_MISS_MS = 900;
 function stepMissEvent(e) {
   if (!e || e.type !== 'sfx') return;
+  if (MID_RING && /^(step_masked|step_loud|belly_hush)$/.test(e.a)) MID.press(e);
   if (e.a === 'step_masked') { STEP_MISS.text = ''; STEP_MISS.off = null; }
   else if ((e.a === 'step_loud' || e.a === 'belly_hush') && Number.isFinite(e.off)) { STEP_MISS.text = e.off < 0 ? '太早' : '太晚'; STEP_MISS.off = e.off; STEP_MISS.until = performance.now() + STEP_MISS_MS; }
+}
+// 1/1 中間的圈跟著鼓（使用者 1/1 選甲「跟著鼓的圈」；?mid=old 看以前的）：外圈照穩鼓往內縮，碰到小圓那一刻就是一下鼓，按鍵不會讓它重來。
+//   踩下去留一圈記號：疊在小圓上＝準；在外面＝早了或晚了（離多遠＝差多少）。只在小節制（6、7）開著時用；光敏安全：每拍一次、只變大小和線粗。
+const MID_RING = URLQ.get('mid') !== 'old', MID_R0 = 14, MID_R1 = 54, MID_MARK_MS = 600, MID_OK_MS = 500;
+const MID = { at: -1e9, off: 0, ok: false,
+  /** 規則給的 off（秒，正＝晚）；踩準一律疊在小圓上。沒給 off 的踩歪（連踩太快、同一腳）不留記號 */
+  press(e) { const ok = e.a === 'step_masked'; if (!ok && !Number.isFinite(e.off)) { this.at = -1e9; return; } this.ok = ok; this.off = ok ? 0 : e.off; this.at = performance.now(); },
+  /** 記號半徑：太早＝圈還差多少才到小圓；太晚＝已經從外面重新縮了多少 */
+  radius(B) { const k = clamp(Math.abs(this.off) / B, 0, 1) * (MID_R1 - MID_R0); return this.ok ? MID_R0 : this.off < 0 ? MID_R0 + k : MID_R1 - k; } };
+function midRingFrame(box, miss) {
+  const b = Rules.barInfo(heardT(num(game.time, 0)), game); if (!b) return false;
+  const cv = box.firstChild, c2 = cv.getContext('2d'), d = Math.min(window.devicePixelRatio || 1, 2), px = 128 * d, ago = performance.now() - MID.at;
+  if (cv.width !== px) { cv.width = cv.height = px; cv.style.width = cv.style.height = '128px'; }
+  box.classList.remove('aim'); box.classList.add('beat');
+  c2.setTransform(d, 0, 0, d, 0, 0); c2.clearRect(0, 0, 128, 128);
+  const ring = (r, col, w) => { c2.strokeStyle = col; c2.lineWidth = w; c2.beginPath(); c2.arc(64, 64, r, 0, Math.PI * 2); c2.stroke(); };
+  ring(MID_R0, 'rgba(236,226,204,.95)', b.frac < .12 ? 6 : 3);
+  ring(MID_R1 - (MID_R1 - MID_R0) * b.frac, 'rgba(240,168,90,.9)', 3.5);
+  if (ago < MID_MARK_MS) { c2.globalAlpha = 1 - ago / MID_MARK_MS; ring(MID.radius(b.period), 'rgba(12,6,4,.75)', 11); ring(MID.radius(b.period), MID.ok ? '#fff6e0' : '#e2532f', 7); c2.globalAlpha = 1; }
+  const text = miss || (MID.ok && ago < MID_OK_MS ? '準' : '');
+  if (box.lastChild.textContent !== text) box.lastChild.textContent = text;
+  return true;
 }
 // 準星下方的小圈
 function stepRingFrame(show, alpha) {
@@ -6109,6 +6133,8 @@ function stepRingFrame(show, alpha) {
   const miss = STEP_MISS.text && performance.now() < STEP_MISS.until && game && game.phase === 'play' && !(game.hunted && !game.player.hidden) ? STEP_MISS.text : '';
   box.hidden = !show; if (!show) return;
   box.style.opacity = alpha == null ? '' : String(alpha);
+  if (MID_RING && FEET_Q && K().BAR_MODE && game.phase === 'play' && midRingFrame(box, miss)) return;
+  if (box.classList.contains('beat')) { box.classList.remove('beat'); const v = box.firstChild; v.width = v.height = 64; v.style.width = v.style.height = ''; }
   const g = game, P = g.player, T = K(), now = num(g.time, audio ? audio.now() : 0), t = heardT(now);   // 圈照玩家聽到的時間縮
   const cv = box.firstChild, c2 = cv.getContext('2d'), lab = box.lastChild;
   c2.clearRect(0, 0, 64, 64);
@@ -6444,13 +6470,15 @@ const ILLU_SETS = [[false, 'dist', '現況'], [false, 'stir', '動靜推動加�
 // 1/1 第 6 種 小節制（BAR_MODE）、第 7 種 回到你的速度（再加 BAR_RETURN，加速跟你的動靜）：?illu=6｜7 或按 6、7；5 早就是衛兵鍵，所以跳號。起疑拍數 ?baralert=4
 // 使用者 1/1：正在試的功能預設直接開。所以整關和 ?lab=illu 沒帶參數都是第 7 種；整關裡按 1 回舊版、6、7，或網址 ?illu=1。短展示、?moves=0 不套。
 const ILLU_BAR = { 6: { steady: true, push: 'dist', bar: true, ret: false, name: '小節制' }, 7: { steady: true, push: 'stir', bar: true, ret: true, name: '回到你的速度' } };
+// 1/1 加速拉長（只有第 7 種有）：?accel=24（預設，暫選）｜48｜old，或遊戲中按 9 輪流換：旁邊的鼓幾秒快一倍。old＝跟著最響一擊，12／6／3 秒
+const ACCEL_NEXT = { 32: 64, 64: 0, 0: 32 }, accelName = n => n ? '加速 ' + n * .75 + ' 秒快一倍' : '加速跟最響一擊（以前）';
 const RHYTHM_ON = LAB === 'illu' || (!LAB && !MOVES_OFF_Q && URLQ.get('map') !== 'demo' && URLQ.get('pack') !== 'expo');
-const ILLU = (() => { const q = +URLQ.get('illu'), s = ILLU_SETS[q - 1], alert = URLQ.get('baralert') === '4' ? 4 : 8; return s ? { steady: s[0], push: s[1], div: 4, bar: false, ret: false, alert } : Object.assign({ div: 4, alert }, ILLU_BAR[q === 6 ? 6 : 7]); })();
+const ILLU = (() => { const q = +URLQ.get('illu'), s = ILLU_SETS[q - 1], alert = URLQ.get('baralert') === '4' ? 4 : 8; const accel = { 48: 64, old: 0 }[URLQ.get('accel')] ?? 32; return s ? { steady: s[0], push: s[1], div: 4, bar: false, ret: false, alert, accel } : Object.assign({ div: 4, alert, accel }, ILLU_BAR[q === 6 ? 6 : 7]); })();
 const barWhy = I => I.hold ? '固定 ' + I.hold + ' 拍' : '照衛兵';
 function illuLabLines() {
   const I = game && game.illuInfo; if (!I) return ['無限錯覺試驗場'];
   if (I.bar) { const b = Rules.barInfo(heardT(game.time), game) || {};
-    return ['無限錯覺試驗場（?lab=illu）', '現在：' + (I.ret ? '7 ' + ILLU_BAR[7].name : '6 ' + ILLU_BAR[6].name), '穩鼓每 ' + I.period + ' 秒一拍，腳步只認它', '這一圈 ' + b.len + ' 拍，現在第 ' + b.beat + ' 拍（第 1 拍是最響一擊）',
+    return ['無限錯覺試驗場（?lab=illu）', '現在：' + (I.ret ? '7 ' + ILLU_BAR[7].name : '6 ' + ILLU_BAR[6].name), '穩鼓每 ' + I.period + ' 秒一拍，腳步只認它', ...(I.ret ? [accelName(I.accel) + '（按 9 換）'] : []), '這一圈 ' + b.len + ' 拍，現在第 ' + b.beat + ' 拍（第 1 拍是最響一擊）',
       '下一圈 ' + I.nextLen + ' 拍（' + barWhy(I) + '）・起疑 ' + I.alertLen + ' 拍（暫選）', '切到這種之後：踩準 ' + I.ok + '／' + I.n + (I.n ? '（' + Math.round(I.ok / I.n * 100) + '%）' : ''), '衛兵：' + (I.guard ? (Number.isFinite(I.dist) ? I.dist.toFixed(1) + ' 公尺' : '在') : '走開了')]; }
   const i = ILLU_SETS.findIndex(s => s[0] === I.steady && s[1] === I.push);
   return ['無限錯覺試驗場（?lab=illu）', '現在：' + (i + 1) + ' ' + ILLU_SETS[i][2],
@@ -6465,15 +6493,17 @@ window.addEventListener('keydown', e => {
   const m = /^Digit([1-4])$/.exec(e.code), I = game.illuInfo || {};
   if (m) { const s = ILLU_SETS[+m[1] - 1]; ILLU.steady = s[0]; ILLU.push = s[1]; ILLU.bar = false; ILLU.ret = false; game.labIllu({ steady: s[0], push: s[1], bar: false }); }
   else if (e.code === 'Digit6' || e.code === 'Digit7') { Object.assign(ILLU, ILLU_BAR[e.code === 'Digit6' ? 6 : 7]); game.labIllu({ steady: true, push: ILLU.push, bar: true, ret: ILLU.ret, guard: I.guard }); }
+  else if (e.code === 'Digit9' && I.ret) { ILLU.accel = ACCEL_NEXT[ILLU.accel]; game.labIllu({ accel: ILLU.accel }); }
   else if (e.code === 'Digit8' && I.bar) game.labIllu({ hold: { 16: 8, 8: 4, 4: null }[I.hold] === undefined ? 16 : { 16: 8, 8: 4, 4: null }[I.hold] });
   else if (I.bar && (e.code === 'Comma' || e.code === 'Period')) { ILLU.alert = e.code === 'Comma' ? 8 : 4; game.labIllu({ alert: ILLU.alert }); }
   else if (e.code === 'Digit5') game.labIllu({ guard: !I.guard });
   else if (e.code === 'Comma' || e.code === 'Period') { ILLU.div = clamp(ILLU.div + (e.code === 'Comma' ? -1 : 1), 3, 5); game.labIllu({ div: ILLU.div }); }
 });
 // 整關：1 舊版、6 小節制、7 最新；不重來，馬上換。換的時候右下角寫幾秒現在是哪一種（feat-illu.js 讀 window.TroyRhythm）
-window.TroyRhythm = { on: RHYTHM_ON && !LAB, changed: 0, name: () => ILLU.bar ? (ILLU.ret ? '7 ' + ILLU_BAR[7].name : '6 ' + ILLU_BAR[6].name) : '舊版' };
+window.TroyRhythm = { on: RHYTHM_ON && !LAB, changed: 0, name: () => ILLU.bar ? (ILLU.ret ? '7 ' + ILLU_BAR[7].name + '・' + accelName(ILLU.accel) : '6 ' + ILLU_BAR[6].name) : '舊版' };
 window.addEventListener('keydown', e => {
   if (!RHYTHM_ON || LAB || e.repeat || paused || !game || game.phase !== 'play') return;
+  if (e.code === 'Digit9' && ILLU.ret) { ILLU.accel = ACCEL_NEXT[ILLU.accel]; game.setRhythm({ accel: ILLU.accel }); window.TroyRhythm.changed++; return; }
   const n = { Digit1: 1, Digit6: 6, Digit7: 7 }[e.code]; if (!n) return;
   Object.assign(ILLU, n === 1 ? { steady: false, push: 'dist', bar: false, ret: false } : ILLU_BAR[n]);
   game.setRhythm({ steady: ILLU.steady, push: ILLU.push, bar: ILLU.bar, ret: ILLU.ret }); window.TroyRhythm.changed++;

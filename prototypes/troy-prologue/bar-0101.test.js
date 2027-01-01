@@ -68,7 +68,7 @@ test('遊戲中切進切出：不會憑空多一次最響一擊；切回原本�
 });
 
 test('回到你的速度：最響一擊那一刻，一圈 16／8／4 拍都有一層剛好和穩鼓同速，其他層是整數倍；之後越拉越快到兩倍', () => {
-  const g = S.make(S.BACK, 1); g.labIllu({ guard: false }); assert.equal(g.T.RISSET_M, 6);
+  const g = S.make(S.BACK, 1); g.labIllu({ guard: false, accel: 0 }); g.step(1 / 60, {}); assert.equal(g.T.RISSET_M, 6);
   for (const len of [16, 8, 4]) {
     const T = len * 0.75, rate = (k) => { const e = 1e-6; return R.layerBeats(k, g.T) * (e + e * e / 2) / 1.5 / (e * T); };
     const ks = [0, 1, 2, 3].map((k) => rate(k) * 0.75); assert.ok(ks.some((v) => Math.abs(v - 1) < 1e-4), len + ' 拍：' + ks);
@@ -117,4 +117,32 @@ test('補救拍的大圈：只踩穩鼓時縮到底一定是一下穩鼓，離�
     while (u < at + 0.25) { u += 1 / 60; g.step(u, { lag }); }
     g.step(u + 1 / 60, { lag, foot: 'L', footAt: at }); assert.equal(!g.hunted, ok);
   }
+});
+
+test('加速拉長：旁邊的鼓照自己的週期走，平常、起疑、被追都不重來；最響一擊、掩護窗、感知的圈逐幀不變', () => {
+  const run2 = (accel) => {
+    const g = S.make(S.BACK, 1, { BAR_ACCEL: accel }), log = []; g.labIllu({ guard: false, hold: 16 });
+    for (let i = 1; i < 60 * 50; i++) { if (i === 1500) g.labIllu({ hold: 4 }); g.step(i / 60, {}); const c = g.cycle; log.push([c.p, c.T, c.blind, c.start, c.index]); if (accel) { assert.equal(c.accel.T, accel * 0.75); assert.ok(Math.abs(c.accel.index + c.accel.p - (i / 60 - c.t0) / c.accel.T) < 1e-6); } else assert.equal(c.accel, null); }
+    return { g, log };
+  };
+  const old = run2(0), a = run2(32), b = run2(64);
+  assert.deepEqual(a.log, old.log); assert.deepEqual(b.log, old.log); assert.equal(a.g.T.RISSET_M, 12); assert.equal(b.g.T.RISSET_M, 24);
+  for (const g of [a.g, b.g]) {   // 每圈開頭有一層和穩鼓同速；掩護窗裡照樣不給拍
+    const T = g.cycle.accel.T, t0 = g.cycle.t0 + 2 * T, bs = R.beatsBetween(t0 - 1e-6, t0 + 3, g, { includeBlind: true, includeQuiet: true });
+    assert.ok([0, 1, 2, 3].some((k) => { const q = bs.filter((x) => x.k === k); return q.length > 2 && Math.abs(q[1].t - q[0].t - 0.75) < 0.03; }));
+    const t = g.time; for (const x of R.beatsBetween(t, t + 6, g)) assert.ok(!R.blindWindows(t - 1, t + 7, g).some((w) => x.t >= w.from && x.t < w.to));
+  }
+  a.g.labIllu({ accel: 0 }); a.g.step(50, {}); assert.equal(a.g.cycle.accel, null); assert.equal(a.g.T.RISSET_M, 6);
+  a.g.labIllu({ accel: 7 }); assert.equal(a.g.T.BAR_ACCEL, 0);
+});
+
+test('加速拉長：急迫感最高 0.5，被追約 8 秒到頂；以前的樣子仍到 1', () => {
+  const drive = (accel) => { const g = S.make(S.BACK, 1, { BAR_ACCEL: accel }); g.labIllu({ guard: false }); g.step(1 / 60, {}); let at = null, mx = 0;
+    for (let i = 2; i < 60 * 14; i++) { g.hunted = true; g.stir.v = 0; g.step(i / 60, {}); mx = Math.max(mx, g.drive); if (at == null && g.drive >= 0.4999) at = i / 60; } return { at, mx }; };
+  const s = drive(32); assert.ok(s.mx <= 0.5 + 1e-9); assert.ok(s.at > 7 && s.at < 9, '幾秒到頂 ' + s.at); assert.ok(drive(0).mx > 0.9);
+});
+
+test('中間的圈：預設跟著鼓，按鍵只留記號；?mid=old 與舊節奏用原本的', () => {
+  const src = read('index.html'); assert.match(src, /MID_RING = URLQ\.get\('mid'\) !== 'old'/); assert.match(src, /Rules\.barInfo\(heardT\(num\(game\.time, 0\)\), game\)/);
+  assert.match(src, /MID_RING && FEET_Q && K\(\)\.BAR_MODE/); assert.match(src, /accel=24（預設，暫選）/);
 });
