@@ -213,7 +213,7 @@
     HUNT_ACCEL: 2,             // 逃：從喊聲起幾秒內鼓聲加速到最快（相位推到一圈的最尾端後停住）
     HUNT_VERB: 0.25,           // 逃：最響一擊的餘韻縮到幾秒
     HUNT_VERB_GAIN: 0.25,      // 逃：殘響輸出乘幾倍（−12 dB，長迴盪拿掉）
-    HUNT_GLIDE_LO: 800, HUNT_GLIDE_HI: 1600, HUNT_GLIDE_GAIN: 0.025,   // 逃：往上滑的長音（2 秒到頂後停住）
+    HUNT_GLIDE_LO: 800, HUNT_GLIDE_HI: 1600, HUNT_GLIDE_GAIN: 0,   // 逃：往上滑的長音（2 秒到頂後停住）。1/1 使用者說一直響、煩躁，預設拿掉；以前是 0.025（?beep=1）
     HIDE_DUCK_TIME: 0.5,       // 躲：鼓聲幾秒內悶下去
     HIDE_DUCK_DB: -14,         // 躲：悶下去的鼓整體退幾 dB（低通同木馬腹中 BELLY_LOWPASS_HZ；設計起點 10，11/12 量 3 公尺外追兵腳步比鼓低 10 dB，加到 14 並把追兵拉高）
     HIDE_GUARD_MUL: 0.35,      // 躲：搜索中的追兵聲音再乘幾倍（11/12 實錄 3.5 倍時 3 公尺腳步峰值 +10 dBFS，撞輸出限制把鼓一起壓下去；調小 20 dB，仍要比鼓高 ≥ 3 dB）
@@ -2294,7 +2294,7 @@
       return (k >= 0 && k < baseLayerCount(hunted) && curGain(k, p, hunted) >= mg) ? 1 : Math.pow(10, -C.HIDE_KEEP_DB / 20);
     }
     function glideOn(now, fromTop) {    // 逃：往上滑的長音（800 Hz 以上），HUNT_ACCEL 內到頂後停住；被找到時直接從頂端開始
-      if (hm.glide) return;
+      if (hm.glide || !(C.HUNT_GLIDE_GAIN > 0)) return;
       var o = ctx.createOscillator(), g = ctx.createGain(), te = now + (fromTop ? 0.02 : C.HUNT_ACCEL);
       o.type = 'triangle'; o.frequency.setValueAtTime(fromTop ? C.HUNT_GLIDE_HI : C.HUNT_GLIDE_LO, now); o.frequency.exponentialRampToValueAtTime(C.HUNT_GLIDE_HI, te);
       g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(C.HUNT_GLIDE_GAIN, now + 0.3);
