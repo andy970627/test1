@@ -1321,6 +1321,7 @@ const moon = new THREE.Mesh(new THREE.PlaneGeometry(MOON_SIZE, MOON_SIZE), moonM
 moon.renderOrder = 2;   // 畫在星星之後（蓋住月面後方的星），牆仍會用深度擋住月亮
 scene.add(moon);
 moon.position.copy(MOON_DIR).multiplyScalar(MOON_DIST);
+moon.visible = URLQ.get('moon') === '1';   // 1/1 使用者：風格和整體差太多，先拿掉，之後再想融合的設計。?moon=1 叫回；月光的亮度、腹中與門閂旁的光照舊
 
 // 12/23 效能（docs/process/perf-2026-12-23.md）：兩項都只改「什麼時候算、先畫誰」，畫面逐點相同。?perf=0 兩項都退回
 const PERF_ON = URLQ.get('perf') !== '0';
