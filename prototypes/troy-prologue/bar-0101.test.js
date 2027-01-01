@@ -67,6 +67,29 @@ test('遊戲中切進切出：不會憑空多一次最響一擊；切回原本�
   assert.equal(g.barInfo, null); assert.equal(g.T.STEADY_MODE, false); assert.equal(g.illuInfo.bar, false);
 });
 
+test('回到你的速度：最響一擊那一刻，一圈 16／8／4 拍都有一層剛好和穩鼓同速，其他層是整數倍；之後越拉越快到兩倍', () => {
+  const g = S.make(S.BACK, 1); g.labIllu({ guard: false }); assert.equal(g.T.RISSET_M, 6);
+  for (const len of [16, 8, 4]) {
+    const T = len * 0.75, rate = (k) => { const e = 1e-6; return R.layerBeats(k, g.T) * (e + e * e / 2) / 1.5 / (e * T); };
+    const ks = [0, 1, 2, 3].map((k) => rate(k) * 0.75); assert.ok(ks.some((v) => Math.abs(v - 1) < 1e-4), len + ' 拍：' + ks);
+    for (const v of ks) assert.ok(Math.abs(Math.log2(v) - Math.round(Math.log2(v))) < 1e-4);
+  }
+  const a = R.beatPhases(2, null, g.T); assert.equal(a.length, 24); for (let i = 1; i < 24; i++) assert.ok(a[i] > a[i - 1]); assert.ok(a[23] < 1);
+  const gap0 = a[1] * 12, gapN = (1 - a[23]) * 12; assert.ok(Math.abs(gap0 - 0.75) < 0.03, '第一下 ' + gap0); assert.ok(Math.abs(gapN - 0.375) < 0.01, '最後 ' + gapN);
+  // beatsBetween 和表一致、沒有漏拍
+  const t0 = g.cycle.start, bs = R.beatsBetween(t0, t0 + 12 - 1e-6, g, { includeBlind: true, includeQuiet: true }).filter((b) => b.k === 2);
+  assert.equal(bs.length, 24); bs.forEach((b, i) => near(b.t, t0 + a[i] * 12));
+  g.labIllu({ steady: false, push: 'dist', bar: false }); assert.equal(g.T.RISSET_M, 7); assert.equal(g.T.BAR_RETURN, false);
+});
+
+test('整關：預設直接開最新版（第 7 種），按 1、6、7 換；規則檔本身預設仍是關', () => {
+  const src = read('index.html'); assert.match(src, /ILLU_BAR\[q === 6 \? 6 : 7\]/); assert.match(src, /RHYTHM_ON = LAB === 'illu' \|\| \(!LAB && !MOVES_OFF_Q/);
+  const g = R.createLevel({ seed: 3, level: R.resolveLevel(LV), startZone: 4, T: { BAR_MODE: true, BAR_RETURN: true, PACE_BY: 'stir', MOVES_MODE: true } }); g.step(0, {});
+  let t = run(g, 0, 2).t; assert.equal(g.barInfo.len, 16); const i0 = g.cycle.index;
+  g.setRhythm({ steady: false, push: 'dist', bar: false, ret: false }); t = run(g, t, 0.5).t; assert.equal(g.barInfo, null); assert.equal(g.cycle.index, i0);
+  g.setRhythm({ bar: true, ret: true, push: 'stir' }); run(g, t, 0.5); assert.ok(g.barInfo); assert.equal(g.T.STEADY_MODE, true); assert.equal(g.cycle.index, i0);
+});
+
 test('亂按多半踩不準、跟得準的照樣踩得準（模擬，不是真人）', () => {
   assert.ok(S.play(S.BAR, { rate: 3 }, { secs: 40 }).hit < 0.35); assert.ok(S.play(S.BAR, { sigma: 0.03 }, { secs: 40 }).hit > 0.9);
 });

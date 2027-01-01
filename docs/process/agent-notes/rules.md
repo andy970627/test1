@@ -780,7 +780,8 @@
   - 「腳步踩不踩得到」一律走 `maskBeats`，不要再直接呼叫 `beatsBetween(..., {minGain: MASK_GAIN})`，否則穩鼓開著時會對不上。
   - 動靜在 `updateStir`，讀當幀的 `step_masked`／`step_loud`／`dash` 事件；`updatePace` 的 `'stir'` 階再換成一圈長度與急度。
   - 量測 `tools/telemetry/illu-sim.js`；數字、數值與四種組合的說明在 `docs/process/2026-12-28-無限錯覺試驗場.md`。
-- 2027-01-01 小節制（`?lab=illu&illu=6`，`BAR_MODE`，預設關，PR 213 分支）：
+- 2027-01-01 小節制（`illu=6`，`BAR_MODE`；`illu=7` 再加 `BAR_RETURN`；PR 213 分支整關預設 7）：
+  - 整關按 1／6／7 換（`setRhythm`）；無頭測試要等開場「先聽」結束（約 7 秒）再按，期間按鍵被攔、再按 Esc 會變暫停。
   - 時鐘：`advanceBar` 取代 `advanceClock`，格線永遠從 `cycle.t0` 數整數拍，`cycle.bar {from, len, prev, moved}`；`pickBar` 只在換圈時採用。走動要看整圈（`moved`），因為踩步之間 `player.moving` 會斷。
   - 起疑：試驗場開著 `MOVES_MODE`，不會進舊的 `panic`，起疑是衛兵 `checking` 等狀態。小節制沒處理舊 `panic` 的「兩個低音拍中間才安全」，日後要用在沒開 `MOVES_MODE` 的地方要補。
   - 換圈後 0.5 秒內的拍已預排，但都落在最響一擊的 0.6 秒窗裡會被略過，所以換檔不會聽到排錯的拍；`BLIND_LEN` 不要改到比 `LOOKAHEAD` 短。

@@ -1,14 +1,31 @@
 // 新功能檔：無限錯覺試驗場的拍點條（12/28，docs/design/2026-12-27-無限加速能不能當玩法.md 第 10 節）。約定：docs/process/architecture.md 第 6 節。
-//   只在 ?lab=illu 開，其他網址什麼都不做。只讀規則的 g.illuInfo、maskBeats、beatsBetween；切換按鍵在 index.html 的試驗場段落。
+//   拍點條只在 ?lab=illu 開；整關只在右下角寫幾秒現在是哪一種節奏。只讀規則的 g.illuInfo、maskBeats、beatsBetween；切換按鍵在 index.html 的試驗場段落。
 //   上排＝踩得到的拍，下排＝加速的那組鼓，都從右往左滑，碰到直線就是現在；下面一條＝現在多急，旁邊寫為什麼。
 (function () {
   'use strict';
   const TF = window.TroyFeatures = window.TroyFeatures || {};
-  const NAMES = ['1 現況', '2 動靜推動', '3 只踩穩鼓', '4 穩鼓＋動靜', '6 小節制'], W = 560, H = 74, X0 = 128, FUT = 2.6, PAST = .3;
+  const NAMES = ['1 現況', '2 動靜推動', '3 只踩穩鼓', '4 穩鼓＋動靜', '6 小節制', '7 回到你的速度'], W = 600, H = 74, X0 = 128, FUT = 2.6, PAST = .3;
+
+  // 整關試玩：開場和換的時候，右下角寫 6 秒現在是哪一種節奏
+  function tag(host, RH) {
+    const el = document.createElement('div'); el.hidden = true;
+    el.style.cssText = 'position:absolute;right:16px;bottom:16px;padding:6px 12px;border-radius:4px;background:rgba(12,6,4,.78);color:#e6dcc4;font:700 16px/1.5 var(--text)';
+    host.layer.appendChild(el); let seen = -1, until = 0;
+    return {
+      frame({ playing, nowMs }) {
+        const now = nowMs == null ? performance.now() : nowMs;
+        if (playing && seen !== RH.changed) { seen = RH.changed; until = now + 6000; el.textContent = '節奏：' + RH.name() + '　（1 舊版・6 小節制・7 最新）'; }
+        el.hidden = !playing || now > until;
+      },
+      menu() { el.hidden = true; },
+    };
+  }
 
   TF.illu = {
     init(host) {
-      if (!host.query || host.query.get('lab') !== 'illu') return {};
+      if (!host.query) return {};
+      const RH = typeof window !== 'undefined' && window.TroyRhythm;
+      if (host.query.get('lab') !== 'illu') return RH && RH.on ? tag(host, RH) : {};
       const css = document.createElement('style');
       css.textContent = `
 .feat-illu .il-box { position: absolute; left: 50%; transform: translateX(-50%); top: calc(62px + var(--st, 0px)); width: ${W}px; max-width: 94vw; color: #e6dcc4;
@@ -54,8 +71,8 @@
         frame({ playing }) {
           const g = host.game(), I = g && g.illuInfo;
           box.hidden = !playing || !I; if (box.hidden) return;
-          const i = I.bar ? 4 : (I.steady ? 2 : 0) + (I.push === 'stir' ? 1 : 0);
-          for (let j = 0; j < 5; j++) tabs.children[j].classList.toggle('on', i === j);
+          const i = I.bar ? (I.ret ? 5 : 4) : (I.steady ? 2 : 0) + (I.push === 'stir' ? 1 : 0);
+          for (let j = 0; j < 6; j++) tabs.children[j].classList.toggle('on', i === j);
           const t = I.bar && host.heard ? host.heard().t : host.now(); draw(g, I, t == null ? g.time : t);
           const b = I.bar && R.barInfo(t == null ? g.time : t, g);
           const s = b ? '第 ' + b.beat + ' 拍／' + b.len + '，再 ' + b.left + ' 拍最響一擊　下一圈 ' + I.nextLen + ' 拍：' + (I.hold ? '固定' : g.hunted ? '被追' : I.guard ? '衛兵 ' + I.dist.toFixed(0) + ' 公尺' : '沒有衛兵')

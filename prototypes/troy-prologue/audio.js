@@ -1493,7 +1493,7 @@
       return bell((k + p) / nL, sig * baseLayerCount(false) / nL);         // 備援：層距隨層數縮，σ 同比例
     }
     var tables = [], tabFromRules = false, tabTried = null, tabTriedT = null, tabTriedK = null;   // tabTried：上次試過的規則物件（規則沒給拍點表時不要每幀重試）
-    function ownTable(k, M) { var Mk = (M || ruleM()) * Math.pow(2, k), a = []; for (var n = 0; n < Mk; n++) a.push(log2(1 + n / Mk)); return a; }
+    function ownTable(k, M) { var K = RK(), ret = !!(K && K.BAR_RETURN), Mk = (M || ruleM()) * Math.pow(2, k), a = []; for (var n = 0; n < Mk; n++) a.push(ret ? Math.sqrt(1 + 3 * n / Mk) - 1 : log2(1 + n / Mk)); return a; }
     function validTab(a) {
       if (!a || a.length < 2) return false;
       for (var i = 0; i < a.length; i++) if (!(isFinite(a[i]) && a[i] >= 0 && a[i] < 1) || (i && a[i] <= a[i - 1])) return false;

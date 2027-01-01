@@ -218,6 +218,10 @@
     BAR_NEAR: 8,          // 衛兵近：6 秒
     BAR_HUNT: 4,          // 被追：3 秒
     BAR_ALERT: 8,         // 起疑（衛兵來查看、搜索）：【暫選】設計串先定 8，不是使用者定的；另一個候選是 4
+    //   BAR_RETURN（使用者 1/1 說的玩法「最響一擊重置後，剛好變回自己一直守著的速度」）：加速那組鼓每圈 BAR_RETURN_M × 2^k 拍，
+    //   速度從 1 倍直線升到 2 倍（原本是指數），所以一圈 16／8／4 拍時，都有一層在最響一擊那一刻剛好和穩鼓同速，其他層是它的整數倍；換圈照樣接得上。
+    BAR_RETURN: false,
+    BAR_RETURN_M: 6,      // ＝4 × 1.5：直線升兩倍時，一圈的拍數是開頭速度的 1.5 倍
     BAR_NEAR_M: 12,       // 衛兵多近算近（公尺）：【暫選】現行連續版在 12 公尺時一圈剛好 9 秒，是 12 與 6 的中點
     SUSP_STEP: 0.2,       // 聽到一次不合拍腳步增加的疑心
     BLIND_LEN: 0.6,       // 盲區秒數（感知 = 0）：相位跳回 0 之後；警戒時是兩個低音拍正中央
@@ -480,11 +484,14 @@
    * 第 k 層第 n 拍的相位 log2(1 + n ÷ (M·2^k))；不給 n 就回傳這一層整個循環的相位陣列。
    * （速度 f(p) = f0·2^(k+p)，積分後拍數 = M·2^k·(2^p − 1)：每層每循環整數拍，p = 1 時和下一層 p = 0 接上）
    */
+  /** 一層走完一圈的 f（0～1）拍數時，相位在哪；beatFrac 是反過來。平常速度照 2^p，BAR_RETURN 照 1 + p（頭尾一樣是 1 倍與 2 倍）。 */
+  function beatPh(f, K) { return (K || T).BAR_RETURN ? Math.sqrt(1 + 3 * f) - 1 : log2(1 + f); }
+  function beatFrac(p, K) { return (K || T).BAR_RETURN ? (p + p * p / 2) / 1.5 : Math.pow(2, p) - 1; }
   function beatPhases(k, n, K) {
     const Mk = layerBeats(k, K);
-    if (n != null) return log2(1 + n / Mk);
+    if (n != null) return beatPh(n / Mk, K);
     const out = [];
-    for (let i = 0; i < Mk; i++) out.push(log2(1 + i / Mk));
+    for (let i = 0; i < Mk; i++) out.push(beatPh(i / Mk, K));
     return out;
   }
   /** 目前的 Risset 層數：平常 RISSET_LAYERS（4），追殺 HUNT_LAYERS（5）。 */
@@ -636,10 +643,10 @@
       const t0c = startOf(cyc);
       for (let k = 0; k < nL; k++) {
         const Mk = layerBeats(k, K);
-        const nA = Math.max(0, Math.floor(Mk * (Math.pow(2, pa) - 1)) - 1);
-        const nB = Math.min(Mk - 1, Math.ceil(Mk * (Math.pow(2, pb) - 1)) + 1);
+        const nA = Math.max(0, Math.floor(Mk * beatFrac(pa, K)) - 1);
+        const nB = Math.min(Mk - 1, Math.ceil(Mk * beatFrac(pb, K)) + 1);
         for (let n = nA; n <= nB; n++) {
-          const ph = log2(1 + n / Mk);
+          const ph = beatPh(n / Mk, K);
           const t = an.t + (cyc + ph - u0) * an.T;
           if (t < a || t >= b) continue;
           const gain = layerGain(k, ph, hunted, K);
@@ -1198,14 +1205,15 @@
     //     （欄位見 docs/process/rule-events.md「試驗場資料」）。
     //   ?lab=walk 另有 g.labWalkMode('glide'|'hop'|'stride'|'manual')：同一條街、同一名衛兵切四種走法（走法對照，缺 2），切了從起點重來。
     //   ?lab=illu（12/28 無限錯覺試驗場）：場景同 walk（一名衛兵在路中間來回，南側拱廊的影子就在起點旁）、走法與判定照整關（畫面層給）、出口擋住。
-    //     g.labIllu({steady, push, div, guard, bar, hold, alert}) 即時切：bar 小節制、hold 固定一圈幾拍（16｜8｜4｜null 照衛兵）、alert 起疑幾拍（8｜4）；steady 腳步只認穩鼓；push 'dist'｜'stir' 加速跟什麼走；div 穩鼓幾分之一；guard 衛兵在不在。g.illuInfo 每幀給畫面。
+    //     g.labIllu({steady, push, div, guard, bar, ret, hold, alert}) 即時切：bar 小節制、ret 最響一擊時加速那組回到穩鼓速度、hold 固定一圈幾拍（16｜8｜4｜null 照衛兵）、alert 起疑幾拍（8｜4）；steady 腳步只認穩鼓；push 'dist'｜'stir' 加速跟什麼走；div 穩鼓幾分之一；guard 衛兵在不在。g.illuInfo 每幀給畫面。
     const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2, gate: -1, beat: 2, illu: 2 };
     const lab = LABS[opts.lab] ? opts.lab : null;
     const paceLab = lab === 'beat' || lab === 'illu';   // 節奏照整關新版跑的試驗場
     const ILAB = lab === 'illu' ? { guard: oT.PACE_BY !== 'stir', n: 0, ok: 0, recent: [] } : null;   // 跟動靜的組合從沒有衛兵開始：先聽自己的動靜，不會走兩步就被追
     const BLAB = lab === 'beat' ? { cycle: 'dynamic', dist: 20, taps: [] } : null;
     // 12/14 新節奏的狀態：tier 現在哪一階、why 白話原因、sT 平滑後的一圈目標秒數、sv 平滑後的 DRIVE（null＝還沒開始，用段的算法起頭）
-    if (K.BAR_MODE) K.STEADY_MODE = true;   // 小節制：腳步只認穩鼓
+    const baseM = K.RISSET_M;
+    if (K.BAR_MODE) { K.STEADY_MODE = true; if (K.BAR_RETURN) K.RISSET_M = K.BAR_RETURN_M; } else K.BAR_RETURN = false;   // 小節制：腳步只認穩鼓
     const paceOn = () => K.PACE_MODE !== 'old';
     const PACE = { tier: 'low', why: '', sT: K.CYCLE_FAR, sv: null, lastT: null };
     const horseLab = lab === 'belly' || lab === 'horse';
@@ -2056,6 +2064,24 @@
       if (c.p >= 1 - 1e-12) { c.p = 0; c.index++; }
       c.start = t - c.p * c.T;
     }
+    function gateNear() {
+      const L = level.gate && level.gate.latch, pl = g.player || {};
+      return !!(g.phase === 'play' && isGate(g.zone) && L && !(g.gate && g.gate.open) && Math.hypot(pl.x - L.x, pl.z - L.z) <= K.LATCH_R * 2.5);
+    }
+    /**
+     * 1/1 換節奏玩法（整關、試驗場都能用，只給要改的欄位）：steady 腳步只認穩鼓、push 加速跟 'dist'｜'stir'、bar 小節制、ret 最響一擊時加速那組回到穩鼓速度。
+     * 不重來；一圈從現在的相位接下去。
+     */
+    g.setRhythm = function (o) {
+      o = o || {};
+      if (o.steady != null) K.STEADY_MODE = !!o.steady;
+      if ((o.push === 'dist' || o.push === 'stir') && o.push !== K.PACE_BY) { g.stir = { v: 0, why: '', dv: 0 }; K.PACE_BY = o.push; }
+      if (o.bar != null && !!o.bar !== !!K.BAR_MODE) { K.BAR_MODE = !!o.bar; g.cycle.bar = null; if (ILAB) ILAB.hold = null; }
+      if (o.ret != null) K.BAR_RETURN = !!o.ret;
+      if (K.BAR_MODE) K.STEADY_MODE = true; else K.BAR_RETURN = false;
+      K.RISSET_M = K.BAR_RETURN ? K.BAR_RETURN_M : baseM;
+      return g;
+    };
     /** 小節制：下一圈幾拍。只在換圈那一刻採用；走動看整圈（踩步之間會停一下，不能只看那一瞬間）。 */
     function pickBar() {
       const pl = g.player, B = g.cycle.bar;
@@ -2063,8 +2089,7 @@
       if (g.phase !== 'play') return K.BAR_FAR;
       if (g.hunted) return K.BAR_HUNT;
       if (g.panic.active || g.guards.some((q) => q.active && q.state !== 'patrol' && q.state !== 'down')) return K.BAR_ALERT;
-      if (K.PACE_BY === 'stir') return g.stir.v >= 0.5 ? K.BAR_NEAR : K.BAR_FAR;
-      if (PACE.tier === 'high') return K.BAR_NEAR;   // 城門門閂前
+      if (gateNear()) return K.BAR_NEAR;   // 城門門閂前
       if (pl.hidden || nearestGuardDist() >= K.BAR_NEAR_M) return K.BAR_FAR;
       return (B && (B.moved || B.len <= K.BAR_NEAR)) ? K.BAR_NEAR : K.BAR_FAR;   // 整圈都不動：不變急
     }
@@ -3201,8 +3226,7 @@
       const hunted = DS.labHunt != null ? DS.labHunt : (play && !!g.hunted);
       const alert = play && !!g.panic.active;
       const dist = BLAB ? BLAB.dist : nearestGuardDist();
-      const L = level.gate && level.gate.latch;
-      const gateNow = play && isGate(g.zone) && L && !(g.gate && g.gate.open) && Math.hypot(pl.x - L.x, pl.z - L.z) <= K.LATCH_R * 2.5;
+      const gateNow = gateNear();
       let tier, why;
       const byStir = K.PACE_BY === 'stir';
       if (hunted) { tier = 'top'; why = '追殺'; }
@@ -3295,7 +3319,7 @@
         ILAB.n++; if (ok) ILAB.ok++;
         ILAB.recent.push(ok); if (ILAB.recent.length > 10) ILAB.recent.shift();
       }
-      g.illuInfo = { steady: !!K.STEADY_MODE, push: K.PACE_BY, div: K.STEADY_DIV, period: K.BAR_MODE ? K.BAR_BEAT : K.BASS_PERIOD / K.STEADY_DIV, guard: ILAB.guard, bar: !!K.BAR_MODE, nextLen: K.BAR_MODE ? pickBar() : null, hold: ILAB.hold || null, alertLen: K.BAR_ALERT, stir: g.stir.v, why: g.stir.why,
+      g.illuInfo = { steady: !!K.STEADY_MODE, push: K.PACE_BY, div: K.STEADY_DIV, period: K.BAR_MODE ? K.BAR_BEAT : K.BASS_PERIOD / K.STEADY_DIV, guard: ILAB.guard, bar: !!K.BAR_MODE, ret: !!K.BAR_RETURN, nextLen: K.BAR_MODE ? pickBar() : null, hold: ILAB.hold || null, alertLen: K.BAR_ALERT, stir: g.stir.v, why: g.stir.why,
         T: g.cycle.T, drive: g.drive, dist: nearestGuardDist(), n: ILAB.n, ok: ILAB.ok, recent: ILAB.recent.slice() };
     }
     const stepRules = g.step;
@@ -3331,12 +3355,10 @@
       /** 切無限錯覺試驗場的開關（只給要改的欄位）；節奏從現在的值慢慢滑過去，不重來。踩準統計歸零。 */
       g.labIllu = function (o) {
         o = o || {};
-        if (o.steady != null) K.STEADY_MODE = !!o.steady;
         let guard = o.guard;
-        if ((o.push === 'dist' || o.push === 'stir') && o.push !== K.PACE_BY) { g.stir = { v: 0, why: '', dv: 0 }; K.PACE_BY = o.push; if (guard == null) guard = o.push === 'dist'; }   // 換來源時衛兵跟著來或走開
+        if ((o.push === 'dist' || o.push === 'stir') && o.push !== K.PACE_BY && guard == null) guard = o.push === 'dist';   // 換來源時衛兵跟著來或走開
         if ([3, 4, 5].includes(o.div)) K.STEADY_DIV = o.div;
-        if (o.bar != null && !!o.bar !== !!K.BAR_MODE) { K.BAR_MODE = !!o.bar; g.cycle.bar = null; ILAB.hold = null; }   // 1/1 小節制；呼叫的人一併給 steady
-        if (K.BAR_MODE) K.STEADY_MODE = true;
+        g.setRhythm(o);
         if (o.hold !== undefined) ILAB.hold = [K.BAR_FAR, K.BAR_NEAR, K.BAR_HUNT].includes(o.hold) ? o.hold : null;   // 固定一圈幾拍，null＝照衛兵
         if ([4, 8].includes(o.alert)) K.BAR_ALERT = o.alert;
         const swap = guard != null && !!guard !== ILAB.guard;
