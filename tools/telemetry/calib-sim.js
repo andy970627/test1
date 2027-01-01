@@ -16,7 +16,8 @@ function play(make, tries) {
   const tap = make(), T = [], B = [];
   for (let n = 1; n <= tries; n++) {
     const b = beatsAt(n * 20), t = tap(b); T.push(...t); B.push(...b);
-    let e = C.estimate(t, b); if (!e.ok && n > 1) e = C.estimate(T, B, { pool: true });
+    let e = C.estimate([...t].sort((x, y) => x - y).slice(0, N), b); if (t.length < N || !e.ok || e.used < N - 1) e = C.estimate(t, b);   // 敲滿 N 下先看一次（八下有七下齊就收），不行再看整段
+    if (!e.ok && n > 1) e = C.estimate(T, B, { pool: true });
     if (e.ok) return { n, est: e };
   }
   return { n: tries, est: null };

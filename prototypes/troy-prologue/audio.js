@@ -367,15 +367,17 @@
     KNOCK_REPLY_R: 20,         // 離木馬幾公尺以外聽不到回應（和試驗場「20 公尺外同伴聽不到」同一個數）
     KNOCK_REPLY_LP: 1000,      // 回應隔著木板：只留這以下（沒有「噓」的氣音）。520 時幾乎都是低頻，HRTF 分不出左右（左右只差 0.8 dB），放到 1000 並加 800 Hz 木板聲
     KNOCK_REPLY_GAP: 0.2,      // 回應敲幾下時，每下間隔（秒）
-    // 開場跟拍校準（2026-11-24；競品審查 3.1「裝置延遲沒校準」）：calibClicks(n) 先 4 下預備、再 n 下跟拍鼓點，走音效匯流排（不經盲區 gate）。
+    // 開場跟拍校準（2026-11-24；競品審查 3.1「裝置延遲沒校準」）：calibClicks(n) 先幾下預備、再 n 下跟拍鼓點，走音效匯流排（不經盲區 gate）。
     //   拍距從規則讀（RissetCalib.BPM → 規則 T.CALIB_BPM → 規則 T.BASS_PERIOD ÷ CALIB_SUBDIV），這裡的 BASS_PERIOD 只是規則沒載入時的備援
-    CALIB_COUNT_IN: 4,         // 預備拍數（音色較輕，不收敲擊）
+    CALIB_COUNT_IN: 2,         // 預備拍數（同一種鼓、小聲一點）；1/1 使用者：等太久，4 改 2。預備時就跟著敲也算
     CALIB_SUBDIV: 4,           // 規則沒給 BPM 時：一個低音週期分幾下（2.4 ÷ 4 = 0.6 秒＝100 BPM，和低音同一網格）
     CALIB_LEAD: 0.3,           // 呼叫後多久響第一下預備（秒）：留給排程，第一下不會被吃掉
     CALIB_X: 0.375,            // 跟拍鼓點的音色＝playHit 的速度位置：0.375 剛好是純框鼓（205 Hz＋900 Hz「啪」，筆電喇叭聽得到）
-    CALIB_GAIN: 0.1,           // 跟拍鼓點音量（離線渲染量過：峰值不超過一般 step 腳步，見 agent-notes/audio.md 11/24）
-    CALIB_COUNT_X: 0.875,      // 預備拍音色：0.875＝純金屬（青銅指鈸，輕、亮）
-    CALIB_COUNT_GAIN: 0.15,    // 預備拍音量（金屬本身就小，實際峰值比鼓點低，見筆記）
+    CALIB_GAIN: 0.5,           // 跟拍鼓點音量；1/1 使用者要「大聲一點、明顯一點」，0.1 改 0.5（只有校準這段，遊戲裡的鼓沒動）
+    CALIB_WOOD: 0.8,           // 跟拍鼓點疊一聲指節敲木板（knock 的木頭聲，倍數）：畫面寫的就是「同伴用指節輕敲木板」，起頭也比較清楚
+    CALIB_COUNT_X: 0.375,      // 預備拍音色：和跟拍同一種框鼓。1/1 以前是青銅指鈸（0.875），使用者聽成「叮叮」的雜音
+    CALIB_COUNT_GAIN: 0.25,    // 預備拍音量：跟拍的一半，聽得出是「預備」
+    TING: 1,                   // 整關的兩種「叮叮」：1 照舊；0 拿掉最響一擊前的木魚兩聲、衛兵脛甲的輕碰（?ting=0）
     ILL_ROLL_FROM: 0.75,       // U4：最快那條從循環這個位置起不淡出，漸強到和最大聲那條一樣大，最響的一擊落下時拿掉
     // 木馬（規則 T.HORSE_MODE 開時才用；docs/design/2026-11-11-trojan-horse-directions.md 方向 A、C2）
     BELLY_LOWPASS_HZ: 1200,    // 腹中隔著木板聽鼓：節奏線只留這以下（框鼓、木框敲擊都還在，筆電喇叭聽得到）【假設】
@@ -2531,7 +2533,7 @@
       var k = (heavy ? 1.4 : 1) * (mk || 1), gh = guardHear(), br = gh ? gh.bright : 1;   // br：脛甲碰撞聲加亮（GUARD_HEAR）
       noise(v.input, t, 'lowpass', 320 + Math.random() * 120, 1, 0.5 * k, 0.003, 0.09);
       noise(v.input, t + 0.006, 'bandpass', 1800, 1.5, 0.08 * k * br, 0.002, 0.04);
-      if (Math.random() < 0.6) tone(v.input, t + 0.01, 'sine', 2350 + Math.random() * 300, 0, 0, 0.018 * k * br, 0.001, 0.12);
+      if (Math.random() < 0.6 && C.TING > 0) tone(v.input, t + 0.01, 'sine', 2350 + Math.random() * 300, 0, 0, 0.018 * k * br, 0.001, 0.12);
     }
     function guardBreath(v, t, fast) {      // 低沉的呼吸：吸（帶通上滑）→ 吐（低通下滑）＋一絲喉音
       var inh = fast ? 0.45 : 0.8, k = fast ? 1.3 : 1;
@@ -3055,6 +3057,7 @@
           tone(cueBus, tt, 'sine', 2780, 0, 0, 0.16 * g, 0.001, 0.045);
           noise(cueBus, tt, 'bandpass', 1900, 1.4, 0.5 * g, 0.001, 0.02);
         }
+        if (!(C.TING > 0)) return;
         // 殘響掩護：木魚降為教學輔助，跟規則的 visualAid 一起淡出（第 0、1 區有，之後沒有）
         var va = 1;
         if (coverMode()) { va = lastState && isFinite(lastState.visualAid) ? clamp(+lastState.visualAid, 0, 1) : 1; if (va < 0.02) return; }
@@ -3186,7 +3189,7 @@
     if (opts.autoStart !== false) { tick(); startTimer(); }
 
     // ---------- 開場跟拍校準（2026-11-24）----------
-    // calibClicks(n = 8, opts)：先 CALIB_COUNT_IN 下預備（純金屬、較輕），再 n 下跟拍鼓點（純框鼓，playHit 同一套音色）。
+    // calibClicks(n = 8, opts)：先 CALIB_COUNT_IN 下預備（同一種鼓、較輕），再 n 下跟拍鼓點（純框鼓，playHit 同一套音色，疊一聲敲木板）。
     //   - 拍距：calibTempo，先讀規則（state.T → 全域 RissetRules.T；RissetCalib.BPM 優先），不抄常數。
     //   - 排程：拍放進 calibQ，由既有的 scheduleTo（Worker tick、LOOKAHEAD）排到 ctx 絕對時間；呼叫當下先補排一次。
     //   - 匯流排：cueBus（音效匯流排，直接到 master）。不走 rhythmBus：那條有盲區 gate、警戒壓低與腹中低通，校準拍會被吃掉或變悶。
@@ -3221,18 +3224,19 @@
       while (calibQ.length && calibQ[0].t < end) {
         var e = calibQ.shift();
         if (e.t < now - 0.002) { if (log) log.push({ type: 'calibSkip', t: e.t, count: e.count, i: e.i }); continue; }   // 排程落後（分頁休眠）：過了的拍不補，免得時間錯
-        var keep = collect; collect = calibSrc;
+        var keep = collect, from = calibSrc.length; collect = calibSrc;
         if (e.count) playHit(cueBus, C.CALIB_COUNT_X, e.t, C.CALIB_COUNT_GAIN);
-        else playHit(cueBus, C.CALIB_X, e.t, C.CALIB_GAIN);
+        else { playHit(cueBus, C.CALIB_X, e.t, C.CALIB_GAIN); if (C.CALIB_WOOD > 0) woodTap(e.t, C.KNOCK_GAIN * C.CALIB_WOOD); }
         collect = keep;
+        for (; from < calibSrc.length; from++) calibSrc[from].calibAt = e.t;
         if (log) log.push({ type: 'calib', t: e.t, count: e.count, i: e.i });
       }
       if (calibSrc.length > 200) calibSrc = calibSrc.slice(-120);
     }
-    function calibStop() {
+    function calibStop(soft) {          // soft：只取消還沒響的，正在響的讓它自己收完（提早敲滿時用）
       calibQ = [];
       var now = ctx.currentTime;
-      calibSrc.forEach(function (s) { try { s.stop(now); } catch (e) {} });
+      calibSrc.forEach(function (s) { if (soft && s.calibAt <= now) return; try { s.stop(now); } catch (e) {} });
       calibSrc = [];
     }
 
@@ -3240,13 +3244,16 @@
     // ---------- 敲暗號：指節敲木頭、木馬裡同伴的回應（畫面角色 ?lab=horse 試驗場用）----------
     function knock(t) {                 // 玩家敲一下：指節敲木頭，短而乾（每下音高、亮度略抖，不會像機器）
       t = Math.max(ctx.currentTime, t == null ? ctx.currentTime : +t);
-      var G = C.KNOCK_GAIN, j = 0.94 + 0.12 * Math.random();
+      woodTap(t, C.KNOCK_GAIN);
+      if (log) log.push({ type: 'knock', t: t });
+      return { t: t };
+    }
+    function woodTap(t, G) {            // 指節敲木頭的聲音本身：knock 和開場校準共用
+      var j = 0.94 + 0.12 * Math.random();
       noise(cueBus, t, 'bandpass', 2600 * j, 3, 0.55 * G, 0.0008, 0.012);          // 指節碰到木頭的「喀」
       tone(cueBus, t, 'sine', 560 * j, 500 * j, 0.03, G, 0.001, 0.06);            // 木板本身短短的一聲
       tone(cueBus, t, 'triangle', 1180 * j, 1100 * j, 0.02, 0.35 * G, 0.001, 0.03);
       noise(cueBus, t, 'lowpass', 300, 0.7, 0.25 * G, 0.001, 0.03);              // 一點點厚度
-      if (log) log.push({ type: 'knock', t: t });
-      return { t: t };
     }
     // 同伴回應：從木馬的位置傳來（走 horseBus → horsePan，方向照遊戲傳來的木馬位置；opts.x、opts.z 給了就改用那個位置），
     // 隔著木板的悶響、沒有氣音；距離衰減 knockReplyGain（opts.dist 沒給就用聲音層從 state 算的離木馬距離）。count 下，間隔 KNOCK_REPLY_GAP
@@ -3685,7 +3692,7 @@
                  'gravel', 'companionGasp', 'whisperNow', 'growl', 'latchClick', 'companionKnock'],
       // 開場跟拍校準：calibClicks(n = 8, opts) → n 個拍點時間（ctx 時間）；opts {at, bpm, interval, countIn, rules, calib} 試驗場覆寫用
       calibClicks: function (n, o) { return calibClicks(n, o); },
-      calibStop: function () { calibStop(); },
+      calibStop: function (soft) { calibStop(soft); },
       calibInfo: function () { return { pending: calibQ.length, last: calibLast, tempo: calibTempo({ T: RK() }) }; },
       setMaster: function (v) { master.gain.setTargetAtTime(clamp(+v || 0, 0, 1.5), ctx.currentTime, 0.03); },
       suspend: function () { return ctx.suspend ? ctx.suspend() : Promise.resolve(); },

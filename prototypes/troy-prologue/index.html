@@ -3789,8 +3789,8 @@ const INTRO_LISTEN_MS = 4000;
 const INTRO_TEXT = { listen: '聽。', tap: '跟著他敲。', walk: '踩著它走到暗門。' };
 // 11/28 使用者回報「腹中四步的字切換太快，看不完」：腹中每段字（提示列、校準面板的標題與說明、他點點頭、沒跟上、暗門的字）照同一套節奏。
 //   最短停留 = max(MIN_MS, 中文字數 × PER_CHAR_MS)；還沒停滿就排隊，停滿才淡出（FADE_MS）、換下一段淡入（FADE_MS）。
-//   「踩著它走到暗門。」一直留到玩家開始踩（腹中第一個腳步事件）或暗門打開。「他點點頭。」停滿最短時間自動往下，空白鍵可提早（停 NOD_SKIP_MS 之後才收，免得跟拍的最後一下直接跳過）。
-const INTRO_PACE = { MIN_MS: 2500, PER_CHAR_MS: 250, FADE_MS: 300, NOD_SKIP_MS: 600 };
+//   「踩著它走到暗門。」一直留到玩家開始踩（腹中第一個腳步事件）或暗門打開。「他點點頭。」停 CAL_NOD_MS 就自動往下。
+const INTRO_PACE = { MIN_MS: 2500, PER_CHAR_MS: 250, FADE_MS: 300 };
 if (READ.hold) { INTRO_PACE.MIN_MS = 4000; INTRO_PACE.PER_CHAR_MS = 300; }   // 12/24 ?read=1：停久一點
 document.documentElement.style.setProperty('--pace-fade', INTRO_PACE.FADE_MS / 1000 + 's');
 function paceMs(text) { const n = (String(text || '').match(/[\u3400-\u9fff]/g) || []).length; return Math.max(INTRO_PACE.MIN_MS, n * INTRO_PACE.PER_CHAR_MS); }
@@ -4042,7 +4042,8 @@ function demoCard() { storyShow('demo', demoStart); }
 //     calibClicks(n) 回傳的拍點是同一個 actx 的排程時間（秒）。關掉校準畫面時丟掉這個聲音層，開局再照常 makeAudio。
 //   敲擊時間和現有判定同一公式（actx.currentTime − outputLatency，同 pend.actAt）。
 // ------------------------------------------------------------
-const CAL_N = DEMO_ON ? 6 : 8, CAL_TAIL = .6, CAL_AUTO_MS = 1600;   // 鼓聲數；最後一拍後再等多久收尾（秒）；校準成功後自動開局（毫秒）   // 12/18：短展示每人都要校準，鼓聲 8→6 下（有效仍要 5 下）
+const CAL_N = DEMO_ON ? 6 : 8, CAL_TAIL = .6, CAL_AUTO_MS = 1600, CAL_NOD_MS = 1200, CAL_AGAIN_MS = 600;   // 1/1 使用者：敲滿後要卡一陣子、重試也要等。點點頭只停 1.2 秒；「沒跟上」0.6 秒後按鍵就有反應（原本兩個都約 4 秒）
+// 鼓聲數；最後一拍後再等多久收尾（秒）；校準成功後自動開局（毫秒）   // 12/18：短展示每人都要校準，鼓聲 8→6 下（有效仍要 5 下）
 const CAL = { open: false, phase: 'idle', done: false, offsetMs: null, spreadMs: null, beats: null, taps: [], hist: [], far: null, endAt: 0, poll: 0, auto: 0, inst: null };
 const CAL_OFF = URLQ.get('calib') === '0';
 function calibEstimator() { const C = window.RissetCalib || (Rules && Rules.RissetCalib); return C && typeof C.estimate === 'function' ? C : null; }
@@ -4067,7 +4068,7 @@ function calibEstimate() {
 }
 function calibUi(msg, go, skip) {
   capText($('calibSkip'), (CAL.phase === 'far' ? '先這樣玩' : CAL.mode === 'pause' ? '取消' : '跳過') + '（Esc）');
-  if (CAL.mode === 'belly' && (msg || '') !== $('calibMsg').textContent) { paceOff(CAL.paceMsg); CAL.paceMsg = msg ? paceOn('calibMsg', msg) : null; CAL.msgAt = performance.now(); }
+  if (CAL.mode === 'belly' && (msg || '') !== $('calibMsg').textContent) { paceOff(CAL.paceMsg); CAL.paceMsg = msg ? paceOn('calibMsg', msg) : null; }
   capText($('calibMsg'), msg || '');
   $('calibGo').hidden = !go; if (go) capText($('calibGo'), go);
   $('calibSkip').hidden = !skip;
@@ -4085,13 +4086,12 @@ function calibShowBelly() {   // 11/28 做法丙第二步：校準搬進腹中�
   $('calib').style.opacity = 0; $('calib').hidden = false;
   requestAnimationFrame(() => { if (CAL.mode === 'belly') $('calib').style.opacity = 1; });
   CAL.paceText = [paceOn('calib', INTRO_TEXT.tap), paceOn('calib', $('calibText').textContent)];
-  CAL.openAt = performance.now();
   calibDuck(true);
   calibBegin();
 }
-function calibDuck(on) {   // 腹中校準時把遊戲的聲音壓到很小，只聽同伴敲；結束回到原音量
+function calibDuck(on) {   // 腹中校準時把遊戲的聲音整個關掉，只聽同伴敲；結束回到原音量。1/1 以前留 6%，另一個速度的鼓和木魚兩聲都還聽得到，會混在一起
   const a = audio && audio.raw;
-  if (a && typeof a.setMaster === 'function') { try { a.setMaster(on ? MASTER0 * .06 : MASTER0 * failDuckV); } catch (e) {} }
+  if (a && typeof a.setMaster === 'function') { try { a.setMaster(on ? 0 : MASTER0 * failDuckV); } catch (e) {} }
 }
 function calibShow() {
   unlockPointer();
@@ -4157,23 +4157,29 @@ function calibBegin() {
     }
     r = CAL.inst && typeof CAL.inst.calibClicks === 'function' ? CAL.inst.calibClicks(CAL_N) : calibClickFn()(CAL_N);
   } catch (e) { calibGiveUp(e); return; }
-  CAL.phase = 'wait'; calibUi('', null, true);
+  CAL.phase = 'wait'; calibUi(CAL.mode === 'belly' ? $('calibMsg').textContent : '', null, true);
   Promise.resolve(r).then((v) => {
     if (!CAL.open || CAL.phase !== 'wait') return;
     const beats = calibBeats(v);
     if (!beats.length) { calibGiveUp('calibClicks 沒有回傳拍點'); return; }
     CAL.beats = beats; CAL.taps = []; CAL.endAt = Math.max(...beats) + CAL_TAIL; CAL.phase = 'listen';
-    calibDots(0); calibUi(CAL.mode === 'belly' ? '' : '先是 ' + (Array.isArray(v.countIn) && v.countIn.length ? v.countIn.length + ' 下輕的預備拍，接著 ' : '') + CAL_N + ' 下鼓點。', null, true);
+    calibDots(0); calibUi(CAL.mode === 'belly' ? $('calibMsg').textContent : '先是 ' + (Array.isArray(v.countIn) && v.countIn.length ? v.countIn.length + ' 下輕的預備拍，接著 ' : '') + CAL_N + ' 下鼓點。', null, true);
     CAL.poll = setInterval(() => { if (cx.currentTime >= CAL.endAt) calibFinish(); }, 50);
   }).catch(calibGiveUp);
 }
 function calibTap(e) {
   if (!(CAL.ctx || actx)) return;
   CAL.taps.push(pressAt(e, CAL.ctx || actx) + CAL_LAG);   // 和 pend.actAt 同一個算法
+  if (CAL.taps.length === 1 && CAL.mode === 'belly') calibUi('', null, true);   // 上一次的「沒跟上」留到再敲第一下才收
   calibDots(Math.min(CAL_N, CAL.taps.length));
+  const full = CAL.taps.length === CAL_N ? calibEstimator().estimate(CAL.taps.slice(), CAL.beats.slice()) : null;
+  if (full && full.ok && full.used >= CAL_N - 1) {   // 敲滿而且很齊（最多一下歪掉；比收尾時門檻高一點，亂敲才不會多一次機會）：不等剩下的鼓放完（從預備拍就跟著敲的人原本要多等兩三秒）
+    try { CAL.inst.calibStop(true); } catch (err) {}
+    calibFinish();
+  }
 }
 function calibFinish() {
-  clearInterval(CAL.poll); CAL.poll = 0;
+  clearInterval(CAL.poll); CAL.poll = 0; CAL.endedAt = performance.now();
   let est = null;
   try { est = calibEstimate(); } catch (e) { console.warn('校準估計失敗', e); }
   if (est && est.ok && est.tooLarge) {
@@ -4184,8 +4190,8 @@ function calibFinish() {
     const o = Math.round(+est.offsetMs);
     CAL.offsetMs = o; CAL.spreadMs = Number.isFinite(+est.spreadMs) ? Math.round(+est.spreadMs) : null; CAL.done = true; CAL.phase = 'done';
     calibUi(CAL.mode === 'belly' ? '他點點頭。' : '已校準 ' + (o >= 0 ? '+' : '−') + Math.abs(o) + ' 毫秒', CAL.mode === 'belly' ? null : CAL.mode === 'pause' ? '回暫停頁（空白鍵）' : '開始（空白鍵）', false);
-    const autoMs = CAL.mode === 'belly'   // 腹中：「他點點頭。」停滿最短時間，標題與說明也要停滿
-      ? Math.max(paceMs('他點點頭。'), paceMs($('calibText').textContent) - (performance.now() - (CAL.openAt || 0)))
+    const autoMs = CAL.mode === 'belly'
+      ? CAL_NOD_MS
       : CAL_AUTO_MS;
     CAL.auto = setTimeout(() => { if (CAL.open && CAL.phase === 'done') calibClose(true); }, autoMs);
   } else {
@@ -4196,9 +4202,9 @@ function calibFinish() {
   }
 }
 function calibPrimary() {
-  const shown = performance.now() - (CAL.msgAt || 0);
-  if (CAL.mode === 'belly' && (CAL.phase === 'retry' || CAL.phase === 'far') && shown < paceMs($('calibMsg').textContent)) return;   // 「沒跟上」停滿才收空白鍵
-  if (CAL.mode === 'belly' && CAL.phase === 'done' && shown < INTRO_PACE.NOD_SKIP_MS) return;               // 跟拍的最後一下不算提早
+  const shown = performance.now() - (CAL.endedAt || 0);
+  if ((CAL.phase === 'retry' || CAL.phase === 'far') && shown < CAL_AGAIN_MS) return;   // 擋掉剛才多敲的一兩下，之後按了馬上重來
+  if (CAL.phase === 'done' && (CAL.mode === 'belly' || shown < CAL_NOD_MS)) return;   // 還在跟著鼓敲的下一下不算「按了繼續」
   if (CAL.phase === 'ready' || CAL.phase === 'retry' || CAL.phase === 'far') calibBegin();
   else if (CAL.phase === 'done') calibClose(true);
 }
@@ -4781,6 +4787,7 @@ function loopFrame() {
 function guardColor(state) { return state === 'hunted' ? 0xd23a2a : 0xe0b04a; }
 // 12/20 手感 A／C／D（Andy 決定，分析見支援視覺頁「潛行與節奏」）：?feel=0 全部關掉，回到原本的鏡頭、小圈與腳步回饋，方便對照
 const FEEL_ON = URLQ.get('feel') !== '0';
+if (AudioMod && AudioMod.CONST && URLQ.get('ting') === '0') AudioMod.CONST.TING = 0;   // 1/1 整關不要木魚兩聲和脛甲輕碰（等使用者選）
 if (!FEEL_ON && AudioMod && AudioMod.CONST) AudioMod.CONST.STEP_ANSWER_GAIN = 0;   // 手感 D 的「鼓應一聲」
 const FEEL_SMOOTH = .09;                          // 手感 A：鏡頭用平滑追法追規則位置（起步加速、到站減速）；約 0.1 秒追上
 const DISP_TAU = .045, DISP_SNAP = 8;            // 鏡頭追規則位置的時間常數（0.15 秒追上約 96%）、超過這麼遠直接對齊
