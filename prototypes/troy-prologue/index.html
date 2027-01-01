@@ -432,6 +432,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 .dkFold .in .row button { font-size: 14px; padding: 6px 12px; }
 .dkFold.sv:not(:has(#survey:not([hidden]))) { display: none; }   /* 這一局不問快問時整塊收起 */
 .showRoute .devFold, .showRoute #labLinks { display: none; }   /* 12/23 展示路線：觀眾看不到工坊和試驗場連結 */
+.showRoute #startBox details:has(#telBox) { display: none; }   /* 大廳沒載到時的起始面板：展示路線不放設定（裡面有除錯、錄影、匯出），暫停頁的設定照舊 */
 .dkFold #survey, .dkFold #opts { border: 0; padding: 0; background: none !important; }
 .dkFold #opts legend, .dkFold #survey legend { display: none; }
 #pauseSet { display: grid; gap: 0; } #pauseSet label { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: center; justify-items: start; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(242, 236, 221, .1); font-size: 15px; color: var(--dk-bronze, #C9A55C); }

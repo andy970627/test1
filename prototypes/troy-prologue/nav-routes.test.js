@@ -96,3 +96,11 @@ test('每一頁手寫的站內連結都指到存在的檔，返回名稱沒有�
     assert.doesNotMatch(h, /<(?:a|button)\b[^>]*>[^<]*試玩切換台/, path.relative(ROOT, p));
   }
 });
+
+test('展示路線的備用開場卡不放設定：大廳沒載到時，玩家也看不到相位條、錄這一局、匯出數據', () => {
+  const html = read('troy-prologue/index.html');
+  assert.match(html, /\.showRoute #startBox details:has\(#telBox\) \{ display: none; \}/);
+  const box = html.slice(html.indexOf('id="startBox"'), html.indexOf('id="surveySlotIntro"'));
+  const fold = box.slice(box.indexOf('<summary>設定</summary>'), box.lastIndexOf('</details>'));
+  for (const id of ['id="telBox"', 'class="btnExport"', 'id="optSlotIntro"']) assert.ok(fold.includes(id), id + ' 要留在被收起來的那一摺裡');
+});
