@@ -713,6 +713,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
 <script src="feat-frieze.js"></script>  <!-- 介面飾帶 -->
 <script src="feat-solid.js"></script>   <!-- 12/23 棚柱、火盆、木馬腿輪會擋路：只在 ?solid=1 開（規則串） -->
 <script src="feat-startfar.js"></script>   <!-- 12/25 第 2、6 區起點旁的衛兵提早折返：只在 ?startfar=1 開 -->
+<script src="feat-scroll.js"></script>  <!-- 12/28 上下回紋帶往前捲，1/1 一格一拍：跟新節奏一起預設開，?scroll=old 從原本的樣子開始、遊戲中按 T 切換（畫面串） -->
 <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
 <script src="feat-stone.js"></script>    <!-- 12/25 石柱直紋、台座回紋、鐵件深褐（預設開，?stone=old 看原本的）；a3Apply 讀它（畫面串） -->
 <script src="feat-read.js"></script>    <!-- 12/24 提示字放大、停久一點：只在 ?read=1（或 ?bigtext=1、?hold=1）開；主檔的提示排隊也讀它（畫面串） -->
@@ -2584,11 +2585,33 @@ function sigBandState(g) {                         // 全域：0 平常、1 起�
   SIG.bandSide = lv === 1 ? side : 0;
   return SIG.bandLv;
 }
+function a3BarCell(x, kind, cw, H, on) {           // 畫一格紋樣（左上角在 0,0；顏色、線寬由呼叫的人先設好）。kind：'rose' 花（on＝填滿）、2 追殺、1 起疑、其他＝回紋。12/28 從 a3Bars 抽出來，畫法不變，給 feat-scroll 共用
+  if (kind === 'rose') {                           // 最響的一擊那拍：一朵八瓣花
+    const r = H * .4, my = H / 2, mx = cw / 2;
+    if (on) { x.fillStyle = 'rgba(236,226,204,.9)'; }
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; x.beginPath(); x.ellipse(mx + Math.cos(a) * r * .55, my + Math.sin(a) * r * .55, r * .42, r * .2, a, 0, Math.PI * 2); on ? x.fill() : x.stroke(); }
+    x.beginPath(); x.arc(mx, my, r * .2, 0, Math.PI * 2); x.fill();
+  } else if (kind === 2) {                         // 追殺：鋸齒火舌紋
+    const sx = cw / 4, sy = H - 4, pt = (a, b) => [a * sx, 2 + b * sy];
+    x.beginPath(); x.moveTo(...pt(0, 1)); x.lineTo(...pt(1, .1)); x.lineTo(...pt(2, 1)); x.lineTo(...pt(3, .1)); x.lineTo(...pt(4, 1)); x.stroke();
+    x.beginPath(); x.moveTo(...pt(0, 1)); x.lineTo(...pt(4, 1)); x.stroke();
+  } else if (kind === 1) {                         // 起疑：波浪紋（連續的捲浪）
+    const my = H / 2, r = (H - 4) * .32;
+    x.beginPath(); x.moveTo(0, my + r);
+    x.bezierCurveTo(cw * .25, my + r, cw * .2, my - r, cw * .5, my - r); x.bezierCurveTo(cw * .8, my - r, cw * .75, my + r, cw, my + r); x.stroke();
+    x.beginPath(); x.arc(cw * .5, my - r * .1, r * .35, 0, Math.PI * 1.5); x.stroke();
+  } else {                                         // 一折回紋
+    const sx = cw / 5, sy = (H - 4) / 4, pt = (a, b) => [a * sx, 2 + b * sy];
+    const pts = [[0, 4], [0, .4], [3.6, .4], [3.6, 3], [1.4, 3], [1.4, 1.7], [2.5, 1.7]].map(([a, b]) => pt(a, b));
+    x.beginPath(); x.moveTo(...pts[0]); for (const q of pts.slice(1)) x.lineTo(...q); x.stroke();
+    x.beginPath(); x.moveTo(...pt(0, 4)); x.lineTo(...pt(5, 4)); x.stroke();
+  }
+}
 function a3Bars(g, show) {                         // 做法 2：回紋節拍條
   const B = A3.bars; if (!B) return;
   B.top.style.display = B.bot.style.display = show ? 'block' : 'none';
   if (!show || !g.bass || !audio) { B.info = null; return; }
-  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = W < 600 ? 13 : A3.BAR_H;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = B.paint && B.paintH ? B.paintH(W) : W < 600 ? 13 : A3.BAR_H;
   if (B.w !== W || B.h !== H) { for (const cv of [B.top, B.bot]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; } B.w = W; B.h = H; }
   const per = g.bass.period || 2.4, an = Number.isFinite(g.bass.anchor) ? g.bass.anchor : 0, tn = heardT();
   const u = (tn - an) / per, kb = Math.floor(u), frac = u - kb;
@@ -2607,6 +2630,7 @@ function a3Bars(g, show) {                         // 做法 2：回紋節拍條
   sigMissTick(SIG, dtB);
   if (SIG.on && SIG.killT > 0) { rose = lit; roseOn = true; }    // 放倒衛兵：這一拍整朵花填滿
   B.info = { N, lit, rose, roseOn, kb, frac, band: bl, side: SIG.bandSide, miss: SIG.missV };
+  if (B.paint) { B.paint({ g, t: tn, dt: dtB, W, H, dpr, cw, frac, band: bl, side: SIG.bandSide, miss: SIG.on ? SIG.MISS.A * SIG.missV : 0, slip: SIG.on && SIG.slipT > 0, kill: SIG.on && SIG.killT > 0, cell: a3BarCell }); return; }   // 新功能檔接手畫（?scroll=1 往前捲）
   for (const [cv, flip] of [[B.top, false], [B.bot, true]]) {
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     x.fillStyle = bl === 2 ? 'rgba(96,18,12,.82)' : bl === 1 ? 'rgba(40,16,8,.72)' : 'rgba(10,6,4,.6)'; x.fillRect(0, 0, W, H);
@@ -2620,26 +2644,7 @@ function a3Bars(g, show) {                         // 做法 2：回紋節拍條
       if (isLit) { x.fillStyle = 'rgba(230,220,196,' + (.32 * (1 - frac * .55)).toFixed(3) + ')'; x.fillRect(cx + 1, 1, cw - 2, H - 2); }
       x.strokeStyle = isLit ? 'rgba(236,226,204,.95)' : 'rgba(184,100,58,.7)'; x.fillStyle = x.strokeStyle; x.lineWidth = Math.max(1.4, H / 9);
       x.save(); x.translate(cx, 0); if (flip) { x.translate(cw, H); x.scale(-1, -1); }
-      if (isRose) {                              // 最響的一擊那拍：一朵八瓣花
-        const r = H * .4, my = H / 2, mx = cw / 2;
-        if (roseOn) { x.fillStyle = 'rgba(236,226,204,.9)'; }
-        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; x.beginPath(); x.ellipse(mx + Math.cos(a) * r * .55, my + Math.sin(a) * r * .55, r * .42, r * .2, a, 0, Math.PI * 2); roseOn ? x.fill() : x.stroke(); }
-        x.beginPath(); x.arc(mx, my, r * .2, 0, Math.PI * 2); x.fill();
-      } else if (bl === 2) {                     // 追殺：鋸齒火舌紋
-        const sx = cw / 4, sy = H - 4, pt = (a, b) => [a * sx, 2 + b * sy];
-        x.beginPath(); x.moveTo(...pt(0, 1)); x.lineTo(...pt(1, .1)); x.lineTo(...pt(2, 1)); x.lineTo(...pt(3, .1)); x.lineTo(...pt(4, 1)); x.stroke();
-        x.beginPath(); x.moveTo(...pt(0, 1)); x.lineTo(...pt(4, 1)); x.stroke();
-      } else if (bl === 1) {                     // 起疑：波浪紋（連續的捲浪）
-        const my = H / 2, r = (H - 4) * .32;
-        x.beginPath(); x.moveTo(0, my + r);
-        x.bezierCurveTo(cw * .25, my + r, cw * .2, my - r, cw * .5, my - r); x.bezierCurveTo(cw * .8, my - r, cw * .75, my + r, cw, my + r); x.stroke();
-        x.beginPath(); x.arc(cw * .5, my - r * .1, r * .35, 0, Math.PI * 1.5); x.stroke();
-      } else {                                   // 一折回紋
-        const sx = cw / 5, sy = (H - 4) / 4, pt = (a, b) => [a * sx, 2 + b * sy];
-        const pts = [[0, 4], [0, .4], [3.6, .4], [3.6, 3], [1.4, 3], [1.4, 1.7], [2.5, 1.7]].map(([a, b]) => pt(a, b));
-        x.beginPath(); x.moveTo(...pts[0]); for (const q of pts.slice(1)) x.lineTo(...q); x.stroke();
-        x.beginPath(); x.moveTo(...pt(0, 4)); x.lineTo(...pt(5, 4)); x.stroke();
-      }
+      a3BarCell(x, isRose ? 'rose' : bl, cw, H, roseOn);
       if (SIG.on && isLit && SIG.slipT > 0) {      // 這一步被聽到：亮格打一個叉
         x.strokeStyle = 'rgba(138,30,20,.95)'; x.lineWidth = Math.max(2, H / 6);
         x.beginPath(); x.moveTo(cw * .2, 2); x.lineTo(cw * .8, H - 2); x.moveTo(cw * .8, 2); x.lineTo(cw * .2, H - 2); x.stroke();
@@ -7388,7 +7393,7 @@ const FEAT = (() => {
     if (pick === '0' || (only && !only.has(name)) || URLQ.get(name) === '0') continue;
     const F = { name, on: true, hooks: {}, group: null, layer: null };
     const host = {
-      version: 4, name,                                      // 第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars；第 3 版（12/23 互動鍵）：加 host.hint、host.spots
+      version: 4, name,                                      // 第 4 版：加 host.heard（1/1 節奏對準）、host.bars() 的 setPaint（12/28 回紋帶）；第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars；第 3 版（12/23 互動鍵）：加 host.hint、host.spots
       rules: Rules,                                          // 規則的純函式與常數 T（唯讀）
       game: () => game,                                      // 目前這局；只讀，不改欄位、不呼叫 step（沒開局時是 null）
       view: () => ({ THREE, scene, camera, renderer }),      // 3D：自己的物件掛 host.group，別碰 world（換局會重建）
@@ -7423,7 +7428,7 @@ const FEAT = (() => {
           guard: id => { const F = S && S.guards.get(id); return F ? { x: F.g.position.x, y: .8, z: F.g.position.z } : null; },   // 身體下半，不擋頭
         };
       },
-      bars: () => (A3.bars ? { top: A3.bars.top, bot: A3.bars.bot } : null),   // 陶瓶畫上下回紋節拍條的兩張 canvas（沒開陶瓶畫時 null）；只改位置，不改畫法
+      bars: () => (A3.bars ? { top: A3.bars.top, bot: A3.bars.bot, setPaint: (fn, hOf) => { A3.bars.paint = fn || null; A3.bars.paintH = fn && hOf || null; } } : null),   // 陶瓶畫上下回紋節拍條的兩張 canvas（沒開陶瓶畫時 null）；setPaint 換成自己的畫法（第 4 版），給 null 還原
     };
     try { F.hooks = def.init(host) || {}; list.push(F); } catch (e) { console.error('[feat:' + name + '] init 失敗，這個新檔已停用', e); }
   }

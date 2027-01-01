@@ -152,7 +152,7 @@ flowchart LR
 | `host.msg(文字)` | 畫面中間的短訊息 | — |
 | `host.warn(…)` | console 警告，前面自動標 `[feat:名稱]` | — |
 | `host.cam` | 開場鏡頭動畫（`?intro=cam`）：`active()` 在演嗎、`elapsed()` 演了幾秒、`end()` 提早收掉（等於按略過）。第 2 版加，六定格用 | 鏡頭要覆寫請在 `view` 鉤子做 |
-| `host.bars()` | 陶瓶畫上下回紋節拍條的兩張 canvas `{ top, bot }`（沒開陶瓶畫時 `null`）。第 2 版加，回紋帶用 | 只改位置，不改畫法 |
+| `host.bars()` | 陶瓶畫上下回紋節拍條的兩張 canvas `{ top, bot }`（沒開陶瓶畫時 `null`）。第 2 版加，回紋帶用。第 4 版加 `setPaint(畫法, 高度函式)`：換成自己的畫法，給 `null` 還原；主檔照舊算好燈號狀態與一格紋樣的畫法再交過去（`feat-scroll` 用） | 一次只有一個功能能接手 |
 | `host.hint` | 底部提示列：`say(文字, 還有效嗎的函式, 要不要先清掉前面的)`、`state()` 目前這則與排隊、`taughtReturn()`。第 3 版加，互動鍵用 | 文字別和規則的教學句重複 |
 | `host.spots()` | 能按 E 的物件在世界的哪裡：`door`、`horse`、`latch`、`mates`（陣列）、`guard(id)`；沒有就 `null`。第 3 版加 | 只讀位置；能不能按由規則說 |
 | `host.heard()` | 玩家這一刻聽到的：`t` 時間、`blind` 是不是最響一擊、`lag` 晚幾秒、`missOff` 上次踩歪差幾秒。第 4 版加 | 畫拍點提示一律用它，不要直接讀 `g.time`、`g.cycle.blind`，不然會比鼓聲早 |
