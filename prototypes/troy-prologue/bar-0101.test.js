@@ -98,3 +98,23 @@ test('聲音：被追時小節制照打最響一擊；畫面用聽到的時間',
   assert.match(read('audio.js'), /huntInf\(\) && !barOn\(\)/); assert.match(read('feat-illu.js'), /I\.bar && host\.heard/);
   assert.match(read('index.html'), /Rules\.barInfo\(heardT\(game\.time\), game\)/);
 });
+
+test('補救拍的大圈：只踩穩鼓時縮到底一定是一下穩鼓，離原本那下低鼓不到半拍；聲音晚到時多等那麼久才算沒按', () => {
+  const open = (i) => {
+    const g = S.make(S.BACK, i + 1, { CONTACT_MODE: 'mix' }), q = g.guards[0]; g.labIllu({ guard: false });
+    let t = run(g, 0, 4 + i * 0.37).t;
+    for (let k = 0; k < 120 && !g.reflex; k++) { t += 1 / 60; Object.assign(q, { active: true, x: g.player.x + 1.7, z: g.player.z, yaw: R.yawTo(-1, 0) }); if (!k) q.state = 'patrol'; g.step(t, {}); }
+    assert.ok(g.reflex); return { g, t };
+  };
+  for (let i = 0; i < 30; i++) {
+    const { g, t } = open(i), at = g.reflex.at, K = g.T;
+    near(at / 0.75, Math.round(at / 0.75), '落在穩鼓'); assert.ok(at - t >= K.REFLEX_LEAD - 1e-6);
+    const low = g.bass.anchor + Math.ceil((t + K.REFLEX_LEAD - g.bass.anchor) / K.BASS_PERIOD) * K.BASS_PERIOD;
+    assert.ok(Math.abs(at - low) <= 0.75 + 1e-6);
+  }
+  for (const [lag, ok] of [[0, false], [0.25, true]]) {   // 聲音晚 0.25 秒：按下去時程式時間已經過了 at + 0.25
+    const { g, t } = open(1), at = g.reflex.at; let u = t;
+    while (u < at + 0.25) { u += 1 / 60; g.step(u, { lag }); }
+    g.step(u + 1 / 60, { lag, foot: 'L', footAt: at }); assert.equal(!g.hunted, ok);
+  }
+});

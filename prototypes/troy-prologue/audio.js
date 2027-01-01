@@ -377,7 +377,7 @@
     CALIB_WOOD: 0.8,           // 跟拍鼓點疊一聲指節敲木板（knock 的木頭聲，倍數）：畫面寫的就是「同伴用指節輕敲木板」，起頭也比較清楚
     CALIB_COUNT_X: 0.375,      // 預備拍音色：和跟拍同一種框鼓。1/1 以前是青銅指鈸（0.875），使用者聽成「叮叮」的雜音
     CALIB_COUNT_GAIN: 0.25,    // 預備拍音量：跟拍的一半，聽得出是「預備」
-    TING: 1,                   // 整關的兩種「叮叮」：1 照舊；0 拿掉最響一擊前的木魚兩聲、衛兵脛甲的輕碰（?ting=0）
+    CHAOS_MODE: 0,             // 失控層（起疑、被追時疊上去、不照鼓點的亂拍，手拍到指鈸、加重失真）：0 整層拿掉；1 以前的；2 改成小聲的低鼓、一半的密度（?chaos=）。1/1 使用者：就是他說的叮叮聲，太密、幾乎聽不到其他聲音
     ILL_ROLL_FROM: 0.75,       // U4：最快那條從循環這個位置起不淡出，漸強到和最大聲那條一樣大，最響的一擊落下時拿掉
     // 木馬（規則 T.HORSE_MODE 開時才用；docs/design/2026-11-11-trojan-horse-directions.md 方向 A、C2）
     BELLY_LOWPASS_HZ: 1200,    // 腹中隔著木板聽鼓：節奏線只留這以下（框鼓、木框敲擊都還在，筆電喇叭聽得到）【假設】
@@ -2389,17 +2389,18 @@
       var nowT = ctx.currentTime - 0.002;
       // 失控層：不規則、越來越快（警戒或追殺時）
       var eff = Math.max(st.alarm, st.panic * 0.8, st.hunted ? 0.6 : 0);
-      if (eff > 0.02) {
+      if (eff > 0.02 && C.CHAOS_MODE > 0) {
+        var low = C.CHAOS_MODE === 2;
         if (st.alarmStart == null) { st.alarmStart = a; st.alarmNext = Math.max(a, ctx.currentTime); }
         while (st.alarmNext < b) {
           var ta = st.alarmNext, el = ta - st.alarmStart;
           if (!inWins(ta, ws) && ta >= nowT) {
-            var xa = 0.45 + Math.random() * 0.5, ga = 0.5 + Math.random() * 0.5;
+            var xa = low ? 0.05 + Math.random() * 0.25 : 0.45 + Math.random() * 0.5, ga = (0.5 + Math.random() * 0.5) * (low ? 0.12 : 1);
             playHit(alarmBus, xa, ta, ga);
             if (Math.random() < 0.25) playHit(alarmBus, xa, ta + 0.018 + Math.random() * 0.02, ga * 0.6);  // 亂拍、雙擊
             if (log) log.push({ type: 'alarm', t: ta });
           }
-          var rate = 4 + 8 * eff + 6 * st.panic + Math.min(12, el * 1.6);
+          var rate = (4 + 8 * eff + 6 * st.panic + Math.min(12, el * 1.6)) * (low ? 0.5 : 1);
           st.alarmNext = ta + (1 / rate) * (0.5 + Math.random());
         }
       } else st.alarmStart = null;
@@ -2533,7 +2534,7 @@
       var k = (heavy ? 1.4 : 1) * (mk || 1), gh = guardHear(), br = gh ? gh.bright : 1;   // br：脛甲碰撞聲加亮（GUARD_HEAR）
       noise(v.input, t, 'lowpass', 320 + Math.random() * 120, 1, 0.5 * k, 0.003, 0.09);
       noise(v.input, t + 0.006, 'bandpass', 1800, 1.5, 0.08 * k * br, 0.002, 0.04);
-      if (Math.random() < 0.6 && C.TING > 0) tone(v.input, t + 0.01, 'sine', 2350 + Math.random() * 300, 0, 0, 0.018 * k * br, 0.001, 0.12);
+      if (Math.random() < 0.6) tone(v.input, t + 0.01, 'sine', 2350 + Math.random() * 300, 0, 0, 0.018 * k * br, 0.001, 0.12);
     }
     function guardBreath(v, t, fast) {      // 低沉的呼吸：吸（帶通上滑）→ 吐（低通下滑）＋一絲喉音
       var inh = fast ? 0.45 : 0.8, k = fast ? 1.3 : 1;
@@ -3057,7 +3058,6 @@
           tone(cueBus, tt, 'sine', 2780, 0, 0, 0.16 * g, 0.001, 0.045);
           noise(cueBus, tt, 'bandpass', 1900, 1.4, 0.5 * g, 0.001, 0.02);
         }
-        if (!(C.TING > 0)) return;
         // 殘響掩護：木魚降為教學輔助，跟規則的 visualAid 一起淡出（第 0、1 區有，之後沒有）
         var va = 1;
         if (coverMode()) { va = lastState && isFinite(lastState.visualAid) ? clamp(+lastState.visualAid, 0, 1) : 1; if (va < 0.02) return; }
