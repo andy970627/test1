@@ -1,0 +1,67 @@
+diff --git a/home/claude/test1/prototypes/troy-prologue/index.html b/tmp/art/proto/troy-prologue/index.html
+index 8346eb1..5a9b3e3 100644
+--- a/home/claude/test1/prototypes/troy-prologue/index.html
++++ b/tmp/art/proto/troy-prologue/index.html
+@@ -716,7 +716,7 @@ if (TROY_Q.get('map') === 'demo') document.write('<script src="level-troy-demo.j
+ <script src="feat-startfar.js"></script>   <!-- 12/25 第 2、6 區起點旁的衛兵提早折返：只在 ?startfar=1 開 -->
+ <script src="feat-scroll.js"></script>  <!-- 12/28 上下回紋帶往前捲，1/1 一格一拍：跟新節奏一起預設開，?scroll=old 從原本的樣子開始、遊戲中按 T 切換（畫面串） -->
+ <script src="feat-hear.js"></script>    <!-- 12/22 衛兵腳步聲強弱試聽：只在 ?hear=1～3 開，遊戲中按 0～3 換檔（聲音串） -->
+-<script src="feat-stone.js"></script>    <!-- 12/25 石柱直紋、台座回紋、鐵件深褐（預設開，?stone=old 看原本的）；a3Apply 讀它（畫面串） -->
++<script src="feat-stone.js"></script><script src="look.js"></script>    <!-- 12/25 石柱直紋、台座回紋、鐵件深褐（預設開，?stone=old 看原本的）；a3Apply 讀它（畫面串） -->
+ <script src="feat-read.js"></script>    <!-- 12/24 提示字放大、停久一點：只在 ?read=1（或 ?bigtext=1、?hold=1）開；主檔的提示排隊也讀它（畫面串） -->
+ <script src="feat-basics.js"></script>    <!-- 12/24 最開始的基本操作引導：一次教一個，只在 ?basics=1（全部融合版）開 -->
+ <script src="feat-newbie.js"></script>    <!-- 12/25 新手最容易卡住的五個地方：只在 ?newbie=1 開（畫面串） -->
+@@ -2011,6 +2011,7 @@ function a3Grad() {                                // 4 格的 gradientMap（Nea
+ //   ?a3=nostone 關掉；尺寸 A3.STONE（h＝一層石塊高、l＝石塊長、px＝線寬像素、dark＝暗處線的亮度）
+ const A3_STONE_V = ['varying vec3 a3Wp; varying vec3 a3Wn;', '#include <begin_vertex>\na3Wp = (modelMatrix * vec4(transformed, 1.)).xyz; a3Wn = normalize(mat3(modelMatrix) * objectNormal);'];
+ function a3StoneGlsl() {
++  if (window.LK && LK.wall) return LK.wall;
+   const c = new THREE.Color(A3.C_LINE), w = new THREE.Color(A3.C_WALL), S = A3.STONE, f = x => x.toFixed(4);
+   return [
+     'if (abs(a3Wn.y) < .5) {',
+@@ -2028,7 +2029,8 @@ function a3StoneGlsl() {
+   ].join('\n');
+ }
+ const STONE = window.TroyStone && TroyStone.on ? TroyStone : null;   // 12/25 石柱、台座、鐵件的造型（feat-stone.js）；?stone=old 時是 null
+-function a3Toon(hex, side, floor, kind) {                // 陶土色的分階材質（同色共用；門檻與階數是共用的 uniform，可即時調）；floor＝地面那組邊界
++function a3Toon(hex, side, floor, kind) { const m = a3Toon0(hex, side, floor, kind); return window.LK && LK.toon ? LK.toon(m) : m; }
++function a3Toon0(hex, side, floor, kind) {                // 陶土色的分階材質（同色共用；門檻與階數是共用的 uniform，可即時調）；floor＝地面那組邊界
+   const k = hex + ':' + (side || 0) + (floor ? ':f' : '') + (kind ? ':' + kind : '');   // kind＝零件種類（TroyStone.kind）
+   if (A3.mats[k]) return A3.mats[k];
+   const m = new THREE.MeshToonMaterial({ color: hex, gradientMap: a3Grad(), side: side || THREE.FrontSide });
+@@ -2071,7 +2073,8 @@ function a3Col(c) {                                // 原本的顏色 → 陶土
+   if (hsl.s > .18 && hsl.h > .03 && hsl.h < .14) return A3.C_WOOD;
+   return A3.C_WALL;
+ }
+-function a3PartMat(o, kind) {                      // 零件的陶土材質：牆照舊有磚縫；石柱、台座、台階有自己的刻線，其他零件素面
++function a3PartMat(o, kind) { if (window.LK && LK.part) { const r = LK.part(o, kind); if (r) return r; }
++                      // 零件的陶土材質：牆照舊有磚縫；石柱、台座、台階有自己的刻線，其他零件素面
+   const c = a3Col(o.material.color), h = kind ? STONE.hex(kind, c, A3) : c;
+   if (!kind || kind === 'brick' || (h === c && c !== A3.C_WALL && !STONE.glsl(kind, A3))) return a3Toon(c, o.material.side);
+   return a3Toon(h, o.material.side, false, kind);
+@@ -2177,7 +2180,8 @@ function a3LineFor(x) {                           // 描邊顏色：一律深色
+   const dz = a3DarkZone();
+   return A3.Z6 === 'b' && dz && x >= dz.area.x0 - .6 && x <= dz.area.x1 + 1 ? A3.C_LINE_DARKZONE : A3.C_LINE;
+ }
+-function a3FloorMat(w, h) {                       // 地面：赤陶分階材質＋程式畫的石板線（不規則的方塊，深色縫）
++function a3FloorMat(w, h) { if (window.LK && LK.floor) return LK.floor(w, h);
++                       // 地面：赤陶分階材質＋程式畫的石板線（不規則的方塊，深色縫）
+   if (A3.mats.floorTex) return A3.mats.floorTex;
+   const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+   x.fillStyle = '#fff'; x.fillRect(0, 0, N, N);
+@@ -2191,6 +2195,7 @@ function a3FloorMat(w, h) {                       // 地面：赤陶分階材質
+   const m = new THREE.MeshToonMaterial({ color: A3.C_FLOOR, map: t, gradientMap: a3Grad() });
+   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, A3UF); sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n#include <aomap_fragment>'); };
+   m.customProgramCacheKey = () => 'a3toonmap'; m.extensions = { derivatives: true }; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;   // 第 3 項：蓋在原本地面上，不打架
++  if (window.LK && LK.floorPost) LK.floorPost(m);
+   return (A3.mats.floorTex = m);
+ }
+ function a3Details(L, done) {                     // 牆面細節：屋頂板改深色當屋簷線、屋子加黑窗；遠景剪影壓成黑褐；第 6 段甲版的街口光帶
+@@ -7384,6 +7389,7 @@ if (LAB && !CLEAN_Q && NAV && typeof NAV.mount === 'function' && LAB_HELP[LAB])
+ try {
+   t0 = 0; curT = +$('oT').value || 10;
+   const g0 = Rules.createLevel(LEVEL_DEMO ? { t0: 0, startZone: 0, level: LEVEL_DEMO } : { t0: 0, startZone: 0 });
++  if (window.ART_LOOK) ART_LOOK({ A3, A3U, A3UF, THREE, a3Grad, A3_STEP_GLSL, a3Toon });
+   build(g0.level);
+   const P = g0.player; camera.position.set(P.x, num(P.y, 2.5) + 1, P.z); camera.rotation.set(-.35, num(P.yaw, Math.PI), 0);
+   renderer.render(scene, camera);
