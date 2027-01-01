@@ -256,7 +256,7 @@
       return {
         frame({ playing }) {
           if (!beat) return;
-          const g = host.game(), blind = !!(playing && g && g.cycle && g.cycle.blind);
+          const g = host.game(), blind = !!(playing && g) && (host.heard ? host.heard().blind : !!(g.cycle && g.cycle.blind));
           if (blind && !wasBlind && padUsed) rumble(0, .8, 160);
           wasBlind = blind;
         },

@@ -131,7 +131,7 @@
         ST.x += (at.x - ST.x) * k; ST.y += (at.y - ST.y) * k; ST.off = at.off;
         el.style.transform = 'translate(' + (ST.x * innerWidth).toFixed(1) + 'px,' + (ST.y * innerHeight).toFixed(1) + 'px)';
         if (at.off) arrow.style.transform = 'rotate(' + at.ang.toFixed(3) + 'rad) translateX(' + (Math.max(16, innerHeight * .02) * 1.55).toFixed(0) + 'px)';
-        const hit = !!(g.cycle && g.cycle.blind), wait = t.kind === 'kill' && KILL !== 'on' && !hit;
+        const hit = (host.heard ? host.heard().blind : !!(g.cycle && g.cycle.blind)), wait = t.kind === 'kill' && KILL !== 'on' && !hit;
         el.className = 'et' + (at.off ? ' off' : '') + (!wait ? ' on' : KILL === 'glow' ? ' dim' : '');
         say(t.kind, fresh);
       }

@@ -105,7 +105,7 @@
         },
         frame({ dt, playing }) {
           const g = host.game(); if (!playing || !g || g.phase !== 'play' || !g.player) return;
-          const P = g.player, blind = !!(g.cycle && g.cycle.blind);
+          const P = g.player, blind = (host.heard ? host.heard().blind : !!(g.cycle && g.cycle.blind));
           if (wasBlind && !blind) blindEnd = g.time; wasBlind = blind;
           if (P.inBelly) {                                             // 木馬裡：練習清單開著太久，說一次可以先走
             goal.textContent = '';

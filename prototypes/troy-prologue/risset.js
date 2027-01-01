@@ -682,6 +682,22 @@
     for (const b of bs) if (Math.abs(b.t - t) < Math.abs(best.t - t)) best = b;
     return best.t;
   }
+  /** 只留最響那一層的鼓點（增益 ≥ 這段最大值的 frac；同一時間附近兩層一起響只算一下，兩拍至少隔 0.2 秒）。準星的圈和下面 stepOffOf 用同一份。 */
+  function loudestBeats(bs, frac) {
+    let gm = 0; for (const b of bs) gm = Math.max(gm, b.gain || 0);
+    if (!(gm > 0)) return bs;
+    const out = []; let last = -Infinity;
+    for (const b of bs) if ((b.gain || 0) >= gm * (frac == null ? 0.8 : frac) && b.t - last > 0.2) { out.push(b); last = b.t; }
+    return out;
+  }
+  /** 1/1 踩歪了多少：t − 最近的響拍（秒，正＝晚、負＝早）；STEP_OFF_MAX 秒內沒有響拍＝null。只給畫面寫「太早／太晚」，不影響判定。 */
+  const STEP_OFF_MAX = 0.35;
+  function stepOffOf(t, game) {
+    const K = (game && game.T) || T, w = STEP_OFF_MAX + 0.25;
+    let off = null;
+    for (const b of loudestBeats(beatsBetween(t - w, t + w, game, { minGain: K.MASK_GAIN }))) if (off == null || Math.abs(t - b.t) < Math.abs(off)) off = t - b.t;
+    return off != null && Math.abs(off) <= STEP_OFF_MAX ? off : null;
+  }
   /**
    * 視覺輔助強度（畫面的輔助與聲音的木魚預告都讀它）：'on' = 1，'off' = 0，數字照用；'auto' 依區：
    *   舊盲區版：區 0、1 = 1，區 2 = 0.5，其後 0。
@@ -2269,7 +2285,8 @@
       }
       const speed = running ? K.WALK * K.RUN_SPEED_MUL * (RB.mode === 'need' && t > RB.maskedUntil + 1e-9 ? K.RUN_MISS_MUL : 1) : crouching ? K.WALK * K.CROUCH_SPEED_MUL : K.WALK;
       const stepWin = crouching ? K.CROUCH_STEP_WIN : undefined;
-      const stepX = (o) => (crouching ? Object.assign(o, { crouch: true }) : o);   // 蹲走的腳步事件多帶 crouch: true
+      const stepX = (o) => (crouching ? Object.assign(o, { crouch: true }) : o);
+      const offX = (o, n) => (n.off != null ? Object.assign(o, { off: n.off }) : o);   // 1/1 踩歪的那一步多帶 off（秒，正＝晚）   // 蹲走的腳步事件多帶 crouch: true
 
       // 移動與衝刺（屏息時不能動；開關開著時按住空白鍵就不能動）
       const ox = pl.x, oz = pl.z;
@@ -2300,7 +2317,7 @@
             let fx = mx, fz = mz;
             if (Math.hypot(fx, fz) < 1e-6) { const yw = inp.yaw != null ? inp.yaw : pl.yaw || 0; fx = -Math.sin(yw); fz = -Math.cos(yw); }   // 沒給方向：朝鏡頭正前方
             strideStepNow = { masked, beatT: masked ? nearestMaskBeat(footT, g, stepWin) : null, start: true, manual: true, foot: footNow, len: L };
-            if (mash) strideStepNow.mash = true;
+            if (mash) strideStepNow.mash = true; else if (!masked) strideStepNow.off = stepOffOf(footT, g);
             const F = g.feet; F.last = footNow; F.gap = fresh ? null : gap; F.len = L; F.n++; if (masked) F.ok++; if (stumble) F.stumble++;
             pl.slide = { dx: fx * L, dz: fz * L, t0: t, k: 0 };
             pl.lastStrideT = t; pl.lastFoot = footNow;
@@ -2322,6 +2339,7 @@
               const masked = start ? stepMasked(judgeT, g, stepWin) : pl.nextStrideBeat != null;
               strideStepNow = { masked, beatT: masked ? (start ? nearestMaskBeat(judgeT, g, stepWin) : pl.nextStrideBeat) : null, start, manual: tapOnly };
               if (mashGap && !masked) { L *= K.MANUAL_MASH_LEN_MUL; strideStepNow.mash = true; }   // 踩在拍上的不算亂按
+              else if (start && !masked) strideStepNow.off = stepOffOf(judgeT, g);
               pl.slide = { dx: mx * L, dz: mz * L, t0: t, k: 0 };
               pl.lastStrideT = t;
               const nx = nextStepAt(t, g);
@@ -2385,7 +2403,8 @@
         if (strideMode) { /* 照上面 */ }
         else if (!walking && t - lastStepT >= K.STEP_GAP * K.STEP_GAP_MIN - 1e-9) {
           const masked = stepMasked(moveT, g, stepWin);   // 起步判定用方向鍵按下的時間並扣校準偏差（和衝刺、暗殺同一套）
-          stepNow = { masked, beatT: masked ? nearestMaskBeat(moveT, g, stepWin) : null, start: true };   // 起步：站定後踏出的第一步
+          stepNow = { masked, beatT: masked ? nearestMaskBeat(moveT, g, stepWin) : null, start: true };
+          if (!masked) stepNow.off = stepOffOf(moveT, g);   // 起步：站定後踏出的第一步
         } else {
           const nx = nextStepAt(lastStepT, g);
           if (t >= nx.t - 1e-9) stepNow = nx.beatT != null ? { masked: true, beatT: nx.beatT } : { masked: stepMasked(t, g, stepWin), beatT: null };
@@ -2410,12 +2429,12 @@
               if (start && !B.ready && B.n >= B.need) { B.ready = true; emit('sfx', 'belly_ready'); }
             } else if (start) {
               if (!B.ready) B.n = Math.max(0, B.n - K.BELLY_MISS_COST);
-              emit('sfx', 'belly_hush', stepX({ x: pl.x, z: pl.z, n: B.n, need: B.need, cost: K.BELLY_MISS_COST }));
+              emit('sfx', 'belly_hush', offX(stepX({ x: pl.x, z: pl.z, n: B.n, need: B.need, cost: K.BELLY_MISS_COST }), stepNow));
             } else {
               emit('sfx', 'step_loud', stepX({ x: pl.x, z: pl.z, beatT: null, start: false }));
             }
           } else
-          emit('sfx', stepNow.masked ? 'step_masked' : 'step_loud', stepX(strideMode ? Object.assign({ x: pl.x, z: pl.z, beatT: stepNow.beatT, stride: true, manual: !!stepNow.manual }, stepNow.mash && !stepNow.masked ? { mash: true } : {}, stepNow.foot ? { foot: stepNow.foot, len: stepNow.len } : {}) : { x: pl.x, z: pl.z, beatT: stepNow.beatT }));
+          emit('sfx', stepNow.masked ? 'step_masked' : 'step_loud', offX(stepX(strideMode ? Object.assign({ x: pl.x, z: pl.z, beatT: stepNow.beatT, stride: true, manual: !!stepNow.manual }, stepNow.mash && !stepNow.masked ? { mash: true } : {}, stepNow.foot ? { foot: stepNow.foot, len: stepNow.len } : {}) : { x: pl.x, z: pl.z, beatT: stepNow.beatT }), stepNow));
           if (g.hunted && !K.MOVES_MODE) {   // 第 16.2 節：開關開著時拿掉「連續踩準三步讓追兵減速」（走路是自動對齊鼓點的，不算玩家的技巧）
             if (stepNow.masked) {
               g.huntSteps++;
@@ -3258,7 +3277,7 @@
     createLevel, buildLevel, resolveLevel, validateLevel, horseShadowFor,
     phaseAt, cycleIndex, inBlind, blindLen, radiusAt, bassBeatNear,
     zoneMul, zoneTier, isGateZone, driveFor, cycleTargetFor, layerBeats, layerCount, beatPhases, layerGain, beatsBetween, alertBlindAt, fireBrightness, dangerOf, blindWindows, coverWindows: blindWindows,
-    stepMasked, nextStepAt, nearestMaskBeat, visualAidFor, failLinesFor, failLineFor, failKindOf, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
+    stepMasked, nextStepAt, nearestMaskBeat, loudestBeats, stepOffOf, visualAidFor, failLinesFor, failLineFor, failKindOf, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
     forward, yawTo, angDiff, inRect, mulberry32, inBackArc, backAngle, freezeFor, backEarMul, beatGrid, tapJudge
   };
 });

@@ -139,8 +139,8 @@
           }
           if (on) {
             const y = footY(P);
-            const blind = !!(g.cycle && g.cycle.blind);
-            if (blind && !prevBlind) addRing(P.x, y, P.z, SEAM, FX.bigCol, FX.bigOp, FIT ? Math.max(0.1, g.cycle.blindTo - g.time) : FX.bigDur, false);
+            const blind = (host.heard ? host.heard().blind : !!(g.cycle && g.cycle.blind));
+            if (blind && !prevBlind) addRing(P.x, y, P.z, SEAM, FX.bigCol, FX.bigOp, FIT ? Math.max(0.1, g.cycle.blindTo - (host.heard ? host.heard().t : g.time)) : FX.bigDur, false);
             prevBlind = blind;
             if (g.hunted && !reduced && now != null && now >= fineAt) { addRing(P.x, y, P.z, FX.fineR, FX.fineCol, FX.fineOp, FX.fineDur, true); fineAt = now + FX.fineGap; }
             if (!g.hunted) fineAt = 0;

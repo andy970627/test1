@@ -17,8 +17,7 @@ const body = (name) => {
 };
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const fracM = html.match(/const FEEL_LOUD_FRAC = ([\d.]+);/);
-// eslint-disable-next-line no-new-func
-const loudestBeats = new Function('num', 'FEEL_LOUD_FRAC', body('loudestBeats') + '; return loudestBeats;')(num, +fracM[1]);
+const loudestBeats = bs => R.loudestBeats(bs, +fracM[1]);   // 1/1 搬進規則檔
 
 test('手感 C：只留最響那層的鼓點，每一個都還是規則會算「踩準」的拍（判定不變），兩拍至少隔 0.2 秒', () => {
   const g = R.createLevel({});

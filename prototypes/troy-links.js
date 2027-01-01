@@ -100,6 +100,11 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'sync', name: '節奏對準（1月1日）', test: '圈縮到底的那一刻，和你耳朵聽到的鼓是不是同一下', what: '照著圈踩十步；再切到「改以前」踩十步比較。踩歪時看圈下面寫太早還是太晚。中途按 Esc，按「重新校準」敲一次', look: '右下角的「聲音延遲」幾毫秒，請記下來告訴我；戴藍牙耳機和用喇叭各看一次最好',
+      vers: [
+        { k: '對準後', q: 'pack=jan8&startZone=2&sync=show', rec: true, note: '圈、回紋帶、火把都等到你聽到鼓才動；右下角的數字只有這個試玩連結才有' },
+        { k: '改以前（圈比鼓聲早）', q: 'pack=jan8&startZone=2&sync=old', note: '只有畫面的時間退回舊的，其他都一樣' }
+      ] },
     { id: 'jan8', name: '1月8日 交件候選版', test: '拿來當最後交的版本，還缺什麼、哪裡不順', what: '從這一區玩到過關一次', look: '第 3、5 區的石柱；放著不動不會自己回大廳',
       vers: [
         { k: '候選版', q: 'pack=jan8&startZone=3', rec: true, note: '這裡直接從第 3 區開始，要從大廳開始就開同一站的 jan8.html；班展版加上直溝石柱，沒有「沒人玩自動回大廳」' },
