@@ -5,7 +5,7 @@
 //   換檔（16、8、4 拍）只改花和花隔幾格，格子大小和速度都不變：花越密＝越急。換檔只發生在最響一擊，正好整條在亮，重排看不出跳動。
 //   被追（4 拍）一樣有花，只是回紋換成火舌紋。
 // 舊節奏（按 1）沒有整數拍，barInfo 是 null，帶子退回主檔原本的畫法。12/28 的「一直捲」做法要看請回 43da1c5。
-// 開關：跟著試玩的新節奏一起預設開；?scroll=0 從原本的樣子開始、?scroll=1 一定開。遊戲中按 T 兩種互換。
+// 開關：跟著試玩的新節奏一起預設開；?scroll=old 從原本的樣子開始、?scroll=1 一定開。遊戲中按 T 兩種互換。
 // 時間一律用玩家聽到的（host.heard()，扣掉輸出延遲）。只讀規則狀態，不改規則、不叫聲音。設定「減少動態」開著時不捲。
 (function () {
   'use strict';
@@ -14,6 +14,7 @@
   const C = {
     REST: 1 / 3,                  // 一格一拍：拍點後先停這麼多拍再走，走到下一拍剛好到位（0.75 秒一拍時最快約每秒 3 格）
     AHEAD: .55,                   // 下一朵以後的花（照現在的拍數推的）畫多亮
+    PAST: .3,                     // 已經過去的花畫多亮
     HOLD_UP: .08, HOLD_DOWN: .35, // 停住時線條亮起、退掉的秒數
     H: 24, H_SMALL: 15,           // 帶子高度（像素）；窄螢幕用小的
   };
@@ -53,8 +54,8 @@
     // 捲動時線條比原本淡（.5，原本 .7）：線條掃過同一點時亮度差壓在一成上下，不算閃爍
     const line = 'rgba(' + mix(184, 236, k) + ',' + mix(100, 226, k) + ',' + mix(58, 204, k) + ',' + ((band === 2 ? .4 : .5) + .45 * k).toFixed(3) + ')';   // 追殺的底色較亮，線再淡一點
     const cream = 'rgba(236,226,204,.95)', x0 = W / 2 - cw / 2, half = Math.ceil(W / 2 / cw) + 1;
-    const cell = (cx, kind, col, on) => {
-      x.save(); x.translate(cx, 0); if (flip) { x.translate(cw, H); x.scale(-1, -1); }
+    const cell = (cx, kind, col, on, a) => {
+      x.save(); x.globalAlpha = a || 1; x.translate(cx, 0); if (flip) { x.translate(cw, H); x.scale(-1, -1); }
       x.strokeStyle = x.fillStyle = col; x.lineWidth = Math.max(1.4, H / 9); p.cell(x, kind, cw, H, on); x.restore();
     };
     if (st.hold) { x.fillStyle = 'rgba(236,226,204,.16)'; x.fillRect(0, 0, W, H); }   // 最響一擊還沒過：底色整片亮著
@@ -62,8 +63,7 @@
     for (let j = j0 - half; j <= j0 + half; j++) {
       const cx = x0 + (st.s - j) * cw; if (cx > W || cx < -cw) continue;
       const next = st.rose === j, isRose = st.roses.includes(j);
-      const col = next ? cream : isRose && j > st.rose ? 'rgba(236,226,204,' + C.AHEAD + ')' : line;
-      cell(cx, isRose ? 'rose' : band, col, isRose);   // 花一律填滿，遠遠就看得出隔幾格
+      cell(cx, isRose ? 'rose' : band, next ? cream : line, isRose, next || !isRose ? 1 : j > st.rose ? C.AHEAD : C.PAST);   // 花一律填滿，遠遠就看得出隔幾格；最亮的那朵是下一次
     }
     // 正中央的框：花走進來＝最響一擊。框底跟著穩鼓一下一下亮
     if (p.kill) { x.fillStyle = 'rgba(10,6,4,.95)'; x.fillRect(x0, 0, cw, H); cell(x0, 'rose', cream, true); }
@@ -81,7 +81,7 @@
     init(host) {
       const raw = host.query.get('scroll'), RH = root.TroyRhythm;
       if (raw !== '1' && !(RH && RH.on)) return {};
-      let on = raw !== '0', applied = null, st = newState();
+      let on = raw !== 'old', applied = null, st = newState();
       const R = host.rules;
       root.TroyScroll = { get on() { return on; }, set(v) { on = !!v; }, get state() { return st; } };   // 自動驗證與截圖用
       const paint = p => {
