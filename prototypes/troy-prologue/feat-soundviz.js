@@ -135,7 +135,7 @@
           if (!on) { clearAll(); return; }
           const P = g.player, T = K(), y = num(P.y, 0) + num(P.floorY, 0);
           // b：最響一擊也算一個大波
-          const blind = !!(g.cycle && g.cycle.blind);
+          const blind = (host.heard ? host.heard().blind : !!(g.cycle && g.cycle.blind));
           if (api.has('b') && blind && !prevBlind) addWave(P.x, P.z, num(T.RUN_R, 8), C.cream, 0.8, 0.8);
           prevBlind = blind;
           for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.r += WAVE_V * dt; if (w.r > w.rMax + w.width * 2.5) waves.splice(i, 1); }

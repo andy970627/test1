@@ -67,6 +67,7 @@ html.keycap .k { display: inline-block; min-width: 1.9em; padding: 0 .45em; marg
 html.keycap :is(kbd, .k):empty { display: none !important; }   /* 手把的左搖桿一顆抵 A、S 兩顆 */
 html.keycap button .k { font-size: .9em; margin-right: .35em; }
 html.keycap #feetKeys span:not(.k) { display: block; }
+html.padUI #feetKeys .kbOnly { display: none !important; }   /* 1/1 使用者選：鍵盤往右是 S、不是常見的 D，左下角留一行；手把用左搖桿，不寫 */
 html.keycap #breath #shade { flex-basis: 100%; }   /* 鍵帽比較寬，「身在暗處」固定自己一行；沒出現時也留位子，左下角才不會跳 */
 html.keycap #breath #shade[hidden] { display: block !important; visibility: hidden; }
 html.keycap.bigText body #teachBox { width: max(330px, 63vh); }
@@ -431,6 +432,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 .dkFold .in .row button { font-size: 14px; padding: 6px 12px; }
 .dkFold.sv:not(:has(#survey:not([hidden]))) { display: none; }   /* 這一局不問快問時整塊收起 */
 .showRoute .devFold, .showRoute #labLinks { display: none; }   /* 12/23 展示路線：觀眾看不到工坊和試驗場連結 */
+.showRoute #startBox details:has(#telBox) { display: none; }   /* 大廳沒載到時的起始面板：展示路線不放設定（裡面有除錯、錄影、匯出），暫停頁的設定照舊 */
 .dkFold #survey, .dkFold #opts { border: 0; padding: 0; background: none !important; }
 .dkFold #opts legend, .dkFold #survey legend { display: none; }
 #pauseSet { display: grid; gap: 0; } #pauseSet label { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: center; justify-items: start; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(242, 236, 221, .1); font-size: 15px; color: var(--dk-bronze, #C9A55C); }
@@ -567,7 +569,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 </div>
 
 <div id="recDot" hidden role="img" aria-label="錄影中"></div>   <!-- 11/30 錄這一局 -->
-<div id="lockHint" hidden>點一下畫面，滑鼠轉頭看</div>   <!-- 11/28 滑鼠鎖定解除時的提示 -->
+<div id="lockHint" hidden>點一下畫面</div>   <!-- 11/28 滑鼠鎖定解除時的提示 -->
 <button type="button" id="camSkip" hidden>略過（Esc／空白鍵）</button>   <!-- 11/28 鏡頭動畫（?intro=cam） -->
 <!-- 序與終的翻頁字卡（?story=1；?map=final 預設開） -->
 <div class="screen" id="story" hidden role="dialog" aria-label="故事字卡">
@@ -600,10 +602,10 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
       <button class="primary" id="btnResume">繼續（Esc）</button>
       <button type="button" id="btnRecStop" hidden>停止錄影並下載</button>
       <div class="two"><button id="btnRetryP">從這一區重來</button><button id="btnFromTop">從頭開始</button></div>
-      <button type="button" class="btnIntro">回到大廳</button>
+      <div class="two"><button type="button" id="btnCalib">重新校準</button><button type="button" class="btnIntro">回到大廳</button></div>
     </div>
     <div class="keysLine"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走</span><span><kbd>空白鍵</kbd> 屏息</span><span><kbd>Shift</kbd> 衝刺</span><span><kbd>E</kbd> 暗殺、推門閂</span></div>
-    <details class="dkFold"><summary>設定</summary><div class="in"><div id="pauseSet"></div><p class="note">音量、視覺輔助馬上生效；難度要「從頭開始」才會套用。</p></div></details>
+    <details class="dkFold"><summary>設定</summary><div class="in"><div id="pauseSet"></div><p class="note">改了馬上生效。</p></div></details>
     <details class="dkFold devFold"><summary>工坊<span class="tag">開發用</span></summary><div class="in">
       <div id="optSlotPause"></div>
       <p class="dim">鼓聲模式要「從頭開始」才會套用；音樂層設定立即生效。</p>
@@ -620,7 +622,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
   <label><input type="checkbox" id="oRec"> 錄這一局（畫面和聲音存成影片，結束時自動下載）</label>   <!-- 11/30；?rec=1 也能開 -->
   <label>減少動態 <select id="oMotion"><option value="auto">跟系統設定</option><option value="on">開（不閃、不起伏）</option><option value="off">關</option></select></label>
   <label>視覺輔助 <select id="oAid"><option value="auto">自動（越往後提示越少）</option><option value="on">全開</option><option value="off">全關</option></select></label>
-  <label>難度（鼓聲多久急一輪） <select id="oT"><option value="10">10 秒</option><option value="12">12 秒（較寬鬆）</option></select></label>
+  <label hidden style="display:none">難度（鼓聲多久急一輪） <select id="oT"><option value="10">10 秒</option><option value="12">12 秒（較寬鬆）</option></select></label>
   <!-- 核心方向甲（docs/design/2026-11-10-core-direction-illusion.md 第 1 節）：設定規則的 T.COVER_MODE；規則檔還沒有這個常數時停用 -->
   <label>鼓聲 <select id="oCover"><option value="cover">不停（趁最響的一擊行動）</option><option value="gap">留空檔（舊版：趁安靜行動）</option></select> <span class="dim" id="oCoverNote" hidden>（規則檔還沒支援，先用舊版）</span></label>
   <!-- 試驗場入口（專案規則：每個機制都要有試驗場）：木馬第 1 批，docs/design/2026-11-11-trojan-horse-directions.md 方向 A -->
@@ -828,6 +830,9 @@ const ERGO = FEET_Q && ['sd', 'dfas'].includes(URLQ.get('keys')) ? URLQ.get('key
 if (ERGO === 'sd') { delete FEET_KEYS.KeyF; FEET_KEYS.KeyS = 'L'; FEET_KEYS.KeyD = 'R'; Object.assign(KL, { L: 'S', R: 'D', pair: 'S D', chord: 'S＋D' }); }
 const ERGO_TURN = ERGO === 'sd' ? { KeyA: 1, KeyF: -1 } : ERGO === 'dfas' ? { KeyA: 1, KeyS: -1 } : null, ERGO_TK = ERGO === 'sd' ? 'A F' : 'A S';
 const FIT = FEET_Q && (URLQ.get('keys') === 'fit' || !!ERGO);
+// 1/1 使用者定的提示原則：滑鼠、操控鏡頭、左右這類各遊戲共通的操作不用提示；本作特有的（像左右腳）才引導。
+//   各遊戲共通的操作（滑鼠看方向、往左右移動）不主動提示；大廳「操作」與暫停頁的按鍵表照列，要查得到。?tips=all 全部叫回來（對照用）
+const TIPS_ALL = URLQ.get('tips') === 'all';
 const CAP_Q = URLQ.get('keycap') === '1';   // 12/26 班展版按鍵提示統一：鍵名一律用同一種鍵帽、不寫括號（使用者：「提示部分做一致」）；沒開照舊
 const ACT_KEY = FIT ? '左鍵' : 'E', CROUCH_KEY = FIT ? 'Z' : 'Alt';   // 畫面上的鍵名跟著配置換   // D 當腳或轉頭時，A、D 不管左右（側走用方向鍵）；W、S 不撞鍵，照舊管前後（被追時按住 W 照拍子走還能用）
 let feetLast = null;                               // 上一下腳鍵 {code, at（performance.now）}
@@ -1317,6 +1322,7 @@ const moon = new THREE.Mesh(new THREE.PlaneGeometry(MOON_SIZE, MOON_SIZE), moonM
 moon.renderOrder = 2;   // 畫在星星之後（蓋住月面後方的星），牆仍會用深度擋住月亮
 scene.add(moon);
 moon.position.copy(MOON_DIR).multiplyScalar(MOON_DIST);
+moon.visible = URLQ.get('moon') === '1';   // 1/1 使用者：風格和整體差太多，先拿掉，之後再想融合的設計。?moon=1 叫回；月光的亮度、腹中與門閂旁的光照舊
 
 // 12/23 效能（docs/process/perf-2026-12-23.md）：兩項都只改「什麼時候算、先畫誰」，畫面逐點相同。?perf=0 兩項都退回
 const PERF_ON = URLQ.get('perf') !== '0';
@@ -2441,7 +2447,7 @@ function a3Frame(dt, now, g, fireMul) {
   const uiA3 = A3.inRegion || camOn;
   if (uiA3 !== A3.uiIn) { A3.uiIn = uiA3; document.body.classList.toggle('a3', uiA3); }   // 介面改三色：屏息條、身在暗處、旁白和提示底框
   {                                                // 第 6 段乙版：最響一擊開始時整個場景亮一下（環境光 FLASH_AMB，0.15 秒亮起、0.6 秒退掉；一個循環最多一次，亮度差 ≤ 20%）
-    const dz = a3DarkZone(), blindNow = !!(g.cycle && g.cycle.blind), inDz = A3.Z6 === 'b' && dz && P.x >= dz.area.x0 && P.x <= dz.area.x1;
+    const dz = a3DarkZone(), blindNow = heardBlind(), inDz = A3.Z6 === 'b' && dz && P.x >= dz.area.x0 && P.x <= dz.area.x1;
     if (inDz && blindNow && !A3.wasBlind) A3.flashT = 1e-3;
     A3.wasBlind = blindNow;
     if (A3.shadeMat && !A3.opt.includes('shadeold')) {   // 12/22 甲：藏身處跟著環境光（微光、閃光、黃昏）一起變亮，但只到地面色的 SHADE_K×環境光，永遠是畫面上最暗的地面
@@ -2583,7 +2589,7 @@ function a3Bars(g, show) {                         // 做法 2：回紋節拍條
   if (!show || !g.bass || !audio) { B.info = null; return; }
   const dpr = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = W < 600 ? 13 : A3.BAR_H;
   if (B.w !== W || B.h !== H) { for (const cv of [B.top, B.bot]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; } B.w = W; B.h = H; }
-  const per = g.bass.period || 2.4, an = Number.isFinite(g.bass.anchor) ? g.bass.anchor : 0, tn = audio.now();
+  const per = g.bass.period || 2.4, an = Number.isFinite(g.bass.anchor) ? g.bass.anchor : 0, tn = heardT();
   const u = (tn - an) / per, kb = Math.floor(u), frac = u - kb;
   const cw = H * A3.BAR_CELL, N = Math.max(4, Math.floor(W / cw)), ox = (W - N * cw) / 2, lit = ((kb % N) + N) % N;
   let rose = -1, roseOn = false;
@@ -3050,6 +3056,31 @@ const tel = { zone: null, phase: null, hudAt: 0, surveyWhen: null, lastT: null, 
 const TEL_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyQ', 'KeyR', 'AltLeft', 'AltRight', 'Mouse2']);
 function telDevice() { const el = document.querySelector('input[name="oDevice"]:checked'); return el ? el.value : 'unknown'; }
 function telNow() { return actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : null; }   // 和 pend.actAt 同一個算法
+// 1/1 節奏對準：聲音排在音訊時間 B，喇叭要過一段輸出延遲才真的出來（筆電喇叭約 20～40 毫秒，藍牙耳機常見 150 毫秒以上）。
+//   判定早就用「聽到的時間」，畫面上的拍點提示卻照 B 走，所以圈會比聽到的鼓早到，照著圈按會被判太早。現在兩邊用同一把尺：
+//   pressAt(e)＝按下那一刻聽到的時間（再扣掉事件在瀏覽器裡排隊的時間，畫面卡的時候才不會算晚）；
+//   heardT()＝畫面這一刻玩家聽到的時間，含校準偏差；heardBlind()＝玩家現在聽到的是不是最響一擊那一段。?sync=old 回到改前的畫面時間。
+const SYNC_OLD = URLQ.get('sync') === 'old', QUEUE_MAX_MS = 250;
+function pressAt(e, ctx) {
+  const c = ctx || actx, wait = e && e.isTrusted && e.timeStamp > 0 ? performance.now() - e.timeStamp : 0;
+  return c.currentTime - (c.outputLatency || c.baseLatency || 0) - (!SYNC_OLD && wait > 0 && wait < QUEUE_MAX_MS ? wait / 1000 : 0);
+}
+function heardLag() { return SYNC_OLD || !actx ? 0 : (actx.outputLatency || actx.baseLatency || 0) + Rules.inputOffsetSec(game); }
+function heardT(t) { return (t != null ? t : audio ? audio.now() : 0) - heardLag(); }
+if (URLQ.get('sync') === 'show') {   // 試玩用：右下角寫這台電腦的輸出延遲、校準值、上一次踩歪差多少（只有帶這個網址參數才有）
+  const el = document.createElement('div'); el.id = 'syncShow';
+  el.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:99;padding:6px 10px;background:rgba(12,6,4,.78);color:#f2e6cf;font-size:16px;pointer-events:none';
+  document.body.appendChild(el);
+  setInterval(() => {
+    const ms = v => Math.round(v * 1000), o = STEP_MISS.off, lat = actx ? actx.outputLatency || actx.baseLatency || 0 : 0;
+    el.textContent = '聲音延遲 ' + ms(lat) + ' 毫秒｜校準 ' + Math.round(game && game.inputOffsetMs || 0) + ' 毫秒｜上次踩歪 ' + (o == null ? '無' : (o < 0 ? '早 ' : '晚 ') + Math.abs(ms(o)) + ' 毫秒');
+  }, 250);
+}
+function heardBlind() {
+  const g = game, c = g && g.cycle; if (!c) return false;
+  if (!(heardLag() > 0) || !Number.isFinite(g.time) || typeof Rules.blindWindows !== 'function') return !!c.blind;
+  const t = heardT(g.time); return Rules.blindWindows(t, t + 1e-6, g).some(w => t >= w.from && t < w.to);
+}
 /** 每筆紀錄的時間與位置：規則的音訊時間、循環編號、相位、區域。 */
 function telClock() {
   const g = game;
@@ -3700,7 +3731,7 @@ function startFromTop() {
 const STORY_CARDS = {
   demo: [   // 短展示關卡的開場：故事兩句＋最少按鍵，新觀眾 15 秒內看完；按一下就開始
     { title: '木馬之夜', lines: ['特洛伊人把木馬拖進城，喝到深夜。', '藏在木馬裡的人溜了出來，要趁著鼓聲打開城門。'],
-      keys: [FEET_Q ? [KL.pair, '輪流按＝走。每一下踩在鼓點上，衛兵聽不見'] : ['W A S D', '走。踩在鼓點上，衛兵聽不見'], ['滑鼠', '轉頭看'], ['空白鍵 按住', '屏息，不出聲'], ['E 按住', '到城門推開門閂']] },
+      keys: [FEET_Q ? [KL.pair, '輪流按＝走。每一下踩在鼓點上，衛兵聽不見'] : ['W A S D', '走。踩在鼓點上，衛兵聽不見'], ...(TIPS_ALL ? [['滑鼠', '轉頭看']] : []), ['空白鍵 按住', '屏息，不出聲'], ['E 按住', '到城門推開門閂']] },
   ],
   intro: [
     { title: '木馬進城', lines: ['黃昏。特洛伊人拉著粗繩，把木馬拖進城門。', '他們以為，十年的戰爭結束了。'] },
@@ -3746,8 +3777,8 @@ const INTRO_LISTEN_MS = 4000;
 const INTRO_TEXT = { listen: '聽。', tap: '跟著他敲。', walk: '踩著它走到暗門。' };
 // 11/28 使用者回報「腹中四步的字切換太快，看不完」：腹中每段字（提示列、校準面板的標題與說明、他點點頭、沒跟上、暗門的字）照同一套節奏。
 //   最短停留 = max(MIN_MS, 中文字數 × PER_CHAR_MS)；還沒停滿就排隊，停滿才淡出（FADE_MS）、換下一段淡入（FADE_MS）。
-//   「踩著它走到暗門。」一直留到玩家開始踩（腹中第一個腳步事件）或暗門打開。「他點點頭。」停滿最短時間自動往下，空白鍵可提早（停 NOD_SKIP_MS 之後才收，免得跟拍的最後一下直接跳過）。
-const INTRO_PACE = { MIN_MS: 2500, PER_CHAR_MS: 250, FADE_MS: 300, NOD_SKIP_MS: 600 };
+//   「踩著它走到暗門。」一直留到玩家開始踩（腹中第一個腳步事件）或暗門打開。「他點點頭。」停 CAL_NOD_MS 就自動往下。
+const INTRO_PACE = { MIN_MS: 2500, PER_CHAR_MS: 250, FADE_MS: 300 };
 if (READ.hold) { INTRO_PACE.MIN_MS = 4000; INTRO_PACE.PER_CHAR_MS = 300; }   // 12/24 ?read=1：停久一點
 document.documentElement.style.setProperty('--pace-fade', INTRO_PACE.FADE_MS / 1000 + 's');
 function paceMs(text) { const n = (String(text || '').match(/[\u3400-\u9fff]/g) || []).length; return Math.max(INTRO_PACE.MIN_MS, n * INTRO_PACE.PER_CHAR_MS); }
@@ -3819,6 +3850,7 @@ if (FIT) TEACH_ITEMS.splice(1, 1,
   { id: 'side', need: 2, label: 'A S 按住一個再踩：往旁邊走', sub: 'A 往左、S 往右；都不按就朝你看的方向' },
   { id: 'dash', need: 1, label: '最響一擊落下，' + KL.chord + ' 一起按：大衝', sub: '木魚一響就準備，下一擊一落就按；慢了會沒反應' });
 if (typeof ERGO !== 'undefined' && ERGO) Object.assign(TEACH_ITEMS.find(x => x.id === 'side'), { label: ERGO_TK + ' 按住一個再踩：邊走邊轉', sub: ERGO_TK[0] + ' 往左轉、' + ERGO_TK[2] + ' 往右轉；滑鼠也能轉' });   // 12/24 ?keys=sd｜dfas：沒有側移，改練按住轉向
+else if (FIT && !TIPS_ALL) TEACH_ITEMS.splice(TEACH_ITEMS.findIndex(x => x.id === 'side'), 1);   // 1/1 往左右走是各遊戲共通的，不列進練習
 if (CAP_Q) TEACH_ITEMS.find(x => x.id === 'breath').label = '按住 空白鍵 屏息一秒';
 const NEWBIE = () => (window.TroyFeatures && TroyFeatures.newbie && TroyFeatures.newbie.api) || null;   // 12/25 ?newbie=1 新手試玩版；沒開是 null
 const TB = { on: false, i: 0, n: {}, el: null, breathT: 0, wasBlind: false, demoTimer: 0, doneAll: false };
@@ -3998,8 +4030,9 @@ function demoCard() { storyShow('demo', demoStart); }
 //     calibClicks(n) 回傳的拍點是同一個 actx 的排程時間（秒）。關掉校準畫面時丟掉這個聲音層，開局再照常 makeAudio。
 //   敲擊時間和現有判定同一公式（actx.currentTime − outputLatency，同 pend.actAt）。
 // ------------------------------------------------------------
-const CAL_N = DEMO_ON ? 6 : 8, CAL_TAIL = .6, CAL_AUTO_MS = 1600;   // 鼓聲數；最後一拍後再等多久收尾（秒）；校準成功後自動開局（毫秒）   // 12/18：短展示每人都要校準，鼓聲 8→6 下（有效仍要 5 下）
-const CAL = { open: false, phase: 'idle', done: false, offsetMs: null, spreadMs: null, beats: null, taps: [], endAt: 0, poll: 0, auto: 0, inst: null };
+const CAL_N = DEMO_ON ? 6 : 8, CAL_TAIL = .6, CAL_AUTO_MS = 1600, CAL_NOD_MS = 1200, CAL_AGAIN_MS = 600;   // 1/1 使用者：敲滿後要卡一陣子、重試也要等。點點頭只停 1.2 秒；「沒跟上」0.6 秒後按鍵就有反應（原本兩個都約 4 秒）
+// 鼓聲數；最後一拍後再等多久收尾（秒）；校準成功後自動開局（毫秒）   // 12/18：短展示每人都要校準，鼓聲 8→6 下（有效仍要 5 下）
+const CAL = { open: false, phase: 'idle', done: false, offsetMs: null, spreadMs: null, beats: null, taps: [], hist: [], far: null, endAt: 0, poll: 0, auto: 0, inst: null };
 const CAL_OFF = URLQ.get('calib') === '0';
 function calibEstimator() { const C = window.RissetCalib || (Rules && Rules.RissetCalib); return C && typeof C.estimate === 'function' ? C : null; }
 function calibClickFn() { return AudioMod && typeof AudioMod.calibClicks === 'function' ? AudioMod.calibClicks : null; }
@@ -4012,8 +4045,18 @@ function calibDots(n) {
   if (box.children.length !== CAL_N) box.replaceChildren(...Array.from({ length: CAL_N }, () => document.createElement('i')));
   [...box.children].forEach((el, i) => el.classList.toggle('on', i < n));
 }
+// 1/1 延遲太大（敲得穩，但差超過 RissetCalib.MAX_MS）：不說已校準，提醒換耳機；可以再敲，也可以先這樣玩（那時才套用修得到的部分）
+const CAL_LAG = Math.max(-400, Math.min(400, +URLQ.get('callag') || 0)) / 1000;   // 試玩用 ?callag=250：校準時假裝聲音晚 250 毫秒，不必真的有藍牙耳機
+function calibFarText() { return '和鼓點差太多，遊戲補不完。藍牙耳機請換成有線耳機或喇叭，' + (CAL.mode === 'belly' ? (CAP_Q ? KL.L + ' 或 ' + KL.R : '空白鍵') + ' 再敲一次' : '再敲一次。'); }
+/** 這一次敲的；沒過、而且不是第一次，就把前幾次合起來看（節奏感差的人多敲一次就過，亂敲還是過不了） */
+function calibEstimate() {
+  const E = calibEstimator(), one = E.estimate(CAL.taps.slice(), CAL.beats.slice());
+  CAL.hist.push({ taps: CAL.taps.slice(), beats: CAL.beats.slice() });
+  return one.ok || CAL.hist.length < 2 ? one : E.estimate(CAL.hist.flatMap(h => h.taps), CAL.hist.flatMap(h => h.beats), { pool: true });
+}
 function calibUi(msg, go, skip) {
-  if (CAL.mode === 'belly' && (msg || '') !== $('calibMsg').textContent) { paceOff(CAL.paceMsg); CAL.paceMsg = msg ? paceOn('calibMsg', msg) : null; CAL.msgAt = performance.now(); }
+  capText($('calibSkip'), (CAL.phase === 'far' ? '先這樣玩' : CAL.mode === 'pause' ? '取消' : '跳過') + '（Esc）');
+  if (CAL.mode === 'belly' && (msg || '') !== $('calibMsg').textContent) { paceOff(CAL.paceMsg); CAL.paceMsg = msg ? paceOn('calibMsg', msg) : null; }
   capText($('calibMsg'), msg || '');
   $('calibGo').hidden = !go; if (go) capText($('calibGo'), go);
   $('calibSkip').hidden = !skip;
@@ -4022,7 +4065,7 @@ function calibUi(msg, go, skip) {
 const CAL_TEXT0 = { title: $('calibTitle').textContent, html: $('calibText').innerHTML };
 function calibShowBelly() {   // 11/28 做法丙第二步：校準搬進腹中。看得到腹中，面板在下方；不用按開始，直接敲；遊戲聲音先壓低
   unlockPointer();
-  CAL.mode = 'belly'; CAL.open = true; CAL.taps = [];
+  CAL.mode = 'belly'; CAL.open = true; CAL.taps = []; CAL.hist = [];
   $('calib').classList.add('inBelly');
   $('calibTitle').textContent = INTRO_TEXT.tap;
   $('calibText').innerHTML = '<p>身邊的同伴用指節輕敲木板數拍。</p><p><kbd>空白鍵</kbd> 敲</p>';
@@ -4031,25 +4074,33 @@ function calibShowBelly() {   // 11/28 做法丙第二步：校準搬進腹中�
   $('calib').style.opacity = 0; $('calib').hidden = false;
   requestAnimationFrame(() => { if (CAL.mode === 'belly') $('calib').style.opacity = 1; });
   CAL.paceText = [paceOn('calib', INTRO_TEXT.tap), paceOn('calib', $('calibText').textContent)];
-  CAL.openAt = performance.now();
   calibDuck(true);
   calibBegin();
 }
-function calibDuck(on) {   // 腹中校準時把遊戲的聲音壓到很小，只聽同伴敲；結束回到原音量
+function calibDuck(on) {   // 腹中校準時把遊戲的聲音整個關掉，只聽同伴敲；結束回到原音量。1/1 以前留 6%，另一個速度的鼓和木魚兩聲都還聽得到，會混在一起
   const a = audio && audio.raw;
-  if (a && typeof a.setMaster === 'function') { try { a.setMaster(on ? MASTER0 * .06 : MASTER0 * failDuckV); } catch (e) {} }
+  if (a && typeof a.setMaster === 'function') { try { a.setMaster(on ? 0 : MASTER0 * failDuckV); } catch (e) {} }
 }
 function calibShow() {
   unlockPointer();
-  CAL.open = true; CAL.phase = 'ready'; CAL.taps = [];
-  calibDots(0); calibUi('', '開始（空白鍵）', true);
+  CAL.open = true; CAL.phase = 'ready'; CAL.taps = []; CAL.hist = [];
   $('calib').hidden = false;
+  calibDots(0); calibUi('', '開始（空白鍵）', true);
+}
+// 1/1 暫停頁「重新校準」：遊戲停著，另開一個音訊環境來敲（遊戲的時鐘一動，規則時間就會往前跳），量完帶進這一局，回暫停頁。失敗或取消＝維持原本的偏差
+function calibShowPause() {
+  CAL.mode = 'pause';
+  try { const AC = window.AudioContext || window.webkitAudioContext; CAL.ctx = new AC(); } catch (e) { console.warn('開不了校準用的音訊環境', e); CAL.mode = null; return; }
+  $('pause').hidden = true;
+  if (CAP_Q) { const p = $('calibText').lastChild; p.textContent = ''; keyText(p, '同伴會用指節輕敲木板 ' + CAL_N + ' 下。' + KL.L + ' 或 ' + KL.R + ' 跟著他敲，判定會對準這副耳機的延遲。'); }
+  calibShow();
 }
 function calibHalt() { clearInterval(CAL.poll); clearTimeout(CAL.auto); CAL.poll = CAL.auto = 0; }
 function calibClose(start) {
   const belly = CAL.mode === 'belly';
   calibHalt(); CAL.open = false; CAL.phase = 'idle';
   if (!belly) $('calib').hidden = true;
+  const ctx = CAL.ctx; CAL.ctx = null;
   const a = CAL.inst; CAL.inst = null;                 // 校準專用的聲音層用完就丟（還在敲的拍一起停）
   if (a) { try { if (typeof a.calibStop === 'function') a.calibStop(); if (typeof a.dispose === 'function') a.dispose(); else if (typeof a.stop === 'function') a.stop(); } catch (e) {} }
   if (CAL.mode === 'belly') {   // 腹中校準：不重開局，偏差直接帶進這一局，接第 3 步
@@ -4064,6 +4115,13 @@ function calibClose(start) {
     }, INTRO_PACE.FADE_MS);
     return;
   }
+  if (CAL.mode === 'pause') {
+    CAL.mode = null; $('calibText').innerHTML = CAL_TEXT0.html;
+    if (ctx) { try { ctx.close(); } catch (e) {} }
+    if (game && CAL.offsetMs != null) game.inputOffsetMs = CAL.offsetMs;
+    if (start) { $('pause').hidden = false; demoFocus('btnCalib'); }
+    return;
+  }
   if (start) startFromTop();
 }
 function calibGiveUp(why) { console.warn('校準略過：', why); CAL.done = true; calibClose(true); }   // 函式在、但叫不起來：不擋開局
@@ -4073,61 +4131,72 @@ function calibBeats(v) {
 }
 function calibBegin() {
   try {
-    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); }
-    if (actx.state === 'suspended') actx.resume();
+    if (!CAL.ctx && !actx) { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); }
+    const c = CAL.ctx || actx; if (c.state === 'suspended') c.resume();
   } catch (e) { calibGiveUp(e); return; }
+  const cx = CAL.ctx || actx;
   let r;
   try {
     if (!CAL.inst && typeof AudioMod.createAudio === 'function') {
       const blind = typeof Rules.blindLen === 'function' ? Rules.blindLen() : undefined;
-      CAL.inst = AudioMod.createAudio(actx, { T: +$('oT').value || 10, t0: actx.currentTime + .1, blind,
+      CAL.inst = AudioMod.createAudio(cx, { T: +$('oT').value || 10, t0: cx.currentTime + .1, blind,
         mute: { rhythm: true, bass: true, ambient: true }, musicLayers: { chant: false, chorus: false, shepard: false, theme: false } });
       if (CAL.inst && typeof CAL.inst.setSynthVolume === 'function') CAL.inst.setSynthVolume(0);
     }
     r = CAL.inst && typeof CAL.inst.calibClicks === 'function' ? CAL.inst.calibClicks(CAL_N) : calibClickFn()(CAL_N);
   } catch (e) { calibGiveUp(e); return; }
-  CAL.phase = 'wait'; calibUi('', null, true);
+  CAL.phase = 'wait'; calibUi(CAL.mode === 'belly' ? $('calibMsg').textContent : '', null, true);
   Promise.resolve(r).then((v) => {
     if (!CAL.open || CAL.phase !== 'wait') return;
     const beats = calibBeats(v);
     if (!beats.length) { calibGiveUp('calibClicks 沒有回傳拍點'); return; }
     CAL.beats = beats; CAL.taps = []; CAL.endAt = Math.max(...beats) + CAL_TAIL; CAL.phase = 'listen';
-    calibDots(0); calibUi(CAL.mode === 'belly' ? '' : '先是 ' + (Array.isArray(v.countIn) && v.countIn.length ? v.countIn.length + ' 下輕的預備拍，接著 ' : '') + CAL_N + ' 下鼓點。', null, true);
-    CAL.poll = setInterval(() => { if (actx && actx.currentTime >= CAL.endAt) calibFinish(); }, 50);
+    calibDots(0); calibUi(CAL.mode === 'belly' ? $('calibMsg').textContent : '先是 ' + (Array.isArray(v.countIn) && v.countIn.length ? v.countIn.length + ' 下輕的預備拍，接著 ' : '') + CAL_N + ' 下鼓點。', null, true);
+    CAL.poll = setInterval(() => { if (cx.currentTime >= CAL.endAt) calibFinish(); }, 50);
   }).catch(calibGiveUp);
 }
-function calibTap() {
-  if (!actx) return;
-  CAL.taps.push(actx.currentTime - (actx.outputLatency || actx.baseLatency || 0));   // 和 pend.actAt 同一個算法
+function calibTap(e) {
+  if (!(CAL.ctx || actx)) return;
+  CAL.taps.push(pressAt(e, CAL.ctx || actx) + CAL_LAG);   // 和 pend.actAt 同一個算法
+  if (CAL.taps.length === 1 && CAL.mode === 'belly') calibUi('', null, true);   // 上一次的「沒跟上」留到再敲第一下才收
   calibDots(Math.min(CAL_N, CAL.taps.length));
+  const full = CAL.taps.length === CAL_N ? calibEstimator().estimate(CAL.taps.slice(), CAL.beats.slice()) : null;
+  if (full && full.ok && full.used >= CAL_N - 1) {   // 敲滿而且很齊（最多一下歪掉；比收尾時門檻高一點，亂敲才不會多一次機會）：不等剩下的鼓放完（從預備拍就跟著敲的人原本要多等兩三秒）
+    try { CAL.inst.calibStop(true); } catch (err) {}
+    calibFinish();
+  }
 }
 function calibFinish() {
-  clearInterval(CAL.poll); CAL.poll = 0;
+  clearInterval(CAL.poll); CAL.poll = 0; CAL.endedAt = performance.now();
   let est = null;
-  try { est = calibEstimator().estimate(CAL.taps.slice(), CAL.beats.slice()); } catch (e) { console.warn('校準估計失敗', e); }
-  if (est && est.ok && Number.isFinite(+est.offsetMs)) {
+  try { est = calibEstimate(); } catch (e) { console.warn('校準估計失敗', e); }
+  if (est && est.ok && est.tooLarge) {
+    CAL.phase = 'far'; CAL.hist = [];                                  // 換了耳機再敲，前面的不能混進來
+    CAL.far = est.offsetMs > 0 ? Math.round(+est.offsetMs) : null;     // 只補「聲音晚」；量到太早多半是晚了超過半拍或敲在兩拍中間，維持原本的值
+    calibUi(calibFarText(), CAL.mode === 'belly' ? null : '再試一次（空白鍵）', true);
+  } else if (est && est.ok && Number.isFinite(+est.offsetMs)) {
     const o = Math.round(+est.offsetMs);
     CAL.offsetMs = o; CAL.spreadMs = Number.isFinite(+est.spreadMs) ? Math.round(+est.spreadMs) : null; CAL.done = true; CAL.phase = 'done';
-    calibUi(CAL.mode === 'belly' ? '他點點頭。' : '已校準 ' + (o >= 0 ? '+' : '−') + Math.abs(o) + ' 毫秒', CAL.mode === 'belly' ? null : '開始（空白鍵）', false);
-    const autoMs = CAL.mode === 'belly'   // 腹中：「他點點頭。」停滿最短時間，標題與說明也要停滿
-      ? Math.max(paceMs('他點點頭。'), paceMs($('calibText').textContent) - (performance.now() - (CAL.openAt || 0)))
+    calibUi(CAL.mode === 'belly' ? '他點點頭。' : '已校準 ' + (o >= 0 ? '+' : '−') + Math.abs(o) + ' 毫秒', CAL.mode === 'belly' ? null : CAL.mode === 'pause' ? '回暫停頁（空白鍵）' : '開始（空白鍵）', false);
+    const autoMs = CAL.mode === 'belly'
+      ? CAL_NOD_MS
       : CAL_AUTO_MS;
     CAL.auto = setTimeout(() => { if (CAL.open && CAL.phase === 'done') calibClose(true); }, autoMs);
   } else {
     CAL.phase = 'retry';
     const n = CAL.taps.length;
     if (CAL.mode === 'belly') calibUi('沒跟上。' + (CAP_Q ? KL.L + ' 或 ' + KL.R : '空白鍵') + ' 再跟他敲一次', null, true);
-    else calibUi(n < CAL_N / 2 ? '只收到 ' + n + ' 下，判定維持原樣。' : '這幾下和鼓點差得太多，判定維持原樣。', '再試一次（空白鍵）', true);
+    else calibUi(n < CAL_N / 2 ? '只收到 ' + n + ' 下，判定維持原樣。' : '這幾下對不上鼓點，還沒校準。聽到一下敲一下，再試一次。', '再試一次（空白鍵）', true);
   }
 }
 function calibPrimary() {
-  const shown = performance.now() - (CAL.msgAt || 0);
-  if (CAL.mode === 'belly' && CAL.phase === 'retry' && shown < paceMs($('calibMsg').textContent)) return;   // 「沒跟上」停滿才收空白鍵
-  if (CAL.mode === 'belly' && CAL.phase === 'done' && shown < INTRO_PACE.NOD_SKIP_MS) return;               // 跟拍的最後一下不算提早
-  if (CAL.phase === 'ready' || CAL.phase === 'retry') calibBegin();
+  const shown = performance.now() - (CAL.endedAt || 0);
+  if ((CAL.phase === 'retry' || CAL.phase === 'far') && shown < CAL_AGAIN_MS) return;   // 擋掉剛才多敲的一兩下，之後按了馬上重來
+  if (CAL.phase === 'done' && (CAL.mode === 'belly' || shown < CAL_NOD_MS)) return;   // 還在跟著鼓敲的下一下不算「按了繼續」
+  if (CAL.phase === 'ready' || CAL.phase === 'retry' || CAL.phase === 'far') calibBegin();
   else if (CAL.phase === 'done') calibClose(true);
 }
-function calibSkip() { CAL.done = true; calibClose(true); }   // 跳過也算問過：再玩一次不再出現
+function calibSkip() { if (CAL.phase === 'far' && CAL.far != null) CAL.offsetMs = CAL.far; CAL.done = true; calibClose(true); }   // 跳過也算問過：再玩一次不再出現
 $('calibGo').addEventListener('click', e => { e.stopPropagation(); calibPrimary(); });
 $('calibSkip').addEventListener('click', e => { e.stopPropagation(); calibSkip(); });
 ['mousedown', 'pointerdown', 'click'].forEach(t => $('calib').addEventListener(t, e => e.stopPropagation()));
@@ -4138,9 +4207,11 @@ window.addEventListener('keydown', e => {                // 校準開著：先�
   if (e.repeat) return;
   if (e.code === 'Escape') { calibSkip(); return; }
   const foot = CAP_Q && !!FEET_KEYS[e.code];
-  if (CAL.phase === 'listen') { if (e.code === 'Space' || foot) calibTap(); return; }
+  if (CAL.phase === 'listen') { if (e.code === 'Space' || foot) calibTap(e); return; }
   if (foot || ['Space', 'Enter', 'NumpadEnter'].includes(e.code)) calibPrimary();
 }, true);
+if (CAL_OFF || MUTE || !calibEstimator() || !calibClickFn()) { $('btnCalib').hidden = true; $('btnCalib').parentNode.classList.remove('two'); }   // 聽不到鼓或自動測試：不給校準
+else $('btnCalib').addEventListener('click', e => { e.stopPropagation(); calibShowPause(); });
 function demoFocus(id) { try { $(id).focus({ preventScroll: true }); } catch (e) {} }
 function storyRender() {
   const c = STORY_CARDS[STORY.kind][STORY.i], n = STORY_CARDS[STORY.kind].length;
@@ -4264,7 +4335,7 @@ const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵, 
   alertBlind: () => ['兩聲低音正中間可以走', '兩聲低音中間走'],
   fake: () => ['沒有預告聲就別動', '沒預告別動'],
   radius: () => ['他的火把照到哪，就察覺到哪', '別進他的火把光'],
-  listen: () => ['滑鼠 轉身，讓腳步聲到正前方', '轉身聽方向'],
+  listen: () => [(TIPS_ALL ? '滑鼠 ' : '') + '轉身，讓腳步聲到正前方', '轉身聽方向'],
   lockedExit: () => ['先甩掉追兵', '先甩掉追兵'],
   lockedLatch: () => ['被追時推不動門閂，先甩掉追兵', '先甩掉追兵'],
 };
@@ -4274,14 +4345,14 @@ if (FEET_Q && URLQ.get('ring') === 'fit') HINT_SHORT.dash = () => [KL.chord + ' 
 if (FIT) {
   HINT_SHORT.crouch = () => ['Alt 按住蹲走，矮物擋視線', 'Alt 蹲走', '要從背後放倒他，先放開 Alt 站起來'];
   HINT_SHORT.takedown = () => ['E 從背後放倒（等最響一擊）', 'E 背後放倒', '他身上的 E 變亮，就是可以按的時候'];
-  HINT_SHORT.check = () => ['A S 按住再踩，往旁邊讓開；他走近就按住 空白鍵', '讓開或按 空白鍵'];
+  HINT_SHORT.check = () => [(TIPS_ALL ? 'A S 按住再踩，' : '') + '往旁邊讓開；他走近就按住 空白鍵', '讓開或按 空白鍵'];
 }
 if (typeof ERGO !== 'undefined' && ERGO) HINT_SHORT.check = () => [ERGO_TK + ' 按住轉開再踩，讓開；他走近就按住 空白鍵', '讓開或按 空白鍵'];
 if (parseFloat(URLQ.get('huntcap')) > 0) { const h0 = HINT_SHORT.hunted; HINT_SHORT.hunted = () => h0().slice(0, 2).concat('連按跑不贏他，柱子也擋不住他，要躲進暗處'); }
 if (CAP_Q) {   // 12/26 按住的鍵一律寫「按住 X 做什麼」，屏息每一句都寫全
   HINT_SHORT.breath = () => ['按住 空白鍵 屏息，站著別動', '按住 空白鍵 屏息'];
   HINT_SHORT.huntSearch = () => ['他在找你：躲在暗處，他走近就按住 空白鍵 屏息', '他走近就按住 空白鍵 屏息'];
-  HINT_SHORT.check = () => ['A S 按住再踩，往旁邊讓開；他走近就按住 空白鍵 屏息', '讓開，或按住 空白鍵 屏息'];
+  HINT_SHORT.check = () => [(TIPS_ALL ? 'A S 按住再踩，' : '') + '往旁邊讓開；他走近就按住 空白鍵 屏息', '讓開，或按住 空白鍵 屏息'];
   HINT_SHORT.crouch = () => ['按住 Alt 蹲走，矮物擋視線', '按住 Alt 蹲走', '要從背後放倒他，先放開 Alt 站起來'];
 }
 // 格子傳聲：第一次在外面踩歪、腳下格子亮橘色時說一次
@@ -4603,6 +4674,7 @@ function drain() {
     if (e.type === 'sfx' && horseOn()) bellyEvent(e);                     // 木馬第 1 批：腹中練習的畫面
     if (e.type === 'sfx' && INTRO.step >= 3 && !INTRO.walkGo && (e.a === 'trapdoor_open' || (game.player && game.player.inBelly && ['step_masked', 'step_loud', 'belly_hush'].includes(e.a)))) introWalkGo();   // 11/28 開始踩或暗門開了
     if (e.type === 'sfx' && (e.a === 'step_loud' || (e.a && e.a.name === 'step_loud'))) { VIS.stepFlash = 1; SIG.slipT = .5; tiltGuards(e.x, e.z); }   // 這一步被聽到了
+    stepMissEvent(e);
     if (e.type === 'sfx' && e.a === 'step_masked') spawnPrint(e.x, e.z);
     if (e.type === 'sfx') { teachEvent(e); soundGridHint(e); }                                           // 12/20 教學 A／B
     if (gateHits()) gateEvent(e);                                                 // 12/08 三擊落閂：門閂滑一格、試驗場記錄
@@ -4673,7 +4745,7 @@ function loopFrame() {
     const t = audio.now();
     if (game.player) { prePos.x = game.player.x; prePos.z = game.player.z; }   // 追殺殘影用：這一步之前的位置
     game.step(t, game.story ? { yaw: V.yaw, mx: 0, mz: 0 } : readInput());   // 序、終字卡開著：遊戲照跑、不收輸入
-    VIS.beats.push(...collectBeats(t));
+    VIS.beats.push(...collectBeats(heardT(t)));
     // 3D 聽聲辨位：聆聽者跟著玩家（聲音層沒有這個函式時略過）
     const P = game.player;
     if (P) audio.setListener({ x: P.x, z: P.z, yaw: Number.isFinite(P.yaw) ? P.yaw : V.yaw });
@@ -4703,6 +4775,8 @@ function loopFrame() {
 function guardColor(state) { return state === 'hunted' ? 0xd23a2a : 0xe0b04a; }
 // 12/20 手感 A／C／D（Andy 決定，分析見支援視覺頁「潛行與節奏」）：?feel=0 全部關掉，回到原本的鏡頭、小圈與腳步回饋，方便對照
 const FEEL_ON = URLQ.get('feel') !== '0';
+if (AudioMod && AudioMod.CONST && /^[012]$/.test(URLQ.get('chaos') || '')) AudioMod.CONST.CHAOS_MODE = +URLQ.get('chaos');   // 1/1 起疑、被追時不照鼓點的亂拍：沒帶＝拿掉，1 以前的，2 小聲低鼓（等使用者選）
+if (AudioMod && AudioMod.CONST && URLQ.get('beep') === '1') AudioMod.CONST.HUNT_GLIDE_GAIN = 0.025;   // 1/1 被追時一直響的高音：沒帶＝拿掉，1 以前的
 if (!FEEL_ON && AudioMod && AudioMod.CONST) AudioMod.CONST.STEP_ANSWER_GAIN = 0;   // 手感 D 的「鼓應一聲」
 const FEEL_SMOOTH = .09;                          // 手感 A：鏡頭用平滑追法追規則位置（起步加速、到站減速）；約 0.1 秒追上
 const DISP_TAU = .045, DISP_SNAP = 8;            // 鏡頭追規則位置的時間常數（0.15 秒追上約 96%）、超過這麼遠直接對齊
@@ -4756,9 +4830,11 @@ function camClear(x, z, rects, pad = CAM_PAD) {
   }
   return { x, z };
 }
+/** 離上一下低鼓過了幾分之幾（照玩家聽到的時間）。 */
+function bassFrac(g) { const per = g.bass.period || 2.4, u = 1 - (g.bass.nextBeat - heardT()) / per; return u - Math.floor(u); }
 function sync(dt, now) {
   const g = game, P = g.player, L = g.level;
-  const p = curP(), blind = g.cycle && g.cycle.blind;
+  const p = curP(), blind = heardBlind();
   // 鏡頭高度：木馬腹中在高處；屏息時壓低一點
   const inHorse = !!P.inBelly;
   const fy = inHorse ? num(P.y, L.horse && L.horse.bellyY, 2.5) : 0;
@@ -4857,7 +4933,7 @@ function sync(dt, now) {
     }
     // 頭上的微光：起疑時黃、追殺時紅，跟著低音拍輕輕脈動
     const on = hunted || susp;
-    const beat = g.bass && Number.isFinite(g.bass.nextBeat) ? 1 - clamp((g.bass.nextBeat - audio.now()) / (g.bass.period || 2.4), 0, 1) : 0;
+    const beat = g.bass && Number.isFinite(g.bass.nextBeat) ? bassFrac(g) : 0;
     const pulse = hunted ? .9 : .5 + .5 * Math.exp(-beat * 6) ;
     const col = guardColor(G.state);
     F.glow.material.color.setHex(col); F.halo.material.color.setHex(col);
@@ -4905,7 +4981,7 @@ function sync(dt, now) {
     F.head.rotation.z = Math.sin(Math.min(1, F.tilt) * Math.PI) * .5 * aid;
     // 起疑：火焰在低音拍上跳一下，像節拍器
     if (susp && !down && g.bass && Number.isFinite(g.bass.nextBeat)) {
-      const since = (g.bass.period || 2.4) - (g.bass.nextBeat - audio.now());
+      const since = bassFrac(g) * (g.bass.period || 2.4);
       const jump = Math.exp(-Math.max(0, since) * 7) * aid;
       F.tf.scale.y *= 1 + jump * 1.1; F.tf.scale.x *= 1 + jump * .35; F.tf.scale.z *= 1 + jump * .35;
     }
@@ -4987,7 +5063,7 @@ function visPhase(t) {
   if (A && Number.isFinite(A.t) && Number.isFinite(A.p) && A.T > 0 && Number.isFinite(t)) { const v = A.p + (t - A.t) / A.T; return v - Math.floor(v); }
   return c.p || 0;
 }
-const visBlind = () => VIS.force.blind != null ? !!VIS.force.blind : !!(game && game.cycle && game.cycle.blind);
+const visBlind = () => VIS.force.blind != null ? !!VIS.force.blind : heardBlind();
 // 這一幀經過的 Risset 拍點：優先用規則的 beatsBetween，沒有就用相位估
 function collectBeats(t) {
   const out = [], c = (game && game.cycle) || {}, T = num(c.T, curT, 10);
@@ -5141,7 +5217,7 @@ function visFrame(dt, floorY, playing) {
   updateEaveDust(dt, floorY, aid);
   tmpC.copy(AIR_WARM).lerp(AIR_COLD, fz); airMat.color.copy(tmpC); gndMat.color.setHex(0xc0a47a).lerp(AIR_COLD, fz);
   // 月亮相位鐘：月面缺口繞一圈、外圈進度弧；p 越接近 1 越紅，盲區時銀白
-  const pv = g ? visPhase(audio ? audio.now() : 0) : 0;
+  const pv = g ? visPhase(heardT()) : 0;
   const red = smooth(.55, 1, pv) * (1 - VIS.freeze) * aid;
   const U = moonMat.uniforms; U.uP.value = pv; U.uAid.value = aid; U.uRed.value = red; U.uBlind.value = fz;
   moon.position.copy(camera.position).addScaledVector(MOON_DIR, MOON_DIST);
@@ -5443,7 +5519,7 @@ window.addEventListener('keydown', e => {
   if (LAB !== 'horse' || e.repeat) return;
   if (e.code === 'KeyY') { const st = KT_STEPS[KT.step]; knockDemo(st && st.demo ? st.demo : 3); return; }   // 再聽一次同伴示範
   if (e.code !== 'KeyT') return;
-  knockTap(actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : null);   // 和 pend.actAt 同一個算法
+  knockTap(actx ? pressAt(e) : null);   // 和 pend.actAt 同一個算法
 });
 // ============================================================
 // 敲暗號教學（使用者 11/14 試玩：「不知道怎麼敲」）：只在 ?lab=horse，只動畫面，不改規則與聲音
@@ -6002,19 +6078,21 @@ function demoRingAlpha(dt, on) {
 /** 12/20 手感 C：只留最響那一層的鼓點（增益 ≥ 這段最大值的 FEEL_LOUD_FRAC）。判定不變（規則照樣收所有聽得到的拍）；
  *  跟著看得到的拍踩一定算對，圈也不會在燈下每 0.1 秒閃一次 */
 const FEEL_LOUD_FRAC = .8;
-function loudestBeats(bs) {
-  let gm = 0; for (const b of bs) gm = Math.max(gm, num(b.gain, 0));
-  if (!(gm > 0)) return bs;
-  const out = []; let last = -Infinity;
-  for (const b of bs) if (num(b.gain, 0) >= gm * FEEL_LOUD_FRAC && b.t - last > .2) { out.push(b); last = b.t; }   // 同一時間附近兩層一起響只算一下；兩拍至少隔 0.2 秒
-  return out;
+const loudestBeats = bs => Rules.loudestBeats(bs, FEEL_LOUD_FRAC);   // 1/1 搬進規則檔：「太早／太晚」和圈對的是同一批拍
+// 1/1 踩歪時告訴玩家太早還是太晚：規則的 step_loud／belly_hush 帶 off（秒，正＝晚），寫在圈下面 STEP_MISS_MS 毫秒。連踩太快（mash）、同一腳踩兩次、附近沒有鼓點時規則不給 off，就不寫
+const STEP_MISS = { text: '', until: 0, off: null }, STEP_MISS_MS = 900;
+function stepMissEvent(e) {
+  if (!e || e.type !== 'sfx') return;
+  if (e.a === 'step_masked') { STEP_MISS.text = ''; STEP_MISS.off = null; }
+  else if ((e.a === 'step_loud' || e.a === 'belly_hush') && Number.isFinite(e.off)) { STEP_MISS.text = e.off < 0 ? '太早' : '太晚'; STEP_MISS.off = e.off; STEP_MISS.until = performance.now() + STEP_MISS_MS; }
 }
 // 準星下方的小圈
 function stepRingFrame(show, alpha) {
   const box = $('stepRing'); if (!box) return;
+  const miss = STEP_MISS.text && performance.now() < STEP_MISS.until && game && game.phase === 'play' && !(game.hunted && !game.player.hidden) ? STEP_MISS.text : '';
   box.hidden = !show; if (!show) return;
   box.style.opacity = alpha == null ? '' : String(alpha);
-  const g = game, P = g.player, T = K(), t = num(g.time, audio ? audio.now() : 0);
+  const g = game, P = g.player, T = K(), now = num(g.time, audio ? audio.now() : 0), t = heardT(now);   // 圈照玩家聽到的時間縮
   const cv = box.firstChild, c2 = cv.getContext('2d'), lab = box.lastChild;
   c2.clearRect(0, 0, 64, 64);
   let u = 0, hit = false, text = '';
@@ -6041,16 +6119,17 @@ function stepRingFrame(show, alpha) {
   } else if (P.dirHeld || P.slide) {
     // 圈外按住：倒數到下一步（P1 步子跟著鼓）
     const a = num(P.lastStrideT, t), b = num(P.nextStrideT, t);
-    u = b > a ? clamp((t - a) / (b - a), 0, 1) : 1;
+    u = b > a ? clamp((now - a) / (b - a), 0, 1) : 1;   // 自動走：腳什麼時候落照規則時間
     text = '等圈合上';   // 12/25 使用者選：不寫秒數
-  } else { box.hidden = true; return; }
+  } else if (miss) { box.classList.remove('aim'); lab.textContent = miss; return; }   // 沒有圈可畫時只寫字
+  else { box.hidden = true; return; }
   const R = 26 - 18 * u;                              // 外圈固定、內圈往裡縮
   box.classList.toggle('aim', FEEL_ON && !!P.inCircle);
   c2.lineWidth = 2; c2.strokeStyle = 'rgba(159,176,216,.45)'; c2.beginPath(); c2.arc(32, 32, 26, 0, Math.PI * 2); c2.stroke();
   // 手感 C：顏色不跟著拍子換（光敏安全：只用大小變化），收到底只是線變粗
   c2.lineWidth = hit ? 4 : 2.5; c2.strokeStyle = FEEL_ON ? (P.inCircle ? 'rgba(240,168,90,.8)' : 'rgba(214,207,194,.8)') : hit ? '#f0a85a' : P.inCircle ? 'rgba(240,168,90,.8)' : 'rgba(214,207,194,.8)';
   c2.beginPath(); c2.arc(32, 32, Math.max(4, R), 0, Math.PI * 2); c2.stroke();
-  lab.textContent = text;
+  lab.textContent = miss || text;
 }
 function walkLabLines() {
   const g = game, P = g.player || {}, T = K(), t = num(g.time, audio ? audio.now() : 0), n = WK.n, mode = stepMode();
@@ -6437,7 +6516,7 @@ function labHud() {
   setPanel(el, withBrief(lines));
 }
 function hintVisuals(dt) {
-  const g = game, s = HW.sig, aid = VIS.aid, blind = !!(g.cycle && g.cycle.blind);
+  const g = game, s = HW.sig, aid = VIS.aid, blind = heardBlind();
   // 同伴的手：屏息警告越強越伸進畫面（只在教屏息的那一區：舊版木馬腹中、殘響掩護版窄巷）
   HW.handKick = Math.max(0, HW.handKick - dt * .45);
   HW.hushKick = Math.max(0, (HW.hushKick || 0) - dt * .8);
@@ -6509,7 +6588,7 @@ const GV = { x: null, kick: 0, rattle: 0, ringLow: false, ringAt: -1e9, lab: { l
 function gateHits(g) { g = g || game; return !!(g && g.gate && g.gate.mode === 'hits'); }
 function gateRingLow() {
   const g = game; if (!g || !g.cycle) return false;
-  const want = !!g.cycle.blind && !g.hunted && g.phase === 'play', now = performance.now() / 1000;
+  const want = heardBlind() && !g.hunted && g.phase === 'play', now = performance.now() / 1000;
   if (want !== GV.ringLow && now - GV.ringAt >= SIG.DWELL) { GV.ringLow = want; GV.ringAt = now; }
   return GV.ringLow;
 }
@@ -6541,7 +6620,7 @@ function gateLabLines() {
   const s = (Rules.hintSignals ? Rules.hintSignals(g) : {}) || {}, lt = s.latch;
   const Lp = g.level && g.level.gate && g.level.gate.latch, pl = g.player;
   const d = Lp && pl ? Math.hypot(pl.x - Lp.x, pl.z - Lp.z) : null;
-  const st = g.gate.open ? '城門開了' : g.hunted ? '被追，推不動（先甩掉追兵）' : g.cycle && g.cycle.blind ? '推得動：現在按 E' : '要等最響的一擊';
+  const st = g.gate.open ? '城門開了' : g.hunted ? '被追，推不動（先甩掉追兵）' : heardBlind() ? '推得動：現在按 E' : '要等最響的一擊';
   lines.push('已推 ' + n + ' / ' + need + '  ' + bar, '現在：' + st,
     '離門閂 ' + (d == null ? '—' : d.toFixed(1)) + ' 公尺（推得到 ' + num(K().LATCH_R, 1.6) + '）' + (lt && lt.near ? '' : '，走近一點'),
     '最近一下：' + (L.last || '還沒按'), '', '推成功 ' + L.hits + '・推響了 ' + L.noise + '・被追推不動 ' + L.locked);
@@ -6594,7 +6673,7 @@ function hud(dt) {
   const alertOn = arr(g.guards).some(G => G.state === 'suspicious');
   const alarm = clamp(num(g.alarm, alertOn ? .6 : 0), 0, 1);
   let beat = 0;
-  if (g.bass && Number.isFinite(g.bass.nextBeat)) beat = 1 - clamp((g.bass.nextBeat - audio.now()) / (g.bass.period || 2.4), 0, 1);
+  if (g.bass && Number.isFinite(g.bass.nextBeat)) beat = bassFrac(g);
   const edge = (alertOn || alarm > .05) && !g.hunted ? Math.max(alarm, .4) * (REDUCED_MOTION ? .45 : .25 + .75 * Math.exp(-beat * 7)) : 0;
   const setEdge = () => { $('edge').style.opacity = SIG.on ? '0' : edge.toFixed(3); };
   lag(setEdge);
@@ -6975,9 +7054,9 @@ const active = () => game && !paused && (game.phase === 'play' || game.phase ===
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 let mouseBreath = false;   // 按住滑鼠右鍵＝屏息
 // 12/21 左右腳：按下一腳（鍵盤或 ?keys=mouse 的滑鼠鍵都走這裡）；另一腳差不到 FEET_CHORD_MS 跟著按＝衝刺
-function footPress(code) {
+function footPress(code, e) {
   { const b = window.TroyFeatures && TroyFeatures.basics && TroyFeatures.basics.api; if (b) b.foot(FEET_KEYS[code]); }   // 12/24 基本操作引導：哪一腳踏了
-  const now = performance.now(), at = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined;
+  const now = performance.now(), at = actx ? pressAt(e) : undefined;
   if (feetLast && feetLast.code !== code && now - feetLast.at < FEET_CHORD_MS) { pend.dash = true; pend.actAt = feetLast.audioAt != null ? feetLast.audioAt : at; feetLast = null; return; }
   if (!pend.foot) { pend.foot = FEET_KEYS[code]; pend.footAt = at; }
   feetLast = { code, at: now, audioAt: at };
@@ -6985,16 +7064,16 @@ function footPress(code) {
 canvas.addEventListener('mousedown', e => {
   if (!active()) return;
   if (KEYS_Q === 'mouse' && (e.button === 0 || e.button === 2)) {   // 12/22 滑鼠雙腳：左鍵左腳、右鍵右腳；還沒鎖住滑鼠時左鍵那一下順便鎖（不當拖曳）
-    if (!paused && game.phase === 'play' && !game.story && INTRO.step !== 1 && !CAL.open && !STORY.kind && !CAMI.active) footPress('Mouse' + e.button);   // 鍵盤被攔的畫面（聽、校準、字卡、鏡頭動畫）滑鼠腳也不收
+    if (!paused && game.phase === 'play' && !game.story && INTRO.step !== 1 && !CAL.open && !STORY.kind && !CAMI.active) footPress('Mouse' + e.button, e);   // 鍵盤被攔的畫面（聽、校準、字卡、鏡頭動畫）滑鼠腳也不收
     if (e.button === 0 && !locked) lockPointer();
     return;
   }
   if (KEYS_Q === 'hit' && e.button === 0 && (locked || NOLOCK)) {   // 12/23 左手走、右手打重拍：D、F 輪流踩，滑鼠左鍵在最響一擊點一下＝衝刺（D＋F 一起按照舊也算）
-    if (!paused && game.phase === 'play' && !game.story && INTRO.step !== 1 && !CAL.open && !STORY.kind && !CAMI.active) { pend.dash = true; pend.actAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }
+    if (!paused && game.phase === 'play' && !game.story && INTRO.step !== 1 && !CAL.open && !STORY.kind && !CAMI.active) { pend.dash = true; pend.actAt = actx ? pressAt(e) : undefined; }
     return;
   }
   if (KEYS_Q === 'duo' && e.button === 0 && (locked || NOLOCK)) {   // 12/23 雙手輪流：左手 F 左腳、右手滑鼠左鍵右腳；右鍵照舊屏息。還沒鎖住滑鼠的那一下只鎖、不算一步
-    if (!paused && game.phase === 'play' && !game.story && INTRO.step !== 1 && !CAL.open && !STORY.kind && !CAMI.active) footPress('Mouse0');
+    if (!paused && game.phase === 'play' && !game.story && INTRO.step !== 1 && !CAL.open && !STORY.kind && !CAMI.active) footPress('Mouse0', e);
     return;
   }
   if (FIT && e.button === 0 && (locked || NOLOCK)) { fitAct(true); return; }   // 12/24 ?keys=fit：滑鼠左鍵＝E（右手按，不跟 D、F 搶手指）；還沒鎖住滑鼠的那一下只鎖
@@ -7075,13 +7154,13 @@ window.addEventListener('keydown', e => {
   telInput(e.code, true);                         // 試玩數據：按下（時間、相對拍點的差、當下狀態）
   // 按鍵當下的音訊時間（扣掉輸出延遲＝玩家聽到的時間）：衝刺、暗殺、門閂、安撫的時間判定都用它，不用幀時間
   const isAct = e.code === 'KeyE' || e.code === 'KeyQ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight';
-  if (isAct && actx) pend.actAt = actx.currentTime - (actx.outputLatency || actx.baseLatency || 0);
-  if (MOVE_KEYS.has(e.code) && actx) pend.moveAt = actx.currentTime - (actx.outputLatency || actx.baseLatency || 0);   // 起步那一步的合拍判定用（規則再扣校準偏差）
+  if (isAct && actx) pend.actAt = pressAt(e);
+  if (MOVE_KEYS.has(e.code) && actx) pend.moveAt = pressAt(e);   // 起步那一步的合拍判定用（規則再扣校準偏差）
   if (e.code === 'KeyE') pend.takedown = true;          // 點一下＝暗殺事件；按住的狀態另外以 interact 送出
   if (e.code === 'KeyQ') { pend.calm = true; pend.calmAt = pend.actAt; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') pend.dash = true;
-  if (e.code === 'Space' && !SPACE_FOOT) { pend.beatTap = true; pend.beatTapAt = actx ? actx.currentTime - (actx.outputLatency || actx.baseLatency || 0) : undefined; }   // 12/2 節拍鍵：按下那一刻
-  if (FEET_Q && FEET_KEYS[e.code]) footPress(e.code);
+  if (e.code === 'Space' && !SPACE_FOOT) { pend.beatTap = true; pend.beatTapAt = actx ? pressAt(e) : undefined; }   // 12/2 節拍鍵：按下那一刻
+  if (FEET_Q && FEET_KEYS[e.code]) footPress(e.code, e);
   if (FIT && e.code === 'KeyK' && !LAB && !BOOTH_KEYS) { const q = new URLSearchParams(location.search), order = ['fit', 'sd', 'dfas']; q.set('keys', order[(order.indexOf(URLQ.get('keys')) + 1) % 3]); location.search = '?' + q; }   // 12/24：K 換按鍵配置（重新載入，回到這一局的起點）
 });
 window.addEventListener('keyup', e => {
@@ -7095,7 +7174,8 @@ document.addEventListener('visibilitychange', () => {
   if (game.phase === 'play' || game.phase === 'intro') pause();
 });
 
-const PAUSE_SET = ['oSynthVol', 'oPrompt', 'oAid', 'oMotion', 'oT'];   // 12/15 暫停頁「設定」只放玩家會用的四項，其餘實驗開關留在「工坊」
+const PAUSE_SET = ['oSynthVol', 'oPrompt', 'oAid', 'oMotion'];   // 1/1 難度收起來：節奏改成跟衛兵距離變（規則 DYNAMIC）以後，這個值沒有作用；要修到有效會改玩法
+//   12/15 暫停頁「設定」只放玩家會用的幾項，其餘實驗開關留在「工坊」
 function pauseSetMove(toPause) {
   for (const id of PAUSE_SET) {
     const el = $(id), lab = el && el.closest('label'); if (!lab) continue;
@@ -7177,8 +7257,8 @@ if (FEET_Q) {
 }
 if (FEET_Q) {
   const d = document.createElement('div'); d.id = 'feetKeys';
-  const say = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺・A S 側移・Z 蹲' + (BOOTH_KEYS ? '' : '・K 換配置') : '');
-  if (CAP_Q) for (const [k, t] of [[KL.pair, '輪流踩＝走'], [KL.chord, '大衝'], ['滑鼠', '轉頭'], [ACT_KEY, '背刺'], ['A S', '側移'], [CROUCH_KEY, '蹲']]) { const s = document.createElement('span'); capKeys(s, k); s.appendChild(document.createTextNode(' ' + t)); d.appendChild(s); }
+  const say = (KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : TIPS_ALL ? '滑鼠管方向' : '') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺' + '・A S 側移・Z 蹲' + (BOOTH_KEYS ? '' : '・K 換配置') : '')).replace(/・{2,}/g, '・').replace(/・$/, '');
+  if (CAP_Q) for (const [k, t] of [[KL.pair, '輪流踩＝走'], [KL.chord, '大衝'], ['滑鼠', '轉頭'], [ACT_KEY, '背刺'], ['A S', '側移'], [CROUCH_KEY, '蹲']].filter(x => TIPS_ALL || x[1] !== '轉頭')) { const s = document.createElement('span'); if (t === '側移' && !TIPS_ALL) s.className = 'kbOnly'; capKeys(s, k); s.appendChild(document.createTextNode(' ' + t)); d.appendChild(s); }
   else for (const part of say.split(/(?<=・)/)) { const s = document.createElement('span'); s.textContent = part; d.appendChild(s); }
   $('breath').appendChild(d);   // 12/23 掛進屏息欄：暫停、失敗、字卡、過關時跟著 HUD 收起來
 }
@@ -7257,7 +7337,7 @@ const FEAT = (() => {
     if (pick === '0' || (only && !only.has(name)) || URLQ.get(name) === '0') continue;
     const F = { name, on: true, hooks: {}, group: null, layer: null };
     const host = {
-      version: 3, name,                                      // 第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars；第 3 版（12/23 互動鍵）：加 host.hint、host.spots
+      version: 4, name,                                      // 第 2 版（12/10 六定格）：加 view 鉤子、host.cam、host.bars；第 3 版（12/23 互動鍵）：加 host.hint、host.spots
       rules: Rules,                                          // 規則的純函式與常數 T（唯讀）
       game: () => game,                                      // 目前這局；只讀，不改欄位、不呼叫 step（沒開局時是 null）
       view: () => ({ THREE, scene, camera, renderer }),      // 3D：自己的物件掛 host.group，別碰 world（換局會重建）
@@ -7267,6 +7347,7 @@ const FEAT = (() => {
       query: URLQ,                                           // 網址參數（唯讀）
       art3: () => !!A3.on, reduced: () => !!REDUCED_MOTION,  // 陶瓶畫美術開著嗎、減少動態開著嗎
       now: () => (audio ? audio.now() : null),               // 音訊時鐘（秒）；畫面時間用 frame 的 nowMs
+      heard: () => ({ t: heardT(), blind: heardBlind(), lag: heardLag(), missOff: STEP_MISS.off }),   // 第 4 版（1/1 節奏對準）：玩家這一刻聽到的時間、聽到的是不是最響一擊、晚了幾秒；畫拍點提示一律用這個，不用 g.time、g.cycle.blind
       cue: (n, data) => { try { if (audio && typeof audio.cue === 'function') audio.cue(n, data); } catch (e) {} },   // 只能叫聲音已有的名稱；新聲音找聲音角色加
       storyCue: (n, dur) => storyCue(n, dur),                // 序的聲音（聲音角色 audio.raw.storyCue 的包裝，沒有就略過）
       keyText: (el, text) => keyText(el, text),              // 把句子裡的鍵名框成鍵帽（12/26）

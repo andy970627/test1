@@ -1,5 +1,5 @@
 // 新功能檔：最開始的基本操作引導（使用者 12/24：「教學部分最一開始有更互動式的引導，在偏最基本的操作」）。約定：docs/process/architecture.md 第 6 節。
-//   腹中練習清單（index.html 的 TEACH_ITEMS）之前，先一次教一個動作：轉頭看左右 → 左腳踩一下 → 右腳踩一下 → 兩腳輪流跟著鼓走四步。
+//   腹中練習清單（index.html 的 TEACH_ITEMS）之前，先一次教一個動作：左腳踩一下 → 右腳踩一下 → 兩腳輪流跟著鼓走四步（1/1 起轉頭看左右不教，那是各遊戲共通的操作；?tips=all 叫回來）。
 //   做到了當場打勾、響一聲，才換下一個；按 Enter 全部略過。做完或略過才接原本的練習清單，走出木馬就自己收掉。
 //   只在 ?basics=1 開（?pack=all 會補上），?basics=0 或沒帶＝照舊直接進練習清單。鍵名由主檔給，換按鍵配置會跟著變。
 //   只讀規則狀態，不擋操作（站在暗門上按 E 照樣能走）、不改玩法數值、不加新聲音。
@@ -8,8 +8,8 @@
   const LOOK_RAD = .35, WALK_NEED = 4, KNOWS = 8, DONE_MS = typeof window !== 'undefined' && window.TroyRead && window.TroyRead.hold ? 1800 : 700, NUDGE_S = 7;   // 往左、往右各轉約 20 度；做到後停一下再換；這麼久沒動作就把提醒放大一次。KNOWS：不理引導、自己左右輪流踩了這麼多步＝本來就會走，直接收掉，不然暗門一直不開
 
   /** 只管進度，不碰畫面：look(弧度)、foot('L'|'R')、beat() 各自回報這一下有沒有算到。 */
-  function makeFlow() {
-    const F = { step: 0, done: false, wait: false, left: false, right: false, n: 0, on: [], last: null, note: '', y0: null, prev: null, run: 0 };
+  function makeFlow(look = true) {   // look＝false：不教轉頭，從左腳開始
+    const F = { step: look ? 0 : 1, first: look ? 0 : 1, done: false, wait: false, left: false, right: false, n: 0, on: [], last: null, note: '', y0: null, prev: null, run: 0 };
     const pass = note => { F.wait = true; F.note = note; return true; };
     F.look = yaw => {
       if (F.done || F.wait || F.step !== 0) return false;
@@ -85,7 +85,7 @@ body:has(.bs-card:not([hidden])) :is(#stepRing, .feat-etip .et) { visibility: hi
         const say = [`滑鼠往左、往右轉，看看四周${K.turn ? '（' + K.turn + ' 也能轉）' : ''}`, `按一下 ${K.L}：踏出左腳`, `按一下 ${K.R}：踏出右腳`, `${K.L}${CAP ? ' ' : '、'}${K.R} 輪流按，跟著鼓走 ${WALK_NEED} 步`][F.step];
         card.append(row, keyed('bs-say', (F.wait ? '✓ ' : '') + say));
         if (F.step === 3) { const d = el('bs-dots'); for (let i = 0; i < WALK_NEED; i++) { const o = document.createElement('i'); o.className = (i < F.n ? 'on' : '') + (F.on[i] ? ' beat' : ''); d.appendChild(o); } card.appendChild(d); }
-        card.append(el('bs-note', F.note), keyed('bs-foot', `第 ${F.step + 1} 個，共 4 個・按 Enter 全部略過`));
+        card.append(el('bs-note', F.note), keyed('bs-foot', `第 ${F.step + 1 - F.first} 個，共 ${4 - F.first} 個・按 Enter 全部略過`));
         clearTimeout(hit); if (side) hit = setTimeout(() => { if (F) draw(); }, 140);
       }
       function finish(run) {
@@ -100,7 +100,7 @@ body:has(.bs-card:not([hidden])) :is(#stepRing, .feat-etip .et) { visibility: hi
       }
       TF.basics.api = {
         /** keys：{ L, R, turn } 畫面上的鍵名；done：做完或略過之後要接的事 */
-        start(keys, done) { clearTimeout(timer); timer = 0; F = makeFlow(); K = keys; onDone = done; idle = 0; card.hidden = false; draw(); },
+        start(keys, done) { clearTimeout(timer); timer = 0; F = makeFlow(host.query.get('tips') === 'all' || !!keys.turn); K = keys; onDone = done; idle = 0; card.hidden = false; draw(); },
         foot(side) { if (F && playing) { F.foot(side); if (F.done) finish(true); else got(side); } },
         active: () => !!F, step: () => (F ? F.step : -1),
       };

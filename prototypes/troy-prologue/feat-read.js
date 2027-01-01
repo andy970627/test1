@@ -41,6 +41,8 @@ html.bigText body #teachBox h4 { font-size: max(16px, ${vh(32)}); }
 html.bigText body #teachBox :is(.sub, .ft) { font-size: max(14px, ${vh(28)}); opacity: .95; }
 html.bigText body #calib.inBelly .storyCard { width: min(${vh(900)}, 100%); }
 html.bigText body #calib.inBelly :is(#calibText p, #calibMsg) { font-size: max(17px, ${vh(32)}); }
+html.bigText body #calib:not(.inBelly) .storyCard { width: min(max(520px, ${vh(900)}), 100%); }
+html.bigText body #calib:not(.inBelly) :is(#calibText p, #calibText .where, #calibMsg, .storyFoot button) { font-size: max(17px, ${vh(32)}); }
 html.bigText body #lockHint { font-size: max(18px, ${vh(34)}); }
 html.bigText body .feat-basics .bs-card { font-size: max(20px, ${vh(38)}); }
 html.bigText body .feat-basics .bs-foot { font-size: max(14px, ${vh(28)}); opacity: .9; }

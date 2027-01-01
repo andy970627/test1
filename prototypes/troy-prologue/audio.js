@@ -208,7 +208,7 @@
     HUNT_ACCEL: 2,             // 逃：從喊聲起幾秒內鼓聲加速到最快（相位推到一圈的最尾端後停住）
     HUNT_VERB: 0.25,           // 逃：最響一擊的餘韻縮到幾秒
     HUNT_VERB_GAIN: 0.25,      // 逃：殘響輸出乘幾倍（−12 dB，長迴盪拿掉）
-    HUNT_GLIDE_LO: 800, HUNT_GLIDE_HI: 1600, HUNT_GLIDE_GAIN: 0.025,   // 逃：往上滑的長音（2 秒到頂後停住）
+    HUNT_GLIDE_LO: 800, HUNT_GLIDE_HI: 1600, HUNT_GLIDE_GAIN: 0,   // 逃：往上滑的長音（2 秒到頂後停住）。1/1 使用者說一直響、煩躁，預設拿掉；以前是 0.025（?beep=1）
     HIDE_DUCK_TIME: 0.5,       // 躲：鼓聲幾秒內悶下去
     HIDE_DUCK_DB: -14,         // 躲：悶下去的鼓整體退幾 dB（低通同木馬腹中 BELLY_LOWPASS_HZ；設計起點 10，11/12 量 3 公尺外追兵腳步比鼓低 10 dB，加到 14 並把追兵拉高）
     HIDE_GUARD_MUL: 0.35,      // 躲：搜索中的追兵聲音再乘幾倍（11/12 實錄 3.5 倍時 3 公尺腳步峰值 +10 dBFS，撞輸出限制把鼓一起壓下去；調小 20 dB，仍要比鼓高 ≥ 3 dB）
@@ -362,15 +362,17 @@
     KNOCK_REPLY_R: 20,         // 離木馬幾公尺以外聽不到回應（和試驗場「20 公尺外同伴聽不到」同一個數）
     KNOCK_REPLY_LP: 1000,      // 回應隔著木板：只留這以下（沒有「噓」的氣音）。520 時幾乎都是低頻，HRTF 分不出左右（左右只差 0.8 dB），放到 1000 並加 800 Hz 木板聲
     KNOCK_REPLY_GAP: 0.2,      // 回應敲幾下時，每下間隔（秒）
-    // 開場跟拍校準（2026-11-24；競品審查 3.1「裝置延遲沒校準」）：calibClicks(n) 先 4 下預備、再 n 下跟拍鼓點，走音效匯流排（不經盲區 gate）。
+    // 開場跟拍校準（2026-11-24；競品審查 3.1「裝置延遲沒校準」）：calibClicks(n) 先幾下預備、再 n 下跟拍鼓點，走音效匯流排（不經盲區 gate）。
     //   拍距從規則讀（RissetCalib.BPM → 規則 T.CALIB_BPM → 規則 T.BASS_PERIOD ÷ CALIB_SUBDIV），這裡的 BASS_PERIOD 只是規則沒載入時的備援
-    CALIB_COUNT_IN: 4,         // 預備拍數（音色較輕，不收敲擊）
+    CALIB_COUNT_IN: 2,         // 預備拍數（同一種鼓、小聲一點）；1/1 使用者：等太久，4 改 2。預備時就跟著敲也算
     CALIB_SUBDIV: 4,           // 規則沒給 BPM 時：一個低音週期分幾下（2.4 ÷ 4 = 0.6 秒＝100 BPM，和低音同一網格）
     CALIB_LEAD: 0.3,           // 呼叫後多久響第一下預備（秒）：留給排程，第一下不會被吃掉
     CALIB_X: 0.375,            // 跟拍鼓點的音色＝playHit 的速度位置：0.375 剛好是純框鼓（205 Hz＋900 Hz「啪」，筆電喇叭聽得到）
-    CALIB_GAIN: 0.1,           // 跟拍鼓點音量（離線渲染量過：峰值不超過一般 step 腳步，見 agent-notes/audio.md 11/24）
-    CALIB_COUNT_X: 0.875,      // 預備拍音色：0.875＝純金屬（青銅指鈸，輕、亮）
-    CALIB_COUNT_GAIN: 0.15,    // 預備拍音量（金屬本身就小，實際峰值比鼓點低，見筆記）
+    CALIB_GAIN: 0.5,           // 跟拍鼓點音量；1/1 使用者要「大聲一點、明顯一點」，0.1 改 0.5（只有校準這段，遊戲裡的鼓沒動）
+    CALIB_WOOD: 0.8,           // 跟拍鼓點疊一聲指節敲木板（knock 的木頭聲，倍數）：畫面寫的就是「同伴用指節輕敲木板」，起頭也比較清楚
+    CALIB_COUNT_X: 0.375,      // 預備拍音色：和跟拍同一種框鼓。1/1 以前是青銅指鈸（0.875），使用者聽成「叮叮」的雜音
+    CALIB_COUNT_GAIN: 0.25,    // 預備拍音量：跟拍的一半，聽得出是「預備」
+    CHAOS_MODE: 0,             // 失控層（起疑、被追時疊上去、不照鼓點的亂拍，手拍到指鈸、加重失真）：0 整層拿掉；1 以前的；2 改成小聲的低鼓、一半的密度（?chaos=）。1/1 使用者：就是他說的叮叮聲，太密、幾乎聽不到其他聲音
     ILL_ROLL_FROM: 0.75,       // U4：最快那條從循環這個位置起不淡出，漸強到和最大聲那條一樣大，最響的一擊落下時拿掉
     // 木馬（規則 T.HORSE_MODE 開時才用；docs/design/2026-11-11-trojan-horse-directions.md 方向 A、C2）
     BELLY_LOWPASS_HZ: 1200,    // 腹中隔著木板聽鼓：節奏線只留這以下（框鼓、木框敲擊都還在，筆電喇叭聽得到）【假設】
@@ -2248,7 +2250,7 @@
       return (k >= 0 && k < baseLayerCount(hunted) && curGain(k, p, hunted) >= mg) ? 1 : Math.pow(10, -C.HIDE_KEEP_DB / 20);
     }
     function glideOn(now, fromTop) {    // 逃：往上滑的長音（800 Hz 以上），HUNT_ACCEL 內到頂後停住；被找到時直接從頂端開始
-      if (hm.glide) return;
+      if (hm.glide || !(C.HUNT_GLIDE_GAIN > 0)) return;
       var o = ctx.createOscillator(), g = ctx.createGain(), te = now + (fromTop ? 0.02 : C.HUNT_ACCEL);
       o.type = 'triangle'; o.frequency.setValueAtTime(fromTop ? C.HUNT_GLIDE_HI : C.HUNT_GLIDE_LO, now); o.frequency.exponentialRampToValueAtTime(C.HUNT_GLIDE_HI, te);
       g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(C.HUNT_GLIDE_GAIN, now + 0.3);
@@ -2364,17 +2366,18 @@
       var nowT = ctx.currentTime - 0.002;
       // 失控層：不規則、越來越快（警戒或追殺時）
       var eff = Math.max(st.alarm, st.panic * 0.8, st.hunted ? 0.6 : 0);
-      if (eff > 0.02) {
+      if (eff > 0.02 && C.CHAOS_MODE > 0) {
+        var low = C.CHAOS_MODE === 2;
         if (st.alarmStart == null) { st.alarmStart = a; st.alarmNext = Math.max(a, ctx.currentTime); }
         while (st.alarmNext < b) {
           var ta = st.alarmNext, el = ta - st.alarmStart;
           if (!inWins(ta, ws) && ta >= nowT) {
-            var xa = 0.45 + Math.random() * 0.5, ga = 0.5 + Math.random() * 0.5;
+            var xa = low ? 0.05 + Math.random() * 0.25 : 0.45 + Math.random() * 0.5, ga = (0.5 + Math.random() * 0.5) * (low ? 0.12 : 1);
             playHit(alarmBus, xa, ta, ga);
             if (Math.random() < 0.25) playHit(alarmBus, xa, ta + 0.018 + Math.random() * 0.02, ga * 0.6);  // 亂拍、雙擊
             if (log) log.push({ type: 'alarm', t: ta });
           }
-          var rate = 4 + 8 * eff + 6 * st.panic + Math.min(12, el * 1.6);
+          var rate = (4 + 8 * eff + 6 * st.panic + Math.min(12, el * 1.6)) * (low ? 0.5 : 1);
           st.alarmNext = ta + (1 / rate) * (0.5 + Math.random());
         }
       } else st.alarmStart = null;
@@ -3162,7 +3165,7 @@
     if (opts.autoStart !== false) { tick(); startTimer(); }
 
     // ---------- 開場跟拍校準（2026-11-24）----------
-    // calibClicks(n = 8, opts)：先 CALIB_COUNT_IN 下預備（純金屬、較輕），再 n 下跟拍鼓點（純框鼓，playHit 同一套音色）。
+    // calibClicks(n = 8, opts)：先 CALIB_COUNT_IN 下預備（同一種鼓、較輕），再 n 下跟拍鼓點（純框鼓，playHit 同一套音色，疊一聲敲木板）。
     //   - 拍距：calibTempo，先讀規則（state.T → 全域 RissetRules.T；RissetCalib.BPM 優先），不抄常數。
     //   - 排程：拍放進 calibQ，由既有的 scheduleTo（Worker tick、LOOKAHEAD）排到 ctx 絕對時間；呼叫當下先補排一次。
     //   - 匯流排：cueBus（音效匯流排，直接到 master）。不走 rhythmBus：那條有盲區 gate、警戒壓低與腹中低通，校準拍會被吃掉或變悶。
@@ -3197,18 +3200,19 @@
       while (calibQ.length && calibQ[0].t < end) {
         var e = calibQ.shift();
         if (e.t < now - 0.002) { if (log) log.push({ type: 'calibSkip', t: e.t, count: e.count, i: e.i }); continue; }   // 排程落後（分頁休眠）：過了的拍不補，免得時間錯
-        var keep = collect; collect = calibSrc;
+        var keep = collect, from = calibSrc.length; collect = calibSrc;
         if (e.count) playHit(cueBus, C.CALIB_COUNT_X, e.t, C.CALIB_COUNT_GAIN);
-        else playHit(cueBus, C.CALIB_X, e.t, C.CALIB_GAIN);
+        else { playHit(cueBus, C.CALIB_X, e.t, C.CALIB_GAIN); if (C.CALIB_WOOD > 0) woodTap(e.t, C.KNOCK_GAIN * C.CALIB_WOOD); }
         collect = keep;
+        for (; from < calibSrc.length; from++) calibSrc[from].calibAt = e.t;
         if (log) log.push({ type: 'calib', t: e.t, count: e.count, i: e.i });
       }
       if (calibSrc.length > 200) calibSrc = calibSrc.slice(-120);
     }
-    function calibStop() {
+    function calibStop(soft) {          // soft：只取消還沒響的，正在響的讓它自己收完（提早敲滿時用）
       calibQ = [];
       var now = ctx.currentTime;
-      calibSrc.forEach(function (s) { try { s.stop(now); } catch (e) {} });
+      calibSrc.forEach(function (s) { if (soft && s.calibAt <= now) return; try { s.stop(now); } catch (e) {} });
       calibSrc = [];
     }
 
@@ -3216,13 +3220,16 @@
     // ---------- 敲暗號：指節敲木頭、木馬裡同伴的回應（畫面角色 ?lab=horse 試驗場用）----------
     function knock(t) {                 // 玩家敲一下：指節敲木頭，短而乾（每下音高、亮度略抖，不會像機器）
       t = Math.max(ctx.currentTime, t == null ? ctx.currentTime : +t);
-      var G = C.KNOCK_GAIN, j = 0.94 + 0.12 * Math.random();
+      woodTap(t, C.KNOCK_GAIN);
+      if (log) log.push({ type: 'knock', t: t });
+      return { t: t };
+    }
+    function woodTap(t, G) {            // 指節敲木頭的聲音本身：knock 和開場校準共用
+      var j = 0.94 + 0.12 * Math.random();
       noise(cueBus, t, 'bandpass', 2600 * j, 3, 0.55 * G, 0.0008, 0.012);          // 指節碰到木頭的「喀」
       tone(cueBus, t, 'sine', 560 * j, 500 * j, 0.03, G, 0.001, 0.06);            // 木板本身短短的一聲
       tone(cueBus, t, 'triangle', 1180 * j, 1100 * j, 0.02, 0.35 * G, 0.001, 0.03);
       noise(cueBus, t, 'lowpass', 300, 0.7, 0.25 * G, 0.001, 0.03);              // 一點點厚度
-      if (log) log.push({ type: 'knock', t: t });
-      return { t: t };
     }
     // 同伴回應：從木馬的位置傳來（走 horseBus → horsePan，方向照遊戲傳來的木馬位置；opts.x、opts.z 給了就改用那個位置），
     // 隔著木板的悶響、沒有氣音；距離衰減 knockReplyGain（opts.dist 沒給就用聲音層從 state 算的離木馬距離）。count 下，間隔 KNOCK_REPLY_GAP
@@ -3661,7 +3668,7 @@
                  'gravel', 'companionGasp', 'whisperNow', 'growl', 'latchClick', 'companionKnock'],
       // 開場跟拍校準：calibClicks(n = 8, opts) → n 個拍點時間（ctx 時間）；opts {at, bpm, interval, countIn, rules, calib} 試驗場覆寫用
       calibClicks: function (n, o) { return calibClicks(n, o); },
-      calibStop: function () { calibStop(); },
+      calibStop: function (soft) { calibStop(soft); },
       calibInfo: function () { return { pending: calibQ.length, last: calibLast, tempo: calibTempo({ T: RK() }) }; },
       setMaster: function (v) { master.gain.setTargetAtTime(clamp(+v || 0, 0, 1.5), ctx.currentTime, 0.03); },
       suspend: function () { return ctx.suspend ? ctx.suspend() : Promise.resolve(); },

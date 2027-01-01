@@ -42,7 +42,7 @@
       if (on.has('keys')) window.addEventListener('keydown', e => { if (HUSH.has(e.code) && !e.ctrlKey && !e.metaKey) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
       // 開展時的設定；下一位從這裡開始
-      const SET = ['oSynthVol', 'oAid', 'oMotion', 'oT'];
+      const SET = ['oSynthVol', 'oAid', 'oMotion'];
       const base = {}; for (const id of SET) if ($(id)) base[id] = $(id).value;
       const restore = () => {
         for (const id of SET) { const el = $(id); if (!el || el.value === base[id]) continue; el.value = base[id]; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }

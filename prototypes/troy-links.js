@@ -100,6 +100,31 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'calfast', name: '教學跟鼓：不用等、鼓更清楚（1月1日）', test: '敲滿八下會不會馬上往下走、鼓點夠不夠明顯、還有沒有別的聲音混進來', what: '從木馬裡開始，跟著同伴敲。再玩一次，故意亂敲，看沒跟上之後多快能重來', look: '預備的兩下就跟著敲也算；覺得太大聲或太趕，記下來告訴我',
+      vers: [
+        { k: '照平常', q: 'pack=jan8&startZone=1', rec: true, note: '教學時只聽得到同伴敲的鼓' }
+      ] },
+    { id: 'chaos', name: '起疑和被追時的叮叮聲（1月1日）', test: '拿掉以後，聽不聽得到腳步、慢鼓和衛兵，被追還夠不夠急', what: '從第 2 區開始，故意讓衛兵起疑、再被追一次；切到「以前」做同樣的事', look: '被追時會不會太安靜；哪些聲音現在才聽得到',
+      vers: [
+        { k: '拿掉', q: 'pack=jan8&startZone=2', rec: true, note: '只剩照拍子走的鼓' },
+        { k: '小聲的低鼓', q: 'pack=jan8&startZone=2&chaos=2', note: '留一點亂，但沒有指鈸' },
+        { k: '以前', q: 'pack=jan8&startZone=2&chaos=1', note: '不照鼓點的手拍和指鈸' }
+      ] },
+    { id: 'calgate', name: '校準：亂敲和延遲太大（1月1日）', test: '亂敲還會不會過、正常敲會不會被擋、延遲太大的提醒看不看得懂', what: '從木馬裡開始。同伴敲木板時先亂敲一次，再好好跟著敲；之後切到「假裝延遲 250 毫秒」再敲一次', look: '好好敲卻沒過的話，記下來告訴我敲了幾次；暫停頁的「重新校準」也可以試',
+      vers: [
+        { k: '照平常', q: 'pack=jan8&startZone=1', rec: true, note: '亂敲會請你再敲一次' },
+        { k: '假裝延遲 250 毫秒', q: 'pack=jan8&startZone=1&callag=250', note: '不用真的有藍牙耳機，會出現提醒' }
+      ] },
+    { id: 'tips', name: '提示只留這款特有的（1月1日）', test: '沒寫滑鼠轉頭、左右移動，還知不知道怎麼玩', what: '從木馬裡開始，做完練習、走到第 2 區', look: '想往旁邊走時，左下角那行「A S 側移」夠不夠',
+      vers: [
+        { k: '只留特有的', q: 'pack=jan8&startZone=1', rec: true, note: '引導從左腳開始，練習少一項' },
+        { k: '改以前', q: 'pack=jan8&startZone=1&tips=all', note: '共通操作的提示全部叫回來' }
+      ] },
+    { id: 'sync', name: '節奏對準（1月1日）', test: '圈縮到底的那一刻，和你耳朵聽到的鼓是不是同一下', what: '照著圈踩十步；再切到「改以前」踩十步比較。踩歪時看圈下面寫太早還是太晚。中途按 Esc，按「重新校準」敲一次', look: '右下角的「聲音延遲」幾毫秒，請記下來告訴我；戴藍牙耳機和用喇叭各看一次最好',
+      vers: [
+        { k: '對準後', q: 'pack=jan8&startZone=2&sync=show', rec: true, note: '圈、回紋帶、火把都等到你聽到鼓才動；右下角的數字只有這個試玩連結才有' },
+        { k: '改以前（圈比鼓聲早）', q: 'pack=jan8&startZone=2&sync=old', note: '只有畫面的時間退回舊的，其他都一樣' }
+      ] },
     { id: 'jan8', name: '1月8日 交件候選版', test: '拿來當最後交的版本，還缺什麼、哪裡不順', what: '從這一區玩到過關一次', look: '第 3、5 區的石柱；放著不動不會自己回大廳',
       vers: [
         { k: '候選版', q: 'pack=jan8&startZone=3', rec: true, note: '這裡直接從第 3 區開始，要從大廳開始就開同一站的 jan8.html；班展版加上直溝石柱，沒有「沒人玩自動回大廳」' },

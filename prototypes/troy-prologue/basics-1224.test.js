@@ -15,6 +15,12 @@ test('一次一個：左右都看過、左腳、右腳、輪流四步，做到�
   for (const s of ['R', 'L', 'R']) F.foot(s);
   assert.equal(F.n, WALK_NEED); assert.ok(F.wait); F.next(); assert.ok(F.done);
 });
+test('不教轉頭（1/1 起的預設）：從左腳開始，轉頭不算進度', () => {
+  const F = makeFlow(false); assert.equal(F.step, 1); assert.equal(F.look(1), false);
+  F.foot('L'); assert.ok(F.wait); F.next(); F.foot('R'); F.next();
+  for (const s of ['L', 'R', 'L', 'R']) F.foot(s);
+  F.next(); assert.ok(F.done);
+});
 test('不理引導、自己左右輪流走：當作會走了，直接收掉', () => {
   const F = makeFlow(); for (let i = 0; i < 8; i++) F.foot(i % 2 ? 'R' : 'L');
   assert.ok(F.done);

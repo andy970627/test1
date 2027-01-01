@@ -29,7 +29,7 @@ test('estimate 正常：8 下都晚 40 毫秒上下 → offsetMs 約 40、ok、s
   assert.deepEqual(C.estimate(taps, shuffled), r);
 });
 
-test('estimate 有離群值：|差| > 200 毫秒的剔除，不影響中位數', () => {
+test('estimate 有離群值：不在同一群的剔除，不影響中位數', () => {
   const good = [30, 35, 40, 45, 50].map((d, i) => BEATS[i] + d / 1000);
   // 兩下離群：差 +230、−210 毫秒（拍距 0.5 秒，最近的拍還是同一拍）
   const bad = [BEATS[7] + 0.23, BEATS[9] - 0.21];
@@ -38,7 +38,6 @@ test('estimate 有離群值：|差| > 200 毫秒的剔除，不影響中位數',
   assert.equal(r.used, 5);
   assert.equal(r.ok, true);
   assert.equal(r.offsetMs, 40);
-  // 剛好 200 毫秒還算有效
   assert.equal(C.estimate([BEATS[0] + 0.2], BEATS).used, 1);
   // 非數字、NaN、Infinity 不算進 total
   const r2 = C.estimate(good.concat([NaN, Infinity, 'x', null]), BEATS);
@@ -73,7 +72,7 @@ test('estimate 超出上限：中位數 180 毫秒 → 夾到 150；−190 → �
   const early = C.estimate(BEATS.slice(0, 6).map((b) => b - 0.19), BEATS);
   assert.equal(early.offsetMs, -150);
   assert.equal(C.MAX_MS, 150);
-  assert.equal(C.OUTLIER_MS, 200);
+  assert.equal(late.tooLarge, true, '超過 150 就是修不完，要提醒'); assert.equal(early.tooLarge, true);
   assert.equal(C.MIN_TAPS, 5);
 });
 
@@ -98,7 +97,7 @@ test('calib-outlier：一致 250 毫秒延遲 → 量得到（medianMs 約 250�
   assert.equal(slip.ok, true);
   assert.equal(slip.tooLarge, true);
   assert.equal(slip.used, 7);
-  // 一般延遲（≤ 200）結果和舊版一樣，不帶 tooLarge
+  // 一般延遲（≤ 150）不帶 tooLarge
   const ok40 = C.estimate([40, 45, 35, 42, 38, 40].map((d, i) => BEATS6[i] + d / 1000), BEATS6);
   assert.equal(ok40.ok, true);
   assert.equal(ok40.offsetMs, 40);
@@ -106,7 +105,8 @@ test('calib-outlier：一致 250 毫秒延遲 → 量得到（medianMs 約 250�
 });
 
 test('calib-outlier：亂敲仍判失敗（不會被當成「穩定的大延遲」）', () => {
-  const messy = [[-280, 250, -230, 260, 10, -100, 290, 220], [210, -220, 240, -260, 280, -290], [230, 290, 215, 270, -250, 205]];
+  // 1/1 換掉舊的三組：拍距 600 時「早 280」和「晚 320」是同一個位置，那三組其實都擠在晚 280 上下，不是亂敲
+  const messy = [[-280, 150, -130, 20, 210, -60, 290, 90], [0, 120, -200, 230, -90, 300], [60, -150, 170, 280, -260, -30]];
   for (const ds of messy) {
     const r = C.estimate(ds.map((d, i) => BEATS6[i + 1] + d / 1000), BEATS6);
     assert.equal(r.ok, false, `差 ${ds.join(',')} 應判失敗`);
@@ -231,4 +231,33 @@ test('偏差為 0 時，三張地圖的程式玩家帶 actAt＝幀時間跑，�
   for (const [name, level] of maps) {
     for (let s = 1; s <= 20; s++) assert.equal(runOne(level, s, true), runOne(level, s, false), `${name} 第 ${s} 局`);
   }
+});
+
+// ---- 2027-01-01 亂敲不能過、普通人不能一直被擋（tools/telemetry/calib-sim.js，模擬不是真人） ----
+test('亂敲很少過；沒學過音樂的人（晃動約 37 毫秒）幾乎一次過，較差的兩次內過', () => {
+  const S = require('../../tools/telemetry/calib-sim.js'); S.seed(7);
+  const at = (k) => S.rates(S.CASES[k], 1500);
+  assert.ok(at('亂敲 8 下').one < 0.1); assert.ok(at('亂敲 12 下').one < 0.03); assert.ok(at('每秒連打 4 下').three < 0.01);
+  assert.ok(at('一般（40）').one > 0.97);
+  const bad = at('節奏感較差（60）'); assert.ok(bad.one > 0.8 && bad.two > 0.98, JSON.stringify(bad));
+  assert.ok(at('很差（80）').three > 0.95);
+});
+test('延遲 250 毫秒會提醒、100 毫秒不會', () => {
+  const S = require('../../tools/telemetry/calib-sim.js'); S.seed(9);
+  const far = S.rates(S.CASES['一般，延遲 250（藍牙）'], 1000), near = S.rates(S.CASES['一般，延遲 100'], 1000);
+  assert.ok(far.far / far.one > 0.99); assert.ok(near.far < 0.01);
+});
+test('畫面：延遲太大不說已校準，開場與暫停頁走同一段；先這樣玩才套用', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+  const f = html.slice(html.indexOf('function calibFinish()'), html.indexOf('function calibPrimary()'));
+  assert.ok(f.indexOf('est.tooLarge') > 0 && f.indexOf('est.tooLarge') < f.indexOf('已校準'));
+  assert.match(html, /function calibSkip\(\) \{ if \(CAL\.phase === 'far' && CAL\.far != null\) CAL\.offsetMs = CAL\.far;/);
+});
+test('畫面：敲滿夠齊就收、點點頭不停太久、沒跟上馬上能重來、校準時遊戲聲音全關', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+  const tap = html.slice(html.indexOf('function calibTap('), html.indexOf('function calibFinish()'));
+  assert.match(tap, /full\.ok && full\.used >= CAL_N - 1\)[\s\S]*calibFinish\(\)/);
+  const ms = (k) => +html.match(new RegExp(k + ' = (\\d+)'))[1];
+  assert.ok(ms('CAL_NOD_MS') <= 1500 && ms('CAL_AGAIN_MS') <= 800);
+  assert.match(html, /a\.setMaster\(on \? 0 :/);
 });
