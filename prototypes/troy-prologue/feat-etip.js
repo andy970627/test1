@@ -8,9 +8,11 @@
   'use strict';
   const TF = window.TroyFeatures = window.TroyFeatures || {};
   const EDGE = { l: .04, r: .96, t: .14, b: .8 };   // 鍵能放的範圍（畫面比例）：避開上下回紋條與底部提示列
+  if (typeof window !== 'undefined' && window.TroyRead && window.TroyRead.big) EDGE.b = .68;   // 12/24 字放大時左下角的腳步說明比較高，鍵停在它上面
   const AIM_R = .085;                                // 準星周圍這麼大（畫面高的比例）不放鍵
   const SLIDE = 14;                                  // 鍵追目標位置的快慢（每秒）；越大越貼
   const HOLD_S = .2;                                 // 條件剛斷掉時鍵多留這麼久：站在距離邊緣、衛兵轉身時才不會一閃一閃
+  const FITK = (typeof location !== 'undefined' && /[?&]keys=fit(&|$)/.test(location.search || ''));   // 12/24 ?keys=fit：互動改滑鼠左鍵，鍵貼跟著換
   const SAY = { door: '按 E 打開暗門，爬下去', horse: '按 E 爬回木馬，再練一次', talk: 'E 聽同伴說' };
   const SAY_MAX = 2, SAY_SEEN_MS = 2500;             // 句子最多出幾次；看滿這麼久就算看過，不再出
 
@@ -69,9 +71,10 @@
 `;
       document.head.appendChild(css);
       const el = document.createElement('div'); el.className = 'et';
-      el.innerHTML = '<kbd>E</kbd><i></i>';
+      el.innerHTML = '<kbd>' + (FITK ? '左鍵' : 'E') + '</kbd><i></i>';
       host.layer.appendChild(el);
-      const arrow = el.lastChild;
+      const arrow = el.lastChild, cap = el.firstChild, KEY = cap.textContent, CAP = host.query.get('keycap') === '1';
+      const newbie = () => (TF.newbie && TF.newbie.api) || null;   // 12/25 ?newbie=1：爬回木馬的鍵寫出動作，剛落地幾秒先不出
       const ST = { kind: null, id: null, x: 0, y: 0, off: false, mate: 0, said: {}, lost: 0 };
       window.TroyEtip = ST;                          // 自動驗證讀；不是給別的功能用的介面
       const closed = id => { const e = host.$(id); return !e || e.hidden; };
@@ -109,19 +112,26 @@
         const g = host.game(), bt = window.TroyBellyTalk;
         const can = playing && g && g.phase === 'play' && closed('story') && closed('calib') && !host.cam.active();
         let t = can ? target(g, host.rules, !!(bt && bt.shown && !bt.used)) : null;
+        if (t && t.kind === 'horse' && newbie() && newbie().landed()) t = null;
         if (t) ST.lost = 0;
         else if (can && (ST.kind === 'latch' ? !g.gate.open : ST.kind === 'kill' && g.guards.some(q => q.id === ST.id && q.state !== 'down')) && (ST.lost += dt) < HOLD_S) t = { kind: ST.kind, id: ST.id };
         const p = t && spotOf(t);
         if (!p) { hide(); return; }
         const fresh = ST.kind !== t.kind, jump = fresh || ST.id !== t.id;
         ST.kind = t.kind; ST.id = t.id;
+        const more = t.kind === 'horse' && newbie() ? newbie().horseText : '', label = more && !CAP ? KEY + ' ' + more : KEY;
+        if (ST.label !== label) { ST.label = label; cap.textContent = label; cap.style.whiteSpace = 'nowrap'; }
+        if (CAP) cap.classList.toggle('flip', ST.x > .8);
+        if (CAP && (cap.dataset.say || '') !== more) { if (more) cap.dataset.say = more; else delete cap.dataset.say; }   // 12/26 鍵帽裡只放鍵名，要說的字放旁邊
         const cam = host.view().camera; cam.updateMatrixWorld();
         const at = place(toCam(p), Math.tan(cam.fov * Math.PI / 360), cam.aspect);
+        if (at.off && at.x < .3) at.y = Math.min(at.y, CAP ? .52 : .62);   // 左下角是屏息條和腳步說明，指向畫面外的鍵不壓上去
+        if (at.off && at.x < .3) at.y = Math.max(at.y, .24);   // 左上角是區名和這一區的目標，同樣讓開（12/25 班展版大字＋新手教學才會碰到）
         const k = jump ? 1 : 1 - Math.exp(-SLIDE * dt);
         ST.x += (at.x - ST.x) * k; ST.y += (at.y - ST.y) * k; ST.off = at.off;
         el.style.transform = 'translate(' + (ST.x * innerWidth).toFixed(1) + 'px,' + (ST.y * innerHeight).toFixed(1) + 'px)';
         if (at.off) arrow.style.transform = 'rotate(' + at.ang.toFixed(3) + 'rad) translateX(' + (Math.max(16, innerHeight * .02) * 1.55).toFixed(0) + 'px)';
-        const hit = !!(g.cycle && g.cycle.blind), wait = t.kind === 'kill' && KILL !== 'on' && !hit;
+        const hit = (host.heard ? host.heard().blind : !!(g.cycle && g.cycle.blind)), wait = t.kind === 'kill' && KILL !== 'on' && !hit;
         el.className = 'et' + (at.off ? ' off' : '') + (!wait ? ' on' : KILL === 'glow' ? ' dim' : '');
         say(t.kind, fresh);
       }

@@ -275,7 +275,9 @@ test('校準：音色是純框鼓（跟拍）與純金屬（預備），不是�
 test('校準時鐘約定：判定的輸入時間＝ currentTime −（outputLatency || baseLatency || 0），回傳的拍點是排程時間（同一把尺）', () => {
   const fs = require('node:fs'), path = require('node:path');
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  assert.match(html, /pend\.actAt\s*=\s*actx\.currentTime\s*-\s*\(actx\.outputLatency\s*\|\|\s*actx\.baseLatency\s*\|\|\s*0\)/,
+  assert.match(html, /function pressAt\(e, ctx\) \{\s*const c = ctx \|\| actx[\s\S]{0,200}?return c\.currentTime - \(c\.outputLatency \|\| c\.baseLatency \|\| 0\)/,
+    'pressAt 的算法變了');
+  assert.match(html, /pend\.actAt = pressAt\(e\)/,
     'index.html 判定的輸入時間算法變了：calibClicks 的時鐘說明（audio.js、agent-notes/audio.md）要跟著改');
 });
 

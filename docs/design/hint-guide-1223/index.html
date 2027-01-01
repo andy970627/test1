@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>引導小卡原型</title>
+<meta name="claude:search" content="木馬之夜試玩版「引導小卡」的原型頁。在一張遊戲截圖上用按鈕切換小卡的位置、樣式、按鍵與各個新功能的文字，推薦的選項有星號。下面列出八項要確認的畫面文字，可以逐項點「可以／要改」並複製結果。深色畫面、橘色火光的第一人稱潛行遊戲介面示意。">
+<!-- 12/23 設計串：提示引導甲的步 0。只是原型，不是遊戲程式；定案後才照這頁做 feat-guide.js。
+     小卡的文字直接讀功能登記表 feature-list.js，所以這頁看到的就是之後遊戲裡會出現的字。 -->
+<style>
+  :root { --panel: rgba(12, 6, 4, .9); --line: rgba(224, 134, 90, .32); --parchment: #F2ECDD; --torch: #E0865A; --night: #0E0806; --dim: #b9ab95; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--night); color: var(--parchment); font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; line-height: 1.6; }
+  main { max-width: 1280px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+  p.lead { margin: 0 0 12px; color: var(--dim); font-size: 14px; }
+
+  /* 遊戲畫面：所有尺寸用畫面寬的百分比（cqw），等於把 1600 像素寬的遊戲畫面等比縮放 */
+  #stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000 url(bg.jpg) center / cover; container-type: inline-size; overflow: hidden; border: 1px solid var(--line); }
+  #card { position: absolute; width: 18.75cqw; background: var(--panel); border-top: 1px solid var(--line); border-radius: .25cqw; padding: .6cqw .85cqw .55cqw; font-size: .95cqw; line-height: 1.55; text-shadow: 0 1px 2px #000; }
+  #card.pos-tr { right: 1.1cqw; top: 1.6cqw; }
+  #card.pos-tl { left: 1.1cqw; top: 5cqw; }
+  #card.pos-br { right: 1.1cqw; bottom: 2.4cqw; }
+  #card .row { display: grid; grid-template-columns: 1.6em 1fr; gap: .3cqw; }
+  #card .row b { color: var(--torch); font-weight: 500; }
+  #card .row.name span { font-weight: 700; }
+  #card .foot { margin-top: .35cqw; padding-top: .3cqw; border-top: 1px solid var(--line); font-size: .78cqw; color: var(--dim); }
+  #card.compact .row.look { display: none; }
+  #hint { position: absolute; left: 50%; bottom: 1.6cqw; transform: translateX(-50%); background: var(--panel); border-top: 1px solid var(--line); border-radius: .25cqw; padding: .5cqw 1cqw; font-size: 1.25cqw; font-weight: 500; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+  #mark { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34cqw; background: var(--panel); border: 1px solid var(--line); border-radius: .25cqw; padding: 1cqw 1.2cqw; font-size: 1cqw; }
+  #mark .t { font-weight: 700; font-size: 1.2cqw; }
+  #mark .now { color: var(--torch); margin: .3cqw 0 .6cqw; }
+  #mark .fake { color: var(--dim); font-size: .85cqw; }
+  .tag { position: absolute; left: 50%; top: 0; transform: translateX(-50%); background: #000a; color: var(--dim); font-size: 11px; padding: 2px 8px; }
+  [hidden] { display: none !important; }
+
+  /* 切換按鈕 */
+  .ctl { display: grid; grid-template-columns: 5.5em 1fr; gap: 6px 10px; align-items: start; margin-top: 12px; font-size: 14px; }
+  .ctl > span { color: var(--dim); padding-top: 6px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; color: var(--parchment); background: #1b1712; border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: var(--torch); }
+  button[aria-pressed="true"] { background: var(--torch); color: #1b0d06; border-color: var(--torch); font-weight: 700; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--parchment); outline-offset: 2px; }
+  .why { grid-column: 2; color: var(--dim); font-size: 13px; margin-top: -2px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 8px; border-bottom: 1px solid #ffffff1a; }
+  th { color: var(--dim); font-weight: 500; white-space: nowrap; }
+  td.txt { font-weight: 500; }
+  td.ans { white-space: nowrap; }
+  td.ans label { margin-right: 10px; cursor: pointer; }
+  input[type=text] { width: 100%; min-width: 120px; font: inherit; color: var(--parchment); background: #1b1712; border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+  .scroll { overflow-x: auto; }
+  #copy { margin-top: 12px; padding: 8px 16px; }
+  #copied { margin-left: 10px; color: var(--torch); }
+  pre { background: #1b1712; border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; white-space: pre-wrap; font: inherit; font-size: 14px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>引導小卡原型</h1>
+  <p class="lead">試玩版裡，一個新功能第一次發生時跳出的小卡（發表入口不會有）。按下面的按鈕切換，⭐ 是我推薦的。底圖是真的遊戲畫面，小卡和下方提示是疊上去的示意。</p>
+
+  <div id="stage">
+    <div id="card"></div>
+    <div id="hint" hidden></div>
+    <div id="mark" hidden></div>
+    <div class="tag">示意：第 3 區神殿廣場，衛兵起疑</div>
+  </div>
+
+  <div class="ctl" id="ctl"></div>
+
+  <h2>要你確認的八項文字</h2>
+  <p class="lead">這些字之後會出現在遊戲或試玩版畫面上。逐項點「可以」或「要改」，要改的寫一句怎麼改，最後按複製貼回對話。上面切換按鍵時，這裡的鍵名會跟著換。</p>
+  <div class="scroll"><table id="texts"></table></div>
+  <button id="copy">複製我的回答</button><span id="copied" role="status"></span>
+
+  <h2>第 5 項：十四個功能的「做／看」</h2>
+  <p class="lead">小卡的內容。點一列，上面的畫面就換成那張卡。</p>
+  <div class="scroll"><table id="feats"></table></div>
+
+  <h2>第 6 項：試玩紀錄摘要多出來的兩行</h2>
+  <pre id="summary"></pre>
+</main>
+
+<script src="../../../prototypes/troy-prologue/feature-list.js"></script>
+<script>
+'use strict';
+const FL = window.TroyFeatureList;
+// 四套按鍵的鍵名（和遊戲主檔的 KL 表一樣；F J 那一列同時代表 keys=kbd 與 keys=fj）
+const KEYSETS = {
+  left: { label: '左手 D、F（現在的預設）', keys: FL.KEYS_DEFAULT },
+  mouse: { label: '滑鼠左右鍵', keys: { L: '左鍵', R: '右鍵', pair: '左鍵 右鍵', chord: '左鍵＋右鍵', breath: '空白鍵' } },
+  fj: { label: 'F、J', keys: { L: 'F', R: 'J', pair: 'F J', chord: 'F＋J', breath: '空白鍵／右鍵' } },
+};
+const GROUPS = [
+  { id: 'feat', name: '哪個功能', opts: FL.toTest().map((f) => [f.id, f.name]) },
+  { id: 'pos', name: '位置', opts: [['tr', '右上 ⭐'], ['tl', '左上，區名下面'], ['br', '右下']],
+    why: '右上最空：左上有區名，左下是屏息格和按鍵說明，中間下方是玩家提示。右下會壓到右手的刀。' },
+  { id: 'style', name: '樣式', opts: [['full', '三行：新／做／看 ⭐'], ['compact', '兩行：新／做']],
+    why: '「看」那一行告訴你怎樣算對，回報問題時比較有依據；嫌字多可以選兩行。' },
+  { id: 'foot', name: '底下小字', opts: [['bg', 'B 標問題・G 收起 ⭐'], ['b', '只寫 B 標問題'], ['none', '不寫']],
+    why: '有 G 可以馬上收掉擋到的卡；不給鍵的話卡會自己消失（最少 8 秒）。' },
+  { id: 'keys', name: '按鍵', opts: Object.entries(KEYSETS).map(([k, v]) => [k, v.label]),
+    why: '文字裡的鍵名跟著你用的那套按鍵換，不會寫死。' },
+  { id: 'scene', name: '同時看', opts: [['none', '只看小卡'], ['hint', '加上玩家提示 ⭐'], ['hint2', '玩家提示（踩準過 2 次後）'], ['mark', '按 B 標問題的畫面']],
+    why: '玩家提示是發表版也會出現的那一行，目前只有「補救拍」「踩準後 3 秒」兩個功能要新增。' },
+];
+const state = { feat: 'reflex', pos: 'tr', style: 'full', foot: 'bg', keys: 'left', scene: 'hint', ans: {}, note: {} };
+const SAVE = 'hint-guide-proto-1223';
+try { Object.assign(state, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch (e) { /* 沒有儲存空間就不記 */ }
+if (!FL.byId(state.feat)) state.feat = 'reflex';
+
+const $ = (id) => document.getElementById(id);
+const fill = (s) => FL.fill(s, KEYSETS[state.keys].keys);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// 玩家提示（規格第 5 節的兩則）
+const HINTS = {
+  reflex: () => fill('{pair} 下一下低鼓踩一步'),
+  reflex2: () => '低鼓踩一步',
+  reflexok: () => '他以為聽錯了，趁現在走開',
+};
+// 八項待確認文字（規格第 9 節）
+const TEXTS = [
+  ['下方提示，補救拍', () => HINTS.reflex(), '鍵名跟著按鍵設定換'],
+  ['下方提示，補救拍（踩準過 2 次後）', () => HINTS.reflex2(), '熟了就縮短'],
+  ['下方提示，踩準後', () => HINTS.reflexok(), '顯示 3 秒'],
+  ['小卡格式', () => '新：補救拍／做：' + fill(FL.byId('reflex').do) + '／看：' + fill(FL.byId('reflex').look) + '／B 標問題', '三行加一行小字'],
+  ['小卡各功能的「做／看」', () => '見下面的表，十四筆', '可以整批看，有要改的寫代號'],
+  ['試玩紀錄', () => '正在測：補救拍／這一局碰到的新功能／還沒碰到的', '見最下面的示意'],
+  ['入口頁新區塊標題', () => '新功能清單', ''],
+  ['收起小卡的鍵', () => 'G', '也可以不給鍵，只等它自己消失'],
+];
+
+function save() {
+  try { localStorage.setItem(SAVE, JSON.stringify(state)); } catch (e) { /* 略過 */ }
+}
+
+function drawStage() {
+  const f = FL.byId(state.feat), card = $('card');
+  card.className = 'pos-' + state.pos + (state.style === 'compact' ? ' compact' : '');
+  const foot = state.foot === 'bg' ? 'B 標問題・G 收起' : state.foot === 'b' ? 'B 標問題' : '';
+  card.innerHTML = '<div class="row name"><b>新</b><span>' + esc(f.name) + '</span></div>'
+    + '<div class="row"><b>做</b><span>' + esc(fill(f.do)) + '</span></div>'
+    + '<div class="row look"><b>看</b><span>' + esc(fill(f.look)) + '</span></div>'
+    + (foot ? '<div class="foot">' + foot + '</div>' : '');
+  const key = state.scene === 'hint2' ? (state.feat === 'reflex' ? 'reflex2' : null) : state.scene === 'hint' ? ({ reflex: 'reflex', reflexok: 'reflexok' }[state.feat] || null) : null;
+  $('hint').hidden = !key;
+  if (key) $('hint').textContent = HINTS[key]();
+  $('mark').hidden = state.scene !== 'mark';
+  $('mark').innerHTML = '<div class="t">標問題</div><div class="now">正在測：' + esc(f.name) + '</div><div class="fake">（下面照舊：選種類、寫一句、Enter 存）</div>';
+}
+
+function drawCtl() {
+  $('ctl').innerHTML = GROUPS.map((g) => '<span>' + g.name + '</span><div class="opts" role="group" aria-label="' + g.name + '">'
+    + g.opts.map(([v, label]) => '<button data-g="' + g.id + '" data-v="' + v + '" aria-pressed="' + (state[g.id] === v) + '">' + esc(label) + '</button>').join('')
+    + '</div>' + (g.why ? '<div class="why">' + g.why + '</div>' : '')).join('');
+}
+
+function drawTexts() {
+  $('texts').innerHTML = '<tr><th>#</th><th>出現在哪</th><th>文字</th><th>備註</th><th>你的回答</th><th>要改成</th></tr>'
+    + TEXTS.map(([where, text, memo], i) => { const n = i + 1;
+      return '<tr><td>' + n + '</td><td>' + where + '</td><td class="txt">' + esc(text()) + '</td><td>' + memo + '</td><td class="ans">'
+        + ['可以', '要改'].map((a) => '<label><input type="radio" name="a' + n + '" value="' + a + '"' + (state.ans[n] === a ? ' checked' : '') + '> ' + a + '</label>').join('')
+        + '</td><td><input type="text" id="n' + n + '" aria-label="第 ' + n + ' 項要改成" value="' + esc(state.note[n] || '') + '"></td></tr>'; }).join('');
+}
+
+function drawFeats() {
+  $('feats').innerHTML = '<tr><th>代號</th><th>名稱</th><th>做</th><th>看</th><th>玩家提示</th></tr>'
+    + FL.toTest().map((f) => '<tr data-feat="' + f.id + '" style="cursor:pointer"><td>' + f.id + '</td><td>' + esc(f.name) + '</td><td>' + esc(fill(f.do)) + '</td><td>' + esc(fill(f.look)) + '</td><td>'
+      + (f.hint === null ? '要補' : f.hint === 'world' ? '畫面本身' : f.hint === 'msg' ? '上方旁白' : '已有') + '</td></tr>').join('');
+  const seen = ['feet', 'ground', 'alertdir', 'reflex', 'guardhear'];
+  $('summary').textContent = '這一局碰到的新功能：' + seen.map((id) => FL.byId(id).name).join('、')
+    + '\n還沒碰到的：' + FL.toTest().filter((f) => !seen.includes(f.id)).map((f) => f.name).join('、');
+}
+
+function drawAll() { drawCtl(); drawStage(); drawTexts(); drawFeats(); }
+
+$('ctl').addEventListener('click', (e) => { const b = e.target.closest('button[data-g]'); if (!b) return;
+  state[b.dataset.g] = b.dataset.v; save(); drawAll(); });
+$('feats').addEventListener('click', (e) => { const r = e.target.closest('tr[data-feat]'); if (!r) return;
+  state.feat = r.dataset.feat; save(); drawCtl(); drawStage(); $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+$('texts').addEventListener('input', (e) => { const t = e.target;
+  if (t.type === 'radio') state.ans[t.name.slice(1)] = t.value; else if (t.id) state.note[t.id.slice(1)] = t.value;
+  save(); });
+$('copy').addEventListener('click', async () => {
+  const pick = (id) => GROUPS.find((g) => g.id === id).opts.find((o) => o[0] === state[id])[1].replace(' ⭐', '');
+  const lines = ['引導小卡原型的回答', '位置：' + pick('pos'), '樣式：' + pick('style'), '底下小字：' + pick('foot')]
+    .concat(TEXTS.map(([where, text], i) => { const n = i + 1; return n + '. ' + where + '「' + text() + '」：' + (state.ans[n] || '還沒選') + (state.note[n] ? '，' + state.note[n] : ''); }));
+  const out = lines.join('\n');
+  try { await navigator.clipboard.writeText(out); $('copied').textContent = '已複製，貼回對話就可以'; }
+  catch (err) { $('copied').textContent = '複製不了，請手動選取下面的字'; const pre = document.createElement('pre'); pre.textContent = out; $('copied').after(pre); }
+});
+
+// 頁面被重新發布而自動重新載入時，把剛才的選擇放回來
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => state);
+if (hot && hot.ready) hot.ready((d) => { if (d && typeof d === 'object') Object.assign(state, d); drawAll(); }); else drawAll();
+</script>
+</body>
+</html>

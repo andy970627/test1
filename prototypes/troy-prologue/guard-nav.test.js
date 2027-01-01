@@ -53,9 +53,16 @@ test('查看：聲音在建築後面也不會頂著牆走超過半秒', () => {
   assert.ok(n > 40, '查看次數太少：' + n);
 });
 
-test('遊戲頁面有打開繞路、追殺繞路預設關；黑窗黑門只開在標了 house 的屋子', () => {
+test('遊戲頁面有打開繞路、追殺繞路預設開（慢四分之一）、?nav= 可退回；黑窗黑門只開在標了 house 的屋子', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  assert.ok(/URLQ\.get\('nav'\) !== 'old'\) \{ opts\.T\.GUARD_NAV = true;/.test(html));
+  const line = html.split('\n').find((l) => l.includes("URLQ.get('nav')"));   // 直接跑頁面那一行，每種參數都驗
+  const nav = (v) => { const opts = { T: {} }; new Function('URLQ', 'opts', line)(new URLSearchParams(v == null ? '' : 'nav=' + v), opts); return opts.T; };
+  const soft = { GUARD_NAV: true, HUNT_NAV: true, HUNT_NAV_MUL: 0.75 };
+  assert.deepStrictEqual(nav(null), soft);
+  assert.deepStrictEqual(nav('soft'), soft);
+  assert.deepStrictEqual(nav('hunt'), { GUARD_NAV: true, HUNT_NAV: true, HUNT_NAV_MUL: 1 });
+  assert.deepStrictEqual(nav('patrol'), { GUARD_NAV: true });
+  assert.deepStrictEqual(nav('old'), {});
   assert.strictEqual(R.T.HUNT_NAV, false);
   const body = html.slice(html.indexOf('function a3Details('), html.indexOf('function a3Sky('));
   assert.ok(body.indexOf('if (!o.userData.house) continue;') > 0 && body.indexOf('if (!o.userData.house) continue;') < body.indexOf('for (const k of wk) put('), '開窗前要先認 house');
@@ -74,4 +81,30 @@ test('拱廊石柱會擋路，柱子之間照樣進得去（使用者 12/23 選�
   };
   assert.ok(walk(24) < 22.75, '正對東北角柱子走不過去');
   assert.ok(walk(21) > 23.5, '從兩柱中間走得進拱廊');
+});
+
+test('追殺與搜索：?nav=soft 隔著障礙物也不會頂著牆走，直線追會（使用者 12/23 晚回報）', () => {
+  const run = (extra) => {
+    const rng = R.mulberry32(9); let n = 0, stuck = 0;
+    for (let i = 0; i < 60; i++) {
+      const zone = 4 + i % 3, g = mk(zone, i, extra), A = L.zones[zone].area, ids = g.guards.filter((o) => L.guards.some((d) => d.id === o.id && d.zone === zone)), q = ids[i % ids.length];
+      const pick = () => { let p; do p = { x: A.x0 + rng() * (A.x1 - A.x0), z: 1 + rng() * 28 }; while (hits(p.x, p.z, 0.31)); return p; };
+      const a = pick(); let p; do p = pick(); while (Math.hypot(p.x - a.x, p.z - a.z) > 10);
+      q.x = a.x; q.z = a.z; g.player.x = p.x; g.player.z = p.z;
+      if (!g.forceHunt(q.id)) continue;
+      q.lastKnown = { x: p.x, z: p.z }; n++;
+      let st = 0, mx = 0;
+      for (let t = 3; t < 22 && q.state === 'hunted'; t += 1 / 30) {   // 開頭喊人的 0.8 秒不算
+        away(g); const w = q.search ? !q.search.done && q.search.route[q.search.i] : q.lastKnown, go = w && t > g.huntStartUntil + 0.05 && Math.hypot(w.x - q.x, w.z - q.z) > 0.35 && !(q.search && q.search.pause < g.T.SEARCH_PAUSE);
+        const x = q.x, z = q.z; g.step(t, {}); g.drain();
+        st = go && Math.hypot(q.x - x, q.z - z) < 0.008 ? st + 1 / 30 : 0; mx = Math.max(mx, st);
+      }
+      if (mx > 0.5) stuck++;
+    }
+    return { n, stuck };
+  };
+  const soft = run({ HUNT_NAV: true, HUNT_NAV_MUL: 0.75 }), old = run({});
+  assert.ok(soft.n > 40, '追殺情境太少：' + soft.n);
+  assert.strictEqual(soft.stuck, 0);
+  assert.ok(old.stuck > 3, '直線追應該抓得到頂牆的例子，不然這個測試沒有在測：' + old.stuck);
 });

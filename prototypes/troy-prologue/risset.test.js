@@ -870,7 +870,7 @@ test('retry：失敗後從這一區開頭重來，這一區衛兵復原，前一
   assert.equal(g.guards.find((q) => q.id === 'g3b').state, 'patrol');
   assert.equal(g.guards.find((q) => q.id === 'g2a').state, 'down', '前一區放倒的維持');
   assert.equal(g.retries, 1);
-  assert.ok(g.drain().some((e) => e.type === 'msg' && /重新開始/.test(e.a)));
+  assert.ok(g.drain().some((e) => e.type === 'msg' && /^回到.+。$/.test(e.a)));
 });
 
 test('retry-reset：製造定格、連擊、跑的踩拍、腹中進度、追殺後重來，這些欄位都回到新局的值', () => {
@@ -1828,14 +1828,13 @@ test('11/09 4A 提示文字：文字裡的數字由常數生成，和 T 一致�
   assert.ok(found >= 8, `抓到 ${found} 個數字`);
   assert.ok(!/循環/.test(OH.hunted) && OH.hunted.includes(`不動 ${K.ESCAPE_STILL} 秒`));
   assert.ok(OH.hunted.includes(`連續 ${K.HUNT_STEP_ESCAPE} 步`));
-  assert.ok(OH.alerted.includes(`${K.ALERTED_DURATION} 秒`));
+  assert.ok(!/\d/.test(OH.alerted), '12/25 使用者選：警覺的提示不寫秒數');
   assert.ok(OH.panic.includes(`${K.CALM_NEED} 次`) && !/四次/.test(OH.panic));
   assert.ok(!/等鼓點密起來/.test(OL.step.keys) && /起步踩在鼓點上/.test(OL.step.keys), '腳步提示不再和屏息規則矛盾');
   // 改常數：文字跟著變（createLevel 也用改過的）
   const K2 = Object.assign({}, K, { ESCAPE_STILL: 7, CALM_NEED: 3, BREATH_MAX: 5, ALERTED_DURATION: 9, HUNT_STEP_ESCAPE: 4, MOVES_MODE: false });   // 報告版文字（開關開著的 hunted 不再寫秒數，見第 12 節）
   assert.ok(R.hintsFor(K2).hunted.includes('不動 7 秒'));
   assert.ok(R.hintsFor(K2).hunted.includes('連續 4 步'));
-  assert.ok(R.hintsFor(K2).alerted.includes('9 秒'));
   assert.ok(R.hintLadderFor(K2).calm.keys.includes('對準 3 次') && R.hintLadderFor(K2).breath.keys.includes('約 5 秒'));
   assert.ok(R.ladderText('breath', 3, R.hintLadderFor(K2)).includes('約 5 秒'));
   const g = lvl({ startZone: 2, T: { ESCAPE_STILL: 7 } });

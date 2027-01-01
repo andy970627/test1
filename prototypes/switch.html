@@ -38,6 +38,9 @@ small, .tiny { color: var(--muted); font-size: var(--fs-12); }
 .hero .bigbtn.primary:hover { background: #F2ECDD; border-color: #F2ECDD; }
 .hero .zrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; font-size: var(--fs-14); }
 #heroZones { display: contents; }
+.hero .zrow button { font: inherit; font-size: var(--fs-12); padding: 4px 8px; border: 1px solid rgba(201, 165, 92, .6); border-radius: var(--r-btn); background: none; color: #C9A55C; cursor: pointer; }
+.hero .zrow button[aria-pressed=true] { background: #C9A55C; color: #0E1322; }
+.hero .zrow[hidden] { display: none; }
 .hero .zrow a { white-space: nowrap; font-size: var(--fs-12); padding: 4px 8px; border: 1px solid rgba(201, 165, 92, .6); border-radius: var(--r-btn); color: #C9A55C; text-decoration: none; }
 .hero .zrow a:hover { background: rgba(201, 165, 92, .2); }
 .hero details { margin-top: 14px; font-size: var(--fs-14); }
@@ -140,6 +143,8 @@ h2.sect { font: 900 var(--fs-28)/1.2 var(--font-title); letter-spacing: .04em; m
         <a class="bigbtn primary" id="play"><b>開始玩整關</b><span>正式畫面・從序玩到終</span></a>
       </div>
       <div class="zrow"><span>展示路線（觀眾看的，開新分頁，裡面沒有測試連結）：</span><a id="present" target="_blank" rel="noopener">發表入口</a><a id="backGame" target="_blank" rel="noopener">大廳</a><a id="demo" target="_blank" rel="noopener">短展示關卡</a></div>
+      <div class="zrow" id="packRow" role="group" aria-label="版本"><span>玩哪一版：</span></div>
+      <div class="zrow" id="keyRow" role="group" aria-label="按鍵"><span>踩步的鍵：</span></div>
       <div class="zrow"><span>從某一區開始：</span><span id="heroZones"></span></div>
       <div class="zrow local"><span>發表前量這台電腦順不順（按開始後約兩分半，不用操作）：</span><a href="troy-prologue/perf.html">量順暢度</a></div>
       <details>
@@ -359,6 +364,23 @@ $('copyBtn').addEventListener('click', () => {
   try { navigator.clipboard.writeText(t).then(() => { $('copied').textContent = '已複製，貼回對話就好'; box.style.display = 'none'; }, shown); } catch (e) { shown(); }
 });
 
+// ---------- 版本（12/24 使用者：從各區開始的按鈕旁要能切換版本）----------
+//   選過的版本和按鍵記在這台電腦，「開始玩整關」和每一區的按鈕都照它開。版本內容見 troy-prologue/feat-pack.js
+const PACKS = [['all', '全部融合'], ['low', '低風險融合'], ['safe', '保底融合'], ['final', '定版']];
+const PKEYS = [['fit', 'D F 踩步'], ['sd', 'S D 踩步・A F 轉向'], ['dfas', 'D F 踩步・A S 轉向']];
+const VER = { pack: 'all', keys: 'fit' };
+try { const s = JSON.parse(localStorage.getItem('switch-pack-1224') || '{}'); if (PACKS.some(p => p[0] === s.pack)) VER.pack = s.pack; if (PKEYS.some(p => p[0] === s.keys)) VER.keys = s.keys; } catch (e) {}
+function paintVer() {
+  document.querySelectorAll('[data-ver]').forEach(b => b.setAttribute('aria-pressed', String(VER[b.dataset.ver] === b.dataset.v)));
+  $('keyRow').hidden = VER.pack !== 'all';   // 其他版本的按鍵都和定版一樣，沒得換
+}
+for (const [row, name, list] of [['packRow', 'pack', PACKS], ['keyRow', 'keys', PKEYS]]) for (const [v, t] of list) {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.ver = name; b.dataset.v = v; b.textContent = t;
+  b.addEventListener('click', () => { VER[name] = v; try { localStorage.setItem('switch-pack-1224', JSON.stringify(VER)); } catch (e) {} paintVer(); refresh(); });
+  $(row).appendChild(b);
+}
+paintVer();
+
 // ---------- 整關網址 ----------
 function gameQ(zone) {
   const q = new URLSearchParams();
@@ -374,8 +396,7 @@ function gameQ(zone) {
   if ($('reveal').checked) q.set('reveal', '1');
   if ($('nodrive').checked) q.set('drive', '0');
   if ($('gatehold').checked) q.set('gate', 'hold'); else if ($('formal').checked) q.set('gate', 'hits');
-  if (!$('moves').value) q.set('keys', 'left');   // 12/23 定案的按鍵；改成預設的 PR 合併後可拿掉
-    // 和 claude.ai 試玩頁預設一致
+  if (!$('moves').value) { q.set('pack', VER.pack); if (VER.pack === 'all' && VER.keys !== 'fit') q.set('keys', VER.keys); }   // 按鍵由版本決定；報告版（?moves=0）沒有版本可選
   return q.toString();
 }
 function refresh() {

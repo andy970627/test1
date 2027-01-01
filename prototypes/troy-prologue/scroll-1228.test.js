@@ -1,53 +1,45 @@
-// 回紋帶往前捲（feat-scroll.js，12/28）：拿真的規則時鐘跑，量花有沒有準時、有沒有倒退、每秒最多換幾格。
+// 回紋帶一格一拍（feat-scroll.js，12/28、1/1）：拿真的規則時鐘跑，量花有沒有準時、有沒有倒退、每秒最多走幾格。
 const test = require('node:test'), assert = require('node:assert/strict');
 const R = require('./risset.js');
 require('./feat-scroll.js');
 const S = globalThis.TroyFeatures.scroll._t, DT = 1 / 60;
 
-/** 假時鐘：每圈長度 Tof(t)，最響一擊開始後 0.6 秒是掩護窗。回傳每一幀的紀錄。 */
-function run(Tof, secs, { mul = 1, hunted = () => false } = {}) {
-  const st = S.newState(), out = []; let p = 0, T = Tof(0), start = 0;
-  for (let t = 0; t < secs; t += DT) {
-    T += Math.max(-T * .2 * DT, Math.min(T * .2 * DT, Tof(t) - T));      // 和規則一樣：每秒最多變 20%
-    p += DT / T; if (p >= 1) { p -= 1; start = t; }
-    const s0 = st.s, blind = t - start < .6;
-    S.step(st, { t, blind, blindFrom: t + (1 - p) * T, T, hunted: hunted(t), mul }, DT);
-    out.push({ t, ds: st.s - s0, v: st.v, blind, first: blind && start === t, rose: st.rose, s: st.s, hold: st.hold });
-  }
-  return out;
+// 1/1 小節制：一格一拍
+function barGame() {
+  const g = R.createLevel({ startZone: 3 }); g.step(0, { start: true });
+  g.setRhythm({ steady: true, push: 'dist', bar: true, ret: false }); return g;
 }
-const WORLD = { 平靜: () => 12, 中間: () => 7, 起疑: () => 4, 忽近忽遠: t => (Math.floor(t / 9) % 2 ? 4 : 12), 慢慢靠近: t => Math.max(4, 12 - t / 6) };
-
-for (const [name, Tof] of Object.entries(WORLD)) for (const mul of [1, S.C.HALF]) {
-  test(`${name}、速度 ×${mul}：花在最響一擊準時到中央、停住、不倒退、每秒不超過 ${S.C.VMAX} 格`, () => {
-    const L = run(Tof, 90, { mul }); let hits = 0;
-    for (const f of L) {
-      assert.ok(f.ds >= -1e-9, '倒退了 ' + f.t);
-      if (!f.blind) assert.ok(f.v <= S.C.VMAX + 1e-9);
-      if (f.first && f.t > 1) { hits++; assert.ok(Math.abs(f.rose - f.s) < .3, `第 ${f.t.toFixed(1)} 秒最響一擊時花還差 ${(f.rose - f.s).toFixed(2)} 格`); }
+const LAG = .2;
+test('一格一拍：聽到拍點時格子剛好到位，花在最響一擊到中央，不倒退、不跳格', () => {
+  const g = barGame(), st = S.newState(); let prev = null, beats = 0, hits = 0;
+  for (let t = DT; t < 60 && g.phase === 'play'; t += DT) {
+    g.step(t, {}); const h = t - LAG, b = R.barInfo(h, g); if (!b || h < 1) continue;
+    const blind = R.blindWindows(h, h + 1e-3, g).some(w => h + 1e-4 >= w.from && h < w.to), s0 = st.s;
+    S.barStep(st, b, g.cycle.t0, blind, 17, DT);
+    if (prev) {
+      assert.ok(st.s >= s0 - 1e-9, '倒退 ' + t); assert.ok((st.s - s0) / DT < 3.1, '太快 ' + ((st.s - s0) / DT).toFixed(2));
+      if (b.beat !== prev.beat) { beats++; assert.ok(Math.abs(st.s - Math.round(st.s)) < 1e-6); if (b.beat === 1) { hits++; assert.ok(blind, '花到中央時不是最響一擊'); assert.ok(st.roses.includes(Math.round(st.s))); } }
     }
-    assert.ok(hits >= 5);
-    for (let i = 60; i < L.length; i++) if (L[i].blind && L[i - 6].blind) assert.equal(L[i].ds, 0, '掩護窗裡應該停住');
-  });
-}
-test('一圈裡越捲越快：後段明顯比前段快', () => {
-  const L = run(() => 8, 40).filter(f => !f.blind && f.t > 16 && f.t < 24);
-  const a = L.slice(5, 65), b = L.slice(-60), m = q => q.reduce((s, f) => s + f.v, 0) / q.length;
-  assert.ok(m(b) / m(a) > 1.5, (m(b) / m(a)).toFixed(2));
-});
-test('被追時一直捲、沒有花、不停；甩掉後花會回來', () => {
-  const L = run(() => 3, 40, { hunted: t => t > 10 && t < 25 });
-  for (const f of L) if (f.t > 10.1 && f.t < 24.9) { assert.equal(f.rose, null); assert.ok(f.ds > 0); }
-  assert.ok(L.some(f => f.t > 26 && f.first && Math.abs(f.rose - f.s) < .3));
-});
-test('接真的規則：站著不動跑 60 秒，花每次都準時', () => {
-  const g = R.createLevel({ startZone: 3 }), st = S.newState(); let was = true, hits = 0;
-  g.step(0, { start: true });
-  for (let t = DT; t < 60 && !g.hunted && g.phase === 'play'; t += DT) {
-    g.step(t, {});
-    const c = g.cycle, first = c.blind && !was; was = c.blind;
-    S.step(st, { t, blind: c.blind, blindFrom: c.blindFrom, T: c.T, hunted: false }, DT);
-    if (first && t > 1) { hits++; assert.ok(Math.abs(st.rose - st.s) < .3, `第 ${t.toFixed(1)} 秒差 ${(st.rose - st.s).toFixed(2)} 格`); }
+    prev = b;
   }
-  assert.ok(hits >= 2, '只遇到 ' + hits + ' 次最響一擊');
+  assert.ok(beats > 50 && hits >= 3, beats + ' 拍、' + hits + ' 次');
+});
+test('一格一拍：16、8、4 拍速度一樣，只有花的間隔變；換檔時過去的花和下一朵都不搬家', () => {
+  const st = S.newState(), P = .75, lens = [16, 8, 4, 4, 16]; let from = 0;
+  for (const len of lens) {
+    const before = st.hits && st.hits.slice();
+    for (let i = 0; i < len; i++) for (const frac of [0, .5, .9]) {
+      S.barStep(st, { beat: i + 1, len, start: from * P, period: P, frac }, 0, i === 0, 17, DT);
+      const ahead = st.roses.filter(j => j > st.n);
+      assert.equal(ahead[0], from + len); for (let q = 1; q < ahead.length; q++) assert.equal(ahead[q] - ahead[q - 1], len);
+    }
+    if (before) for (const j of before) if (j >= st.n - 17) assert.ok(st.hits.includes(j));
+    from += len;
+  }
+});
+test('一格一拍：被追每 4 拍也有最響一擊，花照樣在', () => {
+  const g = barGame(); let n = 0, was = false;
+  for (let t = DT; t < 40 && g.phase === 'play'; t += DT) { g.step(t, {}); if (t > 15) g.hunted = true;
+    const b = R.barInfo(t, g); if (g.hunted && b && b.len === 4) { const on = R.blindWindows(t, t + 1e-6, g).some(w => t >= w.from && t < w.to); if (on && !was) { n++; assert.equal(b.beat, 1); } was = on; } }
+  assert.ok(n >= 2, '只有 ' + n + ' 次');
 });

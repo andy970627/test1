@@ -14,14 +14,19 @@
   const TF = window.TroyFeatures = window.TroyFeatures || {};
   const ITEMS = [{ k: 'start', n: '開始' }, { k: 'ops', n: '操作' }, { k: 'set', n: '設定' }];
   if (!window.ODY_SHOW) ITEMS.push({ k: 'dev', n: '工坊' });   // 12/23 展示路線（觀眾）只有前三支；工坊裡有試驗場連結，測試路線才放
-  const SET_IDS = ['oSynthVol', 'oAid', 'oMotion', 'oT'];   // 設定頁搬進來的四項（主檔 label 的 id）
+  const SET_IDS = ['oSynthVol', 'oPrompt', 'oAid', 'oMotion'];   // 設定頁搬進來的幾項（oPrompt 只有 ?pad=1 才有）（主檔 label 的 id）
   const STILL_MS = 5000, OUT_MS = 260;
 
+  // 12/24 火把造型對齊遊戲（使用者選甲「全部對齊」；原型 artifact KyeJft3eqSKGqXKsiTVa4C）：照主檔 flame() 三個尖角火焰的側影，平塗加黑邊，
+  //   選到的火把後面一個硬邊米白圓盤（同 A3HALO），桿、杯、地上光圈改赤陶平塗。火焰擺動的時間與幅度沒動。?ltorch=old 看舊的圓形火焰。
+  const FLAME = '<svg viewBox="0 0 51 73" aria-hidden="true"><path d="M19 5 25.500 21 30 14 35 29 40 23 50 64 37 66.500 29.500 70.500 19 72 0 69Z" fill="#120804" stroke="#120804" stroke-width="5" stroke-linejoin="miter" stroke-miterlimit="9"/><path d="M40 21 49.500 63 36.500 65.500 34.500 38Z" fill="#FFD890"/><path d="M30 12 37 38 37 66 28 70 26 22Z" fill="#D8602A"/><path d="M19 3 28.500 32 28.500 69.500 19 71 1 68Z" fill="#F0A85A"/></svg>';
+  const CUP = '<svg viewBox="0 0 38 20" aria-hidden="true"><path d="M2 2H36L28 18H10Z" fill="#B94F1F" stroke="#120804" stroke-width="3.500"/><path d="M22 3.700H33.300L27 16.300H22Z" fill="#54230E"/></svg>';
+  // 疊放順序：場景（背景、標題、火把、火光）自成一層 z-index:0，裡面的火焰、火杯再怎麼往上疊都出不來；面板 z-index:2 一律在最上面。
   const CSS = `
 .feat-lobby{position:fixed;inset:0;pointer-events:auto;color:#F2ECDD;font:16px/1.6 "Noto Sans TC","PingFang TC",sans-serif;background:#000;overflow:hidden;
  --lb-ink:#F2ECDD;--lb-mute:rgba(242,236,221,.7);--lb-bronze:#C9A55C;--lb-torch:#E8893B;--lb-clay:#B9542A;--lb-stone:#232838;--lb-beat:#6FB3A6}
 .feat-lobby[hidden]{display:none}
-.feat-lobby .lbScene{position:absolute;inset:0;transition:transform 1.6s cubic-bezier(.6,0,.4,1),filter 1.6s}
+.feat-lobby .lbScene{position:absolute;inset:0;z-index:0;transition:transform 1.6s cubic-bezier(.6,0,.4,1),filter 1.6s}
 .feat-lobby.push .lbScene{transform:scale(2.2);filter:brightness(.12)}
 .feat-lobby.gone{opacity:0;transition:opacity .6s}
 .feat-lobby .lbBg{position:absolute;inset:0;background:#0E1322}
@@ -53,7 +58,7 @@
 .feat-lobby kbd{display:inline-block;min-width:1.9em;padding:0 .45em;margin:0 .15em;font:500 .9em/1.6 inherit;color:var(--lb-ink);background:var(--lb-stone);border:1px solid var(--lb-bronze);border-bottom-width:2px;border-radius:2px;text-align:center}
 .feat-lobby .lbSkip{position:absolute;right:12px;bottom:12px;font-size:13px;background:rgba(18,22,36,.85);border:1px solid rgba(242,236,221,.3);border-radius:3px;padding:6px 10px;cursor:pointer;color:var(--lb-ink);box-shadow:none}
 .feat-lobby .lbSkip[hidden]{display:none}
-.feat-lobby .lbPanel{position:absolute;left:4%;top:50%;transform:translateY(-50%);width:min(440px,92vw);max-height:84vh;overflow:auto;background:rgba(18,22,36,.94);border:1px solid rgba(201,165,92,.5);border-radius:6px;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.6);text-align:left}
+.feat-lobby .lbPanel{position:absolute;z-index:2;left:4%;top:50%;transform:translateY(-50%);width:min(440px,92vw);max-height:84vh;overflow:auto;background:rgba(18,22,36,.94);border:1px solid rgba(201,165,92,.5);border-radius:6px;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.6);text-align:left}
 .feat-lobby .lbPanel[hidden]{display:none}
 .feat-lobby .lbPanel.wide{width:min(720px,92vw)}
 .feat-lobby .lbPanel h2{font:900 26px/1.2 "Noto Serif TC",serif;margin:0 0 4px;color:var(--lb-ink);text-shadow:none}
@@ -69,6 +74,14 @@
 .feat-lobby .lbClose{margin-top:16px;background:var(--lb-clay);border:0;padding:10px 18px;border-radius:3px;cursor:pointer;font-weight:700;color:var(--lb-ink);box-shadow:none}
 .feat-lobby .tag{display:inline-block;font:400 12px/1.6 "Noto Sans TC",sans-serif;border:1px solid var(--lb-torch);color:var(--lb-torch);border-radius:3px;padding:0 6px;margin-left:6px;vertical-align:middle}
 .feat-lobby .lbDev #opts{display:grid;gap:8px;color:var(--lb-ink)}
+.feat-lobby.t3 .flame{width:36px;height:46px;background:none;border-radius:0;margin-bottom:-7px;position:relative;z-index:1}
+.feat-lobby.t3 .flame svg{display:block;width:100%;height:100%;overflow:visible}
+.feat-lobby.t3 .torch .glow{top:-74px;width:124px;height:124px;background:#E6DCC4;transform:scale(.4);transition:opacity .12s,transform .25s}
+.feat-lobby.t3 .torch.on .glow{transform:none}
+.feat-lobby.t3 .torch .cup{width:38px;height:20px;background:none;clip-path:none;position:relative;z-index:1}
+.feat-lobby.t3 .torch .cup svg{display:block;width:100%;height:100%;overflow:visible}
+.feat-lobby.t3 .torch .pole{width:15px;margin-top:-2px;border-radius:0;background:linear-gradient(90deg,#B94F1F 58%,#54230E 58%);border:3px solid #120804;box-sizing:border-box}
+.feat-lobby.t3 .torch .pool{background:#B94F1F;height:22px;width:170px;bottom:-30px}
 @media (max-width:700px){.feat-lobby .lbTorches{left:4%;right:4%;bottom:20%}.feat-lobby .torch .pole{height:16vh}}
 @media (prefers-reduced-motion:reduce){.feat-lobby *{animation:none!important;transition:none!important}}
 `;
@@ -83,7 +96,8 @@
 
       const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
       const root = host.layer; root.hidden = true;
-      const base = 'media/lobby/';
+      const t3 = q.get('ltorch') !== 'old'; root.classList.toggle('t3', t3);
+      const base = 'media/lobby/', CAP = host.query.get('keycap') === '1';   // 12/26 按鍵提示統一
       root.innerHTML = `<div class="lbScene">
   <div class="lbBg"><video class="lbFly" muted playsinline preload="none"></video><img class="hold" alt=""></div>
   <div class="lbShade"></div>
@@ -92,7 +106,7 @@
   <p class="lbFoot"><kbd>←</kbd><kbd>→</kbd> 換火把　<kbd>Enter</kbd> 確定　戴上耳機效果最好</p>
 </div>
 <div class="lbPanel" role="dialog" aria-modal="false" hidden></div>
-<button type="button" class="lbSkip">跳過運鏡</button>`;
+<button type="button" class="lbSkip">${CAP ? '略過' : '跳過'}運鏡</button>`;
       const $ = s => root.querySelector(s);
       const bg = $('.lbBg'), fly = $('.lbFly'), hold = $('.hold'), skip = $('.lbSkip'), panel = $('.lbPanel'), box = $('.lbTorches');
       hold.src = base + 'fly-last.jpg';
@@ -113,7 +127,7 @@
         const p = fly.play(); if (p && p.catch) p.catch(endFly);
       };
 
-      box.innerHTML = ITEMS.map((it, i) => `<button type="button" class="torch${i ? '' : ' on'}" role="menuitem" data-i="${i}"><span class="glow"></span><span class="flame"></span><span class="cup"></span><span class="pole"></span><span class="pool"></span><b>${it.n}</b></button>`).join('');
+      box.innerHTML = ITEMS.map((it, i) => `<button type="button" class="torch${i ? '' : ' on'}" role="menuitem" data-i="${i}"><span class="glow"></span><span class="flame">${t3 ? FLAME : ''}</span><span class="cup">${t3 ? CUP : ''}</span><span class="pole"></span><span class="pool"></span><b>${it.n}</b></button>`).join('');
       const ts = [...box.children]; let cur = 0, busy = false, moved = [];
       const sel = i => { cur = (i + ts.length) % ts.length; ts.forEach((t, j) => t.classList.toggle('on', j === cur)); try { ts[cur].focus({ preventScroll: true }); } catch (e) {} };
 
@@ -132,15 +146,15 @@
           h.textContent = '操作'; sub.textContent = '要鍵盤和滑鼠，戴耳機效果最好。';
           const keys = intro.querySelector('dl.keys'); if (keys) body.appendChild(keys.cloneNode(true));
         } else if (k === 'set') {
-          h.textContent = '設定'; sub.textContent = '只留玩家會用到的。'; body.className = 'lbSet';
+          h.textContent = '設定'; sub.textContent = ''; body.className = 'lbSet';
           const dev = host.$('telBox') && host.$('telBox').querySelector('.mrow'); if (dev && !host.$('telBox').hidden) borrow(dev, body);
           for (const id of SET_IDS) { const el = host.$(id); borrow(el && el.closest('label'), body); }
-          const note = document.createElement('p'); note.className = 'note'; note.textContent = '音量、視覺輔助馬上生效；難度從下一局開始套用。'; body.appendChild(note);
+          const note = document.createElement('p'); note.className = 'note'; note.textContent = '改了馬上生效。'; body.appendChild(note);
         } else {
           h.innerHTML = '工坊<span class="tag">開發用</span>'; sub.textContent = '試驗場和除錯工具都收在這裡，評審不會看到。'; body.className = 'lbDev';
           borrow(host.$('opts'), body);
         }
-        const c = document.createElement('button'); c.type = 'button'; c.className = 'lbClose'; c.textContent = '關閉（Esc）'; c.onclick = closeP; panel.appendChild(c);
+        const c = document.createElement('button'); c.type = 'button'; c.className = 'lbClose'; c.innerHTML = CAP ? '<kbd>Esc</kbd> 關閉' : '關閉（Esc）'; c.onclick = closeP; panel.appendChild(c);
         panel.hidden = false;
       };
 
@@ -162,7 +176,16 @@
       };
       const hide = () => { closeP(); root.hidden = true; stopStills(); try { fly.pause(); } catch (e) {} };
 
-      ts.forEach((t, i) => { t.addEventListener('mouseenter', () => { if (!busy) sel(i); }); t.addEventListener('click', () => { if (!busy) open(i); }); });
+      // 展場：滑鼠在火把上真的移了一小段才跟著選（回到大廳時游標剛好停在某支火把上，不能替下一位選走）；其他版本照舊，一移進去就選
+      let clicked = false, slid = 0; const booth = /^1$|\bnext\b/.test(host.query.get('booth') || '');
+      ts.forEach((t, i) => {
+        t.addEventListener('mouseenter', () => { slid = 0; if (!booth && !busy) sel(i); });
+        if (booth) t.addEventListener('mousemove', e => { slid += Math.abs(e.movementX) + Math.abs(e.movementY); if (!busy && i !== cur && slid > 8) sel(i); });
+        t.addEventListener('click', () => { if (busy) return; if (booth && !clicked && i > 0) { sel(0); return; } open(i); });   // 展場：開頁後的第一下是用來打開聲音的，點到操作、設定不打開
+      });
+      root.addEventListener('click', () => { clicked = true; });
+      window.addEventListener('keydown', e => { if (e.isTrusted) clicked = true; }, true);   // 按過鍵盤或開過局，聲音已經開了
+      TF.lobby.home = () => { if (!root.hidden && !busy && cur) sel(0); };   // 展場換人：選回「開始」
       window.addEventListener('keydown', e => {
         if (root.hidden) return;
         if (panel.contains(e.target) && !['Escape'].includes(e.key)) { e.stopImmediatePropagation(); return; }   // 面板裡的選單照常用，但不讓主檔接到
@@ -178,7 +201,7 @@
       if (!intro.hidden) show();
       return {
         menu() { show(); },                                  // 回到開場（暫停「回到大廳」、失敗、過關）
-        start() { if (!root.hidden && !busy) hide(); },      // 有別的路開了局（例如網址直接開局）就收掉
+        start() { clicked = true; if (!root.hidden && !busy) hide(); },      // 有別的路開了局（例如網址直接開局）就收掉
       };
     },
   };

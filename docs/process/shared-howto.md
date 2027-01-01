@@ -47,8 +47,14 @@
 | `sig=new` | 在非陶瓶畫美術也開新燈號 | — |
 | `chasefov=88` | 被追時視野從 72 度平滑拉寬到這個數字（約 0.7 秒），甩掉後約 1.4 秒收回（使用者 12/22 選鏡頭 A1，試玩用；可試 85～90，上限 100）。減少動態開著不拉寬 | 關（`0` 或不帶） |
 | `contact=off` | 關掉貼身例外，回到衛兵可以穿過去的舊版。整關預設是 `mix`（使用者 12/22 選丙）：碰到衛兵 0.75 公尺內正面被抓、背後被追，走到他正面 2 公尺內直接被追，大衝撞到人就停。`fail` 一律被抓、`hunt` 一律被追；`contactr=`、`facer=` 調兩個圈的公尺數。 | 開（`mix`） |
+| `sync=old`／`sync=show` | 節奏對準（1/1）。預設：畫面上的拍點提示（圈、回紋帶、火把、推門字）照「玩家聽到的時間」走。`old` 退回照排定時間走（圈會比聽到的鼓早一段輸出延遲）；`show` 在右下角寫聲音延遲、校準值、上次踩歪早或晚幾毫秒，試玩用 |
+| `tips=all` | 叫回各遊戲共通操作的提示（滑鼠轉頭、往左右移動）。預設不主動提示（使用者 1/1），暫停頁與大廳的按鍵表照列；鍵盤版左下角留一行「A S 側移」（不是常見的 A、D，使用者 1/1 選） |
+| `callag=250` | 校準時假裝聲音晚 250 毫秒（只影響校準的敲擊），看延遲太大的提醒 |
+| `moon=1` | 叫回天空的月亮（預設不顯示，使用者 1/1：風格和整體差太多） |
 | `alertdir=arc` | 方向提示用舊的方向弧（12/22 起預設是畫面兩側紅色漸層）；`alertdir=0` 整個關掉 | 不帶＝兩側漸層 |
 | `etip=old` | 互動提示切回舊的固定位置。12/23 起預設是 E 鍵貼在物件旁、句子只在底部（`feat-etip.js`）。背後放倒的鍵平常半透明、最響一擊時變亮（使用者 12/23 選）；`etipkill=on` 一直亮著、`etipkill=beat` 只在最響一擊時出現 | 新版 |
+| `nav=patrol` | 衛兵繞路退回 12/24 報告定版：巡邏、查看、走回會繞，追殺和搜索走直線（會頂牆）。不帶＝追殺和搜索也會繞、繞路時慢四分之一；`hunt` 追殺繞路也全速；`old` 全部不繞 | 追殺也會繞 |
+| `sv=0` | 關掉格子傳聲（聲音沿地面格線傳出去）。`sv=` 加字母任選：a 聲線、b 格子傳聲、c 格線往衛兵靠、d 疑心圈、e 最後聲音記號，例 `sv=bde` | 只開 b |
 | `motion=reduce` | 減少動態：邊緣不跟拍、紅暈不呼吸、火光不抖、刀刃不閃 | 跟系統設定 |
 | `motion=full` | 強制完整動態（網址優先於設定頁） | — |
 | `ui=0` | 關新介面（不載 `fonts-ui2.css`、不加 ui2／palA 樣式） | 新介面開 |
@@ -82,9 +88,16 @@
 | `nolock=1` | 不呼叫 `requestPointerLock`，不鎖滑鼠 |
 | `report=1` | 試玩紀錄：按 B 標問題、自動數值與錄影、一鍵匯出（`feat-report.js`）。暫停畫面另有「試看試聽素材」（`feat-review.js`，12/22）：播宣傳片、新舊聲音對照，寫的回饋進同一份紀錄。**加素材**：檔案放 `troy-prologue/media/review/`（影片壓成 720p、faststart，單檔 8 MB 內），在 `feat-review.js` 的 `ITEMS` 加一筆；`review=0` 只關這顆 |
 | `clean=1` | 不讀也不寫首頁存檔、相位條與數據摘要關、不掛說明欄 |
-| `lab=…` | 試驗場：`belly`（腹中）、`horse`、`run`、`crouch`、`listen`、`hunt`、`check`、`walk`（配 `step=glide｜stride｜manual`）、`drive`、`flash`、`backstab`、`beatkey`、`gate`（12/08 城門三擊落閂，配 `map=final&art=3`）。12/14 起全部試驗場都配 `map=final&art=3`：`hunt`、`check`、`walk`、`backstab`、`beatkey` 在正式地圖搬到第 3 區神殿廣場（主角衛兵 g3b），舊地圖照舊 |
+| `lab=…` | 試驗場：`belly`（腹中）、`horse`、`run`、`crouch`、`listen`、`hunt`、`check`、`walk`（配 `step=glide｜stride｜manual`）、`drive`、`flash`、`backstab`、`beatkey`、`gate`（12/08 城門三擊落閂，配 `map=final&art=3`）、`illu`（12/28 無限錯覺，配 `illu=1～4`，1/1 加 `illu=6` 小節制、`illu=7` 回到你的速度；整關也吃 `illu=`，不寫＝7）。12/14 起全部試驗場都配 `map=final&art=3`：`hunt`、`check`、`walk`、`backstab`、`beatkey` 在正式地圖搬到第 3 區神殿廣場（主角衛兵 g3b），舊地圖照舊 |
 | `gate=hits`／`gate=hold` | 城門玩法：`hits` 三擊落閂（整關都換）；`?lab=gate` 預設 hits，加 `gate=hold` 對照現行按住推（12/08） |
 | `hear=1～3` | 衛兵腳步聲加亮加大（1 小、2 中、3 大），遊戲中按 0～3 換檔；0 是 12/22 以前的聲音；沒帶＝中（使用者 12/23 選定，`feat-hear.js`） |
+| `shortdrum=1` | 鼓聲改成先錄短音再播（修玩約一分鐘後的畫面停頓），遊戲中按 G 切換新舊；沒帶＝舊做法，等使用者聽過再決定（12/23，`feat-shortdrum.js`） |
+| `read=1` | 提示字放大＋停久一點＋「正面容易被發現」小圖；單項用 `bigtext`、`hold`、`front`＝0 或 1 蓋過（例 `read=1&front=0`）。沒帶＝照舊（12/24，`feat-read.js`、`feat-front.js`） |
+| `startfar=1` | 第 2、6 區起點旁的衛兵提早折返，站著看字不會被抓；沒帶＝照舊，等使用者試過再決定（12/25，`feat-startfar.js`） |
+| `pack=expo` | 班展版（12月27～29日，固定連結 `expo.html`）：全部融合＋`read=1`、`newbie=1`、`startfar=1`、`pad=1`、`booth=1`。內容寫在 `feat-pack.js` 的 `EXPO`；檢查用 `tools/expo-check.mjs`，整關檢查加 `--query idle=0` |
+| `pad=1` | 手把；提示照最後用的裝置換鍵名，`prompt=pad`／`prompt=kbd` 直接指定；`padbeat=1` 最響一擊時震動（12/25，預設關） |
+| `keycap=1` | 按鍵提示統一成鍵帽、「跟著他敲」收 D F（12/26，班展版內開） |
+| `booth=1` | 展場模式：`idle=秒數` 沒人動多久後倒數 10 秒回大廳（預設 60，0＝不回去） |
 | `startZone=N` | 從第 N 段開始 |
 | `level=local` | 玩關卡編輯器存在本機的關卡 |
 | `moves=0` | 退回報告版（關搭配動作）；`drums=old` 用舊鼓聲；`drive=0` 關越來越急的層 |

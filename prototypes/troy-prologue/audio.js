@@ -95,10 +95,25 @@
     BELL_SIGMA: 0.22,  // 鐘形曲線寬度（備援；x 為 0..1）
     MIN_GAIN: 0.02,    // 低於這個增益的拍不排（備援）
     RHYTHM_GAIN: 1.0,  // 節奏匯流排固定增益：不隨 p 變，假驟降交接才無縫
+    // 12/23 鼓聲短音（?shortdrum=1，遊戲中按 G 切換新舊；預設 0＝照舊每聲現場合成）：1＝四種打擊先錄成短音再播，一聲只用 2 個音訊節點（現場合成要 5～12 個），
+    // 免得瀏覽器約一分鐘後一次清掉幾萬個用完的節點、畫面停住。音量、音高範圍、拍點都不變；悶聲、屏息、躲、方向在 playHit 之後的匯流排上，照舊。
+    DRUM_BANK: 0,
+    // 12/25 低沉鼓聲試玩版（?drum=1～4，遊戲中按 G 換；預設 0＝現在的鼓）：老師 12/24 說鼓像日本小鼓、預期低沉的咚咚聲。
+    // 只換 playHit 的音色與最響一擊的音高；拍點、每拍音量比例、判定都不動。1 大皮鼓、2 遠處祭鼓、3 木身鼓、4 放大的框鼓，數值在 DRUM_VOICES。
+    DRUM_VOICE: 0,
+    LYRE_SHORT_MUL: 2.5, AULOS_MUL: 0.8,   // 兩種替代的音量倍數（離線量，響度對齊現在的撥弦）
+    LYRE_VOICE: 0,             // 撥弦替代（?lyre=1、2，遊戲中按 L 換；預設 0＝現在的長餘韻撥弦）：1 短而低的里拉、2 雙管（兩支管子一起吹的木管）
+    DRUM_BANK_VARIANTS: 6,     // 每種鼓、每一級音量錄幾份（音高平均分布在 ±TIMBRE_JITTER 裡，不連續播同一份）
+    DRUM_BANK_LEVELS: 7,       // 音量分幾級，每級差一半（6 dB）：衰減用指數曲線，小聲的尾音相對較長，只錄一份再縮小會變短促
     TIMBRE_JITTER: 0.03, // 每拍音色抖動：所有頻率 ×(1 ± 3%)；音量不抖，實際響度 ∝ 規則 gain
     GATE_FLOOR: 0.03,  // 盲區時節奏匯流排殘留增益
     GATE_FALL: 0.08,   // 進盲區前的下滑時間（秒）
     GATE_RISE: 0.12,   // 出盲區後的回升時間（秒）
+    // 12/28 無限錯覺試驗場的穩鼓（規則 T.STEADY_MODE，預設關）：拍點全部從規則 steadyBeats 拿，這裡只管聲音長什麼樣；之後要換外部鼓檔，換掉 steadyHit 就好
+    STEADY_GAIN: 0.55,        // 一般的一拍【假設，聲音串再調】
+    STEADY_STRONG: 0.75,      // 和低鼓同時落下的那一拍【假設】
+    STEADY_X: 0.2,            // 音色位置：低鼓為主、帶一點框鼓（筆電喇叭聽得到）
+    STEADY_FAST_MUL: 0.5,     // 穩鼓開著時，加速的那組鼓乘多少（讓兩條聽得出是兩條）【假設】
     LOOKAHEAD: 0.5,    // 預先排程長度（秒）：主執行緒每幀卡到約 0.4 秒也不丟拍
     CATCHUP_MAX: 4,    // 落後超過這麼多秒（分頁休眠）就不回頭掃，直接從現在接上
     TICK_MS: 25,       // 補排程間隔
@@ -609,6 +624,7 @@
     return { interval: iv, bpm: tp.bpm, src: tp.src, countIn: cs, beats: ts, end: at + (ci + n) * iv };
   }
 
+  var drumBanks = {};                    // 鼓聲短音（DRUM_BANK）：同一取樣率、同一組設定共用一份，重來不必重錄
   var liveApi = null;                    // 最近建立、還沒 dispose 的聲音層：給全域 RissetAudio.calibClicks 用
 
   // 總輸出柔性限制器的曲線：|x| ≤ knee 線性；以上 knee + (ceil − knee)·tanh((|x| − knee)/(ceil − knee))，斜率在膝點連續（= 1），越來越接近天花板
@@ -824,6 +840,7 @@
 
     // ---------- 合成小工具 ----------
     var collect = null;                  // 不是 null 時，tone／noise 建出的音源都記進來（一拍可以整個取消）
+    var syn = ctx;                       // tone／noise 把節點建在哪個聲音環境：平常是遊戲的 ctx，錄短音時暫時換成離線的
     var jit = 1;                         // 音色抖動：playHit 期間所有 tone／noise 的頻率乘這個值（A3：抖音色不抖音量）
     function env(param, t, peak, att, dec) {
       param.setValueAtTime(0.0001, t);
@@ -831,7 +848,7 @@
       param.exponentialRampToValueAtTime(0.0001, t + att + dec);
     }
     function tone(dest, t, type, f1, f2, glide, peak, att, dec) {
-      var o = ctx.createOscillator(), g = ctx.createGain();
+      var o = syn.createOscillator(), g = syn.createGain();
       g.gain.value = 0;                  // 11/24：起音前是 0（預設 1）。起音時間不在整數樣本上時，音源會先出一個樣本、增益事件晚一個樣本才生效，漏出單一樣本尖峰（離線渲染量到 −3 dB）
       o.type = type; o.frequency.setValueAtTime(f1 * jit, t);
       if (f2 && f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2 * jit, t + glide);
@@ -841,7 +858,7 @@
       return o;
     }
     function noise(dest, t, ftype, freq, q, peak, att, dec, rate) {
-      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      var s = syn.createBufferSource(), f = syn.createBiquadFilter(), g = syn.createGain();
       s.buffer = noiseBuf; s.loop = true; if (rate) s.playbackRate.value = rate;
       g.gain.value = 0;                  // 同 tone：起音前是 0，不漏單一樣本尖峰（金屬的 5200 Hz 高通雜訊最明顯）
       f.type = ftype; f.frequency.setValueAtTime(freq * jit, t); f.Q.value = q;
@@ -875,18 +892,108 @@
       }
     ];
     var INST_NAME = ['低鼓', '框鼓', '手拍', '金屬'];
+    // ---------- 低沉鼓聲試玩版（DRUM_VOICE 1～4）----------
+    // 每一版都是「同一面鼓」打三個位置：中央（代替低鼓）、一般（代替框鼓，平常聽到的幾乎都是它）、鼓邊（代替手拍）；金屬照舊。
+    // f＝[起始, 落到] 的基頻；partials＝鼓皮的泛音 [倍率, 音量, 長度]，倍率取圓形鼓皮的 1.594、2.136、2.653（不成整數倍，才像皮不像弦）。
+    // 筆電喇叭放不太出 150 Hz 以下，靠 110～300 Hz 的泛音撐住「咚」；hit＝打下去那一下的雜訊 [濾波, 頻率, Q, 音量, 長度]。
+    // gain＝把整段響度對齊現在的鼓（tools/listen/low-drum-compare.mjs 量），換版時不會因為比較大聲而覺得比較好聽。
+    // cover＝最響一擊自己的「咚」與餘韻往下移幾倍（警戒時的輕版不移：那時 200～600 Hz 要讓給要跟的低音拍）。
+    var DRUM_VOICES = [null,
+      { name: '大皮鼓', gain: 0.95, cover: 0.55, sec: [0.7, 0.55, 0.35, 0.4], hits: [
+        { f: [74, 56], glide: 0.1, amp: 0.5, att: 0.003, dec: 0.5, partials: [[1.594, 0.6, 0.32], [2.136, 0.3, 0.2], [2.653, 0.12, 0.12]], hit: [['lowpass', 300, 0.7, 0.6, 0.05]] },
+        { f: [86, 66], glide: 0.09, amp: 0.42, att: 0.003, dec: 0.36, partials: [[1.594, 0.7, 0.27], [2.136, 0.3, 0.17]], hit: [['lowpass', 210, 0.7, 0.75, 0.05], ['bandpass', 460, 1, 0.08, 0.02]] },
+        { f: [104, 88], glide: 0.06, amp: 0.3, att: 0.002, dec: 0.18, partials: [[1.594, 0.5, 0.14], [2.136, 0.3, 0.1], [2.653, 0.16, 0.07]], hit: [['bandpass', 480, 1, 0.45, 0.035]] }] },
+      { name: '遠處祭鼓', gain: 1.12, cover: 0.5, sec: [0.85, 0.7, 0.45, 0.4], hits: [
+        { f: [68, 54], glide: 0.14, amp: 0.45, att: 0.006, dec: 0.62, partials: [[1.594, 0.42, 0.4], [2.136, 0.4, 0.3], [2.653, 0.28, 0.22]], hit: [['lowpass', 300, 0.7, 0.5, 0.08], ['bandpass', 240, 0.8, 0.14, 0.45]] },
+        { f: [78, 62], glide: 0.12, amp: 0.38, att: 0.005, dec: 0.46, partials: [[1.594, 0.56, 0.34], [2.136, 0.44, 0.24], [2.653, 0.26, 0.16]], hit: [['lowpass', 340, 0.7, 0.55, 0.07], ['bandpass', 260, 0.8, 0.14, 0.36]] },
+        { f: [94, 80], glide: 0.08, amp: 0.28, att: 0.004, dec: 0.22, partials: [[1.594, 0.4, 0.18], [2.136, 0.4, 0.14], [2.653, 0.3, 0.11]], hit: [['lowpass', 420, 0.7, 0.5, 0.06]] }] },
+      { name: '木身鼓', gain: 1.07, cover: 0.6, sec: [0.55, 0.4, 0.3, 0.4], hits: [
+        { f: [82, 64], glide: 0.07, amp: 0.45, att: 0.002, dec: 0.36, partials: [[1.8, 0.62, 0.17], [2.6, 0.2, 0.1]], hit: [['bandpass', 230, 2, 0.9, 0.06]] },
+        { f: [94, 76], glide: 0.06, amp: 0.38, att: 0.002, dec: 0.25, partials: [[1.8, 0.66, 0.14], [2.6, 0.22, 0.09]], hit: [['bandpass', 260, 2, 1, 0.05]] },
+        { f: [112, 98], glide: 0.04, amp: 0.28, att: 0.002, dec: 0.14, partials: [[1.8, 0.5, 0.1], [2.6, 0.22, 0.06]], hit: [['bandpass', 380, 1.8, 0.8, 0.035]] }] },
+      { name: '放大的框鼓', gain: 1.1, cover: 0.65, sec: [0.65, 0.45, 0.3, 0.4], hits: [
+        { f: [98, 72], glide: 0.14, amp: 0.5, att: 0.002, dec: 0.4, partials: [[1.594, 0.42, 0.24], [2.136, 0.1, 0.14]], hit: [['bandpass', 340, 1, 0.55, 0.05]] },
+        { f: [118, 88], glide: 0.12, amp: 0.46, att: 0.002, dec: 0.3, partials: [[1.594, 0.46, 0.2], [2.136, 0.1, 0.12]], hit: [['bandpass', 420, 1.1, 0.6, 0.05]] },
+        { f: [138, 114], glide: 0.08, amp: 0.32, att: 0.002, dec: 0.17, partials: [[1.594, 0.38, 0.11], [2.136, 0.22, 0.08]], hit: [['bandpass', 640, 1.1, 0.7, 0.045]] }] }
+    ];
+    function drumVoice() { return DRUM_VOICES[C.DRUM_VOICE | 0] || null; }   // 不在表上＝現在的鼓；即時讀，遊戲中改常數下一批拍就換
+    function strike(i, d, t, g) {         // 打一聲：沒選試玩版或是金屬，就照原本的四種打擊
+      var v = drumVoice(), h = v && v.hits[i];
+      if (!h) { INST[i](d, t, g); return; }
+      g *= v.gain;
+      tone(d, t, 'sine', h.f[0], h.f[1], h.glide, h.amp * g, h.att, h.dec);
+      h.partials.forEach(function (q) { tone(d, t, 'sine', h.f[0] * q[0], h.f[1] * q[0], h.glide, q[1] * g, h.att, q[2]); });
+      h.hit.forEach(function (n) { noise(d, t, n[0], n[1], n[2], n[3] * g, h.att, n[4]); });
+    }
+    // ---------- 鼓聲短音（DRUM_BANK）----------
+    // 用上面同一份 INST 在離線環境錄，所以改了鼓的合成參數，短音會跟著變。每一份變化錄成一條長緩衝，各鼓各級音量排在固定位置，播的時候只取那一段。
+    // 還沒錄好、環境不支援離線算圖、或指定了音高倍數 pm 時，playHit 退回現場合成。
+    // 要換成外部錄音：把 bank.bufs 換成同樣排法的音檔即可，拍點仍由排程給的 t 決定。
+    var BANK_SEC = [0.75, 0.35, 0.2, 0.4];         // 各鼓一格多長（秒），要比上面的尾音長
+    function drumBank() {
+      var OAC = typeof OfflineAudioContext !== 'undefined' ? OfflineAudioContext : null;
+      if (!OAC) return null;
+      var dv = drumVoice(), sec = dv ? dv.sec : BANK_SEC, nV = Math.max(1, C.DRUM_BANK_VARIANTS | 0), nL = Math.max(1, C.DRUM_BANK_LEVELS | 0), id = [sr, nV, nL, C.TIMBRE_JITTER, dv ? dv.name : ''].join('/');
+      if (drumBanks[id]) return drumBanks[id];
+      var at = [], len = 0, i, l;                  // at[鼓][級]＝那一格從第幾個樣本開始
+      for (i = 0; i < INST.length; i++) { at[i] = []; for (l = 0; l < nL; l++) { at[i][l] = len; len += Math.ceil(sec[i] * sr); } }
+      var b = drumBanks[id] = { bufs: [], at: at, sec: sec, levels: nL, last: [-1, -1, -1, -1], ready: null };
+      function record(v) {
+        var off = new OAC(1, len, sr), keep = collect, cur = C.DRUM_VOICE;
+        C.DRUM_VOICE = dv ? DRUM_VOICES.indexOf(dv) : 0;   // 錄到一半換版時，這一份仍錄原本那版
+        syn = off; collect = null; jit = 1 + (nV > 1 ? v / (nV - 1) * 2 - 1 : 0) * C.TIMBRE_JITTER;
+        try { for (var i = 0; i < INST.length; i++) for (var l = 0; l < nL; l++) strike(i, off.destination, at[i][l] / sr, Math.pow(2, -l)); }
+        finally { C.DRUM_VOICE = cur; syn = ctx; collect = keep; jit = 1; }
+        return off.startRendering().then(function (buf) { b.bufs.push(buf); if (v + 1 < nV) return record(v + 1); });
+      }
+      b.ready = record(0).then(function () { return true; }, function (e) { b.bufs = []; if (typeof console !== 'undefined') console.warn('鼓聲短音錄製失敗，照舊現場合成', e); return false; });
+      return b;
+    }
+    function playShort(b, i, dest, t, g) {
+      var l = clamp(Math.round(-Math.log(g) / Math.LN2), 0, b.levels - 1), n = b.bufs.length, v = Math.floor(Math.random() * n);
+      if (v === b.last[i] && n > 1) v = (v + 1 + Math.floor(Math.random() * (n - 1))) % n;   // 同一份不連著播，免得聽起來死板
+      b.last[i] = v;
+      var s = ctx.createBufferSource(), a = ctx.createGain();
+      s.buffer = b.bufs[v]; a.gain.value = g * Math.pow(2, l);
+      s.connect(a); a.connect(dest); s.start(t, b.at[i][l] / sr, b.sec[i]);
+      if (collect) collect.push(s);
+    }
+    if (C.DRUM_BANK) drumBank();                   // 一開始就錄，不等第一聲
     function playHit(dest, x, t, g, pm) {          // pm：音高倍數（U2／U3 試聽用；沒給＝1）
       var pos = clamp(x, 0, 1) * 4 - 0.5;           // 0..3 之間線性交叉
       var i0 = clamp(Math.floor(pos), 0, 3), i1 = clamp(i0 + 1, 0, 3), w = clamp(pos - i0, 0, 1);
       if (pos < 0) { i0 = i1 = 0; w = 0; }
+      var bank = C.DRUM_BANK && !pm && g > 0 ? drumBank() : null;
+      if (bank && bank.bufs.length === Math.max(1, C.DRUM_BANK_VARIANTS | 0)) {
+        if (1 - w > 0.05) playShort(bank, i0, dest, t, g * (1 - w));
+        if (w > 0.05 && i1 !== i0) playShort(bank, i1, dest, t, g * w);
+        return;
+      }
       jit = 1 + (Math.random() * 2 - 1) * C.TIMBRE_JITTER;    // 只抖音色（頻率），音量照 g
       if (pm) jit *= pm;
-      if (1 - w > 0.05) INST[i0](dest, t, g * (1 - w));
-      if (w > 0.05 && i1 !== i0) INST[i1](dest, t, g * w);
+      if (1 - w > 0.05) strike(i0, dest, t, g * (1 - w));
+      if (w > 0.05 && i1 !== i0) strike(i1, dest, t, g * w);
       jit = 1;
     }
 
     var bassPending = [];                 // 已排程、還沒響的低音拍（重新對齊時取消舊網格）
+    // ---------- 12/28 穩鼓（規則 STEADY_MODE；無限錯覺試驗場） ----------
+    var steadyBus = ctx.createGain(); steadyBus.gain.value = 0; steadyBus.connect(master);
+    var steadyIs = false, steadyLast = -1e9;
+    function steadyOn() { var K = lastState && lastState.T; return !!(K && K.STEADY_MODE === true); }
+    function barOn() { var K = lastState && lastState.T; return !!(K && K.BAR_MODE === true); }   // 1/1 小節制
+    function steadyHit(t, strong) { playHit(steadyBus, C.STEADY_X, t, strong ? C.STEADY_STRONG : C.STEADY_GAIN); }
+    function scheduleSteady(end, now) {   // 不經過最響一擊的讓開、屏息退後與躲藏悶住：任何時候都要聽得到
+      var on = steadyOn() && !mute.rhythm;
+      if (on !== steadyIs) { steadyIs = on; steadyBus.gain.cancelScheduledValues(now); steadyBus.gain.setTargetAtTime(on ? 1 : 0, now, 0.02); }
+      if (!on) return;
+      var Rr = getRules(); if (!Rr || typeof Rr.steadyBeats !== 'function') return;
+      Rr.steadyBeats(now + 0.004, end, lastState).forEach(function (b) {
+        if (b.t <= steadyLast + 0.05) return;
+        steadyLast = b.t; steadyHit(b.t, b.strong);
+        if (log) log.push({ type: 'steady', t: b.t, strong: b.strong });
+      });
+    }
     function bassHit(t, k) {              // 極慢重低音：深鼓 + 一聲低吟般的嗡；k＝音量倍數（新訊號強調用，預設 1）
       var d = ctx.createGain(); d.gain.value = k > 0 ? k : 1; d.connect(bassBus);
       bassPending.push({ t: t, out: d });
@@ -1053,7 +1160,26 @@
       ksCache[midi] = { buf: b, rate: f * (N + 0.5) / sr };
       return ksCache[midi];
     }
+    // 撥弦替代（LYRE_VOICE）：音高順序與時間照原本，只換樂器。1＝低八度、0.55 秒就收、悶一點的里拉（不拖尾，避免像日本的琴）；2＝雙管：兩支略走音的木管加一條低的持續音
+    function lyreShort(dest, t, midi, vel) {
+      var k = ksBuffer(midi - 12), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = k.buf; s.playbackRate.value = k.rate; f.type = 'lowpass'; f.frequency.value = 1500; f.Q.value = 0.7;
+      g.gain.setValueAtTime(vel * C.LYRE_SHORT_MUL, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + 0.6);
+    }
+    function aulos(dest, t, midi, vel) {
+      var f = ctx.createBiquadFilter(), g = ctx.createGain(), hz = midiHz(midi - 12), v = vel * C.AULOS_MUL;
+      f.type = 'bandpass'; f.frequency.value = 780; f.Q.value = 0.9;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.03); g.gain.setValueAtTime(v, t + 0.22); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      [[hz, 1], [hz * 1.006, 0.8], [midiHz(50), 0.35]].forEach(function (q) {
+        var o = ctx.createOscillator(), a = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = q[0]; a.gain.value = q[1];
+        o.connect(a); a.connect(f); o.start(t); o.stop(t + 0.55);
+      });
+      f.connect(g); g.connect(dest);
+    }
     function lyre(dest, t, midi, vel) {
+      if (C.LYRE_VOICE === 1) return lyreShort(dest, t, midi, vel);
+      if (C.LYRE_VOICE === 2) return aulos(dest, t, midi, vel);
       var k = ksBuffer(midi), s = ctx.createBufferSource(), g = ctx.createGain();
       s.buffer = k.buf; s.playbackRate.value = k.rate; g.gain.value = vel;
       s.connect(g); g.connect(dest); s.start(t); s.stop(t + C.LYRE_LEN);
@@ -1311,11 +1437,12 @@
             var p = tab[n], P = c + p, t = tAt(P);
             if (t < from || t >= end || inWins(t, ws) || gateR.forced) continue;
             var g = dnGain(j, p, t, c, st.hunted);
+            if (steadyOn()) g *= C.STEADY_FAST_MUL;   // 12/28 穩鼓：加速的這組退到後面
             if (hm.mode !== 'none' || hm.back) { var hk = hideKeep(k, p, st.hunted); g *= hk * rissetFade(t); if (hk < 1 && g < C.HIDE_OTHER_MIN) continue; }   // 第 18 節：躲、甩掉
             if (g < C.DN_MIN_GAIN || (j >= nB && g < C.DRIVE_MIN_GAIN)) continue;   // DRIVE 疊上去的快層門檻較高（太密）
             var le = log ? { type: 'beat', k: k, n: nn, c: c, t: t, p: p, g: g, drums: 'new' } : null;
             if (le) log.push(le);
-            var xT = driveNow() > 0 ? driveTimbre(j, p, nL, st.hunted) : C.ILL_TIMBRE_X;   // 13.2 試聽：踩得上的拍換較低較厚的鼓、疊上去的快層較亮
+            var xT = steadyOn() ? C.DRIVE_HIGH_X : driveNow() > 0 ? driveTimbre(j, p, nL, st.hunted) : C.ILL_TIMBRE_X;   // 13.2 試聽：踩得上的拍換較低較厚的鼓、疊上去的快層較亮
             (function (g, x) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g); }, true, le); })(g, xT);
           }
         }
@@ -1469,7 +1596,7 @@
       return bell((k + p) / nL, sig * baseLayerCount(false) / nL);         // 備援：層距隨層數縮，σ 同比例
     }
     var tables = [], tabFromRules = false, tabTried = null, tabTriedT = null, tabTriedK = null;   // tabTried：上次試過的規則物件（規則沒給拍點表時不要每幀重試）
-    function ownTable(k, M) { var Mk = (M || ruleM()) * Math.pow(2, k), a = []; for (var n = 0; n < Mk; n++) a.push(log2(1 + n / Mk)); return a; }
+    function ownTable(k, M) { var K = RK(), ret = !!(K && K.BAR_RETURN), Mk = (M || ruleM()) * Math.pow(2, k), a = []; for (var n = 0; n < Mk; n++) a.push(ret ? Math.sqrt(1 + 3 * n / Mk) - 1 : log2(1 + n / Mk)); return a; }
     function validTab(a) {
       if (!a || a.length < 2) return false;
       for (var i = 0; i < a.length; i++) if (!(isFinite(a[i]) && a[i] >= 0 && a[i] < 1) || (i && a[i] <= a[i - 1])) return false;
@@ -1704,11 +1831,13 @@
         return;
       }
       for (k = 0; k < nL; k++) playHit(out, illTimbre(k / nL), t, C.COVER_LAYER_GAIN, ill.u ? illPitch(cc, k, 0, nL) : 0);
+      var lowV = drumVoice();
+      if (lowV) { jit = lowV.cover; tone(out, t, 'sine', 62 / jit, 42 / jit, 0.18, 0.3 * G, 0.003, 0.6); }   // 低沉鼓聲試玩版：這一擊的「咚」與餘韻跟著往下移，底下多一聲 62→42 Hz
       tone(out, t, 'triangle', 420, 260, 0.12, 0.32 * G, 0.002, 0.35);   // 鼓皮的「咚」：中頻主體
       tone(out, t, 'sine', 640, 520, 0.08, 0.18 * G, 0.002, 0.25);
       noise(out, t, 'bandpass', 700, 0.9, 0.45 * G, 0.002, 0.18);       // 皮面拍擊的寬頻成分
       noise(out, t, 'bandpass', 1100, 1.2, 0.2 * G, 0.001, 0.06);
-      tone(out, t, 'sine', 95, 60, 0.15, 0.35 * G, 0.002, 0.4);          // 低頻身體（喇叭聽不到，耳機補厚度）
+      if (!lowV) tone(out, t, 'sine', 95, 60, 0.15, 0.35 * G, 0.002, 0.4);   // 低頻身體（喇叭聽不到，耳機補厚度）
       // 中頻餘韻（11/10 錄音工具回報：殘響多在 200 Hz 以下，喇叭模擬下只剩 0.10 秒）：寬帶通雜訊慢慢收掉，像大廳牆面的回聲，
       // 撐滿 0.6 秒的窗；走節奏匯流排，也進殘響。
       var TG = C.COVER_TAIL_GAIN;
@@ -1716,6 +1845,7 @@
       if (dnOn() && !st.hunted) TG *= C.DN_TAIL_MUL;                     // 新鼓聲平常：餘韻加大，蓋過較密的鼓
       noise(out, t + 0.015, 'bandpass', 850, 0.6, TG, 0.04, TS);
       noise(out, t + 0.02, 'bandpass', 1700, 0.8, TG * 0.5, 0.05, TS * 0.75);
+      jit = 1;
     }
     function scheduleCoverHits(from, end, ws) {
       for (var i = 0; i < ws.length; i++) {
@@ -2298,7 +2428,7 @@
       var ws = windowsBetween(now - 1, end + C.BASS_TAIL + 0.2);
       // 殘響掩護：靜音用的時段傳空（節奏、音樂、衛兵、暗示、失控層、低音都照常），殘響 gate 改用這份時段在窗內推高
       var cov = coverMode(), wq = cov ? [] : ws;
-      var wh = (cov && st.hunted && huntInf()) ? [] : ws;   // 12/15 被追時無限加速：不打最響一擊（也不推它前後的變亮、殘響），聽不出一圈從哪裡重來；規則的窗照舊
+      var wh = (cov && st.hunted && huntInf() && !barOn()) ? [] : ws;   // 1/1 小節制照打（被追每 4 拍一次）；其他：12/15 被追時無限加速：不打最響一擊（也不推它前後的變亮、殘響），聽不出一圈從哪裡重來；規則的窗照舊
       if (cov !== lastCover) {          // 模式切換：已排的靜音全部收回、殘響回平時
         lastCover = cov;
         if (cov) { gateR.force(false, now); gateM.force(false, now); gateG.force(false, now); gateH.force(false, now); }
@@ -2316,6 +2446,7 @@
       var from = now + 0.004;
       if (cov) scheduleCoverHits(from, end, wh);
       scheduleBeats(from, end, wq);
+      scheduleSteady(end, now);
       scheduleMusic(from, end);
       planShep(end, now);
       // 落後太久（分頁休眠）就不回頭補，直接從現在接上；已經過的拍各自跳過，不累積誤差
@@ -3267,7 +3398,7 @@
         scLoop(o, t, dur, 'lowpass', 300, 0.7, 0.25, 1.3, 1.6);                // 人群的低頻厚度
         for (var k = 0; k < 46; k++) {                                          // 拍手與跺腳，中段最密
           var u = Math.random(), x = t + 0.6 + (dur - 1.6) * (0.5 + 0.5 * Math.sin(Math.PI * (u - 0.5)));
-          if (k % 4 === 0) playHit(o, 0.05, x, 0.25); else playHit(o, 0.625, x, 0.18 + 0.12 * Math.random());
+          if (k % 4 === 0) playHit(o, 0.05, x, 0.25); else if (drumVoice()) INST[2](o, x, 0.18 + 0.12 * Math.random()); else playHit(o, 0.625, x, 0.18 + 0.12 * Math.random());   // 觀眾拍手：換了低沉的鼓也還是拍手
         }
       },
       feast: function (d, t, dur) {     // 祭典的鼓隔著木板傳進來：外面的節慶鼓（低鼓加框鼓，每分鐘 112 拍）只剩低頻，很遠的人聲
@@ -3302,6 +3433,10 @@
     var api = {
       CONST: C,
       INSTRUMENTS: INST_NAME,
+      drumVoiceNames: ['現在的鼓'].concat(DRUM_VOICES.slice(1).map(function (v) { return v.name; })),
+      drumBankReady: function () { var b = drumBank(); return b ? b.ready : Promise.resolve(false); },   // 鼓聲短音錄好了沒（量測、試聽用）
+      _lyre: function (midi, t, vel, dest) { lyre(dest || cueBus, t, midi, vel); },   // 單獨撥一聲（新舊對照用）
+      _hit: function (x, t, g, dest) { playHit(dest || rhythmBus, x, t, g); },   // 單獨打一聲（新舊波形對照用）
       get T() { return Tof(ctx.currentTime); }, get t0() { return tAt(Math.floor(Pof(ctx.currentTime))); }, get blindLen() { return BL; },
       get beatSource() { return tabFromRules ? 'rules' : 'audio'; },   // 拍點公式來自規則還是本檔
       isFakeAt: function (t) { var c = Math.floor(Pof(t == null ? ctx.currentTime : t)); return !!fakeC[c]; },   // 測試用：t 所在這一輪是不是假驟降

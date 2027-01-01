@@ -7,7 +7,7 @@
   const TF = window.TroyFeatures = window.TroyFeatures || {};
   const WHO = '同伴低聲';
   const LINES = ['十年了，那道城牆一次都沒破過。', '所以我們留下這匹馬，假裝走了。', '等城裡的人睡著，就從裡面開門。'];
-  const LINE_MS = 2000;                             // 每句停多久（三句合計約 6 秒）
+  const LINE_MS = window.TroyRead && window.TroyRead.hold ? 3800 : 2000;   // 每句停多久（三句合計約 6 秒）；12/24 ?read=1 停久一點，約 11 秒
 
   TF.bellytalk = {
     init(host) {
@@ -23,7 +23,7 @@
       document.head.appendChild(css);
       const tip = document.createElement('div');
       tip.className = 'bt-tip';
-      tip.innerHTML = '<kbd>E</kbd><span>聽同伴說</span>';
+      tip.innerHTML = '<kbd>' + ((typeof location !== 'undefined' && /[?&]keys=fit(&|$)/.test(location.search || '')) ? '左鍵' : 'E') + '</kbd><span>聽同伴說</span>';
       host.layer.appendChild(tip);
 
       const ST = { used: false, talking: false, i: -1, shown: false, timers: [] };

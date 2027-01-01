@@ -45,6 +45,7 @@
     check:    { name: '查看', final: true, q: 'lab=check', what: '<kbd>N</kbd>／<kbd>M</kbd> 製造聲響、<kbd>V</kbd> 彈弓弦，讓查看的衛兵找不到你', test: '讓過來查看的衛兵找不到你、走回去', look: '「衛兵：查看・」哪一段、「疑心 n%」' },
     backstab: { name: '背刺', final: true, q: 'lab=backstab', what: '繞到衛兵背後，最響的一擊按 <kbd>E</kbd> 放倒；<kbd>B</kbd> 讓衛兵站回去', test: '背後扇形看不看得出「站對了」', look: '扇形亮兩階、面板「ready」' },
     beat:     { name: '節拍試驗場', final: true, q: 'lab=beat', what: '只有鼓。<kbd>1</kbd> 切一圈固定／跟衛兵距離・<kbd>,</kbd> <kbd>.</kbd> 假衛兵距離・<kbd>空白鍵</kbd> 跟著鼓點一下・走動、躲影子會換處境', test: '一圈長度固定好，還是跟衛兵距離變好？哪一種聽久了不煩、又抓得到最響一擊？', look: '「一圈 n 秒」「下一次最響一擊 n 秒」、處境與急度、每一下離拍幾毫秒' },
+    illu:     { name: '無限錯覺：穩鼓與動靜', final: true, q: 'lab=illu', what: '<kbd>D</kbd> <kbd>F</kbd> 踩步、滑鼠管方向。<kbd>7</kbd> 回到你的速度・<kbd>6</kbd> 小節制・<kbd>1</kbd>～<kbd>4</kbd> 舊的四種・<kbd>8</kbd> 固定 16／8／4 拍・<kbd>5</kbd> 衛兵走開／回來・<kbd>,</kbd> <kbd>.</kbd> 穩鼓放慢／加快', test: '鼓越來越急時，你守不守得住自己的步子？加速該跟著衛兵，還是跟著你自己的動靜？', look: '上方拍點條：上排是踩得到的拍、下排是加速的鼓；下面那條是現在多急、為什麼' },
     walkCmp:  { name: '走法對照', final: true, q: 'lab=walk&step=glide', what: '同一條街、同一名衛兵，<kbd>1</kbd>～<kbd>4</kbd> 切 現行按住走／小衝／P1 步子跟鼓／P2 圈內自己踩（切了從起點重來）', test: '四種走法裡，哪一種走過衛兵時最好玩、又不會太忙？', look: '面板最上面【】框起來的是現在的走法；各踩準幾步、出聲幾步' },
     walkP0:   { name: '走法 P0 現狀', final: true, q: 'lab=walk&step=glide', what: '按住滑著走', test: '現行走法：按住就滑著走', look: '「按住走的步」踩準幾步、出聲幾步' },
     walkP1:   { name: '走法 P1 步子跟著鼓', final: true, q: 'lab=walk&step=stride', what: '按住走，一步落在一個鼓點', test: '步子跟著鼓，手感比現行好嗎', look: '「按住走的步」踩準幾步、出聲幾步' },
@@ -76,7 +77,7 @@
       sheet: 'L0', labs: [['run', 'Mac：Shift 會不會卡鍵'], ['crouch', 'Mac：Option 蹲'], ['listen', 'Mac：空白鍵／觸控板屏息']],
       todo: ['校準單獨頁（只做「跟著敲」，顯示量到的延遲）'] },
     { no: 1, name: '節奏本體', what: '一圈多長、動態循環、最響一擊與掩護窗、DRIVE', why: '第 2～7 層的時機都靠它',
-      labs: [['beat', ''], ['belly', '最響一擊好不好認、第一步能不能踩上'], ['drive', '越來越急：各段夠不夠急'], ['flash', '最響一擊照亮場景']] },
+      labs: [['beat', ''], ['illu', ''], ['belly', '最響一擊好不好認、第一步能不能踩上'], ['drive', '越來越急：各段夠不夠急'], ['flash', '最響一擊照亮場景']] },
     { no: 2, name: '踩拍動作與回饋', what: '走路落拍、衝刺、跑、蹲、屏息、小衝、步子跟鼓', why: '設計題 A（走路手上要不要有事做）還沒定',
       sheet: 'L1', labs: ['walkCmp', 'beatkey', 'walkP1', 'walkP2', 'walkP0', 'listen', 'run', 'crouch'] },
     { no: 3, name: '衛兵感知', what: '感知半徑跟著節奏長大、視野、呼吸聽力、過來查看', why: '玩家知不知道為什麼被聽到',
@@ -100,12 +101,90 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'scroll', name: '回紋帶往前捲', branch: 'claude/project-thread-ltjbr9', test: '畫面上下的回紋一直往前捲，最響一擊時停一下，看不看得出「現在可以走」', what: '先站著看兩三圈，再照著停住的那一下走；遊戲中按 <kbd>T</kbd> 可以輪流換三種', look: '米白的花走進正中央的框、整條停住變亮；會不會頭暈，會不會讓你分心不看衛兵',
+    { id: 'scroll', name: '回紋帶：一格一拍', branch: 'claude/project-thread-ltjbr9', test: '看著上下的回紋，知不知道再幾步就是最響一擊', what: '先站著看兩圈：每一拍走一格，花走進正中央的框就是最響一擊。再邊走邊用眼角看；靠近衛兵、被追各一次，看花有沒有變密。按 <kbd>T</kbd> 切回原本的樣子比較', look: '鼓打下去時格子是不是剛好到位；會不會頭暈，會不會讓你分心不看衛兵',
       vers: [
-        { k: '往前捲', q: RUN + '&startZone=3&scroll=1', rec: true, note: '照鼓的速度，越近越快' },
-        { k: '慢一半', q: RUN + '&startZone=3&scroll=2', note: '容易頭暈的話試這個' },
-        { k: '被追時', q: FORMAL + '&lab=hunt&scroll=1', note: '花和框收掉，一直捲不停' },
-        { k: '現在的樣子', q: RUN + '&startZone=3', note: '回紋不動，亮格往右走' },
+        { k: '一格一拍', q: RUN + '&startZone=3', rec: true, note: '平常花隔 16 格，衛兵近 8 格，被追 4 格' },
+        { k: '原本的樣子', q: RUN + '&startZone=3&scroll=0', note: '回紋不動，亮格往右走' },
+      ] },
+    { id: 'illu', name: '無限錯覺：穩鼓與動靜', branch: 'claude/project-thread-oxd57u', test: '鼓越來越急該當干擾嗎？加速要跟衛兵，還是跟你自己的動靜？', what: '先試第 7 種：按 <kbd>5</kbd> 讓衛兵走開，不看格子，只聽穩鼓數到下一次最響一擊，聽那一下旁邊的鼓有沒有回到你的速度；再按 <kbd>8</kbd> 聽 16、8、4 拍，按 <kbd>6</kbd> 比較。接著按 <kbd>2</kbd>：照鼓踩十步，再故意亂按五下，聽鼓有沒有急起來；然後踩準，或躲進右手邊的影子，把它壓下去。遊戲裡按 <kbd>1</kbd>～<kbd>4</kbd> 隨時換；2、4 一開始沒有衛兵，按 <kbd>5</kbd> 叫他回來', look: '哪一種最像在穩住自己？鼓急起來時，你知不知道為什麼',
+      vers: [
+        { k: '7 整關，回到你的速度', q: RUN + '&startZone=2&illu=7', rec: true, note: '1月1日 新做，先試這個：最響一擊時，旁邊的鼓剛好回到你守著的速度；遊戲裡按 1、6、7 切換' },
+        { k: '7 試驗場', q: FORMAL + '&lab=illu&illu=7', note: '同一種，上方有拍點條和一格一拍' },
+        { k: '6 小節制', q: FORMAL + '&lab=illu&illu=6', note: '穩鼓不變速，最響一擊每 16／8／4 拍落在穩鼓上' },
+        { k: '2 動靜推動加速', q: FORMAL + '&lab=illu&illu=2', note: '你越吵，鼓越急' },
+        { k: '4 穩鼓＋動靜', q: FORMAL + '&lab=illu&illu=4', note: '只能踩那條不變速的鼓，你越吵，旁邊的鼓越急' },
+        { k: '3 只踩穩鼓', q: FORMAL + '&lab=illu&illu=3', note: '只能踩不變速的鼓，衛兵越近越急' },
+        { k: '1 現況', q: FORMAL + '&lab=illu&illu=1', note: '所有鼓都能踩，衛兵越近越急' },
+      ] },
+    { id: 'calgate', name: '校準：亂敲和延遲太大（1月1日）', test: '亂敲還會不會過、正常敲會不會被擋、延遲太大的提醒看不看得懂', what: '從木馬裡開始。同伴敲木板時先亂敲一次，再好好跟著敲；之後切到「假裝延遲 250 毫秒」再敲一次', look: '好好敲卻沒過的話，記下來告訴我敲了幾次；暫停頁的「重新校準」也可以試',
+      vers: [
+        { k: '照平常', q: 'pack=jan8&startZone=1', rec: true, note: '亂敲會請你再敲一次' },
+        { k: '假裝延遲 250 毫秒', q: 'pack=jan8&startZone=1&callag=250', note: '不用真的有藍牙耳機，會出現提醒' }
+      ] },
+    { id: 'tips', name: '提示只留這款特有的（1月1日）', test: '沒寫滑鼠轉頭、左右移動，還知不知道怎麼玩', what: '從木馬裡開始，做完練習、走到第 2 區', look: '想往旁邊走時，左下角那行「A S 側移」夠不夠',
+      vers: [
+        { k: '只留特有的', q: 'pack=jan8&startZone=1', rec: true, note: '引導從左腳開始，練習少一項' },
+        { k: '改以前', q: 'pack=jan8&startZone=1&tips=all', note: '共通操作的提示全部叫回來' }
+      ] },
+    { id: 'sync', name: '節奏對準（1月1日）', test: '圈縮到底的那一刻，和你耳朵聽到的鼓是不是同一下', what: '照著圈踩十步；再切到「改以前」踩十步比較。踩歪時看圈下面寫太早還是太晚。中途按 Esc，按「重新校準」敲一次', look: '右下角的「聲音延遲」幾毫秒，請記下來告訴我；戴藍牙耳機和用喇叭各看一次最好',
+      vers: [
+        { k: '對準後', q: 'pack=jan8&startZone=2&sync=show', rec: true, note: '圈、回紋帶、火把都等到你聽到鼓才動；右下角的數字只有這個試玩連結才有' },
+        { k: '改以前（圈比鼓聲早）', q: 'pack=jan8&startZone=2&sync=old', note: '只有畫面的時間退回舊的，其他都一樣' }
+      ] },
+    { id: 'jan8', name: '1月8日 交件候選版', test: '拿來當最後交的版本，還缺什麼、哪裡不順', what: '從這一區玩到過關一次', look: '第 3、5 區的石柱；放著不動不會自己回大廳',
+      vers: [
+        { k: '候選版', q: 'pack=jan8&startZone=3', rec: true, note: '這裡直接從第 3 區開始，要從大廳開始就開同一站的 jan8.html；班展版加上直溝石柱，沒有「沒人玩自動回大廳」' },
+        { k: '同一版，石柱用以前的', q: 'pack=jan8&stone=old&startZone=3', note: '只差石柱、台座和城門鐵件' }
+      ] },
+    { id: 'expo', name: '班展版（12月27～29日）', test: '現場直接能玩：手把和鍵盤都行，沒人玩會自己回大廳', what: '玩一輪；手把和鍵盤交替用，看提示有沒有跟著換；放著 70 秒看會不會回大廳', look: '每個畫面的鍵名都和你手上用的一樣；第二位從頭教起',
+      vers: [
+        { k: '班展版（正式設定）', q: 'pack=expo&startZone=1', rec: true, note: '這裡直接從木馬裡開始；現場用的固定連結是同一站的 expo.html，會從大廳開始；第一次要先點一下滑鼠，聲音才會開' },
+        { k: '同一版，15 秒就回大廳', q: 'pack=expo&idle=5&startZone=3', note: '方便試閒置' }
+      ] },
+    { id: 'newbie', name: '新手最容易卡住的五處', test: '第一次玩的人知不知道現在要做什麼', what: '從木馬裡開始：故意踩歪幾下，看練習沒做完會不會掉下去；再走到衛兵背後、走到城門門閂旁各試一次', look: '背後那兩句「先蹲著等」「憋氣、站起來」來不來得及照做；區名下面的目標和「路在左邊」會不會太囉嗦',
+      vers: [
+        { k: '改過的 從木馬開始', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=1', rec: true, note: '練習沒做完，暗門不會自己開；按了會等最響一擊才下去' },
+        { k: '改過的 衛兵背後', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=5', note: '衛兵在左前方，背對你' },
+        { k: '改過的 城門', q: FORMAL + '&gate=hits&pack=all&read=1&newbie=1&startZone=7', note: '走到門閂旁才說怎麼推' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&pack=all&read=1&startZone=1', note: '踩歪幾次或等一陣子就掉下去' },
+      ] },
+    { id: 'lowdrum', name: '鼓聲改低沉', test: '哪一種鼓最像神殿前守夜的祭鼓，低沉、不像日本小鼓', what: '走著走著按 <kbd>G</kbd> 換鼓，畫面上方會寫現在是哪一種；按 <kbd>L</kbd> 換撥弦。建議戴耳機，再用筆電喇叭聽一次', look: '聽起來像哪個地方、哪個年代的聲音；拍子還跟不跟得上',
+      vers: [
+        { k: '大皮鼓', q: RUN + '&startZone=3&drum=1', rec: true, note: '低沉、拍點仍清楚；按 G 輪流換四種和現在的鼓' },
+        { k: '遠處祭鼓', q: RUN + '&startZone=3&drum=2', note: '最沉、餘音最長' },
+        { k: '木身鼓', q: RUN + '&startZone=3&drum=3', note: '最短促，拍點最清楚' },
+        { k: '放大的框鼓', q: RUN + '&startZone=3&drum=4', note: '和現在最接近，只是降低' },
+        { k: '現在的鼓', q: RUN + '&startZone=3&drum=0', note: '老師聽成日本小鼓的那版' },
+      ] },
+    { id: 'startfar', name: '第 2 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 40 秒左右看衛兵走動，再照平常的方式走過這一區', look: '站著看字安不安心；衛兵走遠一點後，這一區會不會太輕鬆',
+      vers: [
+        { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=2&startfar=1', rec: true, note: '早 4 公尺回頭' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&startZone=2', note: '站著約 40 秒後可能被聽見呼吸' },
+      ] },
+    { id: 'startfarb', name: '第 6 區起點停下看字', test: '在起點站著不動，會不會莫名其妙被抓', what: '開始後先不按任何鍵，站 30 秒左右，再照平常的方式走過這一區', look: '站著看字安不安心；這一區會不會太輕鬆',
+      vers: [
+        { k: '衛兵走遠一點', q: FORMAL + '&gate=hits&startZone=6&startfar=1', rec: true, note: '牆外的衛兵早 2.5 公尺回頭' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&startZone=6', note: '站著約 30 秒後可能被抓' },
+      ] },
+    { id: 'read', name: '提示字放大', test: '提示看不看得清楚、來不來得及讀完，知不知道正面會被看見', what: '從第 3 區開始往前走，看到衛兵後停一下看右邊的小圖；再故意走到他正面、繞到他背後各一次', look: '坐遠一點還讀得到嗎；字會不會擋住路；小圖看一次懂不懂',
+      vers: [
+        { k: '字放大、停久、加小圖', q: FORMAL + '&gate=hits&pack=all&startZone=3&read=1', rec: true, note: '右側小圖標出他看得見的範圍' },
+        { k: '現在的版本', q: FORMAL + '&gate=hits&pack=all&startZone=3', note: '字較小，沒有小圖' },
+      ] },
+    { id: 'huntcap', name: '被追時連按', test: '被追時 D、F 按很快，還會不會跑贏追兵', what: '開始兩秒後就有人追。先用滑鼠往右轉四分之一圈，<kbd>D</kbd>、<kbd>F</kbd> 輪流按到最快往前跑；再試一次照平常的速度踩', look: '左上角兩個數字：你和追兵誰快；正常踩的時候腳步有沒有變怪',
+      vers: [
+        { k: '上限 2.5', q: RUN + '&startZone=3&chase=1&huntcap=2.5', rec: true, note: '按再快也跑不贏' },
+        { k: '現在的版本', q: RUN + '&startZone=3&chase=1&huntcap=0', note: '每秒按 6 下以上就跑贏' },
+      ] },
+    { id: 'ringfit', name: '大圈的長度', test: '大圈還在的時候，大衝是不是都按得出來', what: '站著等最響一擊，腳下冒出大圈後 <kbd>D</kbd>＋<kbd>F</kbd> 一起按；早一點、晚一點各試幾次', look: '圈還看得到時按，有沒有衝出去',
+      vers: [
+        { k: '圈和時機一樣長', q: RUN + '&startZone=2&ring=fit', rec: true, note: '0.6 秒擴完就消失' },
+        { k: '現在的版本', q: RUN + '&startZone=2', note: '圈亮 1.5 秒，後 0.9 秒按了沒反應' },
+      ] },
+    { id: 'fit', name: 'D、F 手位配順', test: '雙腳還是 D、F，把背刺、側移、蹲改到不跟雙腳搶手指的鍵', what: '從第 2 區開始走一小段，繞到衛兵背後出手；左下角寫著這套的按鍵', look: '踩拍中用滑鼠左鍵背刺順不順；A、S 側移用不用得上；Z 蹲按不按得到',
+      vers: [
+        { k: '新 配順版', q: FORMAL + '&gate=hits&startZone=2&keys=fit', rec: true, note: '左鍵＝背刺、門閂、上下馬（E 也可以）；A S 側移、X 後退、Z 蹲' },
+        { k: '現在的預設', q: RUN + '&startZone=2', note: 'E 背刺、Alt 蹲、不能側移' },
       ] },
     { id: 'hands', name: '雙手踩拍', test: '兩隻手都參與打拍，有沒有更像音樂遊戲', what: '直接從第 2 區開始，照鼓點走一小段；每一套左下角都寫著這套的按鍵', look: '兩隻手一起打拍順不順、累不累；轉頭還跟不跟得上',
       vers: [
@@ -113,6 +192,11 @@
         { k: '己 右手打重拍', q: FORMAL + '&gate=hits&startZone=2&keys=hit', note: 'D F 走路，最響一擊時點滑鼠左鍵衝刺' },
         { k: '戊 空白鍵＋F', q: FORMAL + '&gate=hits&startZone=2&keys=thumb', note: '左手空白鍵左腳、F 右腳；屏息改按住右鍵' },
         { k: '甲 現在的預設', q: RUN + '&startZone=2', note: 'D F 走路，D＋F 一起按衝刺' },
+      ] },
+    { id: 'shortdrum', name: '鼓聲新做法', test: '新舊鼓聲聽起來一不一樣；新做法是為了修玩一分鐘後畫面停住', what: '走著走著按 <kbd>G</kbd> 切換新舊，畫面上方會寫現在是哪一種。被追那版先按住 <kbd>S</kbd> 倒退、再加 <kbd>Shift</kbd> 跑，比較不會馬上被抓', look: '鼓聲的厚度、清脆度、大小有沒有變；被追時鼓最密，最容易聽出差別',
+      vers: [
+        { k: '平常走路', q: RUN + '&startZone=3&shortdrum=1' },
+        { k: '被追', q: FORMAL + '&lab=hunt&shortdrum=1', rec: true, note: '鼓最密' },
       ] },
     { id: 'contact', name: '撞到衛兵', test: '已選丙、整關預設開著；確認撞到的後果順不順，其他版留著比較', what: '衛兵在左前方 7 公尺、背對你。對準他，<kbd>D</kbd>＋<kbd>F</kbd> 一起按，衝三下左右就撞到', look: '撞到那一刻：當場被抓、開始追你，還是沒反應',
       vers: [
@@ -130,10 +214,22 @@
       ] },
     { id: 'report', name: '暫停時試看試聽', pr: 106, test: '暫停時播宣傳片、聽新舊警戒聲、寫回饋，順不順手', what: '進遊戲後按 <kbd>P</kbd>，再按「試看試聽素材」', look: '新舊版切換時接著同一秒播；寫完按「複製素材回饋」',
       vers: [{ k: '開啟', q: RUN + '&startZone=3&report=1' }] },
+    { id: 'solid', name: '柱子、火盆會不會擋路', test: '帳篷柱、火盆、木馬的腿改成會擋路，走起來順不順、會不會礙事', what: '從窄巷開始，貼著布篷的柱子走，再正對柱子走一次；想看火盆就按「廣場」那版', look: '碰到柱子會從旁邊滑過去，不會穿過去，也不該整個人頂住',
+      vers: [
+        { k: '會擋路 窄巷', q: RUN + '&startZone=5&solid=1', rec: true, note: '柱子最多的一區' },
+        { k: '會擋路 廣場', q: RUN + '&startZone=3&solid=1', note: '廣場那名衛兵改走火盆北邊' },
+        { k: '現況 穿得過', q: RUN + '&startZone=5' },
+      ] },
+    { id: 'soundviz', name: '踩歪的聲音傳多遠', pr: 152, test: '地面格線亮起往外傳，看不看得懂聲音傳到哪裡', what: '從廣場開始，故意不照拍子踩一步，再照拍子踩一步比較', look: '看得出聲音有沒有傳到衛兵腳下嗎？會不會太搶眼',
+      vers: [
+        { k: '有格子傳聲', q: RUN + '&startZone=3', rec: true, note: '現在的預設' },
+        { k: '原本 沒有', q: RUN + '&startZone=3&sv=0' },
+      ] },
     { id: 'huntnav', name: '追你的衛兵會不會繞路', pr: 116, test: '躲到建築另一側時，追你的衛兵該被擋住，還是繞過來', what: '故意踩錯拍讓衛兵追你，再繞著酒館或車子跑', look: '他頂在牆邊，還是從旁邊繞過來',
       vers: [
-        { k: '現況 不會繞', q: RUN + '&startZone=4', rec: true, note: '躲到建築後面常能甩掉他' },
-        { k: '會繞', q: RUN + '&startZone=4&nav=hunt', note: '難很多，幾乎都追得到' },
+        { k: '原本 不會繞', q: RUN + '&startZone=4&nav=patrol', note: '躲到東西後面，他會頂著牆走不過來' },
+        { k: '會繞，繞路時慢一點', q: RUN + '&startZone=4', rec: true, note: '現在的預設；不會再卡牆；躲進影子還是甩得掉' },
+        { k: '會繞，全速', q: RUN + '&startZone=4&nav=hunt', note: '同樣會繞，追得再緊一點' },
       ] },
   ];
   function trialUrl(t, v) {

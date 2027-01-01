@@ -509,6 +509,10 @@
 - 打包後一定跑：`node tools/flow-smoke.mjs --only lobby,belly,fail,full --site dist/trojan-offline/game`。`--site` 會用 `file://` 開、斷網，有對外連線或讀不到檔案就算失敗。
 - 遊戲若開始用 `fetch`、`import()` 或 `type="module"`，直接開檔案會被瀏覽器擋，離線版就要改成附伺服器；加這類寫法前先跑上面那行。
 
+### 12/25 整關重跑（量測）
+- `flow-smoke.mjs` 加 `--query`，full 項可再補網址參數（例 `--pack all --query read=1`）。加新按鍵配置時，`flow-full.mjs` 的 `LAYOUTS` 要跟著加；會重新載入頁面的鍵寫進 `skip`。
+- `flow-smoke.mjs --only full --overlap [--size 1920x1080]`：整關順便查畫面文字有沒有疊在一起、跑出畫面（規則在 `tools/overlap-scan.js`）。改版面、提示、字級後跑；新的介面文字要把選擇器加進 `SEL`，還沒決定要不要改的疊字放 `KNOWN`。拿修正前的 07cdd79 跑會抓到 5 處。一次約 95 秒，1920×1080 要單獨跑。
+- 一次最多開 2～3 個無頭瀏覽器；1280×720 開 4 個並反覆截圖會記憶體不足。
 ### 12/24 風格自動檢查（只警告，量測）
 - `tools/telemetry/style-check.js`：S1 色碼、S2 字體、S6 故事字句。結果、白名單、正本要改的地方在 `docs/process/2026-12-24-風格檢查規格.md` 第 5 節。
 - 看到「新增 n 處」：改用正本裡的顏色或變數；真的要留就在 `COLOR_ALLOW`／`FONT_ALLOW` 寫理由。不要直接跑 `--update` 蓋掉。

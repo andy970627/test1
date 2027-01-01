@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>讓聲音與衛兵狀態看得見：五個試做比較</title>
+<meta name="claude:search" content="木馬之夜的畫面提示比較頁。同一個遊戲畫面，用按鈕切換現況與五個新提示試做（聲線、格子傳聲、重力井、疑心圈、最後聲音記號），分踩歪、起疑、被追、搜索四個場景看。下面附衛兵各狀態的玩家對策與提示缺口表。深色陶瓶畫配色。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#0E0806; --panel:#1b120d; --line:#3a2a20; --cream:#E6DCC4; --dim:#a89b84; --terra:#F0763A; --blood:#B02A1E; --yellow:#E8C440; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ink); color:var(--cream); font:16px/1.7 "Noto Serif TC","PingFang TC","Microsoft JhengHei",serif; }
+  main { max-width:1180px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:26px; margin:6px 0 4px; } h2 { font-size:20px; margin:34px 0 10px; border-left:4px solid var(--terra); padding-left:10px; }
+  p.lead { color:var(--dim); margin:0 0 14px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; align-items:center; }
+  .row > span.lab { color:var(--dim); font-size:14px; min-width:3.2em; }
+  button { font:inherit; color:var(--cream); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; }
+  button:hover { border-color:var(--dim); }
+  button[aria-pressed="true"] { background:var(--cream); color:var(--ink); border-color:var(--cream); font-weight:700; }
+  button .star { color:var(--yellow); } button[aria-pressed="true"] .star { color:var(--blood); }
+  figure { margin:10px 0 0; } figure img { width:100%; display:block; border:1px solid var(--line); border-radius:6px; background:#000; aspect-ratio:16/9; }
+  .cap { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
+  .cap > div { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 14px; }
+  .cap h3 { margin:0 0 4px; font-size:15px; color:var(--terra); } .cap p { margin:0; font-size:15px; }
+  .tag { display:inline-block; font-size:13px; border:1px solid var(--line); border-radius:999px; padding:0 9px; margin-right:6px; color:var(--dim); }
+  .tag.rec { color:var(--ink); background:var(--yellow); border-color:var(--yellow); font-weight:700; }
+  .scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; min-width:860px; font-size:15px; }
+  th, td { border:1px solid var(--line); padding:8px 10px; vertical-align:top; text-align:left; } th { background:var(--panel); color:var(--terra); white-space:nowrap; }
+  td b { color:var(--yellow); font-weight:700; } .note { color:var(--dim); font-size:14px; }
+  a { color:var(--yellow); }
+  @media (max-width:720px) { .cap { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>讓聲音與衛兵狀態看得見</h1>
+  <p class="lead">同一個畫面，按鈕切換「現況」和五個新提示試做。先選場景，再選版本。標 ★ 的是我推薦的組合。</p>
+
+  <div class="row" id="scenes"><span class="lab">場景</span></div>
+  <div class="row" id="vars"><span class="lab">版本</span></div>
+  <figure><img id="shot" alt=""></figure>
+  <div class="cap">
+    <div><h3 id="vT"></h3><p id="vD"></p></div>
+    <div><h3 id="sT"></h3><p id="sD"></p></div>
+  </div>
+  <p class="note">這些是擺拍：把你和一名衛兵釘在神殿廣場固定位置，狀態是遊戲規則真的走出來的（被追和搜索用除錯指令進入）。畫面中間那個小圈是現有的補救拍提示，因為擺拍一直留著，正常遊玩不會。按鍵提示是發表版的左右腳。試做預設關，不在發表版裡。</p>
+
+  <h2>衛兵各狀態：你要做什麼、現在看得到什麼、缺什麼</h2>
+  <div class="scroll"><table>
+    <tr><th>狀態</th><th>你要做的事</th><th>現在畫面上有的</th><th>缺口</th><th>可以補的</th></tr>
+    <tr><td>巡邏</td><td>腳步踩在鼓點上；大動作等最響一擊</td><td>米白火把、腳下感知圓（前幾區才有）、聽得到踩歪腳步的細圈、踩歪時橘圈、腳印與格子</td><td>橘圈擴出去之後，有沒有碰到人看不出來</td><td><b>格子傳聲</b>：聲音沿格線傳到它真的傳得到的距離</td></tr>
+    <tr><td>起疑、查看</td><td>停下、退開或屏息，別再出聲</td><td>火把變亮黃變高、火舌倒向他要去的點、地上一個圈標他要走去哪、畫面那一側淡紅、上飾帶換紋</td><td>疑心累積到多少、還剩多少餘裕完全看不到（只有試驗場有數字）</td><td><b>疑心圈</b>：他腳下黃弧，滿了就追。<b>聲線</b>：是哪個聲音害的</td></tr>
+    <tr><td>補救拍</td><td>下一下低鼓踩一步，壓下騷動</td><td>畫面中間一圈往內收、一行小字</td><td>圈在畫面中間，跟腳下、跟鼓沒有關係</td><td>把圈搬到腳下的格子上。要等走法與按鍵定案，先不做</td></tr>
+    <tr><td>被追</td><td>甩開視線、躲進暗處；最響一擊時衝刺</td><td>暗紅火把加四道火舌、兩側紅漸層、腳下紅細波紋、上方倒數陶片</td><td>追兵「以為你在哪」看不到，所以不知道換位置算不算甩掉</td><td><b>最後聲音記號</b>：地上雙圈標出他們認定的位置</td></tr>
+    <tr><td>搜索</td><td>別出聲，撐過三圈</td><td>倒數陶片變黃、前幾區畫出他要搜的路線</td><td>他們在哪一帶找、離我多遠不清楚</td><td>記號變黃，外加一圈「他們會找的範圍」</td></tr>
+    <tr><td>貼身</td><td>別碰到、別從正面靠近</td><td>沒有專屬提示（試玩版預設關）</td><td>碰到就出事的距離看不到</td><td><b>重力井</b>可以表現「越近格子越緊」，但見下</td></tr>
+  </table></div>
+
+  <h2>別的遊戲怎麼做（先看前人的）</h2>
+  <div class="scroll"><table>
+    <tr><th>遊戲</th><th>做法</th><th>對應這頁哪一個</th><th>來源</th></tr>
+    <tr><td>Mark of the Ninja</td><td>每個聲音畫成往外擴的圓，圓多大就是聲音傳多遠；還沒出聲前就先讓你看到會傳多遠</td><td>格子傳聲（半徑照規則的真實距離）</td><td><a href="https://www.gamedeveloper.com/design/reinventing-stealth-in-2d-with-i-mark-of-the-ninja-i-">Game Developer 訪談</a>、<a href="https://amara.org/videos/4SwBdOk0E4LH/en/3100597">GMTK School of Stealth 第 1 集逐字稿</a></td></tr>
+    <tr><td>Shadow Tactics</td><td>衛兵的視野錐慢慢填滿黃色，填滿才算被發現，玩家看得到還剩多少餘裕</td><td>疑心圈</td><td>同上 GMTK 逐字稿</td></tr>
+    <tr><td>Splinter Cell: Conviction、潛龍諜影 V 等</td><td>敵人最後看到你的位置留一個記號，你可以趁他們往那裡找的時候繞開</td><td>最後聲音記號</td><td><a href="https://giantbomb.com/wiki/Concepts/Last_Known_Position">Giant Bomb：Last Known Position</a></td></tr>
+    <tr><td>Dark Echo</td><td>畫面全黑，聲波沿著場地傳，碰到牆才畫出輪廓</td><td>格子傳聲（聲音沿著地面的線走）</td><td><a href="https://gamedeveloper.com/design/what-dark-echo-do-that-you-should-do-in-your-game-either">Game Developer 分析</a></td></tr>
+  </table></div>
+  <p class="note">Mark of the Ninja 的設計者把這類做法叫「規則透明」：衛兵的狀態改變一定要有訊號，玩家才能預測後果（<a href="https://www.pcgamer.com/uk/stealth-game-design-mark-of-the-ninja/">PC Gamer</a>）。本作跟它們不一樣的地方是記號都畫在地上、用聲音的樣子畫，不放抬頭顯示的計量表，這是為了回應老師說的別太像潛龍諜影。</p>
+
+  <h2>地面紋路四個發想，現在各到哪</h2>
+  <div class="scroll"><table>
+    <tr><th>發想</th><th>現況</th><th>還能往哪發展</th><th>我的判斷</th></tr>
+    <tr><td>甲 格子當尺</td><td>已在遊戲裡：一格 0.9 公尺等於一步，每 8 公尺一條粗縫，低鼓時微亮</td><td>粗縫的 8 公尺現在只對應「跑步聲」。換走法後一步多長會變，格子要跟著改</td><td>已完成，等走法定案再對一次</td></tr>
+    <tr><td>乙 波浪紋聲圈</td><td>做了一半：最響一擊大圈、被追細波紋、踩歪橘圈都有，但都是平滑圓圈，沒有「浪高等於多吵」「碰到衛兵那段變色」</td><td>碰到人這件事改用聲線和疑心圈講，比把圈畫成波浪清楚</td><td>波浪線本身不再做，目的由別的提示達成</td></tr>
+    <tr><td>丙 石縫傳聲</td><td>沒做。但格子現在是程式畫的，加上去很便宜</td><td>就是這頁的「格子傳聲」。城門三擊、喊人、衛兵腳步都能用同一套</td><td><b>推薦做</b>，最貼「用聲音玩」的主題</td></tr>
+    <tr><td>丁 重力井地板</td><td>沒做</td><td>這頁的「重力井」。第一人稱看得出來，但會一直告訴你衛兵在哪</td><td>先不做：跟老師說的「別蓋掉聽聲音」衝突最大</td></tr>
+  </table></div>
+  <p class="note">起疑的亮黃火把、起疑與被追的兩側紅漸層、腳印格子聲圈，都已經在發表版裡。舊的整片紅暈和邊緣橘暈在正式畫面是關掉的。</p>
+</main>
+<script>
+const SCENES = [
+  { id:'1', name:'踩歪的那一步', d:'你在衛兵 4.7 公尺外踩歪一步，腳步聲正往外傳。看的是：聲音傳多遠，看不看得出來。' },
+  { id:'2', name:'他聽到了', d:'同一名衛兵聽到後起疑、準備走過來看。看的是：為什麼被發現、還剩多少餘裕。' },
+  { id:'3', name:'被追', d:'追兵認定你在左前方那個位置。看的是：他以為你在哪。這一張剛好拍到最響一擊。' },
+  { id:'4', name:'搜索', d:'追兵跟丟了，在最後聽到你的地方附近找。看的是：他們在哪一帶找。' },
+];
+const VARS = [
+  { id:'now', name:'現況', d:'發表版現在的樣子，什麼都沒加。' },
+  { id:'bde', name:'推薦組合', rec:true, d:'格子傳聲、疑心圈、最後聲音記號三個一起開。三個講的是三件不同的事，彼此不搶。' },
+  { id:'b', name:'格子傳聲', d:'聲音經過的地方格線亮起，一格一格往外傳，到它真的傳得到的距離就停。踩歪是橘色，踩準和最響一擊是米白。看場景 1、3。' },
+  { id:'d', name:'疑心圈', d:'衛兵腳下一圈黃弧，疑心多滿弧就多長，滿了就追。只有看得到他的時候才看得到。看場景 2。' },
+  { id:'e', name:'最後聲音記號', d:'被追時，追兵認定你在的位置地上留雙圈。轉搜索變黃，外面一大圈是他們會找的範圍。看場景 3、4。' },
+  { id:'a', name:'聲線', d:'衛兵聽到的那一刻，地上一條線從聲音連到他腳下，他腳下一圈往內收。1.6 秒淡掉。看場景 2。' },
+  { id:'c', name:'重力井', d:'格線往衛兵腳下聚攏，越警覺聚得越緊。只在你身邊 13 公尺內畫。四個場景都看得到。' },
+];
+let s = 0, v = 1;
+const $ = id => document.getElementById(id);
+function mk(host, list, cur, on) {
+  list.forEach((o, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = (o.rec ? '<span class="star">★</span> ' : '') + o.name;
+    b.addEventListener('click', () => on(i)); host.appendChild(b); o.btn = b;
+  });
+}
+function draw() {
+  SCENES.forEach((o, i) => o.btn.setAttribute('aria-pressed', i === s));
+  VARS.forEach((o, i) => o.btn.setAttribute('aria-pressed', i === v));
+  const S = SCENES[s], V = VARS[v];
+  $('shot').src = 'img/' + S.id + '-' + V.id + '.jpg'; $('shot').alt = S.name + '，' + V.name;
+  $('vT').textContent = V.name + (V.rec ? '（推薦）' : ''); $('vD').textContent = V.d;
+  $('sT').textContent = '場景：' + S.name; $('sD').textContent = S.d;
+}
+mk($('scenes'), SCENES, s, i => { s = i; draw(); });
+mk($('vars'), VARS, v, i => { v = i; draw(); });
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { v = (v + 1) % VARS.length; draw(); }
+  if (e.key === 'ArrowLeft') { v = (v + VARS.length - 1) % VARS.length; draw(); }
+});
+for (const S of SCENES) for (const V of VARS) { const im = new Image(); im.src = 'img/' + S.id + '-' + V.id + '.jpg'; }
+draw();
+</script>
+</body>
+</html>
