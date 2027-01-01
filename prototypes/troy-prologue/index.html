@@ -4029,7 +4029,7 @@ function demoCard() { storyShow('demo', demoStart); }
 //   敲擊時間和現有判定同一公式（actx.currentTime − outputLatency，同 pend.actAt）。
 // ------------------------------------------------------------
 const CAL_N = DEMO_ON ? 6 : 8, CAL_TAIL = .6, CAL_AUTO_MS = 1600;   // 鼓聲數；最後一拍後再等多久收尾（秒）；校準成功後自動開局（毫秒）   // 12/18：短展示每人都要校準，鼓聲 8→6 下（有效仍要 5 下）
-const CAL = { open: false, phase: 'idle', done: false, offsetMs: null, spreadMs: null, beats: null, taps: [], endAt: 0, poll: 0, auto: 0, inst: null };
+const CAL = { open: false, phase: 'idle', done: false, offsetMs: null, spreadMs: null, beats: null, taps: [], hist: [], far: null, endAt: 0, poll: 0, auto: 0, inst: null };
 const CAL_OFF = URLQ.get('calib') === '0';
 function calibEstimator() { const C = window.RissetCalib || (Rules && Rules.RissetCalib); return C && typeof C.estimate === 'function' ? C : null; }
 function calibClickFn() { return AudioMod && typeof AudioMod.calibClicks === 'function' ? AudioMod.calibClicks : null; }
@@ -4042,7 +4042,17 @@ function calibDots(n) {
   if (box.children.length !== CAL_N) box.replaceChildren(...Array.from({ length: CAL_N }, () => document.createElement('i')));
   [...box.children].forEach((el, i) => el.classList.toggle('on', i < n));
 }
+// 1/1 延遲太大（敲得穩，但差超過 RissetCalib.MAX_MS）：不說已校準，提醒換耳機；可以再敲，也可以先這樣玩（那時才套用修得到的部分）
+const CAL_LAG = Math.max(-400, Math.min(400, +URLQ.get('callag') || 0)) / 1000;   // 試玩用 ?callag=250：校準時假裝聲音晚 250 毫秒，不必真的有藍牙耳機
+function calibFarText() { return '和鼓點差太多，遊戲補不完。藍牙耳機請換成有線耳機或喇叭，' + (CAL.mode === 'belly' ? (CAP_Q ? KL.L + ' 或 ' + KL.R : '空白鍵') + ' 再敲一次' : '再敲一次。'); }
+/** 這一次敲的；沒過、而且不是第一次，就把前幾次合起來看（節奏感差的人多敲一次就過，亂敲還是過不了） */
+function calibEstimate() {
+  const E = calibEstimator(), one = E.estimate(CAL.taps.slice(), CAL.beats.slice());
+  CAL.hist.push({ taps: CAL.taps.slice(), beats: CAL.beats.slice() });
+  return one.ok || CAL.hist.length < 2 ? one : E.estimate(CAL.hist.flatMap(h => h.taps), CAL.hist.flatMap(h => h.beats), { pool: true });
+}
 function calibUi(msg, go, skip) {
+  capText($('calibSkip'), (CAL.phase === 'far' ? '先這樣玩' : CAL.mode === 'pause' ? '取消' : '跳過') + '（Esc）');
   if (CAL.mode === 'belly' && (msg || '') !== $('calibMsg').textContent) { paceOff(CAL.paceMsg); CAL.paceMsg = msg ? paceOn('calibMsg', msg) : null; CAL.msgAt = performance.now(); }
   capText($('calibMsg'), msg || '');
   $('calibGo').hidden = !go; if (go) capText($('calibGo'), go);
@@ -4052,7 +4062,7 @@ function calibUi(msg, go, skip) {
 const CAL_TEXT0 = { title: $('calibTitle').textContent, html: $('calibText').innerHTML };
 function calibShowBelly() {   // 11/28 做法丙第二步：校準搬進腹中。看得到腹中，面板在下方；不用按開始，直接敲；遊戲聲音先壓低
   unlockPointer();
-  CAL.mode = 'belly'; CAL.open = true; CAL.taps = [];
+  CAL.mode = 'belly'; CAL.open = true; CAL.taps = []; CAL.hist = [];
   $('calib').classList.add('inBelly');
   $('calibTitle').textContent = INTRO_TEXT.tap;
   $('calibText').innerHTML = '<p>身邊的同伴用指節輕敲木板數拍。</p><p><kbd>空白鍵</kbd> 敲</p>';
@@ -4071,8 +4081,7 @@ function calibDuck(on) {   // 腹中校準時把遊戲的聲音壓到很小，�
 }
 function calibShow() {
   unlockPointer();
-  CAL.open = true; CAL.phase = 'ready'; CAL.taps = [];
-  capText($('calibSkip'), CAL.mode === 'pause' ? '取消（Esc）' : '跳過（Esc）');
+  CAL.open = true; CAL.phase = 'ready'; CAL.taps = []; CAL.hist = [];
   $('calib').hidden = false;
   calibDots(0); calibUi('', '開始（空白鍵）', true);
 }
@@ -4146,14 +4155,18 @@ function calibBegin() {
 }
 function calibTap(e) {
   if (!(CAL.ctx || actx)) return;
-  CAL.taps.push(pressAt(e, CAL.ctx || actx));   // 和 pend.actAt 同一個算法
+  CAL.taps.push(pressAt(e, CAL.ctx || actx) + CAL_LAG);   // 和 pend.actAt 同一個算法
   calibDots(Math.min(CAL_N, CAL.taps.length));
 }
 function calibFinish() {
   clearInterval(CAL.poll); CAL.poll = 0;
   let est = null;
-  try { est = calibEstimator().estimate(CAL.taps.slice(), CAL.beats.slice()); } catch (e) { console.warn('校準估計失敗', e); }
-  if (est && est.ok && Number.isFinite(+est.offsetMs)) {
+  try { est = calibEstimate(); } catch (e) { console.warn('校準估計失敗', e); }
+  if (est && est.ok && est.tooLarge) {
+    CAL.phase = 'far'; CAL.hist = [];                                  // 換了耳機再敲，前面的不能混進來
+    CAL.far = est.offsetMs > 0 ? Math.round(+est.offsetMs) : null;     // 只補「聲音晚」；量到太早多半是晚了超過半拍或敲在兩拍中間，維持原本的值
+    calibUi(calibFarText(), CAL.mode === 'belly' ? null : '再試一次（空白鍵）', true);
+  } else if (est && est.ok && Number.isFinite(+est.offsetMs)) {
     const o = Math.round(+est.offsetMs);
     CAL.offsetMs = o; CAL.spreadMs = Number.isFinite(+est.spreadMs) ? Math.round(+est.spreadMs) : null; CAL.done = true; CAL.phase = 'done';
     calibUi(CAL.mode === 'belly' ? '他點點頭。' : '已校準 ' + (o >= 0 ? '+' : '−') + Math.abs(o) + ' 毫秒', CAL.mode === 'belly' ? null : CAL.mode === 'pause' ? '回暫停頁（空白鍵）' : '開始（空白鍵）', false);
@@ -4165,17 +4178,17 @@ function calibFinish() {
     CAL.phase = 'retry';
     const n = CAL.taps.length;
     if (CAL.mode === 'belly') calibUi('沒跟上。' + (CAP_Q ? KL.L + ' 或 ' + KL.R : '空白鍵') + ' 再跟他敲一次', null, true);
-    else calibUi(n < CAL_N / 2 ? '只收到 ' + n + ' 下，判定維持原樣。' : '這幾下和鼓點差得太多，判定維持原樣。', '再試一次（空白鍵）', true);
+    else calibUi(n < CAL_N / 2 ? '只收到 ' + n + ' 下，判定維持原樣。' : '這幾下對不上鼓點，還沒校準。聽到一下敲一下，再試一次。', '再試一次（空白鍵）', true);
   }
 }
 function calibPrimary() {
   const shown = performance.now() - (CAL.msgAt || 0);
-  if (CAL.mode === 'belly' && CAL.phase === 'retry' && shown < paceMs($('calibMsg').textContent)) return;   // 「沒跟上」停滿才收空白鍵
+  if (CAL.mode === 'belly' && (CAL.phase === 'retry' || CAL.phase === 'far') && shown < paceMs($('calibMsg').textContent)) return;   // 「沒跟上」停滿才收空白鍵
   if (CAL.mode === 'belly' && CAL.phase === 'done' && shown < INTRO_PACE.NOD_SKIP_MS) return;               // 跟拍的最後一下不算提早
-  if (CAL.phase === 'ready' || CAL.phase === 'retry') calibBegin();
+  if (CAL.phase === 'ready' || CAL.phase === 'retry' || CAL.phase === 'far') calibBegin();
   else if (CAL.phase === 'done') calibClose(true);
 }
-function calibSkip() { CAL.done = true; calibClose(true); }   // 跳過也算問過：再玩一次不再出現
+function calibSkip() { if (CAL.phase === 'far' && CAL.far != null) CAL.offsetMs = CAL.far; CAL.done = true; calibClose(true); }   // 跳過也算問過：再玩一次不再出現
 $('calibGo').addEventListener('click', e => { e.stopPropagation(); calibPrimary(); });
 $('calibSkip').addEventListener('click', e => { e.stopPropagation(); calibSkip(); });
 ['mousedown', 'pointerdown', 'click'].forEach(t => $('calib').addEventListener(t, e => e.stopPropagation()));

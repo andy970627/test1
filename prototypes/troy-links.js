@@ -100,6 +100,11 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'calgate', name: '校準：亂敲和延遲太大（1月1日）', test: '亂敲還會不會過、正常敲會不會被擋、延遲太大的提醒看不看得懂', what: '從木馬裡開始。同伴敲木板時先亂敲一次，再好好跟著敲；之後切到「假裝延遲 250 毫秒」再敲一次', look: '好好敲卻沒過的話，記下來告訴我敲了幾次；暫停頁的「重新校準」也可以試',
+      vers: [
+        { k: '照平常', q: 'pack=jan8&startZone=1', rec: true, note: '亂敲會請你再敲一次' },
+        { k: '假裝延遲 250 毫秒', q: 'pack=jan8&startZone=1&callag=250', note: '不用真的有藍牙耳機，會出現提醒' }
+      ] },
     { id: 'tips', name: '提示只留這款特有的（1月1日）', test: '沒寫滑鼠轉頭、左右移動，還知不知道怎麼玩', what: '從木馬裡開始，做完練習、走到第 2 區', look: '想往旁邊走時，左下角那行「A S 側移」夠不夠',
       vers: [
         { k: '只留特有的', q: 'pack=jan8&startZone=1', rec: true, note: '引導從左腳開始，練習少一項' },
