@@ -100,7 +100,7 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'tips', name: '提示只留這款特有的（1月1日）', test: '沒寫滑鼠轉頭、左右移動，還知不知道怎麼玩', what: '從木馬裡開始，做完練習、走到第 2 區', look: '想往旁邊走時，會不會想不到要按 A、S（暫停頁查得到）',
+    { id: 'tips', name: '提示只留這款特有的（1月1日）', test: '沒寫滑鼠轉頭、左右移動，還知不知道怎麼玩', what: '從木馬裡開始，做完練習、走到第 2 區', look: '想往旁邊走時，左下角那行「A S 側移」夠不夠',
       vers: [
         { k: '只留特有的', q: 'pack=jan8&startZone=1', rec: true, note: '引導從左腳開始，練習少一項' },
         { k: '改以前', q: 'pack=jan8&startZone=1&tips=all', note: '共通操作的提示全部叫回來' }

@@ -3,10 +3,11 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8'), html = read('index.html');
 
-test('左下角常駐說明：不寫轉頭、側移；踩步、大衝、背刺、蹲還在', () => {
+test('左下角常駐說明：不寫轉頭；側移只有鍵盤留一行（A S 不是常見的 A D）', () => {
   const row = html.match(/for \(const \[k, t\] of (\[\[KL\.pair.*?\])\.filter\((.*?)\)\) \{ const s/);
   const make = all => new Function('KL', 'ACT_KEY', 'CROUCH_KEY', 'TIPS_ALL', `return ${row[1]}.filter(${row[2]})`)({ pair: 'D F', chord: 'D＋F' }, '左鍵', 'Z', all).map(x => x[1]);
-  assert.deepEqual(make(false), ['輪流踩＝走', '大衝', '背刺', '蹲']);
+  assert.deepEqual(make(false), ['輪流踩＝走', '大衝', '背刺', '側移', '蹲']);
+  assert.match(html, /html\.padUI #feetKeys \.kbOnly \{ display: none !important; \}/); assert.match(html, /t === '側移' && !TIPS_ALL\) s\.className = 'kbOnly'/);
   assert.equal(make(true).length, 6);
 });
 test('練習清單拿掉側移、鎖滑鼠那句不教轉頭、手把與指路只說必要的', () => {

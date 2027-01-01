@@ -67,6 +67,7 @@ html.keycap .k { display: inline-block; min-width: 1.9em; padding: 0 .45em; marg
 html.keycap :is(kbd, .k):empty { display: none !important; }   /* 手把的左搖桿一顆抵 A、S 兩顆 */
 html.keycap button .k { font-size: .9em; margin-right: .35em; }
 html.keycap #feetKeys span:not(.k) { display: block; }
+html.padUI #feetKeys .kbOnly { display: none !important; }   /* 1/1 使用者選：鍵盤往右是 S、不是常見的 D，左下角留一行；手把用左搖桿，不寫 */
 html.keycap #breath #shade { flex-basis: 100%; }   /* 鍵帽比較寬，「身在暗處」固定自己一行；沒出現時也留位子，左下角才不會跳 */
 html.keycap #breath #shade[hidden] { display: block !important; visibility: hidden; }
 html.keycap.bigText body #teachBox { width: max(330px, 63vh); }
@@ -7233,8 +7234,8 @@ if (FEET_Q) {
 }
 if (FEET_Q) {
   const d = document.createElement('div'); d.id = 'feetKeys';
-  const say = (KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : TIPS_ALL ? '滑鼠管方向' : '') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺' + (TIPS_ALL ? '・A S 側移' : '') + '・Z 蹲' + (BOOTH_KEYS ? '' : '・K 換配置') : '')).replace(/・{2,}/g, '・').replace(/・$/, '');
-  if (CAP_Q) for (const [k, t] of [[KL.pair, '輪流踩＝走'], [KL.chord, '大衝'], ['滑鼠', '轉頭'], [ACT_KEY, '背刺'], ['A S', '側移'], [CROUCH_KEY, '蹲']].filter(x => TIPS_ALL || (x[1] !== '轉頭' && x[1] !== '側移'))) { const s = document.createElement('span'); capKeys(s, k); s.appendChild(document.createTextNode(' ' + t)); d.appendChild(s); }
+  const say = (KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : TIPS_ALL ? '滑鼠管方向' : '') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺' + '・A S 側移・Z 蹲' + (BOOTH_KEYS ? '' : '・K 換配置') : '')).replace(/・{2,}/g, '・').replace(/・$/, '');
+  if (CAP_Q) for (const [k, t] of [[KL.pair, '輪流踩＝走'], [KL.chord, '大衝'], ['滑鼠', '轉頭'], [ACT_KEY, '背刺'], ['A S', '側移'], [CROUCH_KEY, '蹲']].filter(x => TIPS_ALL || x[1] !== '轉頭')) { const s = document.createElement('span'); if (t === '側移' && !TIPS_ALL) s.className = 'kbOnly'; capKeys(s, k); s.appendChild(document.createTextNode(' ' + t)); d.appendChild(s); }
   else for (const part of say.split(/(?<=・)/)) { const s = document.createElement('span'); s.textContent = part; d.appendChild(s); }
   $('breath').appendChild(d);   // 12/23 掛進屏息欄：暫停、失敗、字卡、過關時跟著 HUD 收起來
 }
