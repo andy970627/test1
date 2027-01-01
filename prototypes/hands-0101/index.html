@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>木馬之夜手部動作</title>
+<meta name="claude:search" content="木馬之夜第一人稱雙手動作的原型頁。可以切換現況、甲、乙、丙四種做法，看背刺、推城門、開暗門、爬回木馬、叫同伴時手怎麼動，以及做不了時手怎麼反應，也能自己按 E 試。黑底陶土橘的古希臘陶瓶畫風格，3D 畫面在最上面，按鈕在下面。">
+<style>
+:root{color-scheme:dark;--bg:#0c0604;--ink:#f2ecdd;--dim:#c3b59c;--clay:#e0865a;--line:#5a3322}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:0 auto;padding:0 16px 56px}
+h1{font:900 clamp(26px,5vw,38px)/1.15 "Noto Serif TC","Songti TC",serif;margin:18px 0 4px}
+h2{font:900 23px/1.3 "Noto Serif TC","Songti TC",serif;margin:40px 0 8px}
+p{margin:6px 0;max-width:68ch}
+.stage{position:sticky;top:0;z-index:2;margin:10px -16px 0;background:var(--bg)}
+.view{position:relative;aspect-ratio:16/9;max-height:58vh;width:100%;overflow:hidden;border-block:3px solid var(--clay)}
+canvas{display:block;width:100%;height:100%}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+#key{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(12,6,4,.9);border:1px solid #e6dcc4;padding:3px 12px;font-size:15px;white-space:nowrap}
+#key.hit{background:#e6dcc4;color:#120804}
+#beat{position:absolute;right:10px;top:8px;display:flex;gap:7px;align-items:center}
+#beat i{width:10px;height:10px;border:2px solid #e6dcc4;transform:rotate(45deg)}#beat i.on{background:#e6dcc4}#beat i:first-child{width:16px;height:16px}
+#beat[hidden]{display:none}
+#say{padding:8px 16px;min-height:64px;font-size:15px;line-height:1.5;border-bottom:1px solid var(--line)}
+fieldset{border:0;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+legend{padding:0 0 5px;color:var(--dim);font-size:14px}
+button{font:inherit;font-size:16px;min-height:44px;padding:6px 14px;color:var(--ink);background:#1d0f0a;border:1px solid #7a4a33;cursor:pointer}
+button[aria-pressed=true]{background:#e6dcc4;color:#120804;border-color:#e6dcc4;font-weight:700}
+button:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+#press{background:#b9542a;border-color:#b9542a;font-weight:700}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+dl div{border-top:1px solid var(--line);padding:10px 0}
+dt{font-weight:700}dd{margin:2px 0 0;color:var(--dim)}dd b{color:var(--ink)}
+@media(min-width:760px){dl div{display:grid;grid-template-columns:12em minmax(0,1fr) minmax(0,1fr);gap:18px}dd{margin:0}}
+@media(max-height:620px) and (min-width:760px){.stage{position:static}}
+</style>
+</head>
+<body>
+<main>
+<h1>按 E 的時候，手要怎麼動</h1>
+<p>先選做法，再換場景和結果。畫面會自己重播。</p>
+<div class="stage">
+  <div class="view"><canvas id="c"></canvas><div id="wait">載入 3D 畫面…</div><div id="beat" hidden><i></i><i></i><i></i><i></i></div><div id="key">E</div></div>
+  <div id="say" aria-live="polite"></div>
+</div>
+<fieldset id="fV"><legend>做法</legend></fieldset>
+<fieldset id="fS"><legend>場景</legend></fieldset>
+<fieldset id="fO"><legend>按下 E 的結果</legend></fieldset>
+<fieldset id="fX"><legend>其他</legend>
+  <button id="slow" aria-pressed="false">慢動作</button>
+  <button id="look" aria-pressed="true">手有指頭</button>
+  <button id="lit" aria-pressed="false">被火照到</button>
+  <button id="try" aria-pressed="false">自己按 E 試</button>
+  <button id="press" hidden>E</button>
+</fieldset>
+
+<h2>三種做法差在哪</h2>
+<dl id="dV"></dl>
+
+<h2>現在遊戲裡每個互動有什麼</h2>
+<p>1月1日 對過試玩分支的程式。正式畫面裡本來就有雙手和短刀，只是按 E 時不會動。</p>
+<dl id="dN"></dl>
+
+<h2>和遊戲對齊的地方</h2>
+<p><b>照抄的：</b>手的顏色和黑邊、暗處黑手米白邊、被火照到變陶土橘、右手短刀、衛兵與門閂的尺寸、72 度視野、側移鏡頭。</p>
+<p><b>故意不一樣：</b>手多了指頭，才看得出是推、抓還是搭。按「手有指頭」可以切回現在的方塊手。</p>
+<p><b>我自己假設的：</b>動作快慢和指頭長相。風格正本還沒有雙手的標準，選定後才寫進去。</p>
+<p><b>這頁沒有的：</b>聲音、真的遊戲場景和衛兵走動。場景是照尺寸搭的簡化版，判定規則完全沒動。</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="hands.js"></script>
+<script src="gestures.js"></script>
+<script src="stage.js"></script>
+</body>
+</html>
