@@ -4775,7 +4775,7 @@ function loopFrame() {
 function guardColor(state) { return state === 'hunted' ? 0xd23a2a : 0xe0b04a; }
 // 12/20 手感 A／C／D（Andy 決定，分析見支援視覺頁「潛行與節奏」）：?feel=0 全部關掉，回到原本的鏡頭、小圈與腳步回饋，方便對照
 const FEEL_ON = URLQ.get('feel') !== '0';
-if (AudioMod && AudioMod.CONST && URLQ.get('ting') === '0') AudioMod.CONST.TING = 0;   // 1/1 整關不要木魚兩聲和脛甲輕碰（等使用者選）
+if (AudioMod && AudioMod.CONST && /^[012]$/.test(URLQ.get('chaos') || '')) AudioMod.CONST.CHAOS_MODE = +URLQ.get('chaos');   // 1/1 起疑、被追時不照鼓點的亂拍：沒帶＝拿掉，1 以前的，2 小聲低鼓（等使用者選）
 if (!FEEL_ON && AudioMod && AudioMod.CONST) AudioMod.CONST.STEP_ANSWER_GAIN = 0;   // 手感 D 的「鼓應一聲」
 const FEEL_SMOOTH = .09;                          // 手感 A：鏡頭用平滑追法追規則位置（起步加速、到站減速）；約 0.1 秒追上
 const DISP_TAU = .045, DISP_SNAP = 8;            // 鏡頭追規則位置的時間常數（0.15 秒追上約 96%）、超過這麼遠直接對齊
