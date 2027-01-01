@@ -100,6 +100,15 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'calfast', name: '教學跟鼓：不用等、鼓更清楚（1月1日）', test: '敲滿八下會不會馬上往下走、鼓點夠不夠明顯、還有沒有別的聲音混進來', what: '從木馬裡開始，跟著同伴敲。再玩一次，故意亂敲，看沒跟上之後多快能重來', look: '預備的兩下就跟著敲也算；覺得太大聲或太趕，記下來告訴我',
+      vers: [
+        { k: '照平常', q: 'pack=jan8&startZone=1', rec: true, note: '教學時只聽得到同伴敲的鼓' }
+      ] },
+    { id: 'ting', name: '整關的叮叮聲（1月1日）', test: '沒有叮叮聲會不會比較清楚，還抓不抓得到最響的一擊', what: '從第 2 區開始走一段；再切到另一個走同一段', look: '最響的一擊之前，少了那兩聲會不會來不及準備',
+      vers: [
+        { k: '現在這樣', q: 'pack=jan8&startZone=2', note: '最響的一擊前有木魚兩聲' },
+        { k: '拿掉', q: 'pack=jan8&startZone=2&ting=0', rec: true, note: '木魚和衛兵脛甲聲都沒有' }
+      ] },
     { id: 'calgate', name: '校準：亂敲和延遲太大（1月1日）', test: '亂敲還會不會過、正常敲會不會被擋、延遲太大的提醒看不看得懂', what: '從木馬裡開始。同伴敲木板時先亂敲一次，再好好跟著敲；之後切到「假裝延遲 250 毫秒」再敲一次', look: '好好敲卻沒過的話，記下來告訴我敲了幾次；暫停頁的「重新校準」也可以試',
       vers: [
         { k: '照平常', q: 'pack=jan8&startZone=1', rec: true, note: '亂敲會請你再敲一次' },

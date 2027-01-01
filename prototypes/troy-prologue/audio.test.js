@@ -254,7 +254,7 @@ test('校準：拍距從規則讀（RissetCalib.BPM > T.CALIB_BPM > T.BASS_PERIO
   assert.notStrictEqual(A.calibTempo({ calib: null, rules: R }).src, 'fallback');
 });
 
-test('校準：calibPlan(8) 先 4 下預備、再 8 下跟拍；間隔誤差 < 1 微秒、整段在 10 秒內', () => {
+test('校準：calibPlan(8) 先幾下預備、再 8 下跟拍；間隔誤差 < 1 微秒、整段在 10 秒內', () => {
   const R = require('./risset.js');
   const at = 12.345, P = A.calibPlan(undefined, at, { calib: null, rules: R });
   assert.strictEqual(P.beats.length, 8);
@@ -266,10 +266,10 @@ test('校準：calibPlan(8) 先 4 下預備、再 8 下跟拍；間隔誤差 < 1
   assert.strictEqual(A.calibPlan(3, 0, { calib: null, rules: R }).beats.length, 3);
 });
 
-test('校準：音色是純框鼓（跟拍）與純金屬（預備），不是兩種混在一起', () => {
-  for (const x of [C.CALIB_X, C.CALIB_COUNT_X]) { const pos = x * 4 - 0.5; assert.ok(Math.abs(pos - Math.round(pos)) < 1e-9, `x = ${x}`); }
-  assert.strictEqual(C.CALIB_X * 4 - 0.5, 1, '框鼓');
-  assert.strictEqual(C.CALIB_COUNT_X * 4 - 0.5, 3, '金屬');
+test('校準：預備和跟拍是同一種框鼓（不再用指鈸，會被聽成干擾的叮叮），預備比較小聲', () => {
+  for (const x of [C.CALIB_X, C.CALIB_COUNT_X]) assert.strictEqual(x * 4 - 0.5, 1, '框鼓');
+  assert.ok(C.CALIB_COUNT_GAIN < C.CALIB_GAIN);
+  assert.ok(C.CALIB_COUNT_IN <= 2, '1/1 使用者：重試要等太久');
 });
 
 test('校準時鐘約定：判定的輸入時間＝ currentTime −（outputLatency || baseLatency || 0），回傳的拍點是排程時間（同一把尺）', () => {
