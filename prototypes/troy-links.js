@@ -100,6 +100,11 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'tips', name: '提示只留這款特有的（1月1日）', test: '沒寫滑鼠轉頭、左右移動，還知不知道怎麼玩', what: '從木馬裡開始，做完練習、走到第 2 區', look: '想往旁邊走時，會不會想不到要按 A、S（暫停頁查得到）',
+      vers: [
+        { k: '只留特有的', q: 'pack=jan8&startZone=1', rec: true, note: '引導從左腳開始，練習少一項' },
+        { k: '改以前', q: 'pack=jan8&startZone=1&tips=all', note: '共通操作的提示全部叫回來' }
+      ] },
     { id: 'sync', name: '節奏對準（1月1日）', test: '圈縮到底的那一刻，和你耳朵聽到的鼓是不是同一下', what: '照著圈踩十步；再切到「改以前」踩十步比較。踩歪時看圈下面寫太早還是太晚。中途按 Esc，按「重新校準」敲一次', look: '右下角的「聲音延遲」幾毫秒，請記下來告訴我；戴藍牙耳機和用喇叭各看一次最好',
       vers: [
         { k: '對準後', q: 'pack=jan8&startZone=2&sync=show', rec: true, note: '圈、回紋帶、火把都等到你聽到鼓才動；右下角的數字只有這個試玩連結才有' },

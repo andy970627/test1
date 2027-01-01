@@ -567,7 +567,7 @@ body.a3 #breath i b { border-color: #e6dcc4; } body.a3 #breath i b.f { backgroun
 </div>
 
 <div id="recDot" hidden role="img" aria-label="錄影中"></div>   <!-- 11/30 錄這一局 -->
-<div id="lockHint" hidden>點一下畫面，滑鼠轉頭看</div>   <!-- 11/28 滑鼠鎖定解除時的提示 -->
+<div id="lockHint" hidden>點一下畫面</div>   <!-- 11/28 滑鼠鎖定解除時的提示 -->
 <button type="button" id="camSkip" hidden>略過（Esc／空白鍵）</button>   <!-- 11/28 鏡頭動畫（?intro=cam） -->
 <!-- 序與終的翻頁字卡（?story=1；?map=final 預設開） -->
 <div class="screen" id="story" hidden role="dialog" aria-label="故事字卡">
@@ -828,6 +828,9 @@ const ERGO = FEET_Q && ['sd', 'dfas'].includes(URLQ.get('keys')) ? URLQ.get('key
 if (ERGO === 'sd') { delete FEET_KEYS.KeyF; FEET_KEYS.KeyS = 'L'; FEET_KEYS.KeyD = 'R'; Object.assign(KL, { L: 'S', R: 'D', pair: 'S D', chord: 'S＋D' }); }
 const ERGO_TURN = ERGO === 'sd' ? { KeyA: 1, KeyF: -1 } : ERGO === 'dfas' ? { KeyA: 1, KeyS: -1 } : null, ERGO_TK = ERGO === 'sd' ? 'A F' : 'A S';
 const FIT = FEET_Q && (URLQ.get('keys') === 'fit' || !!ERGO);
+// 1/1 使用者定的提示原則：滑鼠、操控鏡頭、左右這類各遊戲共通的操作不用提示；本作特有的（像左右腳）才引導。
+//   各遊戲共通的操作（滑鼠看方向、往左右移動）不主動提示；大廳「操作」與暫停頁的按鍵表照列，要查得到。?tips=all 全部叫回來（對照用）
+const TIPS_ALL = URLQ.get('tips') === 'all';
 const CAP_Q = URLQ.get('keycap') === '1';   // 12/26 班展版按鍵提示統一：鍵名一律用同一種鍵帽、不寫括號（使用者：「提示部分做一致」）；沒開照舊
 const ACT_KEY = FIT ? '左鍵' : 'E', CROUCH_KEY = FIT ? 'Z' : 'Alt';   // 畫面上的鍵名跟著配置換   // D 當腳或轉頭時，A、D 不管左右（側走用方向鍵）；W、S 不撞鍵，照舊管前後（被追時按住 W 照拍子走還能用）
 let feetLast = null;                               // 上一下腳鍵 {code, at（performance.now）}
@@ -3725,7 +3728,7 @@ function startFromTop() {
 const STORY_CARDS = {
   demo: [   // 短展示關卡的開場：故事兩句＋最少按鍵，新觀眾 15 秒內看完；按一下就開始
     { title: '木馬之夜', lines: ['特洛伊人把木馬拖進城，喝到深夜。', '藏在木馬裡的人溜了出來，要趁著鼓聲打開城門。'],
-      keys: [FEET_Q ? [KL.pair, '輪流按＝走。每一下踩在鼓點上，衛兵聽不見'] : ['W A S D', '走。踩在鼓點上，衛兵聽不見'], ['滑鼠', '轉頭看'], ['空白鍵 按住', '屏息，不出聲'], ['E 按住', '到城門推開門閂']] },
+      keys: [FEET_Q ? [KL.pair, '輪流按＝走。每一下踩在鼓點上，衛兵聽不見'] : ['W A S D', '走。踩在鼓點上，衛兵聽不見'], ...(TIPS_ALL ? [['滑鼠', '轉頭看']] : []), ['空白鍵 按住', '屏息，不出聲'], ['E 按住', '到城門推開門閂']] },
   ],
   intro: [
     { title: '木馬進城', lines: ['黃昏。特洛伊人拉著粗繩，把木馬拖進城門。', '他們以為，十年的戰爭結束了。'] },
@@ -3844,6 +3847,7 @@ if (FIT) TEACH_ITEMS.splice(1, 1,
   { id: 'side', need: 2, label: 'A S 按住一個再踩：往旁邊走', sub: 'A 往左、S 往右；都不按就朝你看的方向' },
   { id: 'dash', need: 1, label: '最響一擊落下，' + KL.chord + ' 一起按：大衝', sub: '木魚一響就準備，下一擊一落就按；慢了會沒反應' });
 if (typeof ERGO !== 'undefined' && ERGO) Object.assign(TEACH_ITEMS.find(x => x.id === 'side'), { label: ERGO_TK + ' 按住一個再踩：邊走邊轉', sub: ERGO_TK[0] + ' 往左轉、' + ERGO_TK[2] + ' 往右轉；滑鼠也能轉' });   // 12/24 ?keys=sd｜dfas：沒有側移，改練按住轉向
+else if (FIT && !TIPS_ALL) TEACH_ITEMS.splice(TEACH_ITEMS.findIndex(x => x.id === 'side'), 1);   // 1/1 往左右走是各遊戲共通的，不列進練習
 if (CAP_Q) TEACH_ITEMS.find(x => x.id === 'breath').label = '按住 空白鍵 屏息一秒';
 const NEWBIE = () => (window.TroyFeatures && TroyFeatures.newbie && TroyFeatures.newbie.api) || null;   // 12/25 ?newbie=1 新手試玩版；沒開是 null
 const TB = { on: false, i: 0, n: {}, el: null, breathT: 0, wasBlind: false, demoTimer: 0, doneAll: false };
@@ -4309,7 +4313,7 @@ const HINT_SHORT = {   // [第一次／level 3 的短句, level 2 只留按鍵, 
   alertBlind: () => ['兩聲低音正中間可以走', '兩聲低音中間走'],
   fake: () => ['沒有預告聲就別動', '沒預告別動'],
   radius: () => ['他的火把照到哪，就察覺到哪', '別進他的火把光'],
-  listen: () => ['滑鼠 轉身，讓腳步聲到正前方', '轉身聽方向'],
+  listen: () => [(TIPS_ALL ? '滑鼠 ' : '') + '轉身，讓腳步聲到正前方', '轉身聽方向'],
   lockedExit: () => ['先甩掉追兵', '先甩掉追兵'],
   lockedLatch: () => ['被追時推不動門閂，先甩掉追兵', '先甩掉追兵'],
 };
@@ -4319,14 +4323,14 @@ if (FEET_Q && URLQ.get('ring') === 'fit') HINT_SHORT.dash = () => [KL.chord + ' 
 if (FIT) {
   HINT_SHORT.crouch = () => ['Alt 按住蹲走，矮物擋視線', 'Alt 蹲走', '要從背後放倒他，先放開 Alt 站起來'];
   HINT_SHORT.takedown = () => ['E 從背後放倒（等最響一擊）', 'E 背後放倒', '他身上的 E 變亮，就是可以按的時候'];
-  HINT_SHORT.check = () => ['A S 按住再踩，往旁邊讓開；他走近就按住 空白鍵', '讓開或按 空白鍵'];
+  HINT_SHORT.check = () => [(TIPS_ALL ? 'A S 按住再踩，' : '') + '往旁邊讓開；他走近就按住 空白鍵', '讓開或按 空白鍵'];
 }
 if (typeof ERGO !== 'undefined' && ERGO) HINT_SHORT.check = () => [ERGO_TK + ' 按住轉開再踩，讓開；他走近就按住 空白鍵', '讓開或按 空白鍵'];
 if (parseFloat(URLQ.get('huntcap')) > 0) { const h0 = HINT_SHORT.hunted; HINT_SHORT.hunted = () => h0().slice(0, 2).concat('連按跑不贏他，柱子也擋不住他，要躲進暗處'); }
 if (CAP_Q) {   // 12/26 按住的鍵一律寫「按住 X 做什麼」，屏息每一句都寫全
   HINT_SHORT.breath = () => ['按住 空白鍵 屏息，站著別動', '按住 空白鍵 屏息'];
   HINT_SHORT.huntSearch = () => ['他在找你：躲在暗處，他走近就按住 空白鍵 屏息', '他走近就按住 空白鍵 屏息'];
-  HINT_SHORT.check = () => ['A S 按住再踩，往旁邊讓開；他走近就按住 空白鍵 屏息', '讓開，或按住 空白鍵 屏息'];
+  HINT_SHORT.check = () => [(TIPS_ALL ? 'A S 按住再踩，' : '') + '往旁邊讓開；他走近就按住 空白鍵 屏息', '讓開，或按住 空白鍵 屏息'];
   HINT_SHORT.crouch = () => ['按住 Alt 蹲走，矮物擋視線', '按住 Alt 蹲走', '要從背後放倒他，先放開 Alt 站起來'];
 }
 // 格子傳聲：第一次在外面踩歪、腳下格子亮橘色時說一次
@@ -7229,8 +7233,8 @@ if (FEET_Q) {
 }
 if (FEET_Q) {
   const d = document.createElement('div'); d.id = 'feetKeys';
-  const say = KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : '滑鼠管方向') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺・A S 側移・Z 蹲' + (BOOTH_KEYS ? '' : '・K 換配置') : '');
-  if (CAP_Q) for (const [k, t] of [[KL.pair, '輪流踩＝走'], [KL.chord, '大衝'], ['滑鼠', '轉頭'], [ACT_KEY, '背刺'], ['A S', '側移'], [CROUCH_KEY, '蹲']]) { const s = document.createElement('span'); capKeys(s, k); s.appendChild(document.createTextNode(' ' + t)); d.appendChild(s); }
+  const say = (KL.pair + ' 輪流踩＝走・' + KL.chord + (KL.tog ? ' ' + KL.tog : ' 一起') + (FIT ? '＝大衝・' : '＝衝刺・') + (TURN_KEYS ? 'D K 按住轉頭' : TIPS_ALL ? '滑鼠管方向' : '') + (KEYS_Q === 'mouse' ? '・空白鍵屏息' : SPACE_FOOT ? '・右鍵屏息' : ERGO ? '・' + ERGO_TK + ' 按住轉向・左鍵背刺・Z 蹲・K 換配置' : FIT ? '・左鍵背刺' + (TIPS_ALL ? '・A S 側移' : '') + '・Z 蹲' + (BOOTH_KEYS ? '' : '・K 換配置') : '')).replace(/・{2,}/g, '・').replace(/・$/, '');
+  if (CAP_Q) for (const [k, t] of [[KL.pair, '輪流踩＝走'], [KL.chord, '大衝'], ['滑鼠', '轉頭'], [ACT_KEY, '背刺'], ['A S', '側移'], [CROUCH_KEY, '蹲']].filter(x => TIPS_ALL || (x[1] !== '轉頭' && x[1] !== '側移'))) { const s = document.createElement('span'); capKeys(s, k); s.appendChild(document.createTextNode(' ' + t)); d.appendChild(s); }
   else for (const part of say.split(/(?<=・)/)) { const s = document.createElement('span'); s.textContent = part; d.appendChild(s); }
   $('breath').appendChild(d);   // 12/23 掛進屏息欄：暫停、失敗、字卡、過關時跟著 HUD 收起來
 }

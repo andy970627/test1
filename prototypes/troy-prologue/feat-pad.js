@@ -226,7 +226,7 @@
         if (!p) { if (held.size) release(); if (!lost && !note.hidden) say(''); return; }
         if (!seen) {
           seen = true;
-          host.msg(p.mapping ? '手把接上了：L1 R1 輪流踩，右搖桿轉頭' : '手把接上了，但按鈕排列不是標準的，位置可能不對');
+          host.msg(p.mapping ? '手把接上了：L1 R1 輪流踩' + (host.query.get('tips') === 'all' ? '，右搖桿轉頭' : '') : '手把接上了，但按鈕排列不是標準的，位置可能不對');
         }
         const used = changed(p, snap);
         if (used) { TF.pad.usedAt = nowMs; padUsed = true; if (lost) { lost = false; say(''); } }

@@ -88,7 +88,7 @@
       function tellWay(g, wall) {
         const to = route(g)[way]; if (!to) return;
         const side = sideOf(g.player, yaw(), to); if (!side) return;
-        const z = g.zone, text = (wall ? '前面是牆，' : '') + '路在' + side + '，用滑鼠轉過去';
+        const z = g.zone, text = (wall ? '前面是牆，' : '') + '路在' + side + (host.query.get('tips') === 'all' ? '，用滑鼠轉過去' : '');
         say('way', text, q => q.zone === z && !q.hunted && !!sideOf(q.player, yaw(), route(q)[way] || to));
       }
 
