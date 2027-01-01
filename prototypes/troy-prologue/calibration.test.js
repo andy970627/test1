@@ -253,3 +253,11 @@ test('畫面：延遲太大不說已校準，開場與暫停頁走同一段；�
   assert.ok(f.indexOf('est.tooLarge') > 0 && f.indexOf('est.tooLarge') < f.indexOf('已校準'));
   assert.match(html, /function calibSkip\(\) \{ if \(CAL\.phase === 'far' && CAL\.far != null\) CAL\.offsetMs = CAL\.far;/);
 });
+test('畫面：敲滿夠齊就收、點點頭不停太久、沒跟上馬上能重來、校準時遊戲聲音全關', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+  const tap = html.slice(html.indexOf('function calibTap('), html.indexOf('function calibFinish()'));
+  assert.match(tap, /full\.ok && full\.used >= CAL_N - 1\)[\s\S]*calibFinish\(\)/);
+  const ms = (k) => +html.match(new RegExp(k + ' = (\\d+)'))[1];
+  assert.ok(ms('CAL_NOD_MS') <= 1500 && ms('CAL_AGAIN_MS') <= 800);
+  assert.match(html, /a\.setMaster\(on \? 0 :/);
+});

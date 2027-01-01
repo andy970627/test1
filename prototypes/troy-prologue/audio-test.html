@@ -50,9 +50,9 @@ input[type=range] { flex:1; }
   <h1>特洛伊的迴響・聲音試聽</h1>
   <div id="strip"></div>
   <section id="calibTrial" hidden>
-    <b>試驗場・開場跟拍校準</b>（<code>?trial=calib</code>；聲音層 <code>calibClicks(8)</code>：先 4 下輕的預備，再 8 下框鼓，跟著鼓點敲）
+    <b>試驗場・開場跟拍校準</b>（<code>?trial=calib</code>；聲音層 <code>calibClicks(8)</code>：先 2 下輕的預備，再 8 下框鼓，跟著鼓點敲）
     <div style="margin:6px 0"><button id="calPlay">播放校準節拍</button> <button id="calTap">敲（或按空白鍵）</button> <button id="calStopB">停止</button></div>
-    <div class="note" id="calInfo">按「播放校準節拍」。預備 4 下不用敲，從第 5 下（框鼓）開始每下敲一次。</div>
+    <div class="note" id="calInfo">按「播放校準節拍」。前 2 下是預備（比較小聲），跟著敲也算；之後 8 下每下敲一次。</div>
     <pre id="calOut" style="white-space:pre-wrap;font-size:var(--fs-12);margin:6px 0 0"></pre>
   </section>
   <p class="note">Risset 節奏（好幾條鼓各自一直加速、太快的淡出、新的慢鼓淡入，所以聽起來一直在加速卻不會真的變快）。一圈的長度看下面的「循環」；低音每 2.4 秒一拍。右邊「說明」有這頁在試什麼和試聽題目。</p>
@@ -579,7 +579,7 @@ if (window.OdysseyBeat) OdysseyBeat.mount(document.getElementById('strip'), { ru
   $('calPlay').onclick = function () {
     ensure(); taps = [];
     beats = ca.calibClicks(8, { rules: window.GAME_RULES || null });   // 這頁把全域 RissetRules 收進 GAME_RULES 了，拍距要的規則從這裡給
-    $('calInfo').textContent = '播放中：預備 4 下（輕），接著 8 下框鼓，每下敲一次。';
+    $('calInfo').textContent = '播放中：預備 2 下（輕），接著 8 下框鼓，每下敲一次。';
     show();
     clearTimeout(doneTimer);
     doneTimer = setTimeout(function () { $('calInfo').textContent = '播完了（敲了 ' + taps.length + ' 下）。可以再按一次重來。'; show(); }, (beats.end - cctx.currentTime + 1) * 1000);
