@@ -1978,7 +1978,13 @@
       // 12/15 補救拍（mgs）：第一次被發現先不追——下一下低鼓（至少 REFLEX_LEAD 秒後）踩準就壓下騷動；這段時間追兵站著喊
       let reflexOpen = false;
       if (mgs() && !wasHunted && g.reflexLeft > 0 && K.MOVES_MODE && !(o2 && o2.noReflex)) {
-        const at = bassBeatNear(tNow + K.REFLEX_LEAD, g.bass.anchor, K.BASS_PERIOD, K.BASS_WIN).next;
+        let at = bassBeatNear(tNow + K.REFLEX_LEAD, g.bass.anchor, K.BASS_PERIOD, K.BASS_WIN).next;
+        // 1/1 只踩穩鼓時：低鼓 2.4 秒一下、穩鼓 0.75 秒一下，大圈常縮在兩下穩鼓中間，照著鼓踩反而失敗。挪到離那下低鼓最近的穩鼓（最多差半拍，等待平均不變），判定窗不變
+        if (K.STEADY_MODE) {
+          let near = null;
+          for (const b of steadyBeats(Math.max(tNow + K.REFLEX_LEAD, at - K.BASS_PERIOD), at + K.BASS_PERIOD, g)) if (near == null || Math.abs(b.t - at) < Math.abs(near - at)) near = b.t;
+          if (near != null) at = near;
+        }
         g.reflexLeft--; reflexOpen = true;
         g.reflex = { at, win: K.REFLEX_WIN, from: tNow, id: q ? q.id : null, reason: reason || null };
         g.huntStartUntil = Math.max(g.huntStartUntil || 0, at + K.REFLEX_WIN);
@@ -2073,6 +2079,7 @@
         beatTap: !!i.beatTap, beatTapAt: Number.isFinite(i.beatTapAt) ? i.beatTapAt : null, beatUp: !!i.beatUp, breathNow: !!i.breathNow,
         bellyHold: !!i.bellyHold,   // 12/24 基本操作引導還在教：腹中的格數、踩歪次數、保底倒數都先不算
         bellyOpen: !!i.bellyOpen,   // 12/20 教學 A：畫面的 Esc 略過，同伴立刻開門
+        lag: Number.isFinite(i.lag) ? Math.max(0, Math.min(0.5, i.lag)) : 0,   // 1/1 聲音晚幾秒才到耳朵：補救拍「沒按」要多等這麼久才算，藍牙耳機照著聽到的鼓踩才來得及
         foot: i.foot === 'L' || i.foot === 'R' ? i.foot : null, footAt: Number.isFinite(i.footAt) ? i.footAt : null   // 12/21 左右腳：這一幀按下的腳鍵與時間
       };
     }
@@ -2262,7 +2269,7 @@
           else if (brNow && !reflexPrev.breath) press = inp.beatTap && inp.beatTapAt != null ? Math.min(inp.beatTapAt - offS, t) : actT;
           if (press != null && press < R0.at - R0.win - 0.5) press = null;   // 剛被發現時的慌亂按鍵不算
           if (press != null && Math.abs(press - R0.at) <= R0.win + 1e-9) reflexOk(t, press - R0.at);
-          else if (press != null || t > R0.at + R0.win + 1e-9) reflexMiss(t, press == null ? null : press - R0.at);
+          else if (press != null || t > R0.at + R0.win + inp.lag + 1e-9) reflexMiss(t, press == null ? null : press - R0.at);
         }
         reflexPrev = { dir: dirNow, breath: brNow };
       }
