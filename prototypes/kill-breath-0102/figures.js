@@ -29,13 +29,37 @@
   // ---- 第一人稱雙手。style：'box' 現在的方塊手｜'slim' 細長、有刻線 ----
   const SHOULDER = { x: .24, y: -.62, z: .12 }, REACH = .84;
   function hands(T, cam, style) {
-    THREE = T; const slim = style === 'slim', g = new THREE.Group(); cam.add(g);
-    const mD = basic(COL.dark), mE = basic(COL.edge, THREE.BackSide), mL = basic(COL.edge), mB = basic(COL.cream), mBE = basic(COL.line, THREE.BackSide);
+    THREE = T; const stout = style.indexOf('stout') === 0, clay = style === 'stoutClay', slim = style === 'slim' || stout, g = new THREE.Group(); cam.add(g);
+    // 粗壯版兩種上色：'stout' 黑底米白線（現況的配色）｜'stoutClay' 陶土色底、深色輪廓（和衛兵同一套畫法：淺色平塗＋深色硬邊）
+    const SKIN = 0xb4522a, BROWN = 0x5a2a12;
+    const mD = basic(clay ? SKIN : COL.dark), mE = basic(clay ? COL.line : COL.edge, THREE.BackSide), mL = basic(clay ? BROWN : COL.edge), mB = basic(COL.cream), mBE = basic(COL.line, THREE.BackSide);
+    const mK = clay ? basic(0x2a130a) : mD;                                                               // 刀柄：陶土色的手配深色柄
+    const band = rot => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.fillStyle = clay ? '#e6dcc4' : '#0a0705'; x.fillRect(0, 0, 128, 64);
+      x.strokeStyle = clay ? '#5a2a12' : '#d8c4a0'; x.lineWidth = 5; x.lineJoin = 'miter'; for (const y of [5, 59]) { x.beginPath(); x.moveTo(0, y); x.lineTo(128, y); x.stroke(); }
+      for (const x0 of [0, 64]) { x.beginPath(); x.moveTo(x0 + 6, 47); x.lineTo(x0 + 6, 17); x.lineTo(x0 + 54, 17); x.lineTo(x0 + 54, 47); x.lineTo(x0 + 22, 47); x.lineTo(x0 + 22, 31); x.lineTo(x0 + 40, 31); x.stroke(); }
+      const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (rot) { t.center.set(.5, .5); t.rotation = Math.PI / 2; } return new THREE.MeshBasicMaterial({ map: t }); };
+    const mBand = stout ? (() => { const a = band(false), b = band(true); return [b, b, a, a, a, a]; })() : null;   // 護腕的回紋帶：花紋只放在這一圈
     const H = {};
     for (const side of ['L', 'R']) {
       const s = side === 'L' ? -1 : 1, arm = new THREE.Group(), wrist = new THREE.Group(); g.add(arm); arm.add(wrist);
       const fingers = []; let th, knife = null;
-      if (slim) {
+      if (stout) {
+        const pad = clay ? .0062 : .0045;                                                                  // 陶土色版的輪廓粗一點，和衛兵的線一樣重
+        part(arm, box(.066, .056, .1), mD, mE, 0, 0, .05, pad);                                            // 手腕
+        part(arm, taper(.066, .056, .114, .1, .24), mD, mE, 0, 0, .1, pad);                                // 手腕到前臂最粗的地方
+        part(arm, taper(.114, .1, .1, .09, .72), mD, mE, 0, 0, .34, pad);                                  // 往手肘
+        part(arm, box(.082, .07, .078), mBand, mE, 0, 0, .062, pad);                                       // 護腕：一圈回紋帶
+        part(arm, box(.003, .002, .26), mL, null, .02, .0495, .5);                                         // 前臂只留一道肌肉線，其餘素面
+        part(wrist, box(.09, .04, .094), mD, mE, 0, 0, -.044, pad);
+        part(wrist, box(.08, .0018, .004), mL, null, 0, .0212, -.088);                                     // 指節一道線
+        [.92, 1, .96, .8].forEach((k, i) => {
+          const a = new THREE.Group(), b = new THREE.Group(); a.position.set((i - 1.5) * .0222, .003, -.091); wrist.add(a);
+          part(a, box(.0195, .023, .045 * k), mD, mE, 0, 0, -.0225 * k, pad * .8); b.position.z = -.045 * k; a.add(b); part(b, box(.018, .021, .039 * k), mD, mE, 0, 0, -.0195 * k, pad * .8);
+          fingers.push([a, b]);
+        });
+        th = new THREE.Group(); th.position.set(-s * .048, -.003, -.028); wrist.add(th);
+        part(th, box(.024, .026, .05), mD, mE, 0, 0, -.025, pad * .8); const t2 = new THREE.Group(); t2.position.z = -.05; th.add(t2); part(t2, box(.021, .022, .038), mD, mE, 0, 0, -.019, pad * .8); th.tip = t2;
+      } else if (slim) {
         part(arm, taper(.038, .032, .058, .05, 1), mD, mE, 0, 0, .012, .004);
         for (const z of [.05, .078]) part(arm, box(.045, .039, .007), mL, null, 0, 0, z);                 // 皮繩纏腕：兩道細線
         for (const [x, z, l] of [[.009, .2, .16], [-.008, .3, .2]]) part(arm, box(.0022, .002, l), mL, null, x, .0215 + z * .013, z);   // 前臂的刻線
@@ -59,9 +83,9 @@
         th = new THREE.Group(); th.position.set(-s * .04, -.002, -.02); wrist.add(th); part(th, box(.02, .022, .055), mD, mE, 0, 0, -.027, .005);
       }
       if (side === 'R') {
-        knife = new THREE.Group(); knife.position.set(0, -.016, slim ? -.05 : -.085); wrist.add(knife);
+        knife = new THREE.Group(); knife.position.set(0, -.018, stout ? -.058 : slim ? -.05 : -.085); if (stout) knife.scale.setScalar(1.22); wrist.add(knife);
         if (slim) {                                                                                       // 葉形短劍：中段最寬
-          part(knife, box(.018, .018, .085), mD, mE, 0, 0, .012, .004); part(knife, box(.04, .013, .011), mD, mE, 0, 0, -.034, .004);
+          part(knife, box(.018, .018, .085), mK, mE, 0, 0, .012, .004); part(knife, box(.04, .013, .011), mK, mE, 0, 0, -.034, .004);
           const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(.011, .02); sh.lineTo(.017, .085); sh.lineTo(.011, .15); sh.lineTo(0, .2); sh.lineTo(-.011, .15); sh.lineTo(-.017, .085); sh.lineTo(-.011, .02); sh.closePath();
           const bg = new THREE.ExtrudeGeometry(sh, { depth: .005, bevelEnabled: false }); bg.translate(0, 0, -.0025); bg.rotateX(-Math.PI / 2);
           const b = part(knife, bg, mB, mBE, 0, 0, -.04, .004); part(b, box(.002, .0062, .15), basic(COL.line), null, 0, 0, -.09);
@@ -71,7 +95,7 @@
     }
     const Z = new THREE.Vector3(0, 0, -1), D = new THREE.Vector3(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), A = new THREE.Vector3();
     return { g,
-      light(on) { mD.color.setHex(on ? COL.clay : COL.dark); mE.color.setHex(on ? COL.line : COL.edge); mL.color.setHex(on ? COL.line : COL.edge); },
+      light(on) { if (clay) { mD.color.setHex(on ? COL.clay : SKIN); return; } mD.color.setHex(on ? COL.clay : COL.dark); mE.color.setHex(on ? COL.line : COL.edge); mL.color.setHex(on ? COL.line : COL.edge); },
       set(side, q) {
         const h = H[side]; P.set(q.p[0], q.p[1], q.p[2]); if (P.length() > REACH) P.setLength(REACH);
         A.set(h.s * SHOULDER.x, SHOULDER.y, SHOULDER.z); D.copy(P).sub(A).normalize(); h.arm.position.copy(P); Q.setFromUnitVectors(Z, D); h.arm.quaternion.copy(Q);

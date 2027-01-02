@@ -15,18 +15,24 @@
     b3: ['B3 再加褪色、火變慢', 'B2 之外，顏色褪到只剩黑和米白，火焰和火星慢下來。衛兵和鼓沒有變慢，只是「感覺」慢。'],
     b4: ['B4 真的變慢（不建議）', '憋氣時整個世界用一半速度走，鼓也跟著慢。開聲音聽：拍子一變，就沒辦法照原本的鼓走路了。'],
   };
-  const st = { mode: 'kill', kv: 'k3', bv: 'b2', hand: 'slim', slow: false, snd: false, lit: false, hold: false, manual: false };
+  const HSAY = {
+    stoutClay: ['H4 粗壯・陶土色', '形狀和 H3 一樣，上色改成和衛兵同一套：淺色平塗、深色硬邊。碰到橘色的牆會比較不顯眼，被火照到的變化也比較小。'],
+    stout: ['H3 粗壯・黑色', '前臂中段最粗、手腕收進去，手掌和指頭加厚，零件變少變大。大面素色，花紋只放在護腕那一圈回紋帶。黑底米白線是現況的配色，被火照到會變陶土色。'],
+    slim: ['H2 細長（昨天的）', '前臂和指頭都細，零件小而多，輪廓是米白細線。旁邊的衛兵是大塊面加粗黑邊，兩邊線的粗細、塊面的大小都對不上。'],
+    box: ['H1 現在的方塊手（試玩版裡的）', '粗細夠，但前臂是一樣粗的方柱，沒有肌肉的起伏；顏色是黑底米白線，和衛兵的淺色深邊相反。'],
+  };
+  const st = { mode: 'kill', kv: 'k3', bv: 'b2', hand: 'stout', slow: false, snd: false, lit: false, hold: false, manual: false };
   let three = null, clock = 0, lastBeat = -1, holdT = 0, holdK = 0, fireT = 0, flags = {}, gasp = 0, mixKey = '';
 
   // ---- 按鈕 ----
   const group = (id, items, cur, pick) => { const f = $(id); f.querySelectorAll('button').forEach(b => b.remove()); for (const [k, n] of items) { const b = document.createElement('button'); b.textContent = n + (k === 'b2' ? '（推薦）' : ''); b.setAttribute('aria-pressed', k === cur); b.onclick = () => { pick(k); ui(); }; f.appendChild(b); } };
   function ui() {
-    group('fM', [['kill', '背刺'], ['breath', '屏息']], st.mode, k => { st.mode = k; reset(); });
-    group('fV', Object.entries(st.mode === 'kill' ? KV : BV), st.mode === 'kill' ? st.kv : st.bv, k => { if (st.mode === 'kill') st.kv = k; else st.bv = k; reset(); });
-    group('fH', [['slim', '細長、有刻線'], ['box', '現在的方塊手']], st.hand, k => st.hand = k);
+    group('fM', [['kill', '背刺'], ['breath', '屏息'], ['hand', '手和衛兵同框']], st.mode, k => { st.mode = k; reset(); });
+    group('fV', st.mode === 'hand' ? [] : Object.entries(st.mode === 'kill' ? KV : BV), st.mode === 'kill' ? st.kv : st.bv, k => { if (st.mode === 'kill') st.kv = k; else st.bv = k; reset(); }); $('fV').hidden = st.mode === 'hand';
+    group('fH', [['stout', 'H3 粗壯・黑色（新）'], ['stoutClay', 'H4 粗壯・陶土色（新）'], ['slim', 'H2 細長（昨天的）'], ['box', 'H1 現在的方塊手']], st.hand, k => st.hand = k);
     $('slow').setAttribute('aria-pressed', st.slow); $('lit').setAttribute('aria-pressed', st.lit); $('snd').setAttribute('aria-pressed', st.snd); $('snd').textContent = st.snd ? '聲音：開（示意）' : '開聲音（示意）';
     $('hold').hidden = st.mode !== 'breath'; $('cells').hidden = st.mode !== 'breath';
-    const s = SAY[st.mode === 'kill' ? st.kv : st.bv], e = $('say'); e.textContent = ''; const b = document.createElement('b'); b.textContent = s[0]; e.append(b, document.createElement('br'), s[1]);
+    const s = st.mode === 'hand' ? HSAY[st.hand] : SAY[st.mode === 'kill' ? st.kv : st.bv], e = $('say'); e.textContent = ''; const b = document.createElement('b'); b.textContent = s[0]; e.append(b, document.createElement('br'), s[1]);
   }
   function reset() { flags = {}; holdT = 0; st.hold = false; st.manual = false; clock = Math.ceil(clock / (2 * BAR)) * 2 * BAR + BAR * .5; lastBeat = Math.floor(clock / BEAT); }
   $('slow').onclick = () => { st.slow = !st.slow; ui(); }; $('lit').onclick = () => { st.lit = !st.lit; ui(); };
@@ -65,7 +71,7 @@
       const rings = Array.from({ length: 14 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 48), new THREE.MeshBasicMaterial({ color: C.cream, transparent: true, depthTest: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 5; m.userData.t = 9; G.add(m); return m; });
       W.breath = { G, a, b, fl, sp, rings, ri: 0, ph: [0, 0] }; }
     for (const w of Object.values(W)) { w.G.visible = false; scene.add(w.G); }
-    const rigs = { slim: Fig.hands(THREE, cam, 'slim'), box: Fig.hands(THREE, cam, 'box') }; for (const r of Object.values(rigs)) lay(r.g, 2);
+    const rigs = { stoutClay: Fig.hands(THREE, cam, 'stoutClay'), stout: Fig.hands(THREE, cam, 'stout'), slim: Fig.hands(THREE, cam, 'slim'), box: Fig.hands(THREE, cam, 'box') }; for (const r of Object.values(rigs)) lay(r.g, 2);
     const dim = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x060403, transparent: true, opacity: 0, depthTest: false })); dim.position.z = -.05; dim.renderOrder = 999; dim.layers.set(2); cam.add(dim);
     three = { R, scene, cam, side, W, rigs, dim, v: new THREE.Vector3(), size: [1, 1] };
     const fit = () => { const r = $('c').parentElement.getBoundingClientRect(); R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); three.size = [r.width, r.height]; };
@@ -120,7 +126,7 @@
     const on = bar % 2 === 1, h = on ? inBar : -1;        // 奇數小節的最響一擊出手，偶數小節站回去、手先擺好
     const ks = v === 'k1' ? 1.58 : 1, hh = on ? h : -1, two = v === 'k2' || v === 'k3';
     // 衛兵
-    let gp; w.q.root.rotation.z = 0;
+    let gp; w.q.root.rotation.z = 0; w.q.root.rotation.y = 0; w.q.root.position.x = 0;
     if (v === 'k0') { gp = { ...STAND }; const f = on ? .3 * cl(h / .25) + .7 * sm((h - .5) / .35) : 0; w.q.pose(gp); w.q.root.rotation.z = f * 1.5; w.q.root.position.set(0, -f * .2, -1.15); }
     else { const hq = v === 'k3' && on ? (h < .75 ? Math.min(h * 4, .5) : 1.1 + Math.min((h - .75) * 2, .3)) : hh * ks; gp = guardAt(hq); w.q.pose(gp); w.q.root.position.z = gp.z == null ? -1.15 : gp.z; }
     // 鏡頭
@@ -154,6 +160,17 @@
       side.left = -H * a / 2; side.right = H * a / 2; side.top = H / 2 * open; side.bottom = -H / 2 * open; side.updateProjectionMatrix(); side.position.set(8, 1.07, -.62); side.lookAt(0, 1.07, -.62);
       R.setScissorTest(true); R.setScissor(0, y, w, bh); R.setViewport(0, y, w, bh); R.render(scene, side); R.setScissorTest(false);
     }
+  }
+
+  // ---- 手和衛兵同框：只比造型，沒有動作 ----
+  function drawHand() {
+    const { cam, W, rigs } = three, w = W.kill, s = still ? 0 : Math.sin(clock * .9); three.dim.material.opacity = 0;
+    w.q.pose({ ...STAND }); w.q.root.rotation.z = 0; w.q.root.rotation.y = 2.5 + (still ? 0 : Math.sin(clock * .45) * .3); w.q.root.position.set(.95, 0, -1.75);
+    cam.position.set(0, 1.6, 0); cam.rotation.set(-.08, 0, 0); cam.fov = 72; cam.updateProjectionMatrix(); three.scene.updateMatrixWorld(true);
+    for (const r of Object.values(rigs)) r.g.visible = false; const rig = rigs[st.hand]; rig.g.visible = true; rig.light(st.lit);
+    rig.set('L', { p: [-.21, -.1, -.5], curl: .14 + .1 * s, roll: .55 + .5 * s, wrist: .45, yaw: .15 });   // 攤開的手慢慢翻，看得到手背和側面
+    rig.set('R', { p: [.12, -.13, -.5], curl: 1, roll: .55 - .25 * s, blade: -.25, wrist: .5, yaw: -.25 });
+    $('key').hidden = true; render(0);
   }
 
   // ---- 屏息 ----
@@ -193,8 +210,8 @@
     const slowW = st.mode === 'breath' && st.bv === 'b4' ? 1 - .5 * holdK : 1, rate = (st.slow ? .3 : 1) * slowW; dt = Math.min(.05, dt);
     clock += dt * rate; const b = Math.floor(clock / BEAT);
     if (b !== lastBeat) { lastBeat = b; Snd.play('drum', b % 4 === 0); [...$('beat').children].forEach((d, j) => d.className = j === b % 4 ? 'on' : ''); }
-    for (const k in three.W) three.W[k].G.visible = k === st.mode;
-    if (st.mode === 'kill') { $('ring').style.display = 'none'; $('c').style.filter = 'none'; Snd.fire(false); mixTo(0, 'now', 1); drawKill(dt * rate); } else drawBreath(dt, rate);
+    for (const k in three.W) three.W[k].G.visible = k === (st.mode === 'hand' ? 'kill' : st.mode);
+    if (st.mode === 'kill') { $('ring').style.display = 'none'; $('c').style.filter = 'none'; Snd.fire(false); mixTo(0, 'now', 1); drawKill(dt * rate); } else if (st.mode === 'hand') { $('ring').style.display = 'none'; $('c').style.filter = 'none'; Snd.fire(false); mixTo(0, 'now', 1); drawHand(); } else drawBreath(dt, rate);
   }
   for (let i = 0; i < 6; i++) $('cells').appendChild(document.createElement('b'));
   ui();
@@ -202,6 +219,6 @@
   else try {
     build(); $('wait').remove(); let last = performance.now();
     const loop = t => { const dt = (t - last) / 1000; last = t; if (!document.hidden && !window.KB_FREEZE) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-    window.KB = { st, ui, show(o, t) { window.KB_FREEZE = true; Object.assign(st, o); ui(); if (st.mode === 'kill') { clock = BAR + t; lastBeat = Math.floor(clock / BEAT); flags = {}; step(0); } else { st.manual = true; holdK = o.hold ? 1 : 0; holdT = o.holdT || 0; clock = t; lastBeat = Math.floor(clock / BEAT); step(0); step(0); } } };   // 自動截圖用
+    window.KB = { st, ui, show(o, t) { window.KB_FREEZE = true; Object.assign(st, o); ui(); if (st.mode === 'hand') { clock = t; lastBeat = Math.floor(clock / BEAT); step(0); } else if (st.mode === 'kill') { clock = BAR + t; lastBeat = Math.floor(clock / BEAT); flags = {}; step(0); } else { st.manual = true; holdK = o.hold ? 1 : 0; holdT = o.holdT || 0; clock = t; lastBeat = Math.floor(clock / BEAT); step(0); step(0); } } };   // 自動截圖用
   } catch (e) { const w = $('wait'); if (w) w.textContent = '這個瀏覽器開不了 3D 畫面。'; console.error(e); }
 }
