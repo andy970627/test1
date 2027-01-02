@@ -101,6 +101,12 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'look', name: '牆和地：素面加紋帶（1月2日）', branch: 'thread/tryout-0101', test: '牆和地換了畫法之後，衛兵、腳下的圈和腳印有沒有更好認', what: '第 3 區沿著神殿牆走一段，看牆上的花紋帶和地板；再到第 6 區暗街走一段', look: '走動時花紋會不會閃、晃眼；顏色會不會太淡或太髒；暗處還分不分得出牆在哪',
+      vers: [
+        { k: '素面加紋帶', q: RUN + '&startZone=3', rec: true, note: '牆腳一條深色帶、頭頂一圈回紋，地板大石板' },
+        { k: '暗街', q: RUN + '&startZone=6', note: '同一版，直接到沒有火的後街' },
+        { k: '原本的樣子', q: RUN + '&startZone=3&look=old', note: '小磚縫鋪滿牆、地板粗黑方格' },
+      ] },
     { id: 'ehands', name: '按 E 的手部動作（1月1日）', branch: 'thread/tryout-0101', test: '按下去之前，看手就知道現在能做什麼；做不了時，看手就知道為什麼', what: '走到衛兵背後，先看手有沒有擺好，再按 <kbd>E</kbd>。接著故意試做不了的：沒等最響一擊就按、蹲著按、離遠一點按。城門也照樣各試一次', look: '手會不會擋到衛兵或門閂；哪一種做不了的動作看不懂',
       vers: [
         { k: '背刺', q: RUN + '&startZone=3', rec: true, note: '從第 3 區開始，找落單的衛兵' },

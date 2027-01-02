@@ -7,6 +7,7 @@
   document.documentElement.classList.add('odDirect');
   document.write('<style>html.odDirect #intro,html.odDirect .feat-lobby{display:none!important}html.odDirect body:not(.playing)::before{content:"";position:fixed;inset:0;background:#000;z-index:9000}</style>'); })();
 </script>
+<script src="feat-look.js"></script>    <!-- 1/2 牆和地：素面加紋帶、大石板（預設開，?look=old 看原本的小磚縫和黑方格）；主檔 A3、feat-hands 讀它，要排在它們前面（畫面串） -->
 <script src="feat-pack.js"></script>   <!-- 12/24 報告候選版：?pack=safe、low、all 把那一版的開關補進網址，要排在所有讀網址的程式前面 -->
 <script>   // 12/22 沒帶參數也是正式畫面（完整地圖＋陶瓶畫）：網址參數常被別的頁吃掉（從總首頁點進來、審查工具轉載），以前會退回舊地圖舊美術。
 // 舊版對照：?map=old（舊地圖）、?art=0（舊美術）；試驗場（?lab=）照網址自己帶的。之後讀參數一律用 TROY_Q，不要直接讀 location.search 的 map／art。
@@ -1420,7 +1421,7 @@ function build(L) {
       const v = isCity ? cityWallVis(seg, w, sz) : { x0: seg[0], z0: seg[1], x1: seg[2], z1: seg[3] };
       const sw = v.x1 - v.x0, sd = v.z1 - v.z0, sx = (v.x0 + v.x1) / 2, sz2 = (v.z0 + v.z1) / 2;
       const wm = box(sw, h, sd, isCity ? 0x4c4740 : 0x3c3833, sx, h / 2, sz2); if (has(w, '酒館')) wm.userData.house = true;   // house：陶瓶畫才加黑窗黑門（a3Details）
-      for (let k = 1.1; k < h; k += 1.1) box(sw + .04, .05, sd + .04, 0x2a2724, sx, k, sz2);
+      for (let k = 1.1; k < h; k += 1.1) box(sw + .04, .05, sd + .04, 0x2a2724, sx, k, sz2).userData.course = true;   // course：一層層的橫線，素面牆不畫
       if (isCity) {
         const along = sw > sd, len = Math.max(sw, sd), a0 = v.x0, b0 = v.z0;
         for (let k = 0; k < len; k += 1.4) box(along ? .7 : sw, .8, along ? sd : .7, 0x4c4740, along ? a0 + k + .35 : sx, h + .4, along ? sz2 : b0 + k + .35);
@@ -1969,6 +1970,8 @@ const A3 = {
   region: null, inRegion: false, lit: false, litAt: -1e9, mats: {}, hullMats: {}, grad: null, vm: null, bars: null, msgShown: false,
   stats: { meshes: 0, hulls: 0, guards: 0, litFlips: 0 },
 };
+const LOOK = window.TroyLook && TroyLook.on ? TroyLook : null;   // 1/2 牆和地的樣子（feat-look.js）；?look=old 時是 null
+if (LOOK) Object.assign(A3, LOOK.PAL);
 const WALLFIRE_OLD = URLQ.get('wallfire') === 'old';   // 12/22：牆上火光亮度固定（見 a3Frame）
 const A3U = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: { value: 0 }, a3G: { value: new THREE.Vector3() } };
 const A3UF = { a3T: { value: new THREE.Vector3() }, a3S: { value: new THREE.Vector3() }, a3Amb: A3U.a3Amb, a3G: { value: new THREE.Vector3() } };   // 地面用的分階邊界（環境光共用）
@@ -2011,6 +2014,7 @@ function a3Grad() {                                // 4 格的 gradientMap（Nea
 //   ?a3=nostone 關掉；尺寸 A3.STONE（h＝一層石塊高、l＝石塊長、px＝線寬像素、dark＝暗處線的亮度）
 const A3_STONE_V = ['varying vec3 a3Wp; varying vec3 a3Wn;', '#include <begin_vertex>\na3Wp = (modelMatrix * vec4(transformed, 1.)).xyz; a3Wn = normalize(mat3(modelMatrix) * objectNormal);'];
 function a3StoneGlsl() {
+  if (LOOK) return LOOK.wall(A3);
   const c = new THREE.Color(A3.C_LINE), w = new THREE.Color(A3.C_WALL), S = A3.STONE, f = x => x.toFixed(4);
   return [
     'if (abs(a3Wn.y) < .5) {',
@@ -2035,7 +2039,7 @@ function a3Toon(hex, side, floor, kind) {                // 陶土色的分階�
   const carve = kind ? STONE.glsl(kind, A3) : '', stone = !!carve || (!floor && !kind && hex === A3.C_WALL && !A3.opt.includes('nostone'));
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, floor ? A3UF : A3U);
-    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + (stone ? A3_STONE_V[0] + '\n' : '') + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n' + (stone ? (carve || a3StoneGlsl()) + '\n' : '') + '#include <aomap_fragment>');
+    sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + (stone ? A3_STONE_V[0] + '\n' + (LOOK && !carve ? LOOK.KEY_FN : '') : '') + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n' + (stone ? (carve || a3StoneGlsl()) + '\n' : '') + '#include <aomap_fragment>');
     if (stone) sh.vertexShader = A3_STONE_V[0] + '\n' + sh.vertexShader.replace('#include <begin_vertex>', A3_STONE_V[1]);
   };
   m.customProgramCacheKey = () => floor ? 'a3toonF' : stone ? 'a3toonS' + (carve ? kind : '') : 'a3toon'; m.extensions = { derivatives: true };
@@ -2093,6 +2097,7 @@ function a3Apply(L) {
     if (!o.isMesh || !o.material || !o.material.isMeshLambertMaterial || o.material.transparent || !a3In(o.position.x, o.position.z)) continue;
     const g = o.geometry, p = g && g.parameters;
     if (g && g.type === 'BoxGeometry' && o.position.y < .02 && p.height <= .11 && (p.width > sz0.w || (p.width === 1.9 && p.height === .02))) { o.visible = false; continue; }   // 12/3 閃爍第 3 項：大地面、隨機地磚和陶瓶畫地面疊在同一高度會打架，藏起來
+    if (LOOK && o.userData.course) { o.visible = false; continue; }   // 1/2 素面牆：每 1.1 公尺一條的凸橫線不畫（以前會橫過門洞）
     const kind = STONE ? STONE.kind(o) : '';       // 換幾何、換材質之前先看原本的顏色和形狀
     if (g && g.type === 'CylinderGeometry' && p.radialSegments > 6) { o.geometry = new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, kind === 'col' ? STONE.COL_SEG : 6); }   // 低面數：圓柱只用 6 邊
     const floor = o.position.y < .02 && g.type === 'BoxGeometry' && p.height <= .11;
@@ -2177,8 +2182,7 @@ function a3LineFor(x) {                           // 描邊顏色：一律深色
   const dz = a3DarkZone();
   return A3.Z6 === 'b' && dz && x >= dz.area.x0 - .6 && x <= dz.area.x1 + 1 ? A3.C_LINE_DARKZONE : A3.C_LINE;
 }
-function a3FloorMat(w, h) {                       // 地面：赤陶分階材質＋程式畫的石板線（不規則的方塊，深色縫）
-  if (A3.mats.floorTex) return A3.mats.floorTex;
+function a3FloorOld() {                           // 原本的地板：512 像素、4×4 不規則黑方格（?look=old）
   const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, N, N);
   let sd = 9; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
@@ -2187,7 +2191,12 @@ function a3FloorMat(w, h) {                       // 地面：赤陶分階材質
   for (let j = 0; j <= n; j++) { P[n][j][0] = N; P[0][j][0] = 0; } for (let i = 0; i <= n; i++) { P[i][n][1] = N; P[i][0][1] = 0; }
   x.strokeStyle = '#2a1206'; x.lineWidth = 7; x.lineJoin = 'round';
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]]; x.beginPath(); x.moveTo(...q[0]); for (const p of q.slice(1)) x.lineTo(...p); x.closePath(); x.stroke(); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 5, h / 5); t.anisotropy = 4;
+  return c;
+}
+function a3FloorMat(w, h) {                       // 地面：赤陶分階材質＋程式畫的石板線（不規則的方塊，深色縫）
+  if (A3.mats.floorTex) return A3.mats.floorTex;
+  const c = LOOK ? LOOK.floorCanvas(document) : a3FloorOld(), rep = LOOK ? LOOK.FLOOR.rep : 5;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / rep, h / rep); t.anisotropy = LOOK ? 8 : 4;
   const m = new THREE.MeshToonMaterial({ color: A3.C_FLOOR, map: t, gradientMap: a3Grad() });
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, A3UF); sh.fragmentShader = 'uniform vec3 a3T; uniform vec3 a3S; uniform float a3Amb; uniform vec3 a3G;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', A3_STEP_GLSL + '\n#include <aomap_fragment>'); };
   m.customProgramCacheKey = () => 'a3toonmap'; m.extensions = { derivatives: true }; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;   // 第 3 項：蓋在原本地面上，不打架

@@ -9,7 +9,7 @@
   // 座標都是鏡頭座標（公尺）：+x 右、+y 上、−z 前方。用「手掌要到的點」擺手，前臂自動從肩膀下方連過來。
   const SHOULDER = { x: .24, y: -.62, z: .12 }, REACH = .8, NEAR = .45;   // 肩膀、手掌離眼睛最遠與最近
   const VIEW = { yaw: .5, lo: -.5, hi: .5 }, FACE = 1;                    // 手最多往旁、往下、往上伸幾弧度（超過就看不到）；人轉開超過 FACE 就不先擺
-  const COL = { dark: 0x0a0705, lit: 0xe2682a, edgeD: 0xd8c4a0, edgeL: 0x1a0e08, blade: 0xe6dcc4 };   // 同主檔 a3Init、C_WALL
+  const COL = { dark: 0x0a0705, lit: typeof TroyLook !== 'undefined' && TroyLook.on ? TroyLook.PAL.C_WALL : 0xe2682a, edgeD: 0xd8c4a0, edgeL: 0x1a0e08, blade: 0xe6dcc4 };   // 同主檔 a3Init、C_WALL
   const IDLE = { L: { p: [-.27, -.3, -.6], curl: .55, roll: 0, wrist: 0, blade: 0, knife: false }, R: { p: [.27, -.3, -.6], curl: 1, roll: 0, wrist: 0, blade: 0, knife: true } };
   const AWAY = { L: { ...IDLE.L, p: [-.27, -.85, -.5] }, R: { ...IDLE.R, p: [.27, -.85, -.5], knife: false } };   // 腹中沒事時：收到畫面外
   const FAR_R = 3.2, LATCH_FAR = 2.6, MATE_R = 1.5, ROPE_R = 1.7;          // 多近按了沒成才演「搆不到」；同伴、繩子多近手才先擺（只管畫面，不是規則）
