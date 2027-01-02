@@ -11,7 +11,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const { ITEMS, load } = createRequire(import.meta.url)(path.join(P, 'feat-snd.js'));
 
 const SCENES = {
-  calm: { dur: 30, lab: 'drive', steps: true }, calmnostep: { dur: 30, lab: 'drive' },
+  calm: { dur: 30, lab: 'drive', steps: true }, long: { dur: 46, lab: 'drive' }, calmnostep: { dur: 30, lab: 'drive' },
   calmnomusic: { dur: 30, lab: 'drive', off: ['music'] }, huntnomusic: { dur: 26, lab: 'hunt', hunt: true, off: ['music'] },
   alert: { dur: 24, lab: 'drive', alert: true }, hunt: { dur: 26, lab: 'hunt', hunt: true },
   win: { dur: 20, lab: 'drive', winAt: 3 },
@@ -26,7 +26,7 @@ async function render(page, sc, isNew) {
   return page.evaluate(async ({ sc, isNew, ITEMS, loadSrc }) => {
     const SR = 48000, R = window.RissetRules, A = window.RissetAudio, smp = A.samples;
     const load = eval('(' + loadSrc + ')');
-    for (const k of Object.keys(smp.on)) smp.on[k] = false;
+    A.CONST.DRUM_BANK = 1; for (const k of Object.keys(smp.on)) smp.on[k] = false;
     if (isNew) {
       const dec = new OfflineAudioContext(2, 1, SR), man = await (await fetch('/media/snd-0102/manifest.json')).json();
       const get = async f => dec.decodeAudioData(await (await fetch('/media/snd-0102/' + f)).arrayBuffer());
@@ -68,6 +68,9 @@ const lufs = f => { const e = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af
 const names = Object.keys(SCENES).filter(n => !ONLY.length || ONLY.includes(n)), q = names.flatMap(n => [[n, false], [n, true]]), res = {};
 let src = fs.readFileSync(path.join(P, 'audio.js'), 'utf8');
 src = src.replace("      setMaster: function (v)", "      _test: { lyre: function (t) { lyre(cueBus, t, 62 + Math.floor(t) % 7, C.LYRE_VEL); }, guardStep: function (t) { guardStep({ input: cueBus, lx: 0, lz: 0 }, t, false, 1); } },\n      setMaster: function (v)");
+// STEM=accel｜steady｜bass｜music｜cue：只留那一路（量哪個聲音蓋住哪個），其他全部不出聲
+const STEMS = { accel: 'rhythmDry', steady: 'steadyBus', bass: 'bassGain', music: 'musicGate', cue: 'cueBus' }, STEM = STEMS[process.env.STEM];
+if (STEM) src = src.replace('master.connect(failG);', '').replace(STEM + '.connect(master);', STEM + '.connect(master); { var stemG = ctx.createGain(); stemG.gain.value = 0.8; ' + STEM + '.connect(stemG); stemG.connect(failG); }');
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let j; (j = q.shift());) {
     const [n, isNew] = j, page = await b.newPage(); await page.goto('http://127.0.0.1:' + srv.address().port + '/');

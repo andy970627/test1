@@ -177,7 +177,7 @@
     RUN_PANT_GAP: 0.5,         // 跑的時候每幾秒喘一口
     RUN_PANT_GAIN: 0.05,       // 喘氣音量（輕，不蓋鼓）
     // 1/2 外部音檔的收音量（乘在素材清單的 gain 上）：離線算圖量過，讓換成新聲音後不比舊的大聲。要再大聲先問使用者
-    SMP_TRIM: { guard: 0.57, masked: 0.56, knock: 0.87, crunch: 0.8, loud: 0.8, win: 0.8, gong: 0.75, calm: 0.3, alert: 0.8, hunt: 0.8 },
+    SMP_TRIM: { guard: 0.57, masked: 0.56, knock: 0.87, crunch: 0.8, loud: 0.8, win: 0.8, gong: 0.75, calm: 0.3, alert: 0.5, hunt: 0.28, accel: 2.24, accelHunt: 2.24 },   // accel：無限加速那組鼓的倍數（使用者 1/2 試玩說幾乎聽不到；和穩鼓、音樂擠在 150～400 Hz）
     CROUCH_STEP_MUL: 0.5,      // 蹲走腳步的音量倍數（−6 dB）
     // 追殺重做＋查看（MOVES_MODE；docs/design/2026-11-11-companion-mechanics.md 第 12、13 節）：總綱規則 13 不適用，衛兵腳步要聽得清楚
     MOVES_GUARD_STEP_MUL: 1.3,       // 開關開著時，巡邏衛兵的腳步加大幾倍
@@ -967,6 +967,7 @@
       if (collect) collect.push(s);
     }
     if (C.DRUM_BANK) drumBank();                   // 一開始就錄，不等第一聲
+    function accelUp() { return SMP.on.drum && !horse.inBelly ? (st.hunted ? C.SMP_TRIM.accelHunt : C.SMP_TRIM.accel) : 1; }   // 無限加速那組鼓：換成新聲音時要大一點才不會被穩鼓和音樂蓋掉
     function playHit(dest, x, t, g, pm) {          // pm：音高倍數（U2／U3 試聽用；沒給＝1）
       var pos = clamp(x, 0, 1) * 4 - 0.5;           // 0..3 之間線性交叉
       var i0 = clamp(Math.floor(pos), 0, 3), i1 = clamp(i0 + 1, 0, 3), w = clamp(pos - i0, 0, 1);
@@ -985,14 +986,14 @@
     }
 
     // ---------- 外部音檔（SMP）：播一份、同一組不連著播同一份 ----------
-    function smp(name, dest, t, g, o) {   // 沒有這一組就回 null，呼叫的人退回合成；o：{ i 指定第幾份, rate 播放速度, lp 低通 Hz }
+    function smp(name, dest, t, g, o) {   // 沒有這一組就回 null，呼叫的人退回合成；o：{ i 指定第幾份, rate 播放速度, lp 低通 Hz, hp 高通 Hz }
       var G = SMP.groups[name]; if (!G || !G.bufs || !G.bufs.length) return null;
       var n = G.bufs.length, i = o && o.i != null ? o.i : Math.floor(Math.random() * n);
       if (!(o && o.i != null) && n > 1 && i === G.last) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n;
       G.last = i;
       var src = ctx.createBufferSource(), a = ctx.createGain();
       src.buffer = G.bufs[i]; a.gain.value = g; if (o && o.rate) src.playbackRate.value = o.rate;
-      if (o && o.lp) { var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; src.connect(f); f.connect(a); } else src.connect(a);
+      if (o && (o.lp || o.hp)) { var f = ctx.createBiquadFilter(); f.type = o.lp ? 'lowpass' : 'highpass'; f.frequency.value = o.lp || o.hp; src.connect(f); f.connect(a); } else src.connect(a);
       a.connect(dest); src.start(t);
       if (collect) collect.push(src);
       if (log) log.push({ type: 'smp', name: name, t: t, g: g });
@@ -1517,7 +1518,7 @@
             var le = log ? { type: 'beat', k: k, n: nn, c: c, t: t, p: p, g: g, drums: 'new' } : null;
             if (le) log.push(le);
             var xT = steadyOn() ? C.DRIVE_HIGH_X : driveNow() > 0 ? driveTimbre(j, p, nL, st.hunted) : C.ILL_TIMBRE_X;   // 13.2 試聽：踩得上的拍換較低較厚的鼓、疊上去的快層較亮
-            (function (g, x) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g); }, true, le, true); })(g, xT);
+            (function (g, x) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g * accelUp()); }, true, le, true); })(g, xT);
           }
         }
       }
@@ -1623,7 +1624,7 @@
       specs.forEach(function (sp) {
         if (sp[2] < gMin || evs[key + sp[0]]) return;
         var le = log ? { type: 'accent', which: sp[0], k: k, n: n, t: t, g: sp[2] } : null; if (le) log.push(le);
-        addEvent(key + sp[0], P, dest, function (tt, out) { playHit(out, sp[1], tt, sp[2], sp[3]); }, true, le);
+        addEvent(key + sp[0], P, dest, function (tt, out) { playHit(out, sp[1], tt, sp[2] * accelUp(), sp[3]); }, true, le);
       });
     }
     function vWindows(a, b) {
@@ -2352,7 +2353,7 @@
             if (tb < from || g < C.DN_MIN_GAIN) continue;
             var key = 'u' + (P.n++), le = log ? { type: 'beat', k: kk, t: tb, p: pv, g: g, pulse: true } : null;
             if (le) log.push(le);
-            (function (g, tb) { var r = addEvent(key, Pof(tb), movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, illTimbre(0.5), tt, g); }, false, le); r.t = tb; r.fixed = true; })(g, tb);
+            (function (g, tb) { var r = addEvent(key, Pof(tb), movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, illTimbre(0.5), tt, g * accelUp()); }, false, le); r.t = tb; r.fixed = true; })(g, tb);
           }
         }
         P.B = B1; t += dt;
@@ -2467,7 +2468,7 @@
             if (g < gMin) continue;                             // 音量不抖（A3）：實際響度 ∝ 規則 gain
             var le = log ? { type: 'beat', k: k, n: n, c: c, t: t, p: p, g: g } : null;
             if (le) log.push(le);
-            (function (x, g, pm) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g, pm); }, true, le); })(illTimbre(x), g, ill.u ? illPitch(c, k, p, nL) : 0);
+            (function (x, g, pm) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g * accelUp(), pm); }, true, le); })(illTimbre(x), g, ill.u ? illPitch(c, k, p, nL) : 0);
             if (ill.v4) v4Accents(key, P, t, k, n, p, nL);
           }
         }
@@ -2854,7 +2855,7 @@
     }
     function smpStep(dest, t, k) {          // 外部音檔的清楚腳步（k＝不合拍那一步的幾倍），另留一點合成碎石的摩擦聲（只用擬音，1～4 kHz 少 8 dB，筆電喇叭會聽不清楚踩歪了）；沒開回 false
       var G = SMP.on.step && SMP.groups.step;
-      if (!G || !smp('step', dest, t, Math.min(G.gain_max, G.gain_loud * C.SMP_TRIM.loud * k))) return false;
+      if (!G || !smp('step', dest, t, Math.min(G.gain_max, G.gain_loud * C.SMP_TRIM.loud * k), st.hunted ? { hp: 500 } : null)) return false;   // 被追時腳步很密，切掉低的那段，讓給無限加速的鼓
       var cg = C.STEP_CRUNCH_GAIN * C.SMP_TRIM.crunch * k;
       noise(dest, t + 0.004, 'bandpass', 1800, 0.8, cg * 2.2, 0.001, 0.05); noise(dest, t + 0.012, 'bandpass', 2800, 1.0, cg * 1.8, 0.001, 0.07);
       return true;
