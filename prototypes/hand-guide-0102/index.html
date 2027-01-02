@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手勢圖：先教手放哪裡</title>
+<meta name="claude:search" content="木馬之夜的教學原型頁。用一張左手放在 A S D F 上的手勢圖教玩家手放哪裡，可以切換現在與改後、四個出現時機和不同按鍵設定，列出哪些教學句可以刪，最後有一起試的清單。陶土色、黑色手、回紋護腕。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<style>
+:root{--ink:#f6e7cf;--bg:#3a1a0e;--deep:#1b0c07;--clay:#d9884e;--gold:#ecc27a;--hot:#f0a04b;--mute:#dcb994;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Noto Serif TC",serif;font-weight:900;line-height:1.2;margin:0;text-wrap:balance}h1{font-size:clamp(28px,4vw,40px)}h2{font-size:clamp(23px,3vw,30px);margin-bottom:14px}
+.in{max-width:1240px;margin:0 auto;padding:22px 18px}p{margin:8px 0;max-width:46em}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start;margin-top:14px}
+#stage{position:relative;aspect-ratio:16/9;background:#1b0c07 center/cover;overflow:hidden;container-type:size;border:2px solid var(--deep)}
+#stage .hud{position:absolute}#zone{left:1.4cqw;top:3.5cqh;font:700 2cqw/1.5 "Noto Serif TC",serif;text-shadow:0 1px 3px #000}#zone small{display:block;color:#f0a04b;font:500 max(13px,1.4cqw)/1.4 "Noto Sans TC"}
+.card{left:50%;transform:translateX(-50%);bottom:4cqh;width:46cqw;padding:2cqh 2cqw;background:rgba(20,12,8,.88);border-radius:6px;text-align:center}
+.card b{display:block;font:900 3.1cqw/1.25 "Noto Serif TC",serif}.card .s{font-size:1.9cqw;line-height:1.5}.card .hg{display:block;height:57cqh;margin:0 auto}
+.card.list{left:auto;right:2cqw;transform:none;bottom:auto;top:5cqh;width:36cqw;text-align:left}.card.list .hg{height:50cqh}.card.list .r{font-size:1.75cqw;line-height:1.5;opacity:.5}.card.list .r.cur{opacity:1;font-weight:700}.card.list .r.done{opacity:.8}.card.list .r small{display:block;font-size:1.45cqw;font-weight:400}
+.dots{display:flex;gap:.8cqw;justify-content:center;margin-top:1cqh}.dots i{width:1.3cqw;height:1.3cqw;border:2px solid var(--ink);border-radius:50%}.dots i.on{background:var(--gold);border-color:var(--gold)}
+#ring{position:absolute;left:50%;top:13cqh;width:5cqw;height:5cqw;margin-left:-2.5cqw;border:3px solid var(--gold);border-radius:50%}#ring.hit{background:rgba(236,194,122,.45)}
+.hg{max-width:100%}.hg text{font-family:"Noto Sans TC",sans-serif;text-anchor:middle}
+.k .cap{fill:#241510;stroke:#7d5a3d;stroke-width:1.5}.k .base{fill:#120804}.k .t{fill:#f6e7cf;font-size:19px;font-weight:700}.k .sp{font-size:16px}.k.idle{opacity:.38}.k.used .cap{stroke:#dcb994}
+.k.main .cap{fill:#ecc27a;stroke:#fff0d2;stroke-width:2.5}.k.main .base{fill:#a3561f}.k.main .t{fill:#1b0c07;font-size:23px}.k.on .cap{fill:#fff3dc}.k.on .t{fill:#1b0c07}
+.out polygon{fill:#ecdcbc;stroke:#ecdcbc;stroke-width:8;stroke-linejoin:bevel}.ink polygon{fill:#0d0705}.press{fill:#d2702c}.ln path{fill:none;stroke:#ecdcbc;stroke-width:2.6}
+.tag{fill:#1b0c07;fill-opacity:.9}.tag.main{fill:#1b0c07;stroke:#ecc27a;stroke-width:2}.lab{fill:#dcb994;font-size:17px;font-weight:500}.lab.main{fill:#ffd895;font-size:20px;font-weight:700}
+button,select{font:inherit;min-height:44px;color:var(--ink);background:#5a2a14;border:1px solid #a9673c;border-radius:4px;padding:6px 12px;cursor:pointer}button[aria-pressed=true],button.go{background:var(--gold);color:#1b0c07;border-color:var(--gold);font-weight:700}
+:focus-visible{outline:3px solid #fff3dc;outline-offset:2px}.row{display:flex;flex-wrap:wrap;gap:8px}.side>div+div{margin-top:14px}.side label,.side .h{display:block;font-weight:700;margin-bottom:6px}.side select{width:100%}.steps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#say{min-height:5em;color:var(--ink);margin:10px 0 0}#cnt{color:var(--gold);font-weight:700}
+.band{background:var(--deep)}.clay{background:#7a3517}.fing{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.fing div{padding:14px;background:#5f2810}.fing div.m{background:var(--gold);color:#1b0c07}.fing b{display:block;font-size:22px;font-family:"Noto Serif TC",serif}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid #6b3a22}td s{opacity:.7}td:first-child{width:4.5em;font-weight:700;color:var(--gold)}
+.try{display:grid;gap:16px;padding:0;margin:0 0 16px;list-style:none}.try .row{align-content:start}.try li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:6px 22px;padding-bottom:16px;border-bottom:1px solid #a9673c}.try b{font-size:18px}.try p{margin:2px 0}.try a,a{color:#ffd895}.try a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:899px){.top{grid-template-columns:1fr}.fing{grid-template-columns:1fr 1fr}.try li{grid-template-columns:1fr}}
+@media(max-width:600px){#stage{aspect-ratio:4/5}#stage.now{aspect-ratio:16/9}.card,.card.list{width:92cqw;left:4cqw;right:auto;transform:none}.card .hg,.card.list .hg{height:52cqh}.card b{font-size:7cqw}.card .s,.card.list .r{font-size:4.4cqw}.card.list .r small{font-size:3.7cqw}.card.list{top:3cqh}#zone{font-size:5cqw}#zone small{font-size:3.6cqw}.card.list~#zone{display:none}#ring{width:12cqw;height:12cqw;margin-left:-6cqw}.dots i{width:3.4cqw;height:3.4cqw}td,th{padding-right:8px;font-size:15px}td:first-child{width:3em}}
+</style></head><body>
+<div class="in">
+<h1>一張手勢圖，先教手放在 A S D F</h1>
+<p>圖教手放哪裡，鍵名那幾句就能拿掉。直接按鍵盤 D、F、空白鍵試，或按下面的按鈕。這頁沒有聲音。</p>
+<div class="top"><div><div id="stage"></div><div class="row" id="touch" style="margin-top:10px"></div><p id="say" aria-live="polite"></p></div>
+<div class="side"><div class="row" id="ver"></div><div><span class="h">什麼時候出現</span><div class="steps" id="steps"></div></div>
+<div><span class="h">A、S 和空白鍵要不要標</span><div class="row" id="sideb"></div></div>
+<div><label for="bind">按鍵設定換了，圖跟著換</label><select id="bind"></select></div><div id="cnt"></div></div></div></div>
+
+<div class="clay"><div class="in"><h2>每根手指對到的鍵</h2><div class="fing" id="fing"></div>
+<p><strong>A、S 其實有動作。</strong>實際跑過試玩版：按住 A 再踩往左，按住 S 再踩往右。所以四指放 A S D F 剛好各有一個鍵，不會誤導；圖上只讓 D、F 最亮，A、S 淡淡標。</p>
+<p><strong>真正會打架的是 WASD 的習慣。</strong>手照 WASD 放時，食指在 D，想「往右」卻踩出左腳；中指在 W，單按 W 完全不會動，畫面也沒說原因。這張圖一開始讓手從 WASD 往右滑一格，就是為了這件事。</p></div></div>
+
+<div class="in"><h2>哪些教學句可以拿掉</h2><p>現在的句子取自試玩版畫面。標「新」的字要你確認才會放進遊戲。</p><table><thead><tr><th>做法</th><th>現在</th><th>改後</th></tr></thead><tbody id="cut"></tbody></table>
+<p>用手把玩的時候不出手勢圖，原本的 L1、R1 句子照留。左下角的按鍵說明先不動，忘記時還查得到。</p></div>
+
+<div class="band"><div class="in"><h2>放進試玩版後，這些一起試</h2><p>照決定順序排，上層先試。手勢圖還沒放進去，其他的現在就能玩。<a href="https://trojan-horse-night-git-thread-tryout-0101-andy-30c0.vercel.app/jan8.html" target="_blank" rel="noopener">打開試玩版</a></p><ol class="try" id="try"></ol><div class="row"><button class="go" id="copy">複製我的回答</button><span id="copied" role="status" style="align-self:center"></span></div>
+<p>還沒驗證：沒有真人玩過這張圖，也沒在你的 Mac 上看過。按鍵屬於第 2 層，還可能改；改了只要換設定，不用重畫。</p></div></div>
+<script src="guide.js"></script>
+<script>{
+const $=i=>document.getElementById(i),G=HandGuide,IMG={calib:'img/calib.jpg',basics:'img/basics.jpg',teach:'img/teach.jpg',clean:'img/clean.jpg'};
+const STEPS=[
+ {n:'1 跟著敲拍',now:'calib',say:'第一次要用到鍵的時候，圖就出現。手從 WASD 滑到 A S D F，之後敲 D 或 F，那根手指會亮。'},
+ {n:'2 走四步',now:'basics',say:'同一張圖留著。原本「按一下 D」「按一下 F」兩關省掉，直接輪流踩四步。'},
+ {n:'3 練習清單',now:'teach',say:'同一張圖換手指亮：兩指一起是大衝，拇指按住是屏息。不用再寫鍵名。'},
+ {n:'4 按到 W 時',now:'clean',say:'開頭都學會了就不會再出現。只有走不動、又連按 W 兩下時，圖回來滑一次。'}];
+const S={step:0,now:false,side:true,bind:'fit'};try{Object.assign(S,JSON.parse(localStorage.hg1||'{}'),{step:0,now:false})}catch(e){}
+let g=null,n=0,last='',item=0,got=0,held=0,auto=0,user=false,tick=0;
+const B=()=>G.BINDINGS[S.bind],el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const feet=()=>B().left?[B().left,B().right]:[B().beat,B().beat];
+function dots(d,k,m){d.replaceChildren(...Array.from({length:m},(_,i)=>el('i',i<k?'on':'')))}
+function render(slide){
+ const st=$('stage');st.replaceChildren();g=null;st.className=S.now?'now':'';st.style.backgroundImage=`url(${IMG[S.now?STEPS[S.step].now:'clean']})`;
+ $('say').textContent=S.now?(S.step===3?'現在：單按 W 人不會動，畫面也沒有說原因。':'現在試玩版的實際截圖。'):STEPS[S.step].say;
+ if(!S.now){
+  const c=el('div','hud card'+(S.step===2?' list':''));if(S.step!==3)st.append(el('div','', ''));if(st.firstChild)st.firstChild.id='ring';
+  if(S.step===0)c.append(el('b','','跟著他敲。'));
+  if(S.step===3)c.append(el('b','',G.restOf(B())===G.HOME?'手往右移一格':'手放 W A S D'));
+  if(S.step===2)c.append(el('b','','跟同伴練一次'));
+  g=G.make(c,B(),{side:S.side});
+  if(S.step===0){if(G.restOf(B())===G.HOME)c.append(el('div','s','食指放 F，摸得到凸點'));c.append(el('div','dots'));dots(c.lastChild,n,8)}
+  if(S.step===1){c.append(el('div','s',n>=4?'✓ 會走了。':'輪流踩，跟著鼓走 4 步'));c.append(el('div','dots'));dots(c.lastChild,n,4)}
+  if(S.step===2)LIST.forEach((t,i)=>{const r=el('div','r'+(i===item?' cur':i<item?' done':''),(i<item?'✓ ':i===item?'→ ':'・ ')+t[0]+(i===0&&item===0?`（${got}／2）`:''));if(i===item)r.append(el('small','',t[1]));c.append(r)});
+  st.append(c);const z=el('div','hud');z.id='zone';z.append(el('small','','第 1 區'),'木馬腹中');st.append(z);
+  if(slide&&(S.step===0||S.step===3))g.slide(S.step===3?900:700);
+ }
+ for(const [id,f] of [['steps',i=>i===S.step],['ver',i=>!!i===S.now],['sideb',i=>!i===S.side]])[...$(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',f(i)));
+ $('touch').style.visibility=S.now?'hidden':'';fing();
+}
+const LIST=[['聽到鼓點再起步','踩準了，鼓會低低應一聲'],['大衝：最響一擊落下，兩腳一起踩','木魚一響就準備，慢了會沒反應'],['屏息：按住一秒','衛兵在附近時，站著也聽得到你呼吸']];
+const chord=new Set();let chordDone=false;
+function hit(code,on,byUser){
+ if(S.now||!g)return;if(byUser&&!user){user=true;if(S.step<2){n=0;last='';keep()}else if(S.step===2){item=got=0;keep()}}
+ const r=G.roleOf(B(),code);if(!r&&code!=='KeyW')return;g.press(code,on);on?chord.add(code):chord.delete(code);if(!on){if(!chord.size)chordDone=false;if(code===B().breath)clearTimeout(held);return}
+ const f=feet(),foot=f.includes(code);
+ if(S.step===0&&foot){n=Math.min(8,n+1);dots($('stage').querySelector('.dots'),n,8)}
+ if(S.step===1&&foot&&n<4&&(code!==last||f[0]===f[1])){last=code;n++;keep()}
+ if(S.step===2){if(item===0&&foot){if(++got>=2)item=1;keep()}else if(item===1&&f[0]!==f[1]&&f.every(c=>chord.has(c))&&!chordDone){chordDone=true;item=2;keep()}else if(item===2&&code===B().breath)held=setTimeout(()=>{item=3;keep()},1000)}
+ if(code==='KeyW'&&S.step!==3&&byUser&&S.bind!=='wasd'){wn++;if(wn>=2){wn=0;S.step=3;render(true)}}else if(foot)wn=0;
+}
+let wn=0;
+function keep(){const c=[...chord];render(false);if(g)c.forEach(k=>g.press(k,true))}
+function go(i){S.step=i;n=0;last='';item=got=0;user=false;tick=0;wn=0;chord.clear();render(true)}
+STEPS.forEach((s,i)=>{const b=el('button','',s.n);b.onclick=()=>go(i);$('steps').append(b)});
+['改後（建議）','現在'].forEach((t,i)=>{const b=el('button','',t);b.onclick=()=>{S.now=!!i;go(S.step)};$('ver').append(b)});
+['淡淡標（建議）','只標 D F'].forEach((t,i)=>{const b=el('button','',t);b.onclick=()=>{S.side=!i;save();render(false)};$('sideb').append(b)});
+for(const [k,b] of Object.entries(G.BINDINGS)){const o=el('option','',b.name);o.value=k;$('bind').append(o)}$('bind').value=S.bind;$('bind').onchange=e=>{S.bind=e.target.value;save();go(S.step)};
+function save(){try{localStorage.hg1=JSON.stringify({side:S.side,bind:S.bind})}catch(e){}}
+[['踩左腳',()=>[feet()[0]]],['踩右腳',()=>[feet()[1]]],['兩腳一起',()=>feet()],['按住屏息',()=>[B().breath]],['按 W',()=>['KeyW']]].forEach(([t,f])=>{const b=el('button','',t);const up=()=>{if(b.on){b.on.forEach(c=>c&&hit(c,false,true));b.on=null}};
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.on=f();b.on.forEach(c=>c&&hit(c,true,true))};b.onpointerup=b.onpointercancel=up;b.onclick=e=>{if(e.detail===0){const c=f();c.forEach(x=>x&&hit(x,true,true));setTimeout(()=>c.forEach(x=>x&&hit(x,false,true)),t==='按住屏息'?1100:150)}};$('touch').append(b)});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/^(SELECT|TEXTAREA|INPUT)$/.test(e.target.tagName))return;if(e.code==='Space'){if(e.target.tagName==='BUTTON'||e.target.tagName==='A'||S.now||$('stage').getBoundingClientRect().bottom<80)return;e.preventDefault()}if(!e.repeat)hit(e.code,true,true)});
+addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail)b.blur()});   // 滑鼠點過按鈕後，空白鍵要還給手勢圖
+addEventListener('keyup',e=>hit(e.code,false,true));addEventListener('blur',()=>{chord.clear();if(g)g.clear()});
+setInterval(()=>{const r=$('ring');if(S.now||!g||document.hidden)return;if(r){r.className='hit';setTimeout(()=>r.className='',160)}
+ if(user)return;tick++;if(tick<3)return;const tap=(a,ms)=>{a.forEach(c=>c&&hit(c,true));setTimeout(()=>{if(!user)a.forEach(c=>c&&hit(c,false))},ms)};
+ const f=feet();if(S.step===0){if(n>=8){n=0;dots($('stage').querySelector('.dots'),0,8)}tap([f[tick%2]],240)}
+ else if(S.step===1){if(n>=4){if(tick%3===0){n=0;last='';render(false)}}else tap([f[tick%2]],240)}
+ else if(S.step===2){if(item>=3){if(tick%4===0){item=got=0;render(false)}}else if(item===0)tap([f[tick%2]],240);else if(item===1){if(f[0]===f[1])item=2;else if(tick%3===0)tap(f,320)}else if(tick%4===0){if(!B().breath)item=3;tap([B().breath],1150)}}
+ else if(tick%6===0)g.slide(300)},750);
+function fing(){const N={pinky:'小指',ring:'無名指',middle:'中指',index:'食指',thumb:'拇指'},W={left:'踩左腳',right:'踩右腳',sideL:'按住再踩，往左走',sideR:'按住再踩，往右走',turnL:'按住往左轉',turnR:'按住往右轉',breath:'按住屏息',beat:'打拍',fwd:'往前'},b=B(),rest=G.restOf(b);
+ $('fing').replaceChildren(...Object.keys(N).map(f=>{const c=rest[f],r=G.roleOf(b,c),d=el('div',/left|right|beat/.test(r)?'m':'');d.append(el('b','',G.KEY[c].t),`${N[f]}：${W[r]||'放著，不用按'}`);return d}))}
+const CUT=[['刪','身邊的同伴用指節輕敲木板數拍。','（圖和「跟著他敲。」就夠）'],['刪','D 或 F 跟著敲','（D、F 在圖上亮著）'],['新','（沒有）','食指放 F，摸得到凸點'],['刪','按一下 D：踏出左腳','（圖上寫左腳）'],['刪','按一下 F：踏出右腳','（圖上寫右腳）'],['縮短','D F 輪流按，跟著鼓走 4 步','輪流踩，跟著鼓走 4 步'],['縮短','踩準兩次：腳步被鼓蓋過，鼓會低低應一聲','踩準了，鼓會低低應一聲'],['縮短','最響一擊落下，D＋F 一起按：大衝','大衝：最響一擊落下，兩腳一起踩'],['縮短','按住 空白鍵 屏息一秒','屏息：按住一秒'],['新','（按 W 沒反應，也沒說原因）','手往右移一格'],['留','聽到鼓點再起步','照舊'],['留','同一邊的腳了，換另一腳。','照舊，踩錯才出現']];
+CUT.forEach(r=>{const t=el('tr');t.append(el('td','',r[0]));const a=el('td');a.append(r[0]==='刪'?el('s','',r[1]):r[1]);t.append(a,el('td','',r[2]));$('cut').append(t)});
+const len=s=>/^（/.test(s)?0:s.replace(/[\s：，。、＋]/g,'').length,sum=k=>CUT.slice(0,9).reduce((a,r)=>a+len(r[k]),0);$('cnt').textContent=`開頭教按鍵的字：${sum(1)} 字變 ${sum(2)} 字`;
+const TRY=[['第 1 層｜三種節奏','第 2 區走一分鐘，按 1、6、7 換。','看你最想一直踩下去的是哪一種',['1 以前的','6 小節制','7 回到你的速度']],['第 1 層｜加速拉長','先按 7，再按 9 換長短。','看有沒有「一直變快、沒有盡頭」的感覺',['24 秒','48 秒','以前的']],['第 2 層｜D、F 走路加 A、S 側移','走到第 3 區，繞開一個衛兵。','看手會不會跑回 WASD；會的話手勢圖更需要',['不會','偶爾按錯','一直按錯']],['第 3 層｜新聲音','遊戲中按 G，整包換新舊。','看哪一套聽得清楚該踩哪一下',['新的','以前的','差不多']],['第 4 層｜被追','故意被發現，再甩掉。','看夠不夠急，又不會亂掉',['剛好','不夠急','太亂']],['第 6 層｜手勢圖（先看這一頁）','看第 1、2 個時機。','看不讀字能不能把手放對',['看得懂','要加字','看不懂']]];
+let ans={};try{ans=JSON.parse(localStorage.hg1a||'{}')}catch(e){}
+TRY.forEach((t,i)=>{const l=el('li'),a=el('div'),r=el('div','row');a.append(el('b','',t[0]),el('p','',t[1]),el('p','',t[2]+'。'));t[3].forEach(o=>{const b=el('button','',o);b.setAttribute('aria-pressed',ans[i]===o);b.onclick=()=>{ans[i]=ans[i]===o?'':o;[...r.children].forEach(x=>x.setAttribute('aria-pressed',x.textContent===ans[i]));try{localStorage.hg1a=JSON.stringify(ans)}catch(e){}};r.append(b)});l.append(a,r);$('try').append(l)});
+$('copy').onclick=()=>navigator.clipboard.writeText(TRY.map((t,i)=>t[0]+'：'+(ans[i]||'沒答')).join('\n')).then(()=>$('copied').textContent='已複製，貼回對話就好',()=>$('copied').textContent='複製被擋，請截圖給我');
+render(true);
+}</script></body></html>
