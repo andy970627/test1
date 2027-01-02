@@ -1634,6 +1634,80 @@
    "gain": 1.0,
    "gain_basis": "比現在一般腳步大 6 dB（起點，沒有舊的可對）",
    "gain_max": 13.64
+  },
+  "story-cart": {
+   "use": "開場字卡 1：把木馬拖進城",
+   "note": "木輪壓過石縫、木頭吱嘎、拉繩的人的腳步，由左遠到右遠。已含殘響。",
+   "source": "Kenney RPG Audio、Impact Sounds（CC0）；殘響是程式算的",
+   "replaces": "storyCue cart",
+   "cue_dur": 5.5,
+   "gain": 1.0,
+   "lufs": -21.9,
+   "files": [
+    {
+     "file": "story/story-cart.ogg",
+     "dur": 6.18,
+     "peak_db": -3.8,
+     "ch": 2,
+     "samples": 296619
+    }
+   ]
+  },
+  "story-cheer": {
+   "use": "開場字卡 2：全城慶祝，然後一個一個睡著",
+   "note": "框鼓、手鼓、很多人拍手、薩泰里琴和豎琴的曲調，3 秒起慢慢散掉，最後一個音沒人接，有人的杯子掉了。人聲的厚度那一層是合成的（沒有可用的人群錄音）。",
+   "source": "VCSL（CC0）＋Kenney RPG Audio、Impact Sounds（CC0）；人聲厚度是合成雜訊",
+   "replaces": "storyCue cheer",
+   "cue_dur": 5.0,
+   "gain": 1.0,
+   "lufs": -23.3,
+   "files": [
+    {
+     "file": "story/story-cheer.ogg",
+     "dur": 7.792,
+     "peak_db": -10.9,
+     "ch": 2,
+     "samples": 374037
+    }
+   ]
+  },
+  "story-feast": {
+   "use": "開場字卡 3：木馬肚子裡，隔著木板的鼓和心跳",
+   "note": "鼓每 0.75 秒一下，起音在檔案的 0、0.75、1.5…秒，和遊戲的穩鼓同速。檔案 12 秒；照字卡的長度（畫面傳進來的 dur）用原本的淡出收掉。前 1.4 秒淡入已做在檔案裡。第 6 拍起有心跳。",
+   "source": "VCSL（CC0）（大框鼓）＋合成低頻＋Kenney RPG Audio、Impact Sounds（CC0）（心跳、木頭）",
+   "replaces": "storyCue feast",
+   "cue_dur": 7.0,
+   "gain": 1.0,
+   "lufs": -19.7,
+   "files": [
+    {
+     "file": "story/story-feast.ogg",
+     "dur": 12.0,
+     "peak_db": -3.4,
+     "ch": 2,
+     "samples": 576000
+    }
+   ],
+   "beat_sec": 0.75,
+   "first_beat_sec": 0.0
+  },
+  "story-outro": {
+   "use": "結尾字卡：城門慢慢打開，外面的人湧進來",
+   "note": "0～3 秒很重的門軸和門板拖地，3 秒門撞到底，4 秒起一大群腳步由遠而近、越來越密，約 10 秒收掉。原本這裡只有風聲，這一段是新加的。",
+   "source": "Kenney RPG Audio、Impact Sounds（CC0）",
+   "replaces": "（新增）結尾字卡",
+   "cue_dur": 10.5,
+   "gain": 1.0,
+   "lufs": -23.0,
+   "files": [
+    {
+     "file": "story/story-outro.ogg",
+     "dur": 11.275,
+     "peak_db": -4.7,
+     "ch": 2,
+     "samples": 541190
+    }
+   ]
   }
  },
  "music": {
