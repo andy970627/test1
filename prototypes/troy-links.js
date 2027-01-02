@@ -101,10 +101,11 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
-    { id: 'ehands', name: '按 E 的手部動作（1月1日）', branch: 'thread/tryout-0101', test: '按下去之前，看手就知道現在能做什麼；做不了時，看手就知道為什麼', what: '走到衛兵背後，先看手有沒有擺好，再按 <kbd>E</kbd>。接著故意試做不了的：沒等最響一擊就按、蹲著按、離遠一點按。城門也照樣各試一次', look: '手會不會擋到衛兵或門閂；哪一種做不了的動作看不懂',
+    { id: 'ehands', name: '按 E 的手部動作，手改粗壯（1月2日）', branch: 'thread/tryout-0101', test: '按下去之前，看手就知道現在能做什麼；做不了時，看手就知道為什麼', what: '走到衛兵背後，先看手有沒有擺好，再按 <kbd>E</kbd>。接著故意試做不了的：沒等最響一擊就按、蹲著按、離遠一點按。城門也照樣各試一次', look: '手和衛兵像不像同一套畫；手會不會擋到衛兵或門閂；哪一種做不了的動作看不懂',
       vers: [
         { k: '背刺', q: RUN + '&startZone=3', rec: true, note: '從第 3 區開始，找落單的衛兵' },
         { k: '城門', q: RUN + '&startZone=7', note: '直接到最後一區，走到門閂前' },
+        { k: '昨天的方塊手', q: RUN + '&startZone=3&handlook=box', note: '1月1日 的手，動作一樣，比較粗細和形狀' },
         { k: '原本的手', q: RUN + '&startZone=3&hands=0', note: '改之前的樣子，按 E 手不會動' },
       ] },
     { id: 'scroll', name: '回紋帶：一格一拍', branch: 'thread/tryout-0101', test: '看著上下的回紋，知不知道再幾步就是最響一擊', what: '先站著看兩圈：每一拍走一格，花走進正中央的框就是最響一擊。再邊走邊用眼角看；靠近衛兵、被追各一次，看花有沒有變密。按 <kbd>T</kbd> 切回原本的樣子比較', look: '鼓打下去時格子是不是剛好到位；會不會頭暈，會不會讓你分心不看衛兵',
