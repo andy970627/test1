@@ -49,3 +49,11 @@ test('每一種動作從頭到尾：數字有限、手在鏡頭前方、至少�
     assert.ok(moved > .08, s + o + ' 手幾乎沒動'); assert.ok(seen, s + o + ' 看不到手');
   }
 });
+test('1/2 粗壯手：手腕比前臂細、比方塊手粗，護腕花紋不超出護腕；?handlook=box 換得回去', () => {
+  const { stout, box } = H.LOOK, fore = stout.arm.find(q => q.taper).taper;
+  assert.ok(stout.arm[0][0] < fore[2] * .65, '手腕要收進去'); assert.ok(fore[2] > box.arm[0][0] * 1.8, '前臂要明顯比方塊手粗');
+  assert.ok(stout.palm[0][0] > box.palm[0][0]);
+  const w = .082, h = .07, d = .078, z = .062, lines = H.meander(w, h, d, z); assert.ok(lines.length > 40);
+  for (const [x, y, l, cx, cy, cz, kind] of lines) { assert.strictEqual(kind, 'line'); assert.ok(Math.abs(cx) + x / 2 < w / 2 + .002 && Math.abs(cy) + y / 2 < h / 2 + .002 && Math.abs(cz - z) + l / 2 < d / 2 + .002); }
+  assert.match(fs.readFileSync(path.join(__dirname, 'feat-hands.js'), 'utf8'), /get\('handlook'\) === 'box'/);
+});

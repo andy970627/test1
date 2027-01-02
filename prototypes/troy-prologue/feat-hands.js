@@ -2,7 +2,8 @@
 //   使用者 1/1：「背刺和把城門打開等互動，應該要有相應的畫面上的呈現，像是手的動作等等。無法執行時，應該也要有相應的動作。」選「乙 先擺好再出手」。
 //   走到按得到的地方，手先擺好姿勢；按 E 出手；做不了時依原因有不同動作。原型頁：prototypes/hands-0101/。
 //   只讀規則的事件與狀態，不改判定、不加聲音。蹲著、太遠、說完了這幾種規則沒有事件：由「按了 E 卻什麼事件都沒來」推出來（judge）。
-//   只在陶瓶畫美術出現。關掉：?hands=0，退回主檔原本的方塊手。
+//   1/2 使用者選「H3 粗壯・黑色」：手腕收進去、前臂中段最粗、護腕一圈回紋帶、葉形短劍（docs/decisions/2027-01-02-雙手改粗壯黑色版.md）。只換模型，動作不變。
+//   只在陶瓶畫美術出現。?handlook=box 換回 1/1 的方塊手；?hands=0 整個關掉，退回主檔原本不會動的手。
 (function () {
   'use strict';
   const TF = window.TroyFeatures = window.TroyFeatures || {};
@@ -144,36 +145,80 @@
     return r;
   }
 
-  // ---- 手的模型：每個會動的部位一個網格（面與描邊合成一份，靠頂點色），兩手共 23 個 ----
-  function rig(THREE, camera) {
-    const g = new THREE.Group(); g.visible = false; camera.add(g);
+  // ---- 手的模型：每個會動的部位一個網格（面、描邊、線合成一份，靠頂點色），兩手共二十幾個 ----
+  // 零件寫法：[寬, 高, 深, x, y, z, 種類]，種類：不寫＝黑底有描邊、'line'＝只有線、'blade'＝刀身；{ taper: [前寬, 前高, 後寬, 後高, 長], z }＝前細後粗；{ leaf: 1, z }＝葉形刀身。單位公尺
+  /** 護腕的回紋帶：上下各一道邊線、每面兩格回紋。w、h、d＝護腕的寬高深，z＝中心 */
+  function meander(w, h, d, z) {
+    const out = [], T = .0034, U = .0016, seg = [[6, 47, 6, 17], [6, 17, 54, 17], [54, 17, 54, 47], [54, 47, 22, 47], [22, 47, 22, 31], [22, 31, 40, 31]];   // 一格 64×64
+    for (const [n, flat, off] of [[w, true, h / 2], [w, true, -h / 2], [h, false, w / 2], [h, false, -w / 2]]) {
+      const line = (x0, y0, x1, y1) => {                              // 0～128 沿著手腕繞、0～64 沿著前臂
+        const cu = ((x0 + x1) / 2 / 128 - .5) * n, lu = Math.abs(x1 - x0) / 128 * n + (x0 === 0 ? 0 : T), cv = z + ((y0 + y1) / 2 / 64 - .5) * d, lv = Math.abs(y1 - y0) / 64 * d + T;
+        out.push(flat ? [lu, U, lv, cu, off, cv, 'line'] : [U, lu, lv, off, cu, cv, 'line']);
+      };
+      for (const y of [5, 59]) line(0, y, 128, y);
+      for (const x of [0, 64]) for (const [x0, y0, x1, y1] of seg) line(x + x0, y0, x + x1, y1);
+    }
+    return out;
+  }
+  const LOOK = {
+    stout: {                                                          // 1/2 H3 粗壯・黑色（預設）
+      pad: .0045, edgeL: 0x120804, arm: [[.066, .056, .1, 0, 0, .05], { taper: [.066, .056, .114, .1, .24], z: .1 }, { taper: [.114, .1, .1, .09, .72], z: .34 }, [.082, .07, .078, 0, 0, .062], ...meander(.082, .07, .078, .062), [.003, .002, .26, .02, .0495, .5, 'line']],
+      palm: [[.09, .04, .094, 0, 0, -.044], [.08, .0018, .004, 0, .0212, -.088, 'line']],
+      fingers: { gap: .0222, y: .003, z: -.091, len: [.92, 1, .96, .8], a: [.0195, .023, .045], b: [.018, .021, .039] },
+      thumb: { x: .048, y: -.003, z: -.028, a: [.024, .026, .05], b: [.021, .022, .038] },
+      knife: { y: -.018, z: -.058, k: 1.22, parts: [[.018, .018, .085, 0, 0, .012], [.04, .013, .011, 0, 0, -.034], { leaf: 1, z: -.04 }, [.002, .0062, .15, 0, 0, -.13, 'rib']] },
+    },
+    box: {                                                            // 1/1 方塊手（?handlook=box）
+      pad: .005, edgeL: COL.edgeL, arm: [[.056, .054, 1, 0, 0, .54], [.066, .064, .05, 0, 0, .1]], palm: [[.078, .034, .085, 0, 0, -.035]],
+      fingers: { gap: .0205, y: .003, z: -.077, len: [1, 1, 1, 1], a: [.017, .02, .042], b: [.016, .018, .036] },
+      thumb: { x: .04, y: -.002, z: -.02, a: [.02, .022, .055], b: null },
+      knife: { y: -.016, z: -.085, k: 1, parts: [[.022, .02, .1, 0, 0, .01], [.06, .016, .014, 0, 0, -.045], [.016, .007, .17, 0, 0, -.135, 'blade']] },
+    },
+  };
+  function rig(THREE, camera, look) {
+    const M = LOOK[look] || LOOK.stout, g = new THREE.Group(); g.visible = false; camera.add(g);
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true }), sets = [], c = new THREE.Color();
-    function part(to, boxes) {                                       // boxes：[[寬, 高, 深, x, y, z, 刀身嗎], …]
+    function shape(q, pad) {                                          // 一個零件的形狀；pad＝往外撐多少（描邊）
+      if (q.taper) {
+        const [w0, h0, w1, h1, len] = q.taper, b = new THREE.BoxGeometry(1, 1, len + pad * 2), P = b.attributes.position;
+        for (let i = 0; i < P.count; i++) { const u = P.getZ(i) > 0 ? 1 : 0; P.setX(i, P.getX(i) * (w0 + (w1 - w0) * u + pad * 2)); P.setY(i, P.getY(i) * (h0 + (h1 - h0) * u + pad * 2)); }
+        return b.translate(0, 0, q.z + len / 2);
+      }
+      if (q.leaf) {                                                   // 中段最寬的葉形
+        const sh = new THREE.Shape(), pt = [[0, 0], [.011, .02], [.017, .085], [.011, .15], [0, .2], [-.011, .15], [-.017, .085], [-.011, .02]];
+        pt.forEach(([x, y], i) => sh[i ? 'lineTo' : 'moveTo'](x * (1 + pad / .017), y + (y - .1) * pad / .1)); sh.closePath();
+        const d = .005 + pad * 2; return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2).rotateX(-Math.PI / 2).translate(0, 0, q.z);
+      }
+      return new THREE.BoxGeometry(q[0] + pad * 2, q[1] + pad * 2, q[2] + pad * 2).translate(q[3], q[4], q[5]);
+    }
+    function part(to, list, pad = M.pad) {
       const pos = [], tone = [];
-      for (const [w, h, d, x, y, z, blade] of boxes) for (const pad of [0, .005]) {
-        const b = new THREE.BoxGeometry(w + pad * 2, h + pad * 2, d + pad * 2), P = b.attributes.position, I = b.index.array;
-        for (let i = 0; i < I.length; i += 3) for (const j of pad ? [0, 2, 1] : [0, 1, 2]) { const q = I[i + j]; pos.push(P.getX(q) + x, P.getY(q) + y, P.getZ(q) + z); tone.push(pad ? (blade ? 3 : 1) : blade ? 2 : 0); }   // 描邊那層面朝內
-        b.dispose();
+      for (const q of list) {
+        const kind = q.leaf ? 'blade' : q[6], solo = kind === 'line' || kind === 'rib';
+        for (const out of solo ? [0] : [0, pad]) {
+          const b = shape(q, out), P = b.attributes.position, I = b.index ? b.index.array : Array.from({ length: P.count }, (_, i) => i), t = kind === 'line' ? 1 : kind === 'rib' ? 3 : kind === 'blade' ? (out ? 3 : 2) : out ? 1 : 0;
+          for (let i = 0; i < I.length; i += 3) for (const j of out ? [0, 2, 1] : [0, 1, 2]) { const n = I[i + j]; pos.push(P.getX(n), P.getY(n), P.getZ(n)); tone.push(t); }   // 描邊那層面朝內
+          b.dispose();
+        }
       }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      const paint = on => { const k = [on ? COL.lit : COL.dark, on ? COL.edgeL : COL.edgeD, COL.blade, COL.edgeL], a = new Float32Array(tone.length * 3); tone.forEach((t, i) => { c.setHex(k[t]); a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }); return new THREE.BufferAttribute(a, 3); };
+      const paint = on => { const k = [on ? COL.lit : COL.dark, on ? M.edgeL : COL.edgeD, COL.blade, M.edgeL], a = new Float32Array(tone.length * 3); tone.forEach((t, i) => { c.setHex(k[t]); a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }); return new THREE.BufferAttribute(a, 3); };
       const A = [paint(false), paint(true)]; geo.setAttribute('color', A[0]); sets.push(on => geo.setAttribute('color', A[on ? 1 : 0]));
       const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; to.add(m); return m;
     }
-    const hands = {};
+    const hands = {}, fp = look === 'box' ? M.pad : M.pad * .8, bone = ([w, h, d], k = 1) => [[w, h, d * k, 0, 0, -d * k / 2]];
     for (const side of ['L', 'R']) {
-      const s = side === 'L' ? -1 : 1, arm = new THREE.Group(), wrist = new THREE.Group(); g.add(arm); arm.add(wrist);
-      part(arm, [[.056, .054, 1, 0, 0, .54], [.066, .064, .05, 0, 0, .1]]);     // 前臂、護腕
-      part(wrist, [[.078, .034, .085, 0, 0, -.035]]);                           // 手掌
-      const fingers = [];
-      for (let i = 0; i < 4; i++) {
-        const a = new THREE.Group(), b = new THREE.Group(); a.position.set((i - 1.5) * .0205, .003, -.077); wrist.add(a); b.position.z = -.042; a.add(b);
-        part(a, [[.017, .02, .042, 0, 0, -.021]]); part(b, [[.016, .018, .036, 0, 0, -.018]]); fingers.push([a, b]);
-      }
-      const th = new THREE.Group(); th.position.set(-s * .04, -.002, -.02); wrist.add(th); part(th, [[.02, .022, .055, 0, 0, -.027]]);
+      const s = side === 'L' ? -1 : 1, arm = new THREE.Group(), wrist = new THREE.Group(), F = M.fingers, H = M.thumb; g.add(arm); arm.add(wrist);
+      part(arm, M.arm); part(wrist, M.palm);
+      const fingers = F.len.map((k, i) => {
+        const a = new THREE.Group(), b = new THREE.Group(); a.position.set((i - 1.5) * F.gap, F.y, F.z); wrist.add(a); b.position.z = -F.a[2] * k; a.add(b);
+        part(a, bone(F.a, k), fp); part(b, bone(F.b, k), fp); return [a, b];
+      });
+      const th = new THREE.Group(); let tip = null; th.position.set(-s * H.x, H.y, H.z); wrist.add(th); part(th, bone(H.a), fp);
+      if (H.b) { tip = new THREE.Group(); tip.position.z = -H.a[2]; th.add(tip); part(tip, bone(H.b), fp); }
       let knife = null;
-      if (s > 0) { knife = new THREE.Group(); knife.position.set(0, -.016, -.085); wrist.add(knife); part(knife, [[.022, .02, .1, 0, 0, .01], [.06, .016, .014, 0, 0, -.045], [.016, .007, .17, 0, 0, -.135, true]]); }
-      hands[side] = { s, arm, wrist, fingers, th, knife };
+      if (s > 0) { const K = M.knife; knife = new THREE.Group(); knife.position.set(0, K.y, K.z); knife.scale.setScalar(K.k); wrist.add(knife); part(knife, K.parts, look === 'box' ? M.pad : .004); }
+      hands[side] = { s, arm, wrist, fingers, th, tip, knife };
     }
     const Z = new THREE.Vector3(0, 0, -1), D = new THREE.Vector3(), T = new THREE.Vector3(), A = new THREE.Vector3(); let lit = false;
     return {
@@ -183,14 +228,14 @@
         const h = hands[side]; T.set(q.p[0], q.p[1], q.p[2]); A.set(h.s * SHOULDER.x, SHOULDER.y, SHOULDER.z); D.copy(T).sub(A).normalize();
         h.arm.position.copy(T); h.arm.quaternion.setFromUnitVectors(Z, D); h.wrist.rotation.set(q.wrist, 0, q.roll * -h.s);
         for (const [a, b] of h.fingers) { a.rotation.x = -q.curl * 1.35; b.rotation.x = -q.curl * 1.5; }
-        h.th.rotation.set(-q.curl * .5, h.s * (.75 - q.curl * .55), 0);
+        h.th.rotation.set(-q.curl * .5, h.s * (.75 - q.curl * .55), 0); if (h.tip) h.tip.rotation.x = -q.curl * .7;
         if (h.knife) { h.knife.visible = q.knife !== false; h.knife.rotation.x = q.blade; }
       },
     };
   }
 
   TF.hands = {
-    sample, reach, look, judge, make, READY, IDLE,
+    sample, reach, look, judge, make, READY, IDLE, LOOK, meander,
     init(host) {
       const ST = { act: null, ready: null, last: null, n: 0 };        // 自動驗證讀
       window.TroyHands = ST;
@@ -213,7 +258,7 @@
           const B = S.bar; if (!B) { at.off = true; at.L = [-.2, .2, -.7]; at.R = [.2, .2, -.7]; at.slide = -.26; return at; }
           const x = act && act.x != null ? act.x : Math.max(-1.5, Math.min(1.5, B.near(v.camera.position))); if (act) act.x = x;
           const a = put('L', B.at(x - .36)), b = put('R', B.at(x + .36));
-          if (b.p[0] - a.p[0] < .22) { const m = (a.p[0] + b.p[0]) / 2; a.p[0] = m - .11; b.p[0] = m + .11; }   // 斜著看時兩手不疊在一起
+          if (b.p[0] - a.p[0] < .28) { const m = (a.p[0] + b.p[0]) / 2; a.p[0] = m - .14; b.p[0] = m + .14; }   // 斜著看時兩手不疊在一起
           at.slide = -B.step * a.k;
         } else if (scene === 'door') { put('bolt', S.bolt); put('lid', S.lid); }
         else if (scene === 'horse') { put('rope', S.horse && { x: S.horse.x, y: 1.55, z: S.horse.z }); at.rope = at.rope.map(x => x * .93); }   // 握在繩子靠自己這一側
@@ -243,7 +288,7 @@
         view({ dt, playing }) {
           const g = host.game(), H = host.hands(), v = host.view(), still = host.reduced();
           if (!H || !g || !g.player) { if (R) R.g.visible = false; return; }
-          if (!R) { R = rig(v.THREE, v.camera); H.take(true); }
+          if (!R) { R = rig(v.THREE, v.camera, host.query.get('handlook') === 'box' ? 'box' : 'stout'); H.take(true); }
           if (seen) {
             const a = judge(seen, evs, host.heard().blind), busy = ST.act && ST.act.t < .25; seen = null;
             if (a && (!busy || evs.length)) begin(a);
