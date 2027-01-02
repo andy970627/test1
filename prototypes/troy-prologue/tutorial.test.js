@@ -112,7 +112,7 @@ test('教學 A 第二版：腹中練習清單三項都要真的做一次（踩�
   assert.deepEqual(ids, ['step2', 'loud1', 'breath1']);
   assert.match(body('teachBoxGot'), /pend\.bellyOpen = true/);
   assert.match(body('teachBoxGot'), /audio\.cue\('checkpoint'\)/);
-  assert.match(body('teachDemo'), /loudestBeats\(Rules\.beatsBetween/);
+  assert.match(body('teachDemo'), /loudestBeats\(Rules\.maskBeats/);
   assert.match(body('teachDemo'), /audio\.cue\('companionKnock'\)/);
   assert.match(body('teachEvent'), /e\.a === 'belly_hush'\) teachDemo\(\)/);
   assert.match(body('teachBoxFrame'), /TB\.breathT >= 1/);

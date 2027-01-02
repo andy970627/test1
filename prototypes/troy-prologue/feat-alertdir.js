@@ -109,7 +109,7 @@
             ctx.stroke();
           }
           // 2 補救拍
-          const R0 = g.reflex, now = host.now();
+          const R0 = g.reflex, now = host.heard().t;   // 1/1 照玩家聽到的時間縮（以前用程式時間，會比鼓早到底）
           if (R0 && now != null) {
             const span = Math.max(0.3, R0.at - R0.from), u = Math.max(0, (R0.at - now) / span);
             const r = 26 + 150 * u;

@@ -45,6 +45,7 @@
     check:    { name: '查看', final: true, q: 'lab=check', what: '<kbd>N</kbd>／<kbd>M</kbd> 製造聲響、<kbd>V</kbd> 彈弓弦，讓查看的衛兵找不到你', test: '讓過來查看的衛兵找不到你、走回去', look: '「衛兵：查看・」哪一段、「疑心 n%」' },
     backstab: { name: '背刺', final: true, q: 'lab=backstab', what: '繞到衛兵背後，最響的一擊按 <kbd>E</kbd> 放倒；<kbd>B</kbd> 讓衛兵站回去', test: '背後扇形看不看得出「站對了」', look: '扇形亮兩階、面板「ready」' },
     beat:     { name: '節拍試驗場', final: true, q: 'lab=beat', what: '只有鼓。<kbd>1</kbd> 切一圈固定／跟衛兵距離・<kbd>,</kbd> <kbd>.</kbd> 假衛兵距離・<kbd>空白鍵</kbd> 跟著鼓點一下・走動、躲影子會換處境', test: '一圈長度固定好，還是跟衛兵距離變好？哪一種聽久了不煩、又抓得到最響一擊？', look: '「一圈 n 秒」「下一次最響一擊 n 秒」、處境與急度、每一下離拍幾毫秒' },
+    illu:     { name: '無限錯覺：穩鼓與動靜', final: true, q: 'lab=illu', what: '<kbd>D</kbd> <kbd>F</kbd> 踩步、滑鼠管方向。<kbd>7</kbd> 回到你的速度・<kbd>6</kbd> 小節制・<kbd>1</kbd>～<kbd>4</kbd> 舊的四種・<kbd>8</kbd> 固定 16／8／4 拍・<kbd>5</kbd> 衛兵走開／回來・<kbd>,</kbd> <kbd>.</kbd> 穩鼓放慢／加快', test: '鼓越來越急時，你守不守得住自己的步子？加速該跟著衛兵，還是跟著你自己的動靜？', look: '上方拍點條：上排是踩得到的拍、下排是加速的鼓；下面那條是現在多急、為什麼' },
     walkCmp:  { name: '走法對照', final: true, q: 'lab=walk&step=glide', what: '同一條街、同一名衛兵，<kbd>1</kbd>～<kbd>4</kbd> 切 現行按住走／小衝／P1 步子跟鼓／P2 圈內自己踩（切了從起點重來）', test: '四種走法裡，哪一種走過衛兵時最好玩、又不會太忙？', look: '面板最上面【】框起來的是現在的走法；各踩準幾步、出聲幾步' },
     walkP0:   { name: '走法 P0 現狀', final: true, q: 'lab=walk&step=glide', what: '按住滑著走', test: '現行走法：按住就滑著走', look: '「按住走的步」踩準幾步、出聲幾步' },
     walkP1:   { name: '走法 P1 步子跟著鼓', final: true, q: 'lab=walk&step=stride', what: '按住走，一步落在一個鼓點', test: '步子跟著鼓，手感比現行好嗎', look: '「按住走的步」踩準幾步、出聲幾步' },
@@ -76,7 +77,7 @@
       sheet: 'L0', labs: [['run', 'Mac：Shift 會不會卡鍵'], ['crouch', 'Mac：Option 蹲'], ['listen', 'Mac：空白鍵／觸控板屏息']],
       todo: ['校準單獨頁（只做「跟著敲」，顯示量到的延遲）'] },
     { no: 1, name: '節奏本體', what: '一圈多長、動態循環、最響一擊與掩護窗、DRIVE', why: '第 2～7 層的時機都靠它',
-      labs: [['beat', ''], ['belly', '最響一擊好不好認、第一步能不能踩上'], ['drive', '越來越急：各段夠不夠急'], ['flash', '最響一擊照亮場景']] },
+      labs: [['beat', ''], ['illu', ''], ['belly', '最響一擊好不好認、第一步能不能踩上'], ['drive', '越來越急：各段夠不夠急'], ['flash', '最響一擊照亮場景']] },
     { no: 2, name: '踩拍動作與回饋', what: '走路落拍、衝刺、跑、蹲、屏息、小衝、步子跟鼓', why: '設計題 A（走路手上要不要有事做）還沒定',
       sheet: 'L1', labs: ['walkCmp', 'beatkey', 'walkP1', 'walkP2', 'walkP0', 'listen', 'run', 'crouch'] },
     { no: 3, name: '衛兵感知', what: '感知半徑跟著節奏長大、視野、呼吸聽力、過來查看', why: '玩家知不知道為什麼被聽到',
@@ -100,6 +101,45 @@
   var PREVIEW = function (b) { return 'https://trojan-horse-night-git-' + b.replace(/\//g, '-') + '-andy-30c0.vercel.app/troy-prologue/index.html'; };
   var RUN = FORMAL + '&gate=hits&keys=left';   // 12/23 使用者選甲：D 左腳、F 右腳。改成預設的 PR 合併前後都要是這套，所以明寫
   var TRIALS = [
+    { id: 'look', name: '牆和地：素面加紋帶（1月2日）', branch: 'thread/tryout-0101', test: '牆和地換了畫法之後，衛兵、腳下的圈和腳印有沒有更好認', what: '第 3 區沿著神殿牆走一段，看牆上的花紋帶和地板；再到第 6 區暗街走一段', look: '走動時花紋會不會閃、晃眼；顏色會不會太淡或太髒；暗處還分不分得出牆在哪',
+      vers: [
+        { k: '素面加紋帶', q: RUN + '&startZone=3', rec: true, note: '牆腳一條深色帶、頭頂一圈回紋，地板大石板' },
+        { k: '暗街', q: RUN + '&startZone=6', note: '同一版，直接到沒有火的後街' },
+        { k: '原本的樣子', q: RUN + '&startZone=3&look=old', note: '小磚縫鋪滿牆、地板粗黑方格' },
+      ] },
+    { id: 'ehands', name: '按 E 的手部動作，手改粗壯（1月2日）', branch: 'thread/tryout-0101', test: '按下去之前，看手就知道現在能做什麼；做不了時，看手就知道為什麼', what: '走到衛兵背後，先看手有沒有擺好，再按 <kbd>E</kbd>。接著故意試做不了的：沒等最響一擊就按、蹲著按、離遠一點按。城門也照樣各試一次', look: '手和衛兵像不像同一套畫；手會不會擋到衛兵或門閂；哪一種做不了的動作看不懂',
+      vers: [
+        { k: '背刺', q: RUN + '&startZone=3', rec: true, note: '從第 3 區開始，找落單的衛兵' },
+        { k: '城門', q: RUN + '&startZone=7', note: '直接到最後一區，走到門閂前' },
+        { k: '昨天的方塊手', q: RUN + '&startZone=3&handlook=box', note: '1月1日 的手，動作一樣，比較粗細和形狀' },
+        { k: '原本的手', q: RUN + '&startZone=3&hands=0', note: '改之前的樣子，按 E 手不會動' },
+      ] },
+    { id: 'scroll', name: '回紋帶：一格一拍', branch: 'thread/tryout-0101', test: '看著上下的回紋，知不知道再幾步就是最響一擊', what: '先站著看兩圈：每一拍走一格，花走進正中央的框就是最響一擊。再邊走邊用眼角看；靠近衛兵、被追各一次，看花有沒有變密。按 <kbd>T</kbd> 切回原本的樣子比較', look: '鼓打下去時格子是不是剛好到位；會不會頭暈，會不會讓你分心不看衛兵',
+      vers: [
+        { k: '一格一拍', q: RUN + '&startZone=3', rec: true, note: '平常花隔 16 格，衛兵近 8 格，被追 4 格' },
+        { k: '原本的樣子', q: RUN + '&startZone=3&scroll=old', note: '回紋不動，亮格往右走' },
+      ] },
+    { id: 'illu', name: '無限錯覺：穩鼓與動靜', branch: 'claude/project-thread-oxd57u', test: '鼓越來越急該當干擾嗎？加速要跟衛兵，還是跟你自己的動靜？', what: '先試第 7 種：按 <kbd>5</kbd> 讓衛兵走開，不看格子，只聽穩鼓數到下一次最響一擊，聽那一下旁邊的鼓有沒有回到你的速度；再按 <kbd>8</kbd> 聽 16、8、4 拍，按 <kbd>6</kbd> 比較。接著按 <kbd>2</kbd>：照鼓踩十步，再故意亂按五下，聽鼓有沒有急起來；然後踩準，或躲進右手邊的影子，把它壓下去。遊戲裡按 <kbd>1</kbd>～<kbd>4</kbd> 隨時換；2、4 一開始沒有衛兵，按 <kbd>5</kbd> 叫他回來', look: '哪一種最像在穩住自己？鼓急起來時，你知不知道為什麼',
+      vers: [
+        { k: '7 整關，回到你的速度', q: RUN + '&startZone=2&illu=7', rec: true, note: '1月1日 新做，先試這個：最響一擊時，旁邊的鼓剛好回到你守著的速度；遊戲裡按 1、6、7 切換' },
+        { k: '7 試驗場', q: FORMAL + '&lab=illu&illu=7', note: '同一種，上方有拍點條和一格一拍' },
+        { k: '6 小節制', q: FORMAL + '&lab=illu&illu=6', note: '穩鼓不變速，最響一擊每 16／8／4 拍落在穩鼓上' },
+        { k: '2 動靜推動加速', q: FORMAL + '&lab=illu&illu=2', note: '你越吵，鼓越急' },
+        { k: '4 穩鼓＋動靜', q: FORMAL + '&lab=illu&illu=4', note: '只能踩那條不變速的鼓，你越吵，旁邊的鼓越急' },
+        { k: '3 只踩穩鼓', q: FORMAL + '&lab=illu&illu=3', note: '只能踩不變速的鼓，衛兵越近越急' },
+        { k: '1 現況', q: FORMAL + '&lab=illu&illu=1', note: '所有鼓都能踩，衛兵越近越急' },
+      ] },
+    { id: 'accel', name: '加速拉長（1月1日，暫選 24 秒）', branch: 'thread/tryout-0101', test: '時間拉長以後，有沒有「一直在變快、卻沒有盡頭」的感覺；被追時還夠不夠急', what: '從第 2 區開始，先站著聽半分鐘，再讓衛兵追你一次，撐 15 秒。遊戲裡按 <kbd>9</kbd> 輪流換 24 秒、48 秒、以前', look: '聽旁邊的鼓，不看數字：你會不會還顧得到自己的步子',
+      vers: [
+        { k: 'A 24 秒快一倍', q: 'pack=jan8&startZone=2&accel=24', rec: true, note: '被追最密約每秒 8 下' },
+        { k: 'B 48 秒快一倍', q: 'pack=jan8&startZone=2&accel=48', note: '更慢，被追最密約每秒 9 下' },
+        { k: '以前', q: 'pack=jan8&startZone=2&accel=old', note: '跟著最響一擊，被追 3 秒快一倍，最密每秒 52 下' }
+      ] },
+    { id: 'midring', name: '中間的圈：跟著鼓（1月1日）', branch: 'thread/tryout-0101', test: '只看中間的圈，踩不踩得準', what: '從第 3 區開始，外圈縮到小圓就踩；故意踩早、踩晚各幾下，看留下的那圈離小圓多遠', look: '圈會不會擋到前面的衛兵',
+      vers: [
+        { k: '跟著鼓', q: 'pack=jan8&startZone=3', rec: true, note: '按鍵不會讓圈重來，只留一圈記號' },
+        { k: '以前', q: 'pack=jan8&startZone=3&mid=old', note: '按下去圈才從頭縮' }
+      ] },
     { id: 'calfast', name: '教學跟鼓：不用等、鼓更清楚（1月1日）', test: '敲滿八下會不會馬上往下走、鼓點夠不夠明顯、還有沒有別的聲音混進來', what: '從木馬裡開始，跟著同伴敲。再玩一次，故意亂敲，看沒跟上之後多快能重來', look: '預備的兩下就跟著敲也算；覺得太大聲或太趕，記下來告訴我',
       vers: [
         { k: '照平常', q: 'pack=jan8&startZone=1', rec: true, note: '教學時只聽得到同伴敲的鼓' }

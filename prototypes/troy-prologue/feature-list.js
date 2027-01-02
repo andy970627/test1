@@ -36,8 +36,8 @@
   };
 
   // 不是玩法、不用登記的功能檔
-  const EXEMPT = ['feat-stone.js', 'feat-lobby.js', 'feat-frieze.js', 'feat-stills.js', 'feat-report.js', 'feat-review.js', 'feat-guide.js',
-    'feat-pack.js', 'feat-shortdrum.js', 'feat-lowdrum.js', 'feat-chasetest.js', 'feat-read.js', 'feat-pad.js', 'feat-padhint.js', 'feat-booth.js', 'feat-quiet.js'];   // 換版按鈕、鼓聲新舊對照、低沉鼓聲試聽、試玩輔助、提示字大小與停留、手把、提示換鍵名、展場模式
+  const EXEMPT = ['feat-look.js', 'feat-stone.js', 'feat-lobby.js', 'feat-frieze.js', 'feat-stills.js', 'feat-report.js', 'feat-review.js', 'feat-guide.js',
+    'feat-pack.js', 'feat-shortdrum.js', 'feat-lowdrum.js', 'feat-chasetest.js', 'feat-read.js', 'feat-pad.js', 'feat-padhint.js', 'feat-booth.js', 'feat-quiet.js', 'feat-illu.js', 'feat-scroll.js', 'feat-snd.js'];   // 換版按鈕、鼓聲新舊對照、低沉鼓聲試聽、試玩輔助、提示字大小與停留、手把、提示換鍵名、展場模式、回紋帶畫法
 
   const LIST = [
     { id: 'feet', name: '左右腳', since: '12-22', status: 'test', on: { probe: 'firstStep' }, hint: 'step',
@@ -48,6 +48,8 @@
       do: '腹中等鼓時按 E', look: '三句話依序出現，不擋教學', off: 'bellytalk=0', zone: 0, files: ['feat-bellytalk.js'] },
     { id: 'trapdoor', name: '暗門月光圈', since: '12-20', status: 'test', on: { probe: 'nearTrapdoor' }, hint: 'trapdoor',
       do: '走到木板旁按 E', look: '月光圈看得到，按 E 就地爬下去', zone: 0, files: [] },
+    { id: 'hands', name: '按 E 的雙手', since: '01-01', status: 'test', on: { event: 'takedown' }, hint: 'world',
+      do: '衛兵背後先看手、再按 E；再故意太早、蹲著、離遠按', look: '按之前手先擺好；做不了時每種原因手勢不同', off: 'hands=0', zone: 2, files: ['feat-hands.js'] },
     { id: 'ground', name: '腳印與聲圈', since: '12-15', status: 'test', on: { probe: 'firstBlind' }, hint: 'world',
       do: '站著看一圈', look: '聲圈擴到 8 公尺粗縫；格子一格一步', off: 'ground=0', zone: 2, files: ['feat-ground.js'] },
     { id: 'alertdir', name: '兩側方向提示', since: '12-22', status: 'test', on: { probe: 'alertDir' }, hint: 'world',

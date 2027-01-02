@@ -1,0 +1,1814 @@
+{
+ "version": "2027-01-02",
+ "sample_rate": 48000,
+ "beat_sec": 0.75,
+ "groups": {
+  "steady-normal": {
+   "use": "穩鼓（玩家踩的拍子）",
+   "note": "",
+   "source": "VCSL 大框鼓 HDrumL_Hit v2／v3 各 2 份輪替＋合成低頻正弦 74→50 Hz；殘響是程式算的",
+   "loud_mean": -15.6,
+   "files": [
+    {
+     "file": "drum/steady-normal-1.flac",
+     "dur": 1.6,
+     "loud": -15.2,
+     "peak_db": -6.1,
+     "peak_ms": 6.7,
+     "ch": 2
+    },
+    {
+     "file": "drum/steady-normal-2.flac",
+     "dur": 1.6,
+     "loud": -16.5,
+     "peak_db": -8.7,
+     "peak_ms": 7.2,
+     "ch": 2
+    },
+    {
+     "file": "drum/steady-normal-3.flac",
+     "dur": 1.6,
+     "loud": -15.0,
+     "peak_db": -6.5,
+     "peak_ms": 6.5,
+     "ch": 2
+    },
+    {
+     "file": "drum/steady-normal-4.flac",
+     "dur": 1.6,
+     "loud": -15.8,
+     "peak_db": -7.7,
+     "peak_ms": 7.0,
+     "ch": 2
+    }
+   ],
+   "vel": 0.5,
+   "gain": 1.0,
+   "gain_basis": "和現在穩鼓一般拍（STEADY_GAIN 0.55）一樣響",
+   "gain_max": 2.26
+  },
+  "steady-accent": {
+   "use": "穩鼓（玩家踩的拍子）",
+   "note": "",
+   "source": "VCSL 大框鼓 HDrumL_Hit v2／v3 各 2 份輪替＋合成低頻正弦 74→50 Hz；殘響是程式算的",
+   "loud_mean": -14.2,
+   "files": [
+    {
+     "file": "drum/steady-accent-1.flac",
+     "dur": 1.563,
+     "loud": -14.3,
+     "peak_db": -5.6,
+     "peak_ms": 6.5,
+     "ch": 2
+    },
+    {
+     "file": "drum/steady-accent-2.flac",
+     "dur": 1.6,
+     "loud": -14.5,
+     "peak_db": -4.1,
+     "peak_ms": 7.0,
+     "ch": 2
+    },
+    {
+     "file": "drum/steady-accent-3.flac",
+     "dur": 1.524,
+     "loud": -13.2,
+     "peak_db": -4.0,
+     "peak_ms": 6.3,
+     "ch": 2
+    },
+    {
+     "file": "drum/steady-accent-4.flac",
+     "dur": 1.6,
+     "loud": -15.0,
+     "peak_db": -5.0,
+     "peak_ms": 7.0,
+     "ch": 2
+    }
+   ],
+   "vel": 0.64,
+   "gain": 1.0,
+   "gain_basis": "一般拍和加重拍的中間",
+   "gain_max": 1.77
+  },
+  "steady-strong": {
+   "use": "穩鼓（玩家踩的拍子）",
+   "note": "",
+   "source": "VCSL 大框鼓 HDrumL_Hit v2／v3 各 2 份輪替＋合成低頻正弦 74→50 Hz；殘響是程式算的",
+   "loud_mean": -12.8,
+   "files": [
+    {
+     "file": "drum/steady-strong-1.flac",
+     "dur": 1.536,
+     "loud": -12.0,
+     "peak_db": -3.5,
+     "peak_ms": 6.3,
+     "ch": 2
+    },
+    {
+     "file": "drum/steady-strong-2.flac",
+     "dur": 1.395,
+     "loud": -13.2,
+     "peak_db": -2.3,
+     "peak_ms": 6.8,
+     "ch": 2
+    },
+    {
+     "file": "drum/steady-strong-3.flac",
+     "dur": 1.53,
+     "loud": -12.3,
+     "peak_db": -4.0,
+     "peak_ms": 6.2,
+     "ch": 2
+    },
+    {
+     "file": "drum/steady-strong-4.flac",
+     "dur": 1.379,
+     "loud": -13.8,
+     "peak_db": -3.1,
+     "peak_ms": 6.9,
+     "ch": 2
+    }
+   ],
+   "vel": 0.8,
+   "gain": 1.0,
+   "gain_basis": "和現在穩鼓加重拍（STEADY_STRONG 0.75）一樣響",
+   "gain_max": 1.46
+  },
+  "big": {
+   "use": "最響一擊",
+   "note": "",
+   "source": "VCSL 大鼓 BDrumNew_hit v7＋大框鼓 HDrumL＋合成低頻 82→40 Hz；輕微飽和（把最尖的峰壓下來，讓它能開大聲而不破音，也讓低頻在小喇叭上聽得到）",
+   "loud_mean": -9.0,
+   "files": [
+    {
+     "file": "drum/big-1.flac",
+     "dur": 2.6,
+     "loud": -8.7,
+     "peak_db": -1.4,
+     "peak_ms": 6.7,
+     "ch": 2
+    },
+    {
+     "file": "drum/big-2.flac",
+     "dur": 2.6,
+     "loud": -9.5,
+     "peak_db": -1.3,
+     "peak_ms": 6.0,
+     "ch": 2
+    },
+    {
+     "file": "drum/big-3.flac",
+     "dur": 2.6,
+     "loud": -8.9,
+     "peak_db": -1.0,
+     "peak_ms": 6.8,
+     "ch": 2
+    }
+   ],
+   "gain": 1.25,
+   "gain_basis": "和平常狀態整段裡最響的 0.1 秒一樣響（含同時響的其他聲音，所以偏大，先乘 0.8 試）；對齊要 2.57，但峰值會超過滿刻度，先用不破音的上限",
+   "gain_max": 1.25,
+   "gain_matched": 2.571
+  },
+  "big-gong": {
+   "use": "最響一擊（帶餘韻，只建議平常狀態用）",
+   "note": "",
+   "source": "VCSL 大鼓 BDrumNew_hit v7＋大框鼓 HDrumL＋合成低頻 82→40 Hz；輕微飽和（把最尖的峰壓下來，讓它能開大聲而不破音，也讓低頻在小喇叭上聽得到）＋VCSL 銅鑼 gong_p（低通 700 Hz、很小聲）",
+   "loud_mean": -8.9,
+   "files": [
+    {
+     "file": "drum/big-gong-1.flac",
+     "dur": 4.5,
+     "loud": -9.4,
+     "peak_db": -1.5,
+     "peak_ms": 6.0,
+     "ch": 2
+    },
+    {
+     "file": "drum/big-gong-2.flac",
+     "dur": 4.5,
+     "loud": -8.4,
+     "peak_db": -1.0,
+     "peak_ms": 6.9,
+     "ch": 2
+    }
+   ],
+   "gain": 1.25,
+   "gain_basis": "同 big；對齊要 2.57，但峰值會超過滿刻度，先用不破音的上限",
+   "gain_max": 1.25,
+   "gain_matched": 2.571
+  },
+  "lead-1": {
+   "use": "鋪陳第一下：最響一擊前半拍（0.375 秒）",
+   "note": "",
+   "source": "VCSL 小框鼓 HDrumS_HitMuted（悶敲）／HDrumS_Hit（開放）",
+   "loud_mean": -22.6,
+   "files": [
+    {
+     "file": "drum/lead-1-1.flac",
+     "dur": 0.6,
+     "loud": -23.3,
+     "peak_db": -14.9,
+     "peak_ms": 2.3,
+     "ch": 2
+    },
+    {
+     "file": "drum/lead-1-2.flac",
+     "dur": 0.6,
+     "loud": -22.0,
+     "peak_db": -13.2,
+     "peak_ms": 37.3,
+     "ch": 2
+    }
+   ],
+   "offset_beats": -0.5,
+   "gain": 1.0,
+   "gain_basis": "比穩鼓一般拍小 7 dB（新聲音，沒有舊的可對）",
+   "gain_max": 5.12
+  },
+  "lead-2": {
+   "use": "鋪陳第二下：前四分之一拍（0.1875 秒）",
+   "note": "",
+   "source": "VCSL 小框鼓 HDrumS_HitMuted（悶敲）／HDrumS_Hit（開放）",
+   "loud_mean": -19.6,
+   "files": [
+    {
+     "file": "drum/lead-2-1.flac",
+     "dur": 0.6,
+     "loud": -20.5,
+     "peak_db": -11.8,
+     "peak_ms": 15.5,
+     "ch": 2
+    },
+    {
+     "file": "drum/lead-2-2.flac",
+     "dur": 0.6,
+     "loud": -18.8,
+     "peak_db": -10.8,
+     "peak_ms": 8.7,
+     "ch": 2
+    }
+   ],
+   "offset_beats": -0.25,
+   "gain": 1.0,
+   "gain_basis": "比穩鼓一般拍小 4 dB（新聲音，沒有舊的可對）",
+   "gain_max": 3.84
+  },
+  "lead-3": {
+   "use": "鋪陳第三下：前八分之一拍（0.094 秒）",
+   "note": "",
+   "source": "VCSL 小框鼓 HDrumS_HitMuted（悶敲）／HDrumS_Hit（開放）",
+   "loud_mean": -17.6,
+   "files": [
+    {
+     "file": "drum/lead-3-1.flac",
+     "dur": 0.7,
+     "loud": -17.0,
+     "peak_db": -5.8,
+     "peak_ms": 19.4,
+     "ch": 2
+    },
+    {
+     "file": "drum/lead-3-2.flac",
+     "dur": 0.7,
+     "loud": -18.3,
+     "peak_db": -8.8,
+     "peak_ms": 6.2,
+     "ch": 2
+    }
+   ],
+   "offset_beats": -0.125,
+   "gain": 1.0,
+   "gain_basis": "比穩鼓一般拍小 2 dB（新聲音，沒有舊的可對）",
+   "gain_max": 2.15
+  },
+  "pre": {
+   "use": "最響一擊前的預告（取代木魚兩聲 preBlind）",
+   "note": "",
+   "source": "VCSL 小框鼓 HDrumS_HitMuted（悶敲）／HDrumS_Hit（開放）",
+   "loud_mean": -21.4,
+   "files": [
+    {
+     "file": "drum/pre-1.flac",
+     "dur": 0.835,
+     "loud": -21.4,
+     "peak_db": -7.7,
+     "peak_ms": 101.8,
+     "ch": 2
+    },
+    {
+     "file": "drum/pre-2.flac",
+     "dur": 0.837,
+     "loud": -22.1,
+     "peak_db": -8.6,
+     "peak_ms": 101.8,
+     "ch": 2
+    },
+    {
+     "file": "drum/pre-3.flac",
+     "dur": 0.843,
+     "loud": -20.7,
+     "peak_db": -8.3,
+     "peak_ms": 101.9,
+     "ch": 2
+    }
+   ],
+   "second_hit_ms": 95,
+   "gain": 1.0,
+   "gain_basis": "和現在木魚兩聲（PRE_BLIND_GAIN 0.4）一樣響",
+   "gain_max": 2.7
+  },
+  "miss": {
+   "use": "連續踩準中斷時的悶聲",
+   "note": "",
+   "source": "VCSL 小框鼓 HDrumS_HitMuted（悶敲）／HDrumS_Hit（開放），低通 500 Hz",
+   "loud_mean": -22.7,
+   "files": [
+    {
+     "file": "drum/miss-1.flac",
+     "dur": 0.6,
+     "loud": -22.2,
+     "peak_db": -13.8,
+     "peak_ms": 26.6,
+     "ch": 2
+    },
+    {
+     "file": "drum/miss-2.flac",
+     "dur": 0.6,
+     "loud": -22.4,
+     "peak_db": -14.1,
+     "peak_ms": 36.5,
+     "ch": 2
+    },
+    {
+     "file": "drum/miss-3.flac",
+     "dur": 0.6,
+     "loud": -23.4,
+     "peak_db": -15.0,
+     "peak_ms": 26.3,
+     "ch": 2
+    }
+   ],
+   "gain": 1.0,
+   "gain_basis": "比穩鼓一般拍小 7 dB（新聲音，沒有舊的可對）",
+   "gain_max": 5.48
+  },
+  "lyre": {
+   "use": "里拉：主題動機、門閂、腹中腳步音、連續踩準的獎勵音",
+   "note": "",
+   "source": "VCSL 民謠豎琴 EWHarp_Normal v2／v3 交叉混；尾音縮短、收低頻、加 320 Hz 與 1.4 kHz 共鳴",
+   "loud_mean": -10.8,
+   "files": [
+    {
+     "file": "lyre/lyre-38.flac",
+     "dur": 2.8,
+     "loud": -10.8,
+     "peak_db": -3.4,
+     "peak_ms": 7.8,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-45.flac",
+     "dur": 2.8,
+     "loud": -10.8,
+     "peak_db": -5.8,
+     "peak_ms": 22.4,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-50.flac",
+     "dur": 2.371,
+     "loud": -10.8,
+     "peak_db": -4.4,
+     "peak_ms": 11.4,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-52.flac",
+     "dur": 2.424,
+     "loud": -10.8,
+     "peak_db": -3.4,
+     "peak_ms": 5.2,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-53.flac",
+     "dur": 2.503,
+     "loud": -10.8,
+     "peak_db": -1.0,
+     "peak_ms": 10.1,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-55.flac",
+     "dur": 2.125,
+     "loud": -10.8,
+     "peak_db": -1.3,
+     "peak_ms": 9.8,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-57.flac",
+     "dur": 2.248,
+     "loud": -10.8,
+     "peak_db": -5.7,
+     "peak_ms": 38.6,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-59.flac",
+     "dur": 2.444,
+     "loud": -10.8,
+     "peak_db": -4.1,
+     "peak_ms": 33.5,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-60.flac",
+     "dur": 2.413,
+     "loud": -10.8,
+     "peak_db": -5.5,
+     "peak_ms": 33.7,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-62.flac",
+     "dur": 2.293,
+     "loud": -10.8,
+     "peak_db": -4.6,
+     "peak_ms": 19.2,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-64.flac",
+     "dur": 1.924,
+     "loud": -10.8,
+     "peak_db": -6.9,
+     "peak_ms": 36.9,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-65.flac",
+     "dur": 2.112,
+     "loud": -10.8,
+     "peak_db": -8.0,
+     "peak_ms": 12.1,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-67.flac",
+     "dur": 1.964,
+     "loud": -10.8,
+     "peak_db": -7.1,
+     "peak_ms": 8.4,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-69.flac",
+     "dur": 2.165,
+     "loud": -10.8,
+     "peak_db": -1.0,
+     "peak_ms": 5.5,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-71.flac",
+     "dur": 1.975,
+     "loud": -10.8,
+     "peak_db": -2.5,
+     "peak_ms": 13.1,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-72.flac",
+     "dur": 1.37,
+     "loud": -10.8,
+     "peak_db": -3.7,
+     "peak_ms": 12.3,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-74.flac",
+     "dur": 1.791,
+     "loud": -10.8,
+     "peak_db": -6.3,
+     "peak_ms": 51.9,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-76.flac",
+     "dur": 1.441,
+     "loud": -10.8,
+     "peak_db": -5.5,
+     "peak_ms": 25.4,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-77.flac",
+     "dur": 1.393,
+     "loud": -10.8,
+     "peak_db": -5.7,
+     "peak_ms": 27.4,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-79.flac",
+     "dur": 1.367,
+     "loud": -10.8,
+     "peak_db": -1.9,
+     "peak_ms": 12.1,
+     "ch": 1
+    },
+    {
+     "file": "lyre/lyre-81.flac",
+     "dur": 1.251,
+     "loud": -10.8,
+     "peak_db": -3.3,
+     "peak_ms": 15.4,
+     "ch": 1
+    }
+   ],
+   "midi": [
+    38,
+    45,
+    50,
+    52,
+    53,
+    55,
+    57,
+    59,
+    60,
+    62,
+    64,
+    65,
+    67,
+    69,
+    71,
+    72,
+    74,
+    76,
+    77,
+    79,
+    81
+   ],
+   "scale": "D 多利安：D E F G A B C；檔名的數字是 MIDI 音高（62＝D4）",
+   "gain_per_vel": 1.57,
+   "gain_basis": "播放倍數＝遊戲原本給 lyre() 的 vel × gain_per_vel（vel＝0.3 時和現在一樣響）",
+   "gain_max": 1.25
+  },
+  "streak-end": {
+   "use": "連續踩準第 8 步的小收尾（D A D A 往上撥）",
+   "note": "",
+   "source": "VCSL 民謠豎琴",
+   "loud_mean": -10.0,
+   "files": [
+    {
+     "file": "lyre/streak-end.flac",
+     "dur": 3.0,
+     "loud": -10.0,
+     "peak_db": -3.0,
+     "peak_ms": 21.4,
+     "ch": 1
+    }
+   ],
+   "gain_per_vel": 1.43,
+   "gain_max": 1.58
+  },
+  "knock-cajon": {
+   "use": "同伴敲木板（木箱鼓版）",
+   "note": "",
+   "source": "VCSL 木箱鼓 Cajon_hit3，低通 2.5 kHz",
+   "loud_mean": -20.1,
+   "files": [
+    {
+     "file": "knock/knock-cajon-1.flac",
+     "dur": 0.644,
+     "loud": -19.9,
+     "peak_db": -10.3,
+     "peak_ms": 14.6,
+     "ch": 1
+    },
+    {
+     "file": "knock/knock-cajon-2.flac",
+     "dur": 0.648,
+     "loud": -20.3,
+     "peak_db": -10.8,
+     "peak_ms": 13.6,
+     "ch": 1
+    },
+    {
+     "file": "knock/knock-cajon-3.flac",
+     "dur": 0.644,
+     "loud": -20.2,
+     "peak_db": -10.5,
+     "peak_ms": 14.6,
+     "ch": 1
+    }
+   ],
+   "gain": 1.0,
+   "gain_basis": "和現在同伴敲木板一樣響",
+   "gain_max": 3.62
+  },
+  "win": {
+   "use": "過關：一聲大鼓、豎琴往上撥、主題動機收在高的 D",
+   "note": "",
+   "source": "VCSL 大鼓、大框鼓、民謠豎琴、中音直笛（雙管笛的替身）",
+   "loud_mean": -10.5,
+   "files": [
+    {
+     "file": "phrase/win.flac",
+     "dur": 9.5,
+     "loud": -10.5,
+     "peak_db": -1.0,
+     "peak_ms": 6.0,
+     "ch": 2
+    }
+   ],
+   "gain": 1.07,
+   "gain_basis": "和現在過關聲最響的 0.1 秒一樣響",
+   "gain_max": 1.25
+  },
+  "step": {
+   "use": "腳步（真錄音，10 份輪替）",
+   "note": "RPG Audio 的腳步，中頻多，筆電喇叭聽得到",
+   "source": "Kenney footstep00、footstep01、footstep02、footstep03、footstep04、footstep05、footstep06、footstep07、footstep08、footstep09",
+   "loud_mean": -26.0,
+   "files": [
+    {
+     "file": "foley/step-1.flac",
+     "dur": 0.225,
+     "loud": -24.6,
+     "peak_db": -10.2,
+     "peak_ms": 4.9,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-2.flac",
+     "dur": 0.248,
+     "loud": -23.2,
+     "peak_db": -9.5,
+     "peak_ms": 5.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-3.flac",
+     "dur": 0.229,
+     "loud": -26.9,
+     "peak_db": -12.1,
+     "peak_ms": 3.9,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-4.flac",
+     "dur": 0.254,
+     "loud": -23.6,
+     "peak_db": -10.3,
+     "peak_ms": 85.6,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-5.flac",
+     "dur": 0.283,
+     "loud": -28.4,
+     "peak_db": -15.6,
+     "peak_ms": 82.3,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-6.flac",
+     "dur": 0.248,
+     "loud": -30.9,
+     "peak_db": -14.9,
+     "peak_ms": 7.3,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-7.flac",
+     "dur": 0.239,
+     "loud": -26.7,
+     "peak_db": -12.7,
+     "peak_ms": 7.3,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-8.flac",
+     "dur": 0.228,
+     "loud": -25.9,
+     "peak_db": -10.3,
+     "peak_ms": 5.7,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-9.flac",
+     "dur": 0.242,
+     "loud": -20.8,
+     "peak_db": -9.0,
+     "peak_ms": 7.3,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-10.flac",
+     "dur": 0.201,
+     "loud": -29.1,
+     "peak_db": -18.1,
+     "peak_ms": 7.6,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "footstep00",
+    "footstep01",
+    "footstep02",
+    "footstep03",
+    "footstep04",
+    "footstep05",
+    "footstep06",
+    "footstep07",
+    "footstep08",
+    "footstep09"
+   ],
+   "gain": 0.28,
+   "gain_basis": "和現在一般腳步（step）一樣響",
+   "gain_loud": 3.14,
+   "gain_masked": 0.42,
+   "gain_max": 3.14,
+   "gain_loud_matched": 3.65
+  },
+  "step-stone": {
+   "use": "腳步（硬地，偏低沉）",
+   "note": "Impact Sounds；幾乎只有 250 Hz 以下，筆電喇叭上會很小聲，建議只當墊底",
+   "source": "Kenney footstep_concrete_000、footstep_concrete_001、footstep_concrete_002、footstep_concrete_003、footstep_concrete_004",
+   "loud_mean": -26.0,
+   "files": [
+    {
+     "file": "foley/step-stone-1.flac",
+     "dur": 0.073,
+     "loud": -25.2,
+     "peak_db": -9.2,
+     "peak_ms": 1.0,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-stone-2.flac",
+     "dur": 0.094,
+     "loud": -26.9,
+     "peak_db": -8.6,
+     "peak_ms": 0.9,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-stone-3.flac",
+     "dur": 0.094,
+     "loud": -26.8,
+     "peak_db": -9.0,
+     "peak_ms": 0.9,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-stone-4.flac",
+     "dur": 0.079,
+     "loud": -25.9,
+     "peak_db": -8.8,
+     "peak_ms": 0.9,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-stone-5.flac",
+     "dur": 0.082,
+     "loud": -25.1,
+     "peak_db": -8.9,
+     "peak_ms": 0.9,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "footstep_concrete_000",
+    "footstep_concrete_001",
+    "footstep_concrete_002",
+    "footstep_concrete_003",
+    "footstep_concrete_004"
+   ],
+   "gain": 0.28,
+   "gain_basis": "和現在一般腳步（step）一樣響",
+   "gain_loud": 3.0,
+   "gain_masked": 0.42,
+   "gain_max": 3.0,
+   "gain_loud_matched": 3.65
+  },
+  "step-wood": {
+   "use": "腳步（木地板；木馬腹中可用）",
+   "note": "同上，非常低沉",
+   "source": "Kenney footstep_wood_000、footstep_wood_001、footstep_wood_002、footstep_wood_003、footstep_wood_004",
+   "loud_mean": -26.0,
+   "files": [
+    {
+     "file": "foley/step-wood-1.flac",
+     "dur": 0.089,
+     "loud": -26.4,
+     "peak_db": -12.8,
+     "peak_ms": 5.2,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-wood-2.flac",
+     "dur": 0.086,
+     "loud": -25.4,
+     "peak_db": -11.5,
+     "peak_ms": 5.2,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-wood-3.flac",
+     "dur": 0.088,
+     "loud": -25.2,
+     "peak_db": -11.7,
+     "peak_ms": 5.9,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-wood-4.flac",
+     "dur": 0.083,
+     "loud": -27.2,
+     "peak_db": -13.6,
+     "peak_ms": 5.0,
+     "ch": 1
+    },
+    {
+     "file": "foley/step-wood-5.flac",
+     "dur": 0.087,
+     "loud": -25.8,
+     "peak_db": -12.4,
+     "peak_ms": 6.0,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "footstep_wood_000",
+    "footstep_wood_001",
+    "footstep_wood_002",
+    "footstep_wood_003",
+    "footstep_wood_004"
+   ],
+   "gain": 0.28,
+   "gain_basis": "和現在一般腳步（step）一樣響",
+   "gain_loud": 3.65,
+   "gain_masked": 0.42,
+   "gain_max": 4.19
+  },
+  "cloth": {
+   "use": "衣料摩擦（走動、轉身、蹲下）",
+   "note": "",
+   "source": "Kenney cloth1、cloth2、cloth3、cloth4",
+   "loud_mean": -45.1,
+   "files": [
+    {
+     "file": "foley/cloth-1.flac",
+     "dur": 0.58,
+     "loud": -41.1,
+     "peak_db": -25.8,
+     "peak_ms": 64.8,
+     "ch": 1
+    },
+    {
+     "file": "foley/cloth-2.flac",
+     "dur": 0.358,
+     "loud": -43.6,
+     "peak_db": -30.8,
+     "peak_ms": 61.7,
+     "ch": 1
+    },
+    {
+     "file": "foley/cloth-3.flac",
+     "dur": 0.462,
+     "loud": -45.7,
+     "peak_db": -31.7,
+     "peak_ms": 155.0,
+     "ch": 1
+    },
+    {
+     "file": "foley/cloth-4.flac",
+     "dur": 0.384,
+     "loud": -50.0,
+     "peak_db": -37.3,
+     "peak_ms": 90.9,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "cloth1",
+    "cloth2",
+    "cloth3",
+    "cloth4"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步小 8 dB（起點，沒有舊的可對）",
+   "gain_max": 21.7
+  },
+  "belt": {
+   "use": "皮帶、扣環的細碎聲（衛兵轉身、背刺前）",
+   "note": "很亮（6～10 kHz），要很小聲",
+   "source": "Kenney clothBelt、clothBelt2、beltHandle1、beltHandle2",
+   "loud_mean": -49.1,
+   "files": [
+    {
+     "file": "foley/belt-1.flac",
+     "dur": 0.692,
+     "loud": -48.3,
+     "peak_db": -34.2,
+     "peak_ms": 521.7,
+     "ch": 1
+    },
+    {
+     "file": "foley/belt-2.flac",
+     "dur": 0.59,
+     "loud": -50.5,
+     "peak_db": -37.0,
+     "peak_ms": 117.8,
+     "ch": 1
+    },
+    {
+     "file": "foley/belt-3.flac",
+     "dur": 0.265,
+     "loud": -47.8,
+     "peak_db": -34.2,
+     "peak_ms": 108.2,
+     "ch": 1
+    },
+    {
+     "file": "foley/belt-4.flac",
+     "dur": 0.376,
+     "loud": -49.8,
+     "peak_db": -34.3,
+     "peak_ms": 226.9,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "clothBelt",
+    "clothBelt2",
+    "beltHandle1",
+    "beltHandle2"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步小 12 dB（起點，沒有舊的可對）",
+   "gain_max": 57.0
+  },
+  "leather": {
+   "use": "皮件：抓握兩種、掉落一種",
+   "note": "",
+   "source": "Kenney handleSmallLeather、handleSmallLeather2、dropLeather",
+   "loud_mean": -45.1,
+   "files": [
+    {
+     "file": "foley/leather-1.flac",
+     "dur": 0.219,
+     "loud": -48.9,
+     "peak_db": -33.7,
+     "peak_ms": 89.8,
+     "ch": 1
+    },
+    {
+     "file": "foley/leather-2.flac",
+     "dur": 0.239,
+     "loud": -50.0,
+     "peak_db": -36.3,
+     "peak_ms": 95.8,
+     "ch": 1
+    },
+    {
+     "file": "foley/leather-3.flac",
+     "dur": 0.318,
+     "loud": -36.4,
+     "peak_db": -26.5,
+     "peak_ms": 125.0,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "handleSmallLeather",
+    "handleSmallLeather2",
+    "dropLeather"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步小 8 dB（起點，沒有舊的可對）",
+   "gain_max": 23.52
+  },
+  "armor": {
+   "use": "金屬輕碰（衛兵的青銅脛甲）",
+   "note": "2～3 kHz，清脆",
+   "source": "Kenney impactMetal_light_000、impactMetal_light_001、impactMetal_light_002、impactMetal_light_003、impactMetal_light_004",
+   "loud_mean": -41.1,
+   "files": [
+    {
+     "file": "foley/armor-1.flac",
+     "dur": 0.246,
+     "loud": -40.5,
+     "peak_db": -31.9,
+     "peak_ms": 0.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/armor-2.flac",
+     "dur": 0.187,
+     "loud": -41.3,
+     "peak_db": -31.9,
+     "peak_ms": 0.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/armor-3.flac",
+     "dur": 0.172,
+     "loud": -42.0,
+     "peak_db": -32.3,
+     "peak_ms": 0.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/armor-4.flac",
+     "dur": 0.324,
+     "loud": -39.0,
+     "peak_db": -32.6,
+     "peak_ms": 0.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/armor-5.flac",
+     "dur": 0.155,
+     "loud": -42.6,
+     "peak_db": -32.0,
+     "peak_ms": 0.1,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "impactMetal_light_000",
+    "impactMetal_light_001",
+    "impactMetal_light_002",
+    "impactMetal_light_003",
+    "impactMetal_light_004"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步小 4 dB（起點，沒有舊的可對）",
+   "gain_max": 43.69
+  },
+  "armor-mid": {
+   "use": "金屬碰撞（較重：盾、胸甲）",
+   "note": "",
+   "source": "Kenney impactMetal_medium_000、impactMetal_medium_001、impactMetal_medium_002、impactMetal_medium_003、impactMetal_medium_004",
+   "loud_mean": -39.1,
+   "files": [
+    {
+     "file": "foley/armor-mid-1.flac",
+     "dur": 0.192,
+     "loud": -37.3,
+     "peak_db": -25.8,
+     "peak_ms": 0.6,
+     "ch": 1
+    },
+    {
+     "file": "foley/armor-mid-2.flac",
+     "dur": 0.114,
+     "loud": -38.5,
+     "peak_db": -26.1,
+     "peak_ms": 0.7,
+     "ch": 1
+    },
+    {
+     "file": "foley/armor-mid-3.flac",
+     "dur": 0.097,
+     "loud": -41.2,
+     "peak_db": -25.8,
+     "peak_ms": 0.6,
+     "ch": 1
+    },
+    {
+     "file": "foley/armor-mid-4.flac",
+     "dur": 0.178,
+     "loud": -37.7,
+     "peak_db": -26.0,
+     "peak_ms": 0.6,
+     "ch": 1
+    },
+    {
+     "file": "foley/armor-mid-5.flac",
+     "dur": 0.091,
+     "loud": -40.7,
+     "peak_db": -25.7,
+     "peak_ms": 0.6,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "impactMetal_medium_000",
+    "impactMetal_medium_001",
+    "impactMetal_medium_002",
+    "impactMetal_medium_003",
+    "impactMetal_medium_004"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步小 2 dB（起點，沒有舊的可對）",
+   "gain_max": 21.4
+  },
+  "metal-latch": {
+   "use": "金屬扣上（門閂落下的扣聲）",
+   "note": "",
+   "source": "Kenney metalLatch、metalClick",
+   "loud_mean": -37.0,
+   "files": [
+    {
+     "file": "foley/metal-latch-1.flac",
+     "dur": 0.22,
+     "loud": -30.0,
+     "peak_db": -18.8,
+     "peak_ms": 40.0,
+     "ch": 1
+    },
+    {
+     "file": "foley/metal-latch-2.flac",
+     "dur": 0.394,
+     "loud": -44.1,
+     "peak_db": -26.9,
+     "peak_ms": 101.8,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "metalLatch",
+    "metalClick"
+   ],
+   "gain": 1.0,
+   "gain_basis": "和現在一般腳步一樣響（起點）",
+   "gain_max": 9.64
+  },
+  "pot": {
+   "use": "金屬鍋盆被碰到（會發出聲響的陷阱物）",
+   "note": "很響、餘音長",
+   "source": "Kenney metalPot1、metalPot2、metalPot3",
+   "loud_mean": -31.1,
+   "files": [
+    {
+     "file": "foley/pot-1.flac",
+     "dur": 1.334,
+     "loud": -34.3,
+     "peak_db": -27.9,
+     "peak_ms": 249.9,
+     "ch": 1
+    },
+    {
+     "file": "foley/pot-2.flac",
+     "dur": 0.828,
+     "loud": -28.8,
+     "peak_db": -27.4,
+     "peak_ms": 253.8,
+     "ch": 1
+    },
+    {
+     "file": "foley/pot-3.flac",
+     "dur": 0.768,
+     "loud": -30.1,
+     "peak_db": -26.1,
+     "peak_ms": 7.0,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "metalPot1",
+    "metalPot2",
+    "metalPot3"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步大 6 dB（起點，沒有舊的可對）",
+   "gain_max": 22.67
+  },
+  "knock-wood": {
+   "use": "敲木板（真的木頭撞擊）",
+   "note": "能量多在 250 Hz 以下，比木箱鼓悶",
+   "source": "Kenney impactWood_medium_000、impactWood_medium_001、impactWood_medium_002、impactWood_medium_003、impactWood_medium_004",
+   "loud_mean": -20.1,
+   "files": [
+    {
+     "file": "foley/knock-wood-1.flac",
+     "dur": 0.211,
+     "loud": -20.3,
+     "peak_db": -8.7,
+     "peak_ms": 3.2,
+     "ch": 1
+    },
+    {
+     "file": "foley/knock-wood-2.flac",
+     "dur": 0.211,
+     "loud": -20.3,
+     "peak_db": -9.1,
+     "peak_ms": 3.3,
+     "ch": 1
+    },
+    {
+     "file": "foley/knock-wood-3.flac",
+     "dur": 0.245,
+     "loud": -20.0,
+     "peak_db": -7.4,
+     "peak_ms": 3.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/knock-wood-4.flac",
+     "dur": 0.211,
+     "loud": -20.3,
+     "peak_db": -8.0,
+     "peak_ms": 3.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/knock-wood-5.flac",
+     "dur": 0.244,
+     "loud": -19.7,
+     "peak_db": -7.4,
+     "peak_ms": 3.2,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "impactWood_medium_000",
+    "impactWood_medium_001",
+    "impactWood_medium_002",
+    "impactWood_medium_003",
+    "impactWood_medium_004"
+   ],
+   "gain": 1.0,
+   "gain_basis": "和現在同伴敲木板一樣響",
+   "gain_max": 2.62
+  },
+  "knock-wood-light": {
+   "use": "敲木板（輕、較清楚）",
+   "note": "中頻為主（330～370 Hz）",
+   "source": "Kenney impactWood_light_000、impactWood_light_002",
+   "loud_mean": -20.1,
+   "files": [
+    {
+     "file": "foley/knock-wood-light-1.flac",
+     "dur": 0.14,
+     "loud": -20.2,
+     "peak_db": -6.9,
+     "peak_ms": 3.0,
+     "ch": 1
+    },
+    {
+     "file": "foley/knock-wood-light-2.flac",
+     "dur": 0.14,
+     "loud": -20.1,
+     "peak_db": -6.6,
+     "peak_ms": 3.2,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "impactWood_light_000",
+    "impactWood_light_002"
+   ],
+   "gain": 1.0,
+   "gain_basis": "和現在同伴敲木板一樣響",
+   "gain_max": 2.39
+  },
+  "plank": {
+   "use": "厚木板重擊（城門、門閂的木頭重擊）",
+   "note": "",
+   "source": "Kenney impactPlank_medium_000、impactPlank_medium_001、impactPlank_medium_002、impactPlank_medium_003、impactPlank_medium_004",
+   "loud_mean": -31.0,
+   "files": [
+    {
+     "file": "foley/plank-1.flac",
+     "dur": 0.215,
+     "loud": -32.3,
+     "peak_db": -19.8,
+     "peak_ms": 10.8,
+     "ch": 1
+    },
+    {
+     "file": "foley/plank-2.flac",
+     "dur": 0.425,
+     "loud": -29.4,
+     "peak_db": -19.8,
+     "peak_ms": 26.8,
+     "ch": 1
+    },
+    {
+     "file": "foley/plank-3.flac",
+     "dur": 0.427,
+     "loud": -29.8,
+     "peak_db": -19.2,
+     "peak_ms": 5.4,
+     "ch": 1
+    },
+    {
+     "file": "foley/plank-4.flac",
+     "dur": 0.229,
+     "loud": -30.2,
+     "peak_db": -19.3,
+     "peak_ms": 14.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/plank-5.flac",
+     "dur": 0.215,
+     "loud": -33.5,
+     "peak_db": -18.4,
+     "peak_ms": 3.0,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "impactPlank_medium_000",
+    "impactPlank_medium_001",
+    "impactPlank_medium_002",
+    "impactPlank_medium_003",
+    "impactPlank_medium_004"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步大 6 dB（起點，沒有舊的可對）",
+   "gain_max": 9.21
+  },
+  "creak": {
+   "use": "木頭呻吟（城門、木馬暗門）",
+   "note": "",
+   "source": "Kenney creak1、creak2、creak3",
+   "loud_mean": -37.1,
+   "files": [
+    {
+     "file": "foley/creak-1.flac",
+     "dur": 0.607,
+     "loud": -37.6,
+     "peak_db": -31.6,
+     "peak_ms": 376.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/creak-2.flac",
+     "dur": 0.774,
+     "loud": -37.7,
+     "peak_db": -31.4,
+     "peak_ms": 568.0,
+     "ch": 1
+    },
+    {
+     "file": "foley/creak-3.flac",
+     "dur": 0.31,
+     "loud": -35.9,
+     "peak_db": -30.4,
+     "peak_ms": 87.6,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "creak1",
+    "creak2",
+    "creak3"
+   ],
+   "gain": 1.0,
+   "gain_basis": "和現在一般腳步一樣響（起點）",
+   "gain_max": 36.71
+  },
+  "door-open": {
+   "use": "木門打開",
+   "note": "",
+   "source": "Kenney doorOpen_1、doorOpen_2",
+   "loud_mean": -33.0,
+   "files": [
+    {
+     "file": "foley/door-open-1.flac",
+     "dur": 0.898,
+     "loud": -32.6,
+     "peak_db": -23.2,
+     "peak_ms": 177.9,
+     "ch": 1
+    },
+    {
+     "file": "foley/door-open-2.flac",
+     "dur": 1.384,
+     "loud": -33.5,
+     "peak_db": -23.3,
+     "peak_ms": 188.9,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "doorOpen_1",
+    "doorOpen_2"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步大 4 dB（起點，沒有舊的可對）",
+   "gain_max": 16.04
+  },
+  "door-close": {
+   "use": "木門關上",
+   "note": "",
+   "source": "Kenney doorClose_1、doorClose_2、doorClose_3、doorClose_4",
+   "loud_mean": -33.0,
+   "files": [
+    {
+     "file": "foley/door-close-1.flac",
+     "dur": 0.662,
+     "loud": -31.5,
+     "peak_db": -25.6,
+     "peak_ms": 205.5,
+     "ch": 1
+    },
+    {
+     "file": "foley/door-close-2.flac",
+     "dur": 0.579,
+     "loud": -35.7,
+     "peak_db": -28.6,
+     "peak_ms": 53.3,
+     "ch": 1
+    },
+    {
+     "file": "foley/door-close-3.flac",
+     "dur": 0.7,
+     "loud": -28.8,
+     "peak_db": -24.8,
+     "peak_ms": 276.9,
+     "ch": 1
+    },
+    {
+     "file": "foley/door-close-4.flac",
+     "dur": 0.551,
+     "loud": -36.2,
+     "peak_db": -26.5,
+     "peak_ms": 163.0,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "doorClose_1",
+    "doorClose_2",
+    "doorClose_3",
+    "doorClose_4"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步大 4 dB（起點，沒有舊的可對）",
+   "gain_max": 19.25
+  },
+  "knife-draw": {
+   "use": "抽刀（背刺前）",
+   "note": "",
+   "source": "Kenney drawKnife1、drawKnife2、drawKnife3",
+   "loud_mean": -43.1,
+   "files": [
+    {
+     "file": "foley/knife-draw-1.flac",
+     "dur": 0.34,
+     "loud": -46.3,
+     "peak_db": -37.8,
+     "peak_ms": 113.5,
+     "ch": 1
+    },
+    {
+     "file": "foley/knife-draw-2.flac",
+     "dur": 0.396,
+     "loud": -42.8,
+     "peak_db": -36.3,
+     "peak_ms": 106.8,
+     "ch": 1
+    },
+    {
+     "file": "foley/knife-draw-3.flac",
+     "dur": 0.311,
+     "loud": -40.1,
+     "peak_db": -24.6,
+     "peak_ms": 80.9,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "drawKnife1",
+    "drawKnife2",
+    "drawKnife3"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步小 6 dB（起點，沒有舊的可對）",
+   "gain_max": 18.87
+  },
+  "knife-slice": {
+   "use": "刀劃過（背刺）",
+   "note": "",
+   "source": "Kenney knifeSlice、knifeSlice2",
+   "loud_mean": -37.0,
+   "files": [
+    {
+     "file": "foley/knife-slice-1.flac",
+     "dur": 0.408,
+     "loud": -38.1,
+     "peak_db": -32.1,
+     "peak_ms": 165.7,
+     "ch": 1
+    },
+    {
+     "file": "foley/knife-slice-2.flac",
+     "dur": 0.479,
+     "loud": -36.0,
+     "peak_db": -29.4,
+     "peak_ms": 12.9,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "knifeSlice",
+    "knifeSlice2"
+   ],
+   "gain": 1.0,
+   "gain_basis": "和現在一般腳步一樣響（起點）",
+   "gain_max": 32.71
+  },
+  "thud": {
+   "use": "身體悶擊（背刺、倒地）",
+   "note": "低頻為主",
+   "source": "Kenney impactPunch_medium_000、impactPunch_medium_001、impactPunch_medium_002、impactPunch_medium_003、impactPunch_medium_004",
+   "loud_mean": -31.1,
+   "files": [
+    {
+     "file": "foley/thud-1.flac",
+     "dur": 0.297,
+     "loud": -31.3,
+     "peak_db": -22.6,
+     "peak_ms": 6.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/thud-2.flac",
+     "dur": 0.281,
+     "loud": -31.2,
+     "peak_db": -22.6,
+     "peak_ms": 20.7,
+     "ch": 1
+    },
+    {
+     "file": "foley/thud-3.flac",
+     "dur": 0.364,
+     "loud": -30.8,
+     "peak_db": -22.6,
+     "peak_ms": 18.8,
+     "ch": 1
+    },
+    {
+     "file": "foley/thud-4.flac",
+     "dur": 0.312,
+     "loud": -31.3,
+     "peak_db": -23.2,
+     "peak_ms": 22.7,
+     "ch": 1
+    },
+    {
+     "file": "foley/thud-5.flac",
+     "dur": 0.365,
+     "loud": -30.7,
+     "peak_db": -23.0,
+     "peak_ms": 18.8,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "impactPunch_medium_000",
+    "impactPunch_medium_001",
+    "impactPunch_medium_002",
+    "impactPunch_medium_003",
+    "impactPunch_medium_004"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步大 6 dB（起點，沒有舊的可對）",
+   "gain_max": 14.96
+  },
+  "thud-soft": {
+   "use": "軟的重物落地",
+   "note": "只有低頻，筆電喇叭幾乎聽不到，只當墊底",
+   "source": "Kenney impactSoft_heavy_000、impactSoft_heavy_001、impactSoft_heavy_002、impactSoft_heavy_003、impactSoft_heavy_004",
+   "loud_mean": -31.1,
+   "files": [
+    {
+     "file": "foley/thud-soft-1.flac",
+     "dur": 0.394,
+     "loud": -30.9,
+     "peak_db": -21.7,
+     "peak_ms": 8.1,
+     "ch": 1
+    },
+    {
+     "file": "foley/thud-soft-2.flac",
+     "dur": 0.442,
+     "loud": -31.0,
+     "peak_db": -21.8,
+     "peak_ms": 8.5,
+     "ch": 1
+    },
+    {
+     "file": "foley/thud-soft-3.flac",
+     "dur": 0.46,
+     "loud": -30.7,
+     "peak_db": -21.8,
+     "peak_ms": 8.8,
+     "ch": 1
+    },
+    {
+     "file": "foley/thud-soft-4.flac",
+     "dur": 0.45,
+     "loud": -31.7,
+     "peak_db": -22.6,
+     "peak_ms": 10.6,
+     "ch": 1
+    },
+    {
+     "file": "foley/thud-soft-5.flac",
+     "dur": 0.378,
+     "loud": -31.1,
+     "peak_db": -21.9,
+     "peak_ms": 9.0,
+     "ch": 1
+    }
+   ],
+   "source_files": [
+    "impactSoft_heavy_000",
+    "impactSoft_heavy_001",
+    "impactSoft_heavy_002",
+    "impactSoft_heavy_003",
+    "impactSoft_heavy_004"
+   ],
+   "gain": 1.0,
+   "gain_basis": "比現在一般腳步大 6 dB（起點，沒有舊的可對）",
+   "gain_max": 13.64
+  },
+  "story-cart": {
+   "use": "開場字卡 1：把木馬拖進城",
+   "note": "木輪壓過石縫、木頭吱嘎、拉繩的人的腳步，由左遠到右遠。已含殘響。",
+   "source": "Kenney RPG Audio、Impact Sounds（CC0）；殘響是程式算的",
+   "replaces": "storyCue cart",
+   "cue_dur": 5.5,
+   "gain": 1.0,
+   "lufs": -21.9,
+   "files": [
+    {
+     "file": "story/story-cart.ogg",
+     "dur": 6.18,
+     "peak_db": -3.8,
+     "ch": 2,
+     "samples": 296619
+    }
+   ]
+  },
+  "story-cheer": {
+   "use": "開場字卡 2：全城慶祝，然後一個一個睡著",
+   "note": "框鼓、手鼓、很多人拍手、薩泰里琴和豎琴的曲調，3 秒起慢慢散掉，最後一個音沒人接，有人的杯子掉了。人聲的厚度那一層是合成的（沒有可用的人群錄音）。",
+   "source": "VCSL（CC0）＋Kenney RPG Audio、Impact Sounds（CC0）；人聲厚度是合成雜訊",
+   "replaces": "storyCue cheer",
+   "cue_dur": 5.0,
+   "gain": 1.0,
+   "lufs": -23.3,
+   "files": [
+    {
+     "file": "story/story-cheer.ogg",
+     "dur": 7.792,
+     "peak_db": -10.9,
+     "ch": 2,
+     "samples": 374037
+    }
+   ]
+  },
+  "story-feast": {
+   "use": "開場字卡 3：木馬肚子裡，隔著木板的鼓和心跳",
+   "note": "鼓每 0.75 秒一下，起音在檔案的 0、0.75、1.5…秒，和遊戲的穩鼓同速。檔案 12 秒；照字卡的長度（畫面傳進來的 dur）用原本的淡出收掉。前 1.4 秒淡入已做在檔案裡。第 6 拍起有心跳。",
+   "source": "VCSL（CC0）（大框鼓）＋合成低頻＋Kenney RPG Audio、Impact Sounds（CC0）（心跳、木頭）",
+   "replaces": "storyCue feast",
+   "cue_dur": 7.0,
+   "gain": 1.0,
+   "lufs": -19.7,
+   "files": [
+    {
+     "file": "story/story-feast.ogg",
+     "dur": 12.0,
+     "peak_db": -3.4,
+     "ch": 2,
+     "samples": 576000
+    }
+   ],
+   "beat_sec": 0.75,
+   "first_beat_sec": 0.0
+  },
+  "story-outro": {
+   "use": "結尾字卡：城門慢慢打開，外面的人湧進來",
+   "note": "0～3 秒很重的門軸和門板拖地，3 秒門撞到底，4 秒起一大群腳步由遠而近、越來越密，約 10 秒收掉。原本這裡只有風聲，這一段是新加的。",
+   "source": "Kenney RPG Audio、Impact Sounds（CC0）",
+   "replaces": "（新增）結尾字卡",
+   "cue_dur": 10.5,
+   "gain": 1.0,
+   "lufs": -23.0,
+   "files": [
+    {
+     "file": "story/story-outro.ogg",
+     "dur": 11.275,
+     "peak_db": -4.7,
+     "ch": 2,
+     "samples": 541190
+    }
+   ]
+  }
+ },
+ "music": {
+  "calm": {
+   "beats": 32,
+   "sec": 24.0,
+   "mel": {
+    "file": "music/calm-mel.ogg",
+    "formats": [
+     "ogg"
+    ],
+    "lufs": -19.3,
+    "below_drum_db": 0.2,
+    "gain": 1.0,
+    "peak_db": -4.6
+   },
+   "perc": {
+    "file": "music/calm-perc.ogg",
+    "formats": [
+     "ogg"
+    ],
+    "lufs": -28.7,
+    "below_drum_db": 9.6,
+    "gain": 1.0,
+    "peak_db": -11.5
+   },
+   "seam": {
+    "ogg_samples": 1152000,
+    "flac_samples": 1152000,
+    "want": 1152000,
+    "seam_step": 0.001,
+    "p999_step_whole_loop": 0.0124,
+    "max_step_whole_loop": 0.0224
+   }
+  },
+  "alert": {
+   "beats": 32,
+   "sec": 24.0,
+   "mel": {
+    "file": "music/alert-mel.ogg",
+    "formats": [
+     "ogg"
+    ],
+    "lufs": -20.3,
+    "below_drum_db": 2.7,
+    "gain": 1.0,
+    "peak_db": -7.7
+   },
+   "perc": {
+    "file": "music/alert-perc.ogg",
+    "formats": [
+     "ogg"
+    ],
+    "lufs": -29.3,
+    "below_drum_db": 11.7,
+    "gain": 1.0,
+    "peak_db": -7.7
+   },
+   "seam": {
+    "ogg_samples": 1152000,
+    "flac_samples": 1152000,
+    "want": 1152000,
+    "seam_step": 0.0121,
+    "p999_step_whole_loop": 0.0466,
+    "max_step_whole_loop": 0.1157
+   }
+  },
+  "hunt": {
+   "beats": 32,
+   "sec": 24.0,
+   "mel": {
+    "file": "music/hunt-mel.ogg",
+    "formats": [
+     "ogg"
+    ],
+    "lufs": -17.9,
+    "below_drum_db": 2.5,
+    "gain": 1.0,
+    "peak_db": -4.5
+   },
+   "perc": {
+    "file": "music/hunt-perc.ogg",
+    "formats": [
+     "ogg"
+    ],
+    "lufs": -25.0,
+    "below_drum_db": 9.6,
+    "gain": 1.0,
+    "peak_db": -6.4
+   },
+   "seam": {
+    "ogg_samples": 1152000,
+    "flac_samples": 1152000,
+    "want": 1152000,
+    "seam_step": 0.0112,
+    "p999_step_whole_loop": 0.0624,
+    "max_step_whole_loop": 0.1516
+   }
+  }
+ },
+ "levels_note": "每個檔的 loud＝K 加權後最響的 0.1 秒（dB，相對滿刻度）。音量已經做進音檔：把音檔接到原本那個聲音走的同一條線上，照 gain 播（大多是 1），量起來就和遊戲現在對應的聲音一樣響（提示音已經把總音量 0.8 算進去）。里拉的播放倍數＝遊戲原本給 lyre() 的 vel × gain_per_vel。gain_max＝再大就會超過滿刻度。這些都是起點，真人聽過再調。",
+ "music_note": "音樂只放 ogg（體積小、頭尾不會多出空白）。無損的 flac 版在專案檔案 /mnt/project-files/sound-likeable-0101/game-assets/music/，需要時再加。瀏覽器解不開 ogg 時退回遊戲原本的合成音樂。",
+ "license": "全部 CC0 1.0：VCSL（github.com/sgossner/VCSL）與 Kenney（kenney.nl 的 RPG Audio、Impact Sounds）。不必署名。各組的 source 欄寫了用到哪些原始檔。"
+}

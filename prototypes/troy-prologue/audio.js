@@ -109,6 +109,11 @@
     GATE_FLOOR: 0.03,  // 盲區時節奏匯流排殘留增益
     GATE_FALL: 0.08,   // 進盲區前的下滑時間（秒）
     GATE_RISE: 0.12,   // 出盲區後的回升時間（秒）
+    // 12/28 無限錯覺試驗場的穩鼓（規則 T.STEADY_MODE，預設關）：拍點全部從規則 steadyBeats 拿，這裡只管聲音長什麼樣；之後要換外部鼓檔，換掉 steadyHit 就好
+    STEADY_GAIN: 0.55,        // 一般的一拍【假設，聲音串再調】
+    STEADY_STRONG: 0.75,      // 和低鼓同時落下的那一拍【假設】
+    STEADY_X: 0.2,            // 音色位置：低鼓為主、帶一點框鼓（筆電喇叭聽得到）
+    STEADY_FAST_MUL: 0.5,     // 穩鼓開著時，加速的那組鼓乘多少（讓兩條聽得出是兩條）【假設】
     LOOKAHEAD: 0.5,    // 預先排程長度（秒）：主執行緒每幀卡到約 0.4 秒也不丟拍
     CATCHUP_MAX: 4,    // 落後超過這麼多秒（分頁休眠）就不回頭掃，直接從現在接上
     TICK_MS: 25,       // 補排程間隔
@@ -171,6 +176,8 @@
     RUN_LOUD_MUL: 1.3,         // 沒被蓋住的跑步：清楚腳步的幾倍
     RUN_PANT_GAP: 0.5,         // 跑的時候每幾秒喘一口
     RUN_PANT_GAIN: 0.05,       // 喘氣音量（輕，不蓋鼓）
+    // 1/2 外部音檔的收音量（乘在素材清單的 gain 上）：離線算圖量過，讓換成新聲音後不比舊的大聲。要再大聲先問使用者
+    SMP_TRIM: { guard: 0.57, masked: 0.56, knock: 0.87, crunch: 0.8, loud: 0.8, win: 0.8, gong: 0.75, calm: 0.3, alert: 0.5, hunt: 0.28, accel: 2.24, accelHunt: 2.24 },   // accel：無限加速那組鼓的倍數（使用者 1/2 試玩說幾乎聽不到；和穩鼓、音樂擠在 150～400 Hz）
     CROUCH_STEP_MUL: 0.5,      // 蹲走腳步的音量倍數（−6 dB）
     // 追殺重做＋查看（MOVES_MODE；docs/design/2026-11-11-companion-mechanics.md 第 12、13 節）：總綱規則 13 不適用，衛兵腳步要聽得清楚
     MOVES_GUARD_STEP_MUL: 1.3,       // 開關開著時，巡邏衛兵的腳步加大幾倍
@@ -622,6 +629,10 @@
   }
 
   var drumBanks = {};                    // 鼓聲短音（DRUM_BANK）：同一取樣率、同一組設定共用一份，重來不必重錄
+  // 外部音檔（1/2 新聲音，feat-snd.js 載入後填進來；docs/design/2027-01-02-新聲音素材與接法.md）。這裡只留空盒子：
+  //   on[項目] === true 才用音檔，沒開、沒載到就照舊現場合成。groups[組名] = 清單那一筆＋bufs（解好的 AudioBuffer）；music[狀態] = { mel, perc, gain }。
+  //   換的只有「聲音長什麼樣」，什麼時候響仍由規則和排程決定。音檔在這裡（模組層），重來、換局共用。
+  var SMP = { on: {}, groups: {}, music: {} };
   var liveApi = null;                    // 最近建立、還沒 dispose 的聲音層：給全域 RissetAudio.calibClicks 用
 
   // 總輸出柔性限制器的曲線：|x| ≤ knee 線性；以上 knee + (ceil − knee)·tanh((|x| − knee)/(ceil − knee))，斜率在膝點連續（= 1），越來越接近天花板
@@ -754,10 +765,11 @@
         storyStop(story.crowd, now, 0.2); story.crowd = null;
         var wAt = isFinite(C.END_WIND_AT) ? Math.max(0, +C.END_WIND_AT) : C.STORY_END_FADE;
         if (!story.wind) { story.wind = storyLoop(comp, 420, 0.5, C.STORY_WIND_GAIN, 0.11, now); story.wind.amp.gain.setValueAtTime(0, now + wAt); story.wind.amp.gain.linearRampToValueAtTime(C.STORY_WIND_GAIN, now + wAt + C.STORY_WIND_IN); }
+        storyFile('outro', now);   // 1/2 新增（暫選）：城門慢慢拉開、一大群人跑進來；沒開或沒載到就照舊只有風聲
         if (log) log.push({ type: 'endLayers', t: now, fast: Lf, bass: Lb, rest: Lr, wind: wAt });
       } else {   // 翻完進腹中（或終的字卡關掉、重來）：STORY_OPEN 秒內打開
         f.exponentialRampToValueAtTime(20000, now + C.STORY_OPEN); g.linearRampToValueAtTime(1, now + C.STORY_OPEN);
-        if (was === 'end') { fadeIn(rhythmOut.gain, now, C.RHYTHM_GAIN, C.STORY_OPEN); if (endBass) fadeIn(endBass.gain, now, 1, C.STORY_OPEN); }   // 終章退掉的快鼓、低鼓放回
+        if (was === 'end') { storyFileFade(now, C.STORY_OPEN); fadeIn(rhythmOut.gain, now, C.RHYTHM_GAIN, C.STORY_OPEN); if (endBass) fadeIn(endBass.gain, now, 1, C.STORY_OPEN); }   // 終章退掉的快鼓、低鼓放回
         storyStop(story.crowd, now, C.STORY_OPEN); story.crowd = null; storyStop(story.wind, now, C.STORY_OPEN); story.wind = null;
       }
       if (log) log.push({ type: 'story', t: now, mode: want, from: was });
@@ -956,6 +968,7 @@
       if (collect) collect.push(s);
     }
     if (C.DRUM_BANK) drumBank();                   // 一開始就錄，不等第一聲
+    function accelUp() { return SMP.on.drum && !horse.inBelly ? (st.hunted ? C.SMP_TRIM.accelHunt : C.SMP_TRIM.accel) : 1; }   // 無限加速那組鼓：換成新聲音時要大一點才不會被穩鼓和音樂蓋掉
     function playHit(dest, x, t, g, pm) {          // pm：音高倍數（U2／U3 試聽用；沒給＝1）
       var pos = clamp(x, 0, 1) * 4 - 0.5;           // 0..3 之間線性交叉
       var i0 = clamp(Math.floor(pos), 0, 3), i1 = clamp(i0 + 1, 0, 3), w = clamp(pos - i0, 0, 1);
@@ -973,7 +986,63 @@
       jit = 1;
     }
 
+    // ---------- 外部音檔（SMP）：播一份、同一組不連著播同一份 ----------
+    function smp(name, dest, t, g, o) {   // 沒有這一組就回 null，呼叫的人退回合成；o：{ i 指定第幾份, rate 播放速度, lp 低通 Hz, hp 高通 Hz }
+      var G = SMP.groups[name]; if (!G || !G.bufs || !G.bufs.length) return null;
+      var n = G.bufs.length, i = o && o.i != null ? o.i : Math.floor(Math.random() * n);
+      if (!(o && o.i != null) && n > 1 && i === G.last) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n;
+      G.last = i;
+      var src = ctx.createBufferSource(), a = ctx.createGain();
+      src.buffer = G.bufs[i]; a.gain.value = g; if (o && o.rate) src.playbackRate.value = o.rate;
+      if (o && (o.lp || o.hp)) { var f = ctx.createBiquadFilter(); f.type = o.lp ? 'lowpass' : 'highpass'; f.frequency.value = o.lp || o.hp; src.connect(f); f.connect(a); } else src.connect(a);
+      a.connect(dest); src.start(t);
+      if (collect) collect.push(src);
+      if (log) log.push({ type: 'smp', name: name, t: t, g: g });
+      return src;
+    }
+    function smpGain(name) { var G = SMP.groups[name]; return G && isFinite(G.gain) ? +G.gain : 1; }
+    function barAt(t) { var Rr = barOn() && getRules(); return Rr && typeof Rr.barInfo === 'function' ? Rr.barInfo(t, lastState) : null; }
+    function calmNow() {                  // 平常：沒被追、沒起疑、沒有衛兵在查看或警覺
+      var s = lastState; if (!s || st.hunted || st.panicOn) return false;
+      return !(s.guards && s.guards.some && s.guards.some(function (q) { return q && q.active !== false && q.state !== 'patrol' && q.state !== 'down'; }));
+    }
+
     var bassPending = [];                 // 已排程、還沒響的低音拍（重新對齊時取消舊網格）
+    // ---------- 12/28 穩鼓（規則 STEADY_MODE；無限錯覺試驗場） ----------
+    var steadyBus = ctx.createGain(); steadyBus.gain.value = 0; steadyBus.connect(master);
+    var steadyIs = false, steadyLast = -1e9;
+    function steadyOn() { var K = lastState && lastState.T; return !!(K && K.STEADY_MODE === true); }
+    function barOn() { var K = lastState && lastState.T; return !!(K && K.BAR_MODE === true); }   // 1/1 小節制
+    function steadyHit(t, strong) {
+      if (SMP.on.drum && !C.DRUM_VOICE) {   // 網址指定了別種鼓（?drum=）就照那種
+        var b = strong ? null : barAt(t), nm = strong ? 'steady-strong' : b && (b.beat - 1) % 4 === 2 ? 'steady-accent' : 'steady-normal';   // 每 4 拍的第 3 拍中等重
+        if (smp(nm, steadyBus, t, smpGain(nm))) return;
+      }
+      playHit(steadyBus, C.STEADY_X, t, strong ? C.STEADY_STRONG : C.STEADY_GAIN);
+    }
+    // 最響一擊前的鋪陳三下（半拍、四分之一拍、八分之一拍前）：只在平常和起疑，被追不放。下一擊的時間問規則（這一圈幾拍在圈頭就定了）
+    var leadAt = { next: -1, done: {} };
+    function scheduleLead(from, end) {
+      if (!SMP.on.lead || st.hunted || !steadyOn()) return;
+      var b = barAt(from); if (!b) return;
+      if (Math.abs(b.next - leadAt.next) > 0.01) leadAt = { next: b.next, done: {} };
+      ['lead-1', 'lead-2', 'lead-3'].forEach(function (nm) {
+        var G = SMP.groups[nm], t = G ? b.next + (+G.offset_beats || 0) * b.period : 0;
+        if (!G || leadAt.done[nm] || t < from || t >= end) return;
+        leadAt.done[nm] = true; smp(nm, steadyBus, t, smpGain(nm));
+      });
+    }
+    function scheduleSteady(end, now) {   // 不經過最響一擊的讓開、屏息退後與躲藏悶住：任何時候都要聽得到
+      var on = steadyOn() && !mute.rhythm;
+      if (on !== steadyIs) { steadyIs = on; steadyBus.gain.cancelScheduledValues(now); steadyBus.gain.setTargetAtTime(on ? 1 : 0, now, 0.02); }
+      if (!on) return;
+      var Rr = getRules(); if (!Rr || typeof Rr.steadyBeats !== 'function') return;
+      Rr.steadyBeats(now + 0.004, end, lastState).forEach(function (b) {
+        if (b.t <= steadyLast + 0.05) return;
+        steadyLast = b.t; steadyHit(b.t, b.strong);
+        if (log) log.push({ type: 'steady', t: b.t, strong: b.strong });
+      });
+    }
     function bassHit(t, k) {              // 極慢重低音：深鼓 + 一聲低吟般的嗡；k＝音量倍數（新訊號強調用，預設 1）
       var d = ctx.createGain(); d.gain.value = k > 0 ? k : 1; d.connect(bassBus);
       bassPending.push({ t: t, out: d });
@@ -1052,7 +1121,8 @@
     var mEQhp = ctx.createBiquadFilter(); mEQhp.type = 'highpass'; mEQhp.frequency.value = C.MUSIC_EQ_HP; mEQhp.Q.value = 0.7;
     var mEQnotch = ctx.createBiquadFilter(); mEQnotch.type = 'peaking'; mEQnotch.frequency.value = C.MUSIC_EQ_NOTCH;
     mEQnotch.Q.value = 1.4; mEQnotch.gain.value = C.MUSIC_EQ_NOTCH_DB;
-    mEQhp.connect(mEQnotch); mEQnotch.connect(synthLevel);
+    var synMusic = ctx.createGain(); synMusic.gain.value = 1;   // 外部音檔的音樂響著時收到 0（夜風不經過這裡，照留）
+    mEQhp.connect(mEQnotch); mEQnotch.connect(synMusic); synMusic.connect(synthLevel);
     // 便宜的回聲（延遲＋回授＋低通），代替第二個捲積殘響：主題、合唱用。也在 musicGate 之前，盲區一樣被壓掉
     var echoIn = ctx.createGain(); echoIn.gain.value = 1;
     var echoD = ctx.createDelay(1); echoD.delayTime.value = C.ECHO_TIME;
@@ -1158,6 +1228,11 @@
       f.connect(g); g.connect(dest);
     }
     function lyre(dest, t, midi, vel) {
+      var LG = SMP.on.lyre && !C.LYRE_VOICE ? SMP.groups.lyre : null;
+      if (LG && LG.midi) {                // 外部音檔：沒有的音高用最近的那份變速補
+        var bi = 0; LG.midi.forEach(function (m, i) { if (Math.abs(m - midi) < Math.abs(LG.midi[bi] - midi)) bi = i; });
+        if (smp('lyre', dest, t, vel * LG.gain_per_vel, { i: bi, rate: Math.pow(2, (midi - LG.midi[bi]) / 12) })) return;
+      }
       if (C.LYRE_VOICE === 1) return lyreShort(dest, t, midi, vel);
       if (C.LYRE_VOICE === 2) return aulos(dest, t, midi, vel);
       var k = ksBuffer(midi), s = ctx.createBufferSource(), g = ctx.createGain();
@@ -1222,6 +1297,16 @@
       if (dP > Pts) return ts + (dP - Pts) * sg.Tt;
       if (Math.abs(sg.a) < 1e-7) return sg.t + dP * sg.T;
       return sg.t + sg.T * (Math.exp(sg.a * dP) - 1) / sg.a;
+    }
+    // 加速拉長（規則 BAR_ACCEL）：加速那組鼓有自己的時鐘 cycle.accel（速度固定、不跟最響一擊重來），只有鼓拍排程用它；最響一擊、配樂、預告照舊用上面的 seg。
+    var acc = null;                           // {t0, T}，沒開＝null
+    function Pbeat(s) { return acc ? (s - acc.t0) / acc.T : Pof(s); }
+    function tBeat(P) { return acc ? acc.t0 + P * acc.T : tAt(P); }
+    function takeAccel(cy, now) {
+      var a = cy.accel, n = a && isFinite(a.t0) && a.T > 0 ? { t0: +a.t0, T: +a.T } : null;
+      if (!n && !acc || n && acc && Math.abs(n.t0 - acc.t0) < 1e-6 && Math.abs(n.T - acc.T) < 1e-6) return;
+      acc = n; killBeatsAfter(now + C.RESCHED_MARGIN, now);   // 換了時鐘：還沒響的鼓拍收掉重排，舊編號清掉
+      for (var k in evs) if (k.charAt(0) === 'b') delete evs[k];
     }
     function Tof(s) { var ts = segTs(seg); return s >= ts ? seg.Tt : Math.max(0.5, seg.T + seg.a * (s - seg.t)); }
 
@@ -1291,7 +1376,7 @@
     function driveNow() {
       var d = ill.drive != null ? ill.drive : (lastState && lastState.drive);
       d = (typeof d === 'number' && isFinite(d)) ? Math.max(0, Math.min(1, d)) : 0;
-      if (ill.drive == null && st.hunted && huntInf()) { var hu = huntUrge(); if (hu != null) return hu; }   // 被追：催促照被追的時間走（試聽頁 setDrive 仍優先）
+      if (ill.drive == null && st.hunted && huntInf() && !acc) { var hu = huntUrge(); if (hu != null) return hu; }   // 被追：催促照被追的時間走（試聽頁 setDrive 仍優先）
       return (radar && radar.u > 0) ? radarDrive(d, radar.u) : d;   // 衛兵越近鼓越急：沒傳距離時 radar.u 一直是 0
     }
     // 衛兵越近鼓越急：距離來源＝試驗場 setRadar(公尺)，沒有就讀 state.radarDist；都沒有＝關。每幀在 update 裡平滑
@@ -1322,6 +1407,17 @@
     function dnGain(j, p, t, c, hunted) {
       var gs = dnGains(p, hunted), nS = gs.length, g = gs[j];
       if (ill.free) return fGain(j, t, gs, hunted);   // 第三步試聽 G2、G3：那一擊與預告照時間表，每圈起點不再發生任何事
+      if (acc) {                          // 加速拉長：衝進最響一擊的漸強、前後讓開都照最響一擊的圈，不照加速那圈
+        if (hunted) return g;
+        var ph = frac(Pof(t)), ch = Math.floor(Pof(t) + 1e-9);
+        if (j === nS - 1 && ph >= C.ILL_ROLL_FROM) {
+          var S1 = 0, g1 = 0; for (var q = 0; q < nS; q++) { S1 += gs[q]; g1 = Math.max(g1, gs[q]); }
+          var t1 = Math.min(g1, C.DN_ROLL_CAP * S1) * C.DN_ROLL_MUL, u1 = (ph - C.ILL_ROLL_FROM) / (1 - C.ILL_ROLL_FROM);
+          if (t1 > g) g = g > 0 ? g * Math.pow(t1 / g, u1) : t1 * u1;
+        }
+        if (coverMode()) { if (t - tAt(ch) < C.DN_CLEAR_AFTER) return 0; if (tAt(ch + 1) - t < C.DN_PRE) g *= Math.pow(10, C.DN_PRE_DB / 20); }
+        return g;
+      }
       if (j === nS - 1 && p >= C.ILL_ROLL_FROM && !hunted) {   // 每圈末最快那條越打越密衝進那一擊（U4；追殺時不做，第 18 節）
         var S = 0, gm = 0; for (var i = 0; i < nS; i++) { S += gs[i]; gm = Math.max(gm, gs[i]); }
         var g0 = dnGains(C.ILL_ROLL_FROM, hunted)[nS - 1], tgt = Math.min(gm, C.DN_ROLL_CAP * S) * C.DN_ROLL_MUL, u = (p - C.ILL_ROLL_FROM) / (1 - C.ILL_ROLL_FROM);
@@ -1403,7 +1499,7 @@
         rollFrom: a.next ? a.next.rollFrom : null, gapCyc: a.prev && a.next ? +(a.next.P - a.prev.P).toFixed(2) : null, blindLen: BL };
     }
     function scheduleBeatsNew(from, end, ws) {
-      var Pa = Pof(from), Pb = Pof(end), nL = layerCount(st.hunted), nB = dnLines(st.hunted), nS = nB + (driveNow() > 0 ? 3 : 0);   // 被追時無限加速：nB = 6 條   // DRIVE：多疊三條（追殺時也疊；「逃」走脈衝不經這裡，「躲」的悶住照樣疊上去）
+      var Pa = Pbeat(from), Pb = Pbeat(end), nL = layerCount(st.hunted), nB = dnLines(st.hunted), nS = nB + (driveNow() > 0 ? 3 : 0);   // 被追時無限加速：nB = 6 條   // DRIVE：多疊三條（追殺時也疊；「逃」走脈衝不經這裡，「躲」的悶住照樣疊上去）
       if (tables.length < nL) refreshTables();
       var M0 = tables[0] ? tables[0].length : ruleM();
       while (tables.length < nS - 1) tables.push(ownTable(tables.length, M0));   // 最上面那條：規則表再往上一層（拍數照第 0 層擴展）；DRIVE 時再多三層
@@ -1414,15 +1510,16 @@
           for (var n = lowerBound(tab, Pa - c); n < tab.length && c + tab[n] < Pb; n++) {
             var nn = k < 0 ? n * 2 : n, key = 'b' + c + ':' + k + ':' + nn;
             if (evs[key]) continue;
-            var p = tab[n], P = c + p, t = tAt(P);
+            var p = tab[n], P = c + p, t = tBeat(P);
             if (t < from || t >= end || inWins(t, ws) || gateR.forced) continue;
             var g = dnGain(j, p, t, c, st.hunted);
+            if (steadyOn()) g *= C.STEADY_FAST_MUL;   // 12/28 穩鼓：加速的這組退到後面
             if (hm.mode !== 'none' || hm.back) { var hk = hideKeep(k, p, st.hunted); g *= hk * rissetFade(t); if (hk < 1 && g < C.HIDE_OTHER_MIN) continue; }   // 第 18 節：躲、甩掉
             if (g < C.DN_MIN_GAIN || (j >= nB && g < C.DRIVE_MIN_GAIN)) continue;   // DRIVE 疊上去的快層門檻較高（太密）
             var le = log ? { type: 'beat', k: k, n: nn, c: c, t: t, p: p, g: g, drums: 'new' } : null;
             if (le) log.push(le);
-            var xT = driveNow() > 0 ? driveTimbre(j, p, nL, st.hunted) : C.ILL_TIMBRE_X;   // 13.2 試聽：踩得上的拍換較低較厚的鼓、疊上去的快層較亮
-            (function (g, x) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g); }, true, le); })(g, xT);
+            var xT = steadyOn() ? C.DRIVE_HIGH_X : driveNow() > 0 ? driveTimbre(j, p, nL, st.hunted) : C.ILL_TIMBRE_X;   // 13.2 試聽：踩得上的拍換較低較厚的鼓、疊上去的快層較亮
+            (function (g, x) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g * accelUp()); }, true, le, true); })(g, xT);
           }
         }
       }
@@ -1528,7 +1625,7 @@
       specs.forEach(function (sp) {
         if (sp[2] < gMin || evs[key + sp[0]]) return;
         var le = log ? { type: 'accent', which: sp[0], k: k, n: n, t: t, g: sp[2] } : null; if (le) log.push(le);
-        addEvent(key + sp[0], P, dest, function (tt, out) { playHit(out, sp[1], tt, sp[2], sp[3]); }, true, le);
+        addEvent(key + sp[0], P, dest, function (tt, out) { playHit(out, sp[1], tt, sp[2] * accelUp(), sp[3]); }, true, le);
       });
     }
     function vWindows(a, b) {
@@ -1575,7 +1672,7 @@
       return bell((k + p) / nL, sig * baseLayerCount(false) / nL);         // 備援：層距隨層數縮，σ 同比例
     }
     var tables = [], tabFromRules = false, tabTried = null, tabTriedT = null, tabTriedK = null;   // tabTried：上次試過的規則物件（規則沒給拍點表時不要每幀重試）
-    function ownTable(k, M) { var Mk = (M || ruleM()) * Math.pow(2, k), a = []; for (var n = 0; n < Mk; n++) a.push(log2(1 + n / Mk)); return a; }
+    function ownTable(k, M) { var K = RK(), ret = !!(K && K.BAR_RETURN), Mk = (M || ruleM()) * Math.pow(2, k), a = []; for (var n = 0; n < Mk; n++) a.push(ret ? Math.sqrt(1 + 3 * n / Mk) - 1 : log2(1 + n / Mk)); return a; }
     function validTab(a) {
       if (!a || a.length < 2) return false;
       for (var i = 0; i < a.length; i++) if (!(isFinite(a[i]) && a[i] >= 0 && a[i] < 1) || (i && a[i] <= a[i - 1])) return false;
@@ -1826,6 +1923,10 @@
       noise(out, t + 0.02, 'bandpass', 1700, 0.8, TG * 0.5, 0.05, TS * 0.75);
       jit = 1;
     }
+    function bigHit(out, t) {             // 外部音檔的最響一擊（小節制）：平常（一圈 16 拍）帶餘韻，其他時候用短的，尾巴才不會疊在一起
+      var b = barAt(ctx.currentTime), nm = SMP.on.gong && calmNow() && b && b.len >= 16 ? 'big-gong' : 'big';
+      return smp(nm, out, t, smpGain(nm) * (nm === 'big-gong' ? C.SMP_TRIM.gong : 1));
+    }
     function scheduleCoverHits(from, end, ws) {
       for (var i = 0; i < ws.length; i++) {
         var t = ws[i].s, aw = ws[i].kind ? ws[i].kind === 'alert' : !!bassMode;   // 警戒的掩護窗（在兩個低音拍正中央）：規則有標 kind 就照它
@@ -1840,7 +1941,7 @@
         var hg = (!aw && horseOn() && !horse.inBelly) ? horseBoomGain(horse.dist) : 0;
         if (le && hg > 0) le.boom = hg;
         if (hg > 0) horse.lastBoom = { t: t, gain: +hg.toFixed(3), dist: +horse.dist.toFixed(2) };
-        (function (aw, bst, hg) { addEvent(key, P, movesOn() ? hideSplit : rhythmBus, function (tt, out) { out.gain.value = bst; coverHit(out, tt, aw); if (hg > 0) horseBoom(horseBus, tt, hg); }, false, le); })(aw, bst, hg);
+        (function (aw, bst, hg) { addEvent(key, P, movesOn() ? hideSplit : rhythmBus, function (tt, out) { out.gain.value = bst; if (!(SMP.on.big && !aw && barAt(tt) && bigHit(out, tt))) coverHit(out, tt, aw); if (hg > 0) horseBoom(horseBus, tt, hg); }, false, le); })(aw, bst, hg);
       }
     }
 
@@ -1859,8 +1960,8 @@
       try { rec.out.gain.setValueAtTime(0, now); rec.out.disconnect(); } catch (e) {}
       rec.nodes = [];
     }
-    function addEvent(key, P, dest, play, gated, logRef) {
-      var rec = { key: key, P: P, t: tAt(P), dest: dest, play: play, gated: !!gated, logRef: logRef || null, nodes: [] };
+    function addEvent(key, P, dest, play, gated, logRef, beat) {   // beat：P 是鼓拍時鐘的相位（加速拉長時和 seg 不同）
+      var rec = { key: key, P: P, beat: !!beat, t: beat ? tBeat(P) : tAt(P), dest: dest, play: play, gated: !!gated, logRef: logRef || null, nodes: [] };
       evs[key] = rec; fire(rec); pending.push(rec);
       return rec;
     }
@@ -1873,7 +1974,7 @@
         if (r.t < now - 0.05) continue;                       // 已響過：不再追蹤（evs 留著做去重）
         if (r.fixed) { keep.push(r); continue; }              // 第 18 節「逃」的脈衝拍：時間是自己算的，不跟循環外推搬
         if (r.t < now + C.RESCHED_MARGIN) { keep.push(r); continue; }
-        var t2 = tAt(r.P), blocked = r.gated && !coverMode() && (inWins(t2, ws) || gateR.forced);
+        var t2 = r.beat ? tBeat(r.P) : tAt(r.P), blocked = r.gated && !coverMode() && (inWins(t2, ws) || gateR.forced);
         if (Math.abs(t2 - r.t) <= C.RESCHED_TOL && !blocked) { keep.push(r); continue; }
         kill(r, now);
         if (!blocked && t2 > now + 0.004) { r.t = t2; fire(r); keep.push(r); stats.resched++; }
@@ -2021,9 +2122,46 @@
     }
     // 勝利：號角完整奏一次主題，底下一個長長的 Dm 合唱。走 cueBus（不經 musicGate），盲區不會把號角切斷
     function winTheme(t) {
+      // 外部音檔的過關樂句（9.5 秒）：結尾字卡會在 3 秒內把 master 收到全靜，所以繞過 master、自己乘總音量，才聽得完
+      if (SMP.on.win) { winG = ctx.createGain(); winG.gain.value = master.gain.value; winG.connect(failG); winSrc = smp('win', winG, t, smpGain('win') * C.SMP_TRIM.win); if (winSrc) { if (log) log.push({ type: 'winTheme', t: t, until: t + 9.5 }); return; } }
       var end = playTheme('horn', t, { dest: cueBus });
       chorusChord(t - 0.6, end - t + 2.6, CHORDS[0], cueBus);
       if (log) log.push({ type: 'winTheme', t: t, until: end });
+    }
+
+    var winSrc = null, winG = null, winHold = null;
+    // 三種狀態的音樂（外部音檔，各 32 拍循環，不含主鼓）：只在最響一擊那一下起播或換段；一被追就先收掉平常的旋律，等下一個最響一擊進被追的
+    var sm = { mode: null, t0: 0, bar: null, srcs: [], g: null };
+    function smStop(now) {
+      if (sm.g) { var g = sm.g.gain, old = sm.srcs; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + 0.4); old.forEach(function (x) { try { x.stop(now + 0.45); } catch (e) {} }); }
+      sm.g = null; sm.srcs = []; sm.mode = null;
+    }
+    function smUpdate(s, now) {
+      var b = SMP.on.music && !mute.music && music.mode === 'synth' && s.phase === 'play' && !s.story && !(s.player && s.player.inBelly) ? barAt(now) : null;
+      if (!b) { if (sm.bar != null) { smStop(now); sm.bar = null; rampTo(synMusic.gain, 1, 0.6); } return; }
+      if (s.hunted && sm.mode && sm.mode !== 'hunt') smStop(now);
+      if (sm.bar != null && Math.abs(b.start - sm.bar) < 0.01) return;
+      sm.bar = b.start;
+      if (now - b.start > 0.15) return;   // 一圈中途才開：等下一個最響一擊
+      var mode = s.hunted ? 'hunt' : b.len >= 16 ? 'calm' : 'alert', M = SMP.music[mode];
+      var per = b.len * b.period, off = (b.start - sm.t0) / per;
+      if (sm.mode === mode && Math.abs(off - Math.round(off)) * per < 0.02) return;   // 還在同一段、拍子對得齊：讓它繼續循環
+      smStop(now); if (!M || !M.mel) { rampTo(synMusic.gain, 1, 0.6); return; }
+      var g = ctx.createGain(); g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(M.gain * C.SMP_TRIM[mode], now + 0.01); g.connect(musicHP);
+      sm.srcs = [M.mel].concat(SMP.on.perc && M.perc ? [M.perc] : []).map(function (buf) { var x = ctx.createBufferSource(); x.buffer = buf; x.loop = true; x.connect(g); x.start(now, Math.max(0, now - b.start)); return x; });   // 晚了幾毫秒就從檔案的那裡開始，拍子仍對齊
+      sm.g = g; sm.mode = mode; sm.t0 = b.start; rampTo(synMusic.gain, 0, 0.4);
+      if (log) log.push({ type: 'smpMusic', mode: mode, t: b.start });
+    }
+    // 連續踩準的獎勵：平常狀態每踩準一步里拉往上一個音，第 8 步收一句；踩歪悶一聲歸零，停超過 2 拍默默歸零
+    var STREAK = [62, 64, 65, 67, 69, 71, 72, 74], sk = { n: 0, last: -1e9 };
+    function streakStep(t, ok) {
+      if (!SMP.on.streak) return;
+      var b = barAt(t), gap = 2 * (b ? b.period : C.BASS_PERIOD / 2);
+      if (!b || t - sk.last > gap + 0.1 || !calmNow() || horse.inBelly) sk.n = 0;
+      if (!b || !calmNow() || horse.inBelly) return;
+      if (!ok) { if (sk.n > 0) smp('miss', cueBus, t, smpGain('miss')); sk.n = 0; return; }
+      sk.last = t; lyre(cueBus, t + 0.01, STREAK[sk.n++], C.BELLY_STEP_VEL);
+      if (sk.n >= STREAK.length) { sk.n = 0; var E = SMP.groups['streak-end']; if (E) smp('streak-end', cueBus, t + 0.01, C.BELLY_STEP_VEL * E.gain_per_vel); }
     }
 
     // ---------- 狀態 ----------
@@ -2216,7 +2354,7 @@
             if (tb < from || g < C.DN_MIN_GAIN) continue;
             var key = 'u' + (P.n++), le = log ? { type: 'beat', k: kk, t: tb, p: pv, g: g, pulse: true } : null;
             if (le) log.push(le);
-            (function (g, tb) { var r = addEvent(key, Pof(tb), movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, illTimbre(0.5), tt, g); }, false, le); r.t = tb; r.fixed = true; })(g, tb);
+            (function (g, tb) { var r = addEvent(key, Pof(tb), movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, illTimbre(0.5), tt, g * accelUp()); }, false, le); r.t = tb; r.fixed = true; })(g, tb);
           }
         }
         P.B = B1; t += dt;
@@ -2331,7 +2469,7 @@
             if (g < gMin) continue;                             // 音量不抖（A3）：實際響度 ∝ 規則 gain
             var le = log ? { type: 'beat', k: k, n: n, c: c, t: t, p: p, g: g } : null;
             if (le) log.push(le);
-            (function (x, g, pm) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g, pm); }, true, le); })(illTimbre(x), g, ill.u ? illPitch(c, k, p, nL) : 0);
+            (function (x, g, pm) { addEvent(key, P, movesOn() ? beatBus : rhythmBus, function (tt, out) { playHit(out, x, tt, g * accelUp(), pm); }, true, le); })(illTimbre(x), g, ill.u ? illPitch(c, k, p, nL) : 0);
             if (ill.v4) v4Accents(key, P, t, k, n, p, nL);
           }
         }
@@ -2408,7 +2546,7 @@
       var ws = windowsBetween(now - 1, end + C.BASS_TAIL + 0.2);
       // 殘響掩護：靜音用的時段傳空（節奏、音樂、衛兵、暗示、失控層、低音都照常），殘響 gate 改用這份時段在窗內推高
       var cov = coverMode(), wq = cov ? [] : ws;
-      var wh = (cov && st.hunted && huntInf()) ? [] : ws;   // 12/15 被追時無限加速：不打最響一擊（也不推它前後的變亮、殘響），聽不出一圈從哪裡重來；規則的窗照舊
+      var wh = (cov && st.hunted && huntInf() && !barOn()) ? [] : ws;   // 1/1 小節制照打（被追每 4 拍一次）；其他：12/15 被追時無限加速：不打最響一擊（也不推它前後的變亮、殘響），聽不出一圈從哪裡重來；規則的窗照舊
       if (cov !== lastCover) {          // 模式切換：已排的靜音全部收回、殘響回平時
         lastCover = cov;
         if (cov) { gateR.force(false, now); gateM.force(false, now); gateG.force(false, now); gateH.force(false, now); }
@@ -2426,6 +2564,8 @@
       var from = now + 0.004;
       if (cov) scheduleCoverHits(from, end, wh);
       scheduleBeats(from, end, wq);
+      scheduleSteady(end, now);
+      scheduleLead(from, end);
       scheduleMusic(from, end);
       planShep(end, now);
       // 落後太久（分頁休眠）就不回頭補，直接從現在接上；已經過的拍各自跳過，不累積誤差
@@ -2508,6 +2648,10 @@
     }
     function guardStep(v, t, heavy, mk) {   // 衛兵的皮靴踩石板＋青銅脛甲輕碰（mk：MOVES_MODE 的加大倍數，沒給＝1）
       var k = (heavy ? 1.4 : 1) * (mk || 1), gh = guardHear(), br = gh ? gh.bright : 1;   // br：脛甲碰撞聲加亮（GUARD_HEAR）
+      var gk = k * C.SMP_TRIM.guard;
+      if (SMP.on.guard && smp('step', v.input, t, smpGain('step') * gk)) {   // 外部音檔：真腳步，皮件先響一點、脛甲晚一點
+        smp('leather', v.input, Math.max(ctx.currentTime, t - 0.1), smpGain('leather') * gk); smp('armor', v.input, t + 0.05, smpGain('armor') * gk * br); return;
+      }
       noise(v.input, t, 'lowpass', 320 + Math.random() * 120, 1, 0.5 * k, 0.003, 0.09);
       noise(v.input, t + 0.006, 'bandpass', 1800, 1.5, 0.08 * k * br, 0.002, 0.04);
       if (Math.random() < 0.6) tone(v.input, t + 0.01, 'sine', 2350 + Math.random() * 300, 0, 0, 0.018 * k * br, 0.001, 0.12);
@@ -2710,6 +2854,13 @@
       }
       return { from: r.from, to: r.to, times: times };
     }
+    function smpStep(dest, t, k) {          // 外部音檔的清楚腳步（k＝不合拍那一步的幾倍），另留一點合成碎石的摩擦聲（只用擬音，1～4 kHz 少 8 dB，筆電喇叭會聽不清楚踩歪了）；沒開回 false
+      var G = SMP.on.step && SMP.groups.step;
+      if (!G || !smp('step', dest, t, Math.min(G.gain_max, G.gain_loud * C.SMP_TRIM.loud * k), st.hunted ? { hp: 500 } : null)) return false;   // 被追時腳步很密，切掉低的那段，讓給無限加速的鼓
+      var cg = C.STEP_CRUNCH_GAIN * C.SMP_TRIM.crunch * k;
+      noise(dest, t + 0.004, 'bandpass', 1800, 0.8, cg * 2.2, 0.001, 0.05); noise(dest, t + 0.012, 'bandpass', 2800, 1.0, cg * 1.8, 0.001, 0.07);
+      return true;
+    }
     function stepSound(dest, t, k) {        // 赤腳／皮鞋踩石板（k＝音量倍數）
       noise(dest, t, 'lowpass', 380 + Math.random() * 120, 1, 0.45 * k, 0.002, 0.07);
       noise(dest, t + 0.004, 'bandpass', 2500, 2, 0.06 * k, 0.001, 0.02);
@@ -2781,12 +2932,14 @@
           tone(cueBus, t + i * 0.38, 'sawtooth', 140, 110, 0.2, 0.05, 0.03, 0.2);   // 喉音
         }
       },
-      step: function (t) { stepSound(cueBus, t, 1); },   // 腳步：赤腳／皮鞋踩石板
+      step: function (t) { if (!(SMP.on.step && smp('step', cueBus, t, smpGain('step')))) stepSound(cueBus, t, 1); },   // 腳步：赤腳／皮鞋踩石板
       stepMasked: function (t, d) {       // 合拍的腳步：被鼓聲蓋過，極小聲、更悶
         var ck = movesOn() && d && d.crouch === true;   // 蹲走（MOVES_MODE）：再輕一半、更悶
-        noise(cueBus, t, 'lowpass', (ck ? 200 : 260) + Math.random() * 60, 0.8, C.STEP_MASKED_GAIN * (ck ? C.CROUCH_STEP_MUL : 1), 0.003, 0.06);
+        if (!(SMP.on.step && SMP.groups.step && smp('step', cueBus, t, SMP.groups.step.gain_masked * C.SMP_TRIM.masked * (ck ? C.CROUCH_STEP_MUL : 1), { lp: 700 })))
+          noise(cueBus, t, 'lowpass', (ck ? 200 : 260) + Math.random() * 60, 0.8, C.STEP_MASKED_GAIN * (ck ? C.CROUCH_STEP_MUL : 1), 0.003, 0.06);
         // 12/20 手感 D：踩準時鼓多應一記很低、很短的皮鼓音（80→55 Hz），聽得出「腳步被鼓蓋過了」；不在空間裡定位，不像衛兵聽到的聲音
         if (C.STEP_ANSWER_GAIN > 0) tone(cueBus, t + 0.005, 'sine', 80, 55, 0.09, C.STEP_ANSWER_GAIN * (ck ? 0.6 : 1), 0.004, 0.14);
+        streakStep(t, true);
         // 木馬腹中練習（方向 A）：起步踩準亮一格（start: true、n＝第幾格），多一個往上的里拉琴音；續步不加
         if (horseOn() && d && d.start === true && isFinite(d.n) && d.n > 0) {
           var ns = C.BELLY_STEP_NOTES; lyre(cueBus, t + 0.01, ns[clamp(d.n | 0, 1, ns.length) - 1], C.BELLY_STEP_VEL);
@@ -2798,7 +2951,9 @@
         noise(cueBus, t, 'bandpass', 600, 1.4, 0.18, 0.002, 0.08);
         noise(cueBus, t + 0.12, 'bandpass', 2600, 0.9, 0.1, 0.03, 0.3);
       },
-      companionKnock: function (t) {      // 12/20 教學 A 第二版：起步踩歪後，同伴在下一個最響的鼓點敲一下木板示範（只有「咚」，沒有「噓」）
+      companionKnock: function (t) {
+        if (SMP.on.knock && smp('knock-wood', cueBus, t, smpGain('knock-wood') * C.SMP_TRIM.knock)) { smp('knock-cajon', cueBus, t, smpGain('knock-cajon') * 0.7 * C.SMP_TRIM.knock); return; }   // 外部音檔：真木頭＋木箱鼓
+        // 12/20 教學 A 第二版：起步踩歪後，同伴在下一個最響的鼓點敲一下木板示範（只有「咚」，沒有「噓」）
         tone(cueBus, t, 'sine', 150, 110, 0.12, 0.3, 0.003, 0.22);
         tone(cueBus, t, 'triangle', 420, 330, 0.06, 0.1, 0.002, 0.1);
       },
@@ -2831,6 +2986,7 @@
       _crouchLoud: function (t, d) {      // 蹲走離拍：同一種腳步＋碎石，整體 −6 dB；衛兵吸氣只在 CROUCH_R 內（規則的聲音半徑）
         var dest = cueBus, k = C.CROUCH_STEP_MUL, K = RK();
         if (d && isFinite(d.x) && isFinite(d.z)) { var p = selfPanner(); setPos(p, +d.x, 0.05, +d.z, ctx.currentTime, true); dest = ctx.createGain(); dest.gain.value = 1; dest.connect(p); }
+        if (smpStep(cueBus, t, k)) { guardStartle(t + 0.12, (K && isFinite(K.CROUCH_R)) ? +K.CROUCH_R : C.CROUCH_STARTLE_R); return; }
         stepSound(dest, t, k * C.STEP_LOUD_GAIN / 0.45);
         var cg = C.STEP_CRUNCH_GAIN * k;
         for (var i = 0; i < 3; i++) tone(cueBus, t + 0.004 + i * 0.012, 'sine', 1500 + Math.random() * 2000, 0, 0, cg * 0.5, 0.001, 0.03);
@@ -2846,6 +3002,7 @@
         }
         var dest = cueBus;
         if (d && isFinite(d.x) && isFinite(d.z)) { var p = selfPanner(); setPos(p, +d.x, 0.05, +d.z, ctx.currentTime, true); dest = ctx.createGain(); dest.gain.value = 1; dest.connect(p); }
+        if (smpStep(cueBus, t, C.RUN_LOUD_MUL)) { tone(dest, t, 'sine', 120, 70, 0.06, 0.25, 0.002, 0.1); guardStartle(t + 0.12); return; }
         stepSound(dest, t, C.RUN_LOUD_MUL * C.STEP_LOUD_GAIN / 0.45);
         tone(dest, t, 'sine', 120, 70, 0.06, 0.25, 0.002, 0.1);             // 腳跟砸地的低悶一下
         var cg = C.STEP_CRUNCH_GAIN * C.RUN_LOUD_MUL;
@@ -2943,13 +3100,15 @@
         var f = noise(cueBus, t, 'bandpass', 1800, 0.9, 0.03, 0.03, 0.15); f.frequency.exponentialRampToValueAtTime(2800, t + 0.15);
       },
       stepLoud: function (t, d) {         // 不合拍的腳步：清楚，有 {x, z} 就放在那個位置（3D）
-        if (movesOn() && d && d.crouch === true) { CUES._crouchLoud(t, d); return; }   // 蹲走離拍：輕一半，只有很近的衛兵聽到
+        if (movesOn() && d && d.crouch === true) { streakStep(t, false); CUES._crouchLoud(t, d); return; }   // 蹲走離拍：輕一半，只有很近的衛兵聽到
         var dest = cueBus;
         if (d && isFinite(d.x) && isFinite(d.z)) {
           var p = selfPanner(); setPos(p, +d.x, 0.05, +d.z, ctx.currentTime, true);
           dest = ctx.createGain(); dest.gain.value = 1; dest.connect(p);
         }
         var mm = d && d.mash === true ? C.STEP_MASH_MUL : 1;   // 12/18 亂按大聲一點
+        streakStep(t, false);
+        if (smpStep(cueBus, t, mm)) { CUES.gravel(t + 0.05, d); guardStartle(t + 0.12); return; }
         stepSound(dest, t, mm * C.STEP_LOUD_GAIN / 0.45);
         // 碎石被踩碎的「喀嚓」（11/08）：1～4 kHz 為主、要比鼓點亮，筆電喇叭也聽得清楚。
         // 腳就在自己腳下，不走 HRTF（會損失約 6 dB），直接進 cueBus；幾顆小石子互相碰的短促「叮」錯開 12 ms，加三段摩擦噪音
@@ -3037,6 +3196,8 @@
         // 殘響掩護：木魚降為教學輔助，跟規則的 visualAid 一起淡出（第 0、1 區有，之後沒有）
         var va = 1;
         if (coverMode()) { va = lastState && isFinite(lastState.visualAid) ? clamp(+lastState.visualAid, 0, 1) : 1; if (va < 0.02) return; }
+        if (SMP.on.lead && SMP.groups['lead-1'] && barOn() && steadyOn() && !st.hunted) return;   // 這一擊前已經有鋪陳三下，不再疊預告
+        if (SMP.on.pre && smp('pre', cueBus, t, smpGain('pre') * va)) return;   // 外部音檔：兩聲悶鼓，間隔一樣是 0.095 秒
         tok(t, C.PRE_BLIND_GAIN * va); tok(t + 0.095, C.PRE_BLIND_GAIN * 0.7 * va);   // 兩聲在 0.2 秒內結束，離盲區還有 0.2 秒
       },
       blind: function (t) {               // 盲區提示：很輕、很悶的一下（殘響掩護下由重合擊取代，不另外響）
@@ -3049,6 +3210,7 @@
         tone(cueBus, t, 'sine', 45, 38, 2.5, 0.6, 0.5, 2.8);
         CUES.latch(t + 0.1); CUES.latch(t + 0.7);
         // 號角奏主題：在 update 看到 phase === 'win' 時排（音樂層，見 winTheme），這裡只留城門與鼓
+        if (SMP.on.win && SMP.groups.win) return;   // 過關樂句自己有鼓，這串拍子不同，疊上去會亂
         for (var i = 0; i < 8; i++) CUES._drum(t + 3.9 + i * 0.32, i % 4 === 0 ? 1 : 0.6);
       },
       alert: function (t) {               // 起疑：衛兵猛然轉身，短促的青銅刮擦＋低鼓一擊
@@ -3344,6 +3506,27 @@
       if (collect) collect.push(src);
       return { flt: flt, g: g };
     }
+    // 外部音檔的字卡聲音（SMP.on.story，清單 story-*）：殘響已經做在檔裡，所以直接到 comp，不進 scBus。沒開、沒有這一段就回 false，呼叫的人退回合成
+    var sf = [];
+    function storyFileFade(now, f) {     // 還在響的字卡音檔在 f 秒內收掉
+      sf.forEach(function (v) { var g = v.g.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + f); try { v.src.stop(now + f + 0.02); } catch (e) {} });
+      sf = [];
+    }
+    function nextSteady(t, per) {        // t 之後穩鼓的下一拍；沒有穩鼓，或穩鼓不是 per 秒一拍，就回 t（不等）
+      var Rr = getRules(); if (!steadyOn() || !Rr || typeof Rr.steadyBeats !== 'function') return t;
+      var b = Rr.steadyBeats(t + 0.01, t + 2 * per + 0.02, lastState);
+      return b.length > 1 && Math.abs(b[1].t - b[0].t - per) < 0.01 ? b[0].t : t;
+    }
+    function storyFile(name, t, dur) {
+      var G = SMP.on.story ? SMP.groups['story-' + name] : null; if (!G) return false;
+      storyFileFade(ctx.currentTime, 0.8);   // 上一張的尾音讓給這一張（提早翻頁也一樣）
+      var g = ctx.createGain(), at = G.beat_sec ? nextSteady(t, G.beat_sec) : t; g.connect(comp);
+      if (G.beat_sec && dur) { g.gain.setValueAtTime(1, Math.max(at, t + dur - 1.8)); g.gain.linearRampToValueAtTime(0, t + dur); }   // 第三張：檔案比字卡長，照字卡的長度淡出
+      var src = smp('story-' + name, g, at, smpGain('story-' + name)); if (!src) return false;
+      if (G.beat_sec && dur) src.stop(t + dur + 0.05);
+      sf.push({ g: g, src: src });
+      return true;
+    }
     var STORY_PLAY = {
       cart: function (d, t, dur) {      // 木輪拖過石板：低沉的滾動地鳴、輪子壓過石縫一下一下的悶響、木軸吱嘎；由遠而近再過去
         var o = scEnv(d, t, dur, 1.6, 1.4);
@@ -3398,6 +3581,7 @@
       if (!spec || !play) return null;
       t = Math.max(ctx.currentTime, t == null ? ctx.currentTime : +t);
       var dur = (opts && isFinite(opts.dur) && opts.dur > 1) ? +opts.dur : spec.dur;
+      if (storyFile(name, t, dur)) { if (log) log.push({ type: 'storyCue', name: name, t: t, dur: dur, file: true }); return { name: name, t: t, dur: dur }; }
       var prev = collect, nodes = []; collect = nodes;
       try { play(scBus(), t, dur); } finally { collect = prev; }
       sc.nodes.push({ t: t, end: t + dur + 3, nodes: nodes });
@@ -3406,8 +3590,9 @@
       return { name: name, t: t, dur: dur };
     }
     function storyCueStop(fade) {        // 畫面跳過序時：fade 秒內收掉所有還在響的序聲音
-      if (!sc.bus) return;
       var now = ctx.currentTime, f = fade == null ? 0.3 : Math.max(0.01, +fade);
+      storyFileFade(now, f);
+      if (!sc.bus) return;
       sc.bus.gain.cancelScheduledValues(now); sc.bus.gain.setValueAtTime(sc.bus.gain.value, now); sc.bus.gain.linearRampToValueAtTime(0, now + f);
       sc.nodes.forEach(function (r) { r.nodes.forEach(function (n) { try { n.stop(now + f + 0.02); } catch (e) {} }); }); sc.nodes = [];
       sc.bus.gain.setValueAtTime(C.STORY_CUE_GAIN, now + f + 0.05);   // 收完回到原音量，下次呼叫照常
@@ -3494,6 +3679,7 @@
         var bm = cy.alertBlind != null ? !!cy.alertBlind : !!(s.panic && typeof s.panic === 'object' && s.panic.active && !s.hunted);
         var changed = bm !== bassMode; bassMode = bm;
         // 節拍：讀 anchor 外推；有新 anchor、盲區規則或假驟降改了，就把已預排的拍對到新預測
+        takeAccel(cy, now);
         var took = takeAnchor(cy, now);
         if (cy.fake != null || cy.nextFake != null) {   // 假驟降：規則提早一個循環決定，這裡記到累計相位的循環編號上
           var c0 = Math.floor(seg.P + 1e-9), f0 = !!cy.fake, f1 = !!cy.nextFake;
@@ -3525,8 +3711,16 @@
         st.panic = clamp(+(typeof s.panic === 'object' ? 0 : s.panic) || 0, 0, 1);
         // 分區編曲：照這一區的混音組（zoneMixIndex，關卡資料決定）；勝利時城門大開，號角完整奏一次主題
         if (s.phase === 'win') {
-          if (!mz.won) { mz.won = true; applyZone(5); winTheme(now + 1.4); }
-        } else applyZone(forcedZone != null ? forcedZone : zoneMixIndex(s, Math.max(0, (+s.zone || 0) | 0)));
+          if (!mz.won) {
+            mz.won = true; applyZone(5);
+            if (SMP.on.story && SMP.on.win && SMP.groups['story-outro']) winHold = { at: now + 1.4, card: false }; else winTheme(now + 1.4);
+          }
+          if (winHold) {                  // 結尾字卡有自己的聲音：過關樂句等字卡關掉才響；1.4 秒內沒有字卡（試驗場等）就照舊響
+            if (s.story === 'outro') winHold.card = true;
+            else if (winHold.card || now >= winHold.at) { var wt = nextSteady(now + 0.05, 0.75); winHold = null; winTheme(wt); }
+          }
+        } else if (winSrc || winHold) { winHold = null; if (winSrc) try { winSrc.stop(now + 0.05); } catch (e) {} winSrc = null; }
+        if (s.phase !== 'win') applyZone(forcedZone != null ? forcedZone : zoneMixIndex(s, Math.max(0, (+s.zone || 0) | 0)));
         // 推門閂：推的時候每 0.45 秒一聲木頭摩擦（越接近完成越響），高頻時鬆手就不會有聲音
         if (s.gate && s.gate.pushing && !s.gate.open && s.gate.mode !== 'hits' && now - st.lastCreak > 0.45) {   // 三擊模式的每一擊由 latchHit 自己出聲
           st.lastCreak = now;
@@ -3605,6 +3799,7 @@
         }
         if (mv) huntUpdate(s, now);       // 第 18 節：逃／躲／被找到／甩掉
         if (s.guards && s.guards.length != null) updateGuards(s.guards, now);
+        smUpdate(s, now);      // 外部音檔的音樂：沒開時什麼都不做
         horseUpdate(s, now);   // 木馬：開關關著時只把 dist 設成無限大，什麼都不改
         // 立刻補排一次（新外推、新盲區），不等下一個 tick
         scheduleTo(now + C.LOOKAHEAD, now);
@@ -3670,7 +3865,7 @@
       calibClicks: function (n, o) { return calibClicks(n, o); },
       calibStop: function (soft) { calibStop(soft); },
       calibInfo: function () { return { pending: calibQ.length, last: calibLast, tempo: calibTempo({ T: RK() }) }; },
-      setMaster: function (v) { master.gain.setTargetAtTime(clamp(+v || 0, 0, 1.5), ctx.currentTime, 0.03); },
+      setMaster: function (v) { if (winG) winG.gain.setTargetAtTime(clamp(+v || 0, 0, 1.5), ctx.currentTime, 0.03); master.gain.setTargetAtTime(clamp(+v || 0, 0, 1.5), ctx.currentTime, 0.03); },
       suspend: function () { return ctx.suspend ? ctx.suspend() : Promise.resolve(); },
       resume: function () { return (ctx.resume ? ctx.resume() : Promise.resolve()).then(function () { tick(); }); },
       // 離線渲染／測試用：一次排到 tEnd
@@ -3740,6 +3935,7 @@
       dispose: function () {
         dead = true; if (timer) clearInterval(timer); stopWorker(); stopTrack(); calibStop(); if (liveApi === api) liveApi = null;
         stopAlertedDrone(ctx.currentTime);
+        sm.srcs.concat(winSrc || [], sf.map(function (v) { return v.src; })).forEach(function (n) { try { n.stop(); } catch (e) {} });
         persist.forEach(function (n) { try { n.stop(); } catch (e) {} });
         routeLive.forEach(function (n) { try { n.stop(); } catch (e) {} });
         // 終章的風聲直接接 comp（不經 master），人群聲、逃跑長音也要停；comp 斷開，下一局沿用同一個 actx 時不會殘留疊加
@@ -3767,5 +3963,5 @@
     });
   }
 
-  return { createAudio: createAudio, outCurve: outCurve, calibClicks: calibClicksLive, calibPlan: calibPlan, calibTempo: calibTempo, phaseAt: phaseAt, beatTimes: beatTimes, decode: decode, CONST: C, THEME: THEME, midiHz: midiHz, horseBoomGain: horseBoomGain, newDrumGains: newDrumGains, driveDrumGains: driveDrumGains, radarUrge: radarUrge, radarDrive: radarDrive, STORY_CUES: STORY_CUES, STORY_CUE_ORDER: STORY_CUE_ORDER, zoneSound: zoneSound, ZONE_MIX_NAMES: ZONE_MIX_NAMES, bowTension: bowTension, bowPitch: bowPitch, knockReplyGain: knockReplyGain, latchHitSteps: latchHitSteps };
+  return { samples: SMP, createAudio: createAudio, outCurve: outCurve, calibClicks: calibClicksLive, calibPlan: calibPlan, calibTempo: calibTempo, phaseAt: phaseAt, beatTimes: beatTimes, decode: decode, CONST: C, THEME: THEME, midiHz: midiHz, horseBoomGain: horseBoomGain, newDrumGains: newDrumGains, driveDrumGains: driveDrumGains, radarUrge: radarUrge, radarDrive: radarDrive, STORY_CUES: STORY_CUES, STORY_CUE_ORDER: STORY_CUE_ORDER, zoneSound: zoneSound, ZONE_MIX_NAMES: ZONE_MIX_NAMES, bowTension: bowTension, bowPitch: bowPitch, knockReplyGain: knockReplyGain, latchHitSteps: latchHitSteps };
 });

@@ -197,6 +197,43 @@
     STEP_WIN: 0.08,       // 腳步落在拍點 ±0.08 秒內就被蓋過
     MASK_GAIN: 0.3,       // 只有音量 ≥ 0.3 的拍點蓋得住腳步
     STEP_R: 2.5,          // 不合拍腳步聲傳多遠
+    // 12/28 無限錯覺試驗場（?lab=illu；docs/design/2026-12-27-無限加速能不能當玩法.md 第 10 節）。兩個開關都預設關，關著時逐幀照舊；數值全是【假設】，使用者試過再定。
+    //   STEADY_MODE 腳步認哪些拍：false＝全部層（照舊）；true＝只認一條不變速的穩鼓，間隔 BASS_PERIOD ÷ STEADY_DIV，不管一圈多長、起疑也不重新起算。
+    STEADY_MODE: false,
+    STEADY_DIV: 4,        // 4＝0.6 秒一拍（3＝0.8 秒、5＝0.48 秒）。用低鼓週期的整數分之一，低鼓永遠落在穩鼓上
+    //   PACE_BY 加速跟什麼走：'dist'＝衛兵距離（照舊）；'stir'＝你的動靜 g.stir.v（0～1），一圈 CYCLE_FAR → STIR_CYCLE_MIN、DRIVE 下限 → 1。被追照舊到頂。
+    PACE_BY: 'dist',
+    STIR_CYCLE_MIN: 4.5,  // 動靜最大時一圈幾秒（和起疑、門閂前同一級，不到追殺的 3 秒）
+    STIR_MISS: 0.16,      // 踩歪一步加多少
+    STIR_MASH: 0.24,      // 亂按、同一腳連踩一步加多少
+    STIR_DASH: 0.3,       // 衝刺一次加多少
+    STIR_RUN: 0.25,       // 跑：每秒加多少
+    STIR_HIT: 0.08,       // 踩準一步降多少（踩準約三分之二以上才壓得下來）
+    STIR_HIDE: 0.35,      // 躲在影子裡：每秒降多少
+    STIR_BREATH: 0.25,    // 屏息：每秒降多少
+    STIR_FAST: 4,         // 一圈每秒最多縮短幾秒（聲音要跟得上手，比平常的 PACE_CYCLE_FAST 快）
+    STIR_SLOW: 2,         // 一圈每秒最多拉長幾秒
+    STIR_DRIVE_UP: 0.5,   // DRIVE 每秒最多升
+    STIR_DRIVE_DOWN: 0.25, // DRIVE 每秒最多降
+    // 1/1 小節制（?lab=illu&illu=6；docs/design/2026-12-28-節奏核心.md 第 2 節甲案，使用者 1/1 選定做試玩版）。預設關，關著時逐幀照舊。
+    //   穩鼓固定 BAR_BEAT 秒一拍；一圈＝整數拍，最響一擊就是每圈第 1 拍；只在最響一擊那一下換檔（pickBar）。開著時 STEADY_MODE 一併打開、STEADY_DIV 不用，低鼓維持 BASS_PERIOD。
+    BAR_MODE: false,
+    BAR_BEAT: 0.75,       // 穩鼓幾秒一拍
+    BAR_FAR: 16,          // 平常：一圈幾拍（12 秒）
+    BAR_NEAR: 8,          // 衛兵近：6 秒
+    BAR_HUNT: 4,          // 被追：3 秒
+    BAR_ALERT: 8,         // 起疑（衛兵來查看、搜索）：【暫選】設計串先定 8，不是使用者定的；另一個候選是 4
+    //   BAR_RETURN（使用者 1/1 說的玩法「最響一擊重置後，剛好變回自己一直守著的速度」）：加速那組鼓每圈 BAR_RETURN_M × 2^k 拍，
+    //   速度從 1 倍直線升到 2 倍（原本是指數），所以一圈 16／8／4 拍時，都有一層在最響一擊那一刻剛好和穩鼓同速，其他層是它的整數倍；換圈照樣接得上。
+    BAR_RETURN: false,
+    BAR_RETURN_M: 6,      // ＝4 × 1.5：直線升兩倍時，一圈的拍數是開頭速度的 1.5 倍
+    //   BAR_ACCEL（使用者 1/1：「應該把整個時間長度拉長，才會真正能體驗到無限加速的感受」）：加速那組鼓自己一圈幾拍，固定不變，從 c.t0 數，不跟最響一擊走。
+    //     32 拍＝24 秒快一倍【暫選】；64＝48 秒；0＝以前的樣子（跟著最響一擊，12／6／3 秒快一倍）。最響一擊、掩護窗、感知半徑都照舊讀 cycle.p，不讀這個。
+    //     只在 BAR_RETURN 開著時有用。開著時 DRIVE 最高只到 BAR_DRIVE_TOP，被追時每秒升 BAR_DRIVE_UP（約 8 秒到頂就停）。
+    BAR_ACCEL: 32,
+    BAR_DRIVE_TOP: 0.5,
+    BAR_DRIVE_UP: 0.025,
+    BAR_NEAR_M: 12,       // 衛兵多近算近（公尺）：【暫選】現行連續版在 12 公尺時一圈剛好 9 秒，是 12 與 6 的中點
     SUSP_STEP: 0.2,       // 聽到一次不合拍腳步增加的疑心
     BLIND_LEN: 0.6,       // 盲區秒數（感知 = 0）：相位跳回 0 之後；警戒時是兩個低音拍正中央
     BLIND: 0.6,           // 舊名，等於 BLIND_LEN（畫面、聲音還在讀）；只改 BLIND_LEN 時會跟著改
@@ -458,16 +495,24 @@
   // ---------- Risset 拍點公式（從 audio.js 移來，規則是節拍的唯一來源） ----------
   const log2 = (v) => Math.log(v) / Math.LN2;
   /** 第 k 層每循環的拍數 M·2^k。 */
+  /** 加速拉長：一圈幾拍只收 16 的倍數（拍數才是整數、換圈接得上），其他當 0（跟著最響一擊）。 */
+  function accelBeats(n) { return n > 0 && n % 16 === 0 ? +n : 0; }
+  function accelOn(K) { return !!(K.BAR_MODE && K.BAR_RETURN && K.BAR_ACCEL > 0); }
+  /** 最慢層一圈幾拍：圈拉長幾倍就多幾倍，起始速度才不會變慢。 */
+  function returnM(K) { return K.BAR_ACCEL > 0 ? K.BAR_RETURN_M * K.BAR_ACCEL / 16 : K.BAR_RETURN_M; }
   function layerBeats(k, K) { return (K || T).RISSET_M * Math.pow(2, k); }
   /**
    * 第 k 層第 n 拍的相位 log2(1 + n ÷ (M·2^k))；不給 n 就回傳這一層整個循環的相位陣列。
    * （速度 f(p) = f0·2^(k+p)，積分後拍數 = M·2^k·(2^p − 1)：每層每循環整數拍，p = 1 時和下一層 p = 0 接上）
    */
+  /** 一層走完一圈的 f（0～1）拍數時，相位在哪；beatFrac 是反過來。平常速度照 2^p，BAR_RETURN 照 1 + p（頭尾一樣是 1 倍與 2 倍）。 */
+  function beatPh(f, K) { return (K || T).BAR_RETURN ? Math.sqrt(1 + 3 * f) - 1 : log2(1 + f); }
+  function beatFrac(p, K) { return (K || T).BAR_RETURN ? (p + p * p / 2) / 1.5 : Math.pow(2, p) - 1; }
   function beatPhases(k, n, K) {
     const Mk = layerBeats(k, K);
-    if (n != null) return log2(1 + n / Mk);
+    if (n != null) return beatPh(n / Mk, K);
     const out = [];
-    for (let i = 0; i < Mk; i++) out.push(log2(1 + i / Mk));
+    for (let i = 0; i < Mk; i++) out.push(beatPh(i / Mk, K));
     return out;
   }
   /** 目前的 Risset 層數：平常 RISSET_LAYERS（4），追殺 HUNT_LAYERS（5）。 */
@@ -592,7 +637,8 @@
   function beatsBetween(a, b, game, opts) {
     opts = opts || {};
     const K = (game && game.T) || T, c = game.cycle;
-    const an = c.anchor || { t: game.time || 0, p: c.p || 0, T: c.T || K.CYCLE, index: c.index || 0, start: c.start };
+    const ac = c.accel;   // 加速拉長（BAR_ACCEL）：拍點照它自己的週期，掩護窗仍照最響一擊
+    const an = ac || c.anchor || { t: game.time || 0, p: c.p || 0, T: c.T || K.CYCLE, index: c.index || 0, start: c.start };
     const u0 = (an.index != null ? an.index : (c.index || 0)) + an.p;
     const ua = u0 + (a - an.t) / an.T, ub = u0 + (b - an.t) / an.T;
     const hunted = !!game.hunted;
@@ -605,7 +651,9 @@
     const startOf = (cyc) => (cyc === aIdx && Number.isFinite(an.start)) ? an.start : an.t + (cyc - u0) * an.T;
     const curStart = startOf(aIdx);
     /** 時間 t（屬於第 cyc 輪的拍）是否落在一般盲區（含假驟降例外）。 */
+    const wins = ac && !alert && !opts.includeBlind ? blindWindows(a - BL, b, game) : [];
     const inBlindAt = (t, cyc) => {
+      if (ac) return wins.some((w) => t >= w.from - 1e-9 && t < w.to);
       if (t >= curStart - 1e-9 && t - curStart < BL) return !fakeCyc(aIdx);          // 本輪的真盲區（updateClock 同一個算法）
       if (cyc !== aIdx && t - startOf(cyc) < BL) return !fakeCyc(cyc);              // 其他輪：外推的開頭
       return false;
@@ -619,10 +667,10 @@
       const t0c = startOf(cyc);
       for (let k = 0; k < nL; k++) {
         const Mk = layerBeats(k, K);
-        const nA = Math.max(0, Math.floor(Mk * (Math.pow(2, pa) - 1)) - 1);
-        const nB = Math.min(Mk - 1, Math.ceil(Mk * (Math.pow(2, pb) - 1)) + 1);
+        const nA = Math.max(0, Math.floor(Mk * beatFrac(pa, K)) - 1);
+        const nB = Math.min(Mk - 1, Math.ceil(Mk * beatFrac(pb, K)) + 1);
         for (let n = nA; n <= nB; n++) {
-          const ph = log2(1 + n / Mk);
+          const ph = beatPh(n / Mk, K);
           const t = an.t + (cyc + ph - u0) * an.T;
           if (t < a || t >= b) continue;
           const gain = layerGain(k, ph, hunted, K);
@@ -655,11 +703,46 @@
     if (typeof v !== 'number' || !Number.isFinite(v) || v === 0) return 0;
     return Math.max(-150, Math.min(150, v)) / 1000;
   }
+  /**
+   * 12/28 穩鼓：[a, b) 內的拍 {t, n, strong, gain: 1, k: 0, steady: true}。純粹照時間排，不讀 cycle（一圈多長、哪一段都不影響）。
+   * strong＝和低鼓同時落下的那一拍；小節制（BAR_MODE）時間隔改 BAR_BEAT，strong＝最響一擊那一拍。聲音、畫面、判定都從這裡拿，換成外部鼓檔時也只要對這個時鐘。
+   */
+  function steadyBeats(a, b, game) {
+    const K = (game && game.T) || T, div = Math.max(1, Math.round(K.STEADY_DIV) || 1), bar = !!(K.BAR_MODE && game && game.cycle && game.cycle.bar), per = bar ? K.BAR_BEAT : K.BASS_PERIOD / div;
+    const an = game && game.cycle && Number.isFinite(game.cycle.t0) ? game.cycle.t0 : 0, out = [];
+    if (!(b > a) || !(per > 0) || !Number.isFinite(a) || !Number.isFinite(b)) return out;
+    for (let n = Math.ceil((a - an) / per - 1e-9), i = 0; i < WIN_CAP; n++, i++) {
+      const t = an + n * per;
+      if (t >= b) break;
+      out.push({ t, n, k: 0, gain: 1, steady: true, strong: bar ? barInfo(t, game).beat === 1 : ((n % div) + div) % div === 0 });
+    }
+    return out;
+  }
+  /**
+   * 1/1 小節制：時間 t 在一圈裡的哪裡。沒開 BAR_MODE 回 null。畫面要傳「玩家聽到的時間」（扣掉輸出延遲），剛換圈時會正確落在上一圈的最後一拍。
+   * {beat 現在第幾拍（1 起算）, len 這一圈幾拍, hit 最響一擊在第幾拍（固定 1）, left 還有幾拍到下一次最響一擊, frac 這一拍走了多少 0～1,
+   *  start 這一圈開始、next 下一次最響一擊（音訊秒）, period 一拍幾秒}。下一圈之後的長度還沒決定，先當和這一圈一樣。
+   */
+  function barInfo(t, game) {
+    const K = (game && game.T) || T, c = game && game.cycle, B = c && c.bar;
+    if (!K.BAR_MODE || !B || !Number.isFinite(t)) return null;
+    const u = (t - c.t0) / K.BAR_BEAT, n = Math.floor(u + 1e-6);
+    let from = B.from, len = B.len;
+    if (n < from && B.prev) { from = B.prev.from; len = B.prev.len; }
+    from += Math.floor((n - from) / len) * len;
+    return { beat: n - from + 1, len, hit: 1, left: from + len - n, frac: Math.max(0, Math.min(1, u - n)),
+      start: c.t0 + from * K.BAR_BEAT, next: c.t0 + (from + len) * K.BAR_BEAT, period: K.BAR_BEAT };
+  }
+  /** 蓋得住腳步的拍：STEADY_MODE 開著時只有穩鼓，否則是音量 ≥ MASK_GAIN 的所有拍（照舊）。 */
+  function maskBeats(a, b, game) {
+    const K = (game && game.T) || T;
+    return K.STEADY_MODE ? steadyBeats(a, b, game) : beatsBetween(a, b, game, { minGain: K.MASK_GAIN });
+  }
   /** 時間 t 的腳步是否被鼓聲蓋過：±STEP_WIN 秒內有音量 ≥ MASK_GAIN 的拍點。 */
   function stepMasked(t, game, win) {
     const K = (game && game.T) || T;
     const w = win == null ? K.STEP_WIN : win;   // 蹲走時傳 CROUCH_STEP_WIN
-    return beatsBetween(t - w - 1e-9, t + w + 1e-9, game, { minGain: K.MASK_GAIN }).length > 0;
+    return maskBeats(t - w - 1e-9, t + w + 1e-9, game).length > 0;
   }
   /**
    * 腳步跟著鼓走（審議 A 席：腳步掩護方向要對）。上一步在 lastT，下一步落在哪：
@@ -669,14 +752,14 @@
   function nextStepAt(lastT, game) {
     const K = (game && game.T) || T;
     const lo = lastT + K.STEP_GAP * K.STEP_GAP_MIN, hi = lastT + K.STEP_GAP * K.STEP_GAP_MAX;
-    const bs = beatsBetween(lo, hi + K.STEP_WIN, game, { minGain: K.MASK_GAIN });
+    const bs = maskBeats(lo, hi + K.STEP_WIN, game);
     return bs.length ? { t: bs[0].t, beatT: bs[0].t } : { t: hi, beatT: null };
   }
   /** 時間 t 附近（±STEP_WIN）最近的可聽拍時間，沒有 = null（起步那一步的 beatT）。 */
   function nearestMaskBeat(t, game, win) {
     const K = (game && game.T) || T;
     const w = win == null ? K.STEP_WIN : win;
-    const bs = beatsBetween(t - w - 1e-9, t + w + 1e-9, game, { minGain: K.MASK_GAIN });
+    const bs = maskBeats(t - w - 1e-9, t + w + 1e-9, game);
     if (!bs.length) return null;
     let best = bs[0];
     for (const b of bs) if (Math.abs(b.t - t) < Math.abs(best.t - t)) best = b;
@@ -695,7 +778,7 @@
   function stepOffOf(t, game) {
     const K = (game && game.T) || T, w = STEP_OFF_MAX + 0.25;
     let off = null;
-    for (const b of loudestBeats(beatsBetween(t - w, t + w, game, { minGain: K.MASK_GAIN }))) if (off == null || Math.abs(t - b.t) < Math.abs(off)) off = t - b.t;
+    for (const b of loudestBeats(maskBeats(t - w, t + w, game))) if (off == null || Math.abs(t - b.t) < Math.abs(off)) off = t - b.t;
     return off != null && Math.abs(off) <= STEP_OFF_MAX ? off : null;
   }
   /**
@@ -1161,10 +1244,16 @@
     //     g.labBeat({cycle, dist, clearTaps}) 切：cycle 'fixed' 固定 CYCLE／'dynamic' 照新節奏、最近衛兵距離換成假的 dist（公尺）。追殺用 labDriveHunt(true)。空白鍵每按一下記離拍毫秒；g.beatInfo 每幀給畫面
     //     （欄位見 docs/process/rule-events.md「試驗場資料」）。
     //   ?lab=walk 另有 g.labWalkMode('glide'|'hop'|'stride'|'manual')：同一條街、同一名衛兵切四種走法（走法對照，缺 2），切了從起點重來。
-    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2, gate: -1, beat: 2 };
+    //   ?lab=illu（12/28 無限錯覺試驗場）：場景同 walk（一名衛兵在路中間來回，南側拱廊的影子就在起點旁）、走法與判定照整關（畫面層給）、出口擋住。
+    //     g.labIllu({steady, push, div, guard, bar, ret, hold, alert}) 即時切：bar 小節制、ret 最響一擊時加速那組回到穩鼓速度、hold 固定一圈幾拍（16｜8｜4｜null 照衛兵）、alert 起疑幾拍（8｜4）；steady 腳步只認穩鼓；push 'dist'｜'stir' 加速跟什麼走；div 穩鼓幾分之一；guard 衛兵在不在。g.illuInfo 每幀給畫面。
+    const LABS = { belly: 1, horse: 2, run: 2, crouch: 3, listen: 3, hunt: 2, check: 2, walk: 2, drive: 2, backstab: 2, beatkey: 2, gate: -1, beat: 2, illu: 2 };
     const lab = LABS[opts.lab] ? opts.lab : null;
+    const paceLab = lab === 'beat' || lab === 'illu';   // 節奏照整關新版跑的試驗場
+    const ILAB = lab === 'illu' ? { guard: oT.PACE_BY !== 'stir', n: 0, ok: 0, recent: [] } : null;   // 跟動靜的組合從沒有衛兵開始：先聽自己的動靜，不會走兩步就被追
     const BLAB = lab === 'beat' ? { cycle: 'dynamic', dist: 20, taps: [] } : null;
     // 12/14 新節奏的狀態：tier 現在哪一階、why 白話原因、sT 平滑後的一圈目標秒數、sv 平滑後的 DRIVE（null＝還沒開始，用段的算法起頭）
+    const baseM = K.RISSET_M;
+    if (K.BAR_MODE) { K.STEADY_MODE = true; if (K.BAR_RETURN) { K.BAR_ACCEL = accelBeats(K.BAR_ACCEL); K.RISSET_M = returnM(K); } } else K.BAR_RETURN = false;   // 小節制：腳步只認穩鼓
     const paceOn = () => K.PACE_MODE !== 'old';
     const PACE = { tier: 'low', why: '', sT: K.CYCLE_FAR, sv: null, lastT: null };
     const horseLab = lab === 'belly' || lab === 'horse';
@@ -1173,8 +1262,8 @@
     if (lab === 'walk' && oT.STEP_MODE == null) K.STEP_MODE = 'stride';
     if (lab === 'beatkey' && oT.HOP_MODE == null) K.HOP_MODE = true;
     if (lab === 'gate' && oT.GATE_MODE == null) K.GATE_MODE = 'hits';   // 12/2 ?lab=beatkey：小衝預設開，跑的踩拍照 RUN_BIND_MODE（畫面層按 2 輪流切）
-    if (lab && lab !== 'beat' && oT.DYNAMIC == null) K.DYNAMIC = false;
-    if (lab && lab !== 'beat' && oT.PACE_MODE == null) K.PACE_MODE = 'old';   // 12/14 其他試驗場照舊（循環固定、DRIVE 照段）
+    if (lab && !paceLab && oT.DYNAMIC == null) K.DYNAMIC = false;
+    if (lab && !paceLab && oT.PACE_MODE == null) K.PACE_MODE = 'old';   // 12/14 其他試驗場照舊（循環固定、DRIVE 照段）
     // 搭配動作第 8 節：開關開著時，這一局的 STEP_R 換成 MOVES_STEP_R（g.T.STEP_R 就是實際半徑；直接給 opts.T.STEP_R 的以它為準）
     if (K.MOVES_MODE && oT.STEP_R == null) K.STEP_R = K.MOVES_STEP_R;
     // 加速錯覺第二步（新鼓聲每圈 6 拍）11/15 依設計第 13 節（2440c54）退回：每圈一律 RISSET_M 7（g.T.RISSET_M 仍是實際值，聲音從 state.T 讀）。
@@ -1202,6 +1291,7 @@
       hunt: { tx: 32.25, pz: 15 },          // 影子「廣場東南角」x 30.5～34、z 21～27：玩家在它南方 6 公尺，追兵再往南 6 公尺
       check: { tx: 32.25, pz: 19 },         // 同一塊影子南方 2 公尺，衛兵再往南 6 公尺、背對玩家
       walk: { px: 19, pz: 21, gx: 26, gz0: 19, gz1: 23 },   // 玩家往東走到廣場東牆，衛兵在路中間南北來回
+      illu: { px: 19, pz: 21, gx: 28, gz0: 19, gz1: 23 },   // 同 walk，衛兵再遠 2 公尺；南側拱廊的影子在起點南方 2 公尺
       backstab: { gx: 32.5, gz: 20, xMin: 18 },             // 衛兵站在東端面朝東；玩家在他正後方（太遠就停在廣場西緣）
       beatkey: { px: 19, pz: 20 },          // 廣場西端面朝東，衛兵全部放倒
     };
@@ -1229,6 +1319,7 @@
       phase: startZone === 0 ? 'intro' : 'play',
       zone: startZone,
       feet: { last: null, gap: null, len: null, n: 0, ok: 0, stumble: 0 },   // 12/21 左右腳（FEET_MODE）：上一腳、間隔、步長、步數、踩準數、踩錯腳幾次（試驗場面板讀）
+      stir: { v: 0, why: '', dv: 0 },   // 12/28 動靜（PACE_BY 'stir' 才會動）：0～1、最近一次為什麼變、變多少
       manual: { on: false, why: null, offAt: null },   // 12/15 走法看燈號（MANUAL_TRIGGER 'light'）：現在是否自己踩、原因、何時切回
       checkpoint: startZone,   // 12/15 地形甲：重來從這一區開始（只在沒被追時往前推；'zones' 模式永遠等於 zone）
       time: null,
@@ -1516,6 +1607,8 @@
       }
     }
     if (lab === 'walk') setupWalkLab();
+    function setupIlluLab() { setupWalkLab(); if (!ILAB.guard) setupDriveLab(); }
+    if (ILAB) setupIlluLab();
     /** ?lab=drive 的場景：第 2 區起點，衛兵全部放倒（只聽 DRIVE，不會被追殺）。 */
     function setupDriveLab() { for (const q of g.guards) { q.state = 'down'; q.active = false; } }
     if (lab === 'drive' || lab === 'beat') setupDriveLab();
@@ -1803,6 +1896,7 @@
       if (!g.panic.active) {
         g.panic.active = true; g.panic.start = t; g.panic.count = 0; g.panic.lastPress = null;
         g.bass.anchor = t + K.BASS_LEAD;
+        if (K.STEADY_MODE) { const b = steadyBeats(g.bass.anchor, g.bass.anchor + K.BASS_PERIOD + 1e-6, g)[0]; if (b) g.bass.anchor = b.t; }   // 穩鼓不重新起算：低鼓改成對齊它
         refreshBass(t); // 同一幀就換成新網格的下一拍
         emit('sfx', 'alert');
       }
@@ -1898,7 +1992,13 @@
       // 12/15 補救拍（mgs）：第一次被發現先不追——下一下低鼓（至少 REFLEX_LEAD 秒後）踩準就壓下騷動；這段時間追兵站著喊
       let reflexOpen = false;
       if (mgs() && !wasHunted && g.reflexLeft > 0 && K.MOVES_MODE && !(o2 && o2.noReflex)) {
-        const at = bassBeatNear(tNow + K.REFLEX_LEAD, g.bass.anchor, K.BASS_PERIOD, K.BASS_WIN).next;
+        let at = bassBeatNear(tNow + K.REFLEX_LEAD, g.bass.anchor, K.BASS_PERIOD, K.BASS_WIN).next;
+        // 1/1 只踩穩鼓時：低鼓 2.4 秒一下、穩鼓 0.75 秒一下，大圈常縮在兩下穩鼓中間，照著鼓踩反而失敗。挪到離那下低鼓最近的穩鼓（最多差半拍，等待平均不變），判定窗不變
+        if (K.STEADY_MODE) {
+          let near = null;
+          for (const b of steadyBeats(Math.max(tNow + K.REFLEX_LEAD, at - K.BASS_PERIOD), at + K.BASS_PERIOD, g)) if (near == null || Math.abs(b.t - at) < Math.abs(near - at)) near = b.t;
+          if (near != null) at = near;
+        }
         g.reflexLeft--; reflexOpen = true;
         g.reflex = { at, win: K.REFLEX_WIN, from: tNow, id: q ? q.id : null, reason: reason || null };
         g.huntStartUntil = Math.max(g.huntStartUntil || 0, at + K.REFLEX_WIN);
@@ -1993,6 +2093,7 @@
         beatTap: !!i.beatTap, beatTapAt: Number.isFinite(i.beatTapAt) ? i.beatTapAt : null, beatUp: !!i.beatUp, breathNow: !!i.breathNow,
         bellyHold: !!i.bellyHold,   // 12/24 基本操作引導還在教：腹中的格數、踩歪次數、保底倒數都先不算
         bellyOpen: !!i.bellyOpen,   // 12/20 教學 A：畫面的 Esc 略過，同伴立刻開門
+        lag: Number.isFinite(i.lag) ? Math.max(0, Math.min(0.5, i.lag)) : 0,   // 1/1 聲音晚幾秒才到耳朵：補救拍「沒按」要多等這麼久才算，藍牙耳機照著聽到的鼓踩才來得及
         foot: i.foot === 'L' || i.foot === 'R' ? i.foot : null, footAt: Number.isFinite(i.footAt) ? i.footAt : null   // 12/21 左右腳：這一幀按下的腳鍵與時間
       };
     }
@@ -2033,9 +2134,57 @@
       if (c.p >= 1 - 1e-12) { c.p = 0; c.index++; }
       c.start = t - c.p * c.T;
     }
+    function gateNear() {
+      const L = level.gate && level.gate.latch, pl = g.player || {};
+      return !!(g.phase === 'play' && isGate(g.zone) && L && !(g.gate && g.gate.open) && Math.hypot(pl.x - L.x, pl.z - L.z) <= K.LATCH_R * 2.5);
+    }
+    /**
+     * 1/1 換節奏玩法（整關、試驗場都能用，只給要改的欄位）：steady 腳步只認穩鼓、push 加速跟 'dist'｜'stir'、bar 小節制、ret 最響一擊時加速那組回到穩鼓速度。
+     * 不重來；一圈從現在的相位接下去。
+     */
+    g.setRhythm = function (o) {
+      o = o || {};
+      if (o.steady != null) K.STEADY_MODE = !!o.steady;
+      if ((o.push === 'dist' || o.push === 'stir') && o.push !== K.PACE_BY) { g.stir = { v: 0, why: '', dv: 0 }; K.PACE_BY = o.push; }
+      if (o.bar != null && !!o.bar !== !!K.BAR_MODE) { K.BAR_MODE = !!o.bar; g.cycle.bar = null; if (ILAB) ILAB.hold = null; }
+      if (o.ret != null) K.BAR_RETURN = !!o.ret;
+      if (o.accel != null) K.BAR_ACCEL = accelBeats(o.accel);
+      if (K.BAR_MODE) K.STEADY_MODE = true; else K.BAR_RETURN = false;
+      K.RISSET_M = K.BAR_RETURN ? returnM(K) : baseM;
+      return g;
+    };
+    /** 小節制：下一圈幾拍。只在換圈那一刻採用；走動看整圈（踩步之間會停一下，不能只看那一瞬間）。 */
+    function pickBar() {
+      const pl = g.player, B = g.cycle.bar;
+      if (ILAB && ILAB.hold) return ILAB.hold;
+      if (g.phase !== 'play') return K.BAR_FAR;
+      if (g.hunted) return K.BAR_HUNT;
+      if (g.panic.active || g.guards.some((q) => q.active && q.state !== 'patrol' && q.state !== 'down')) return K.BAR_ALERT;
+      if (gateNear()) return K.BAR_NEAR;   // 城門門閂前
+      if (pl.hidden || nearestGuardDist() >= K.BAR_NEAR_M) return K.BAR_FAR;
+      return (B && (B.moved || B.len <= K.BAR_NEAR)) ? K.BAR_NEAR : K.BAR_FAR;   // 整圈都不動：不變急
+    }
+    /** 小節制的時鐘：一圈＝整數拍，拍子的格線永遠從 c.t0 數，途中不伸縮。中途切進來時從現在的相位接，不會憑空多一次最響一擊。 */
+    function advanceBar(t) {
+      const c = g.cycle, at = (n) => c.t0 + n * K.BAR_BEAT;
+      if (!c.bar) {
+        const len = pickBar(), n = Math.floor((t - c.t0) / K.BAR_BEAT + 1e-6);
+        c.bar = { from: n - (clockT == null ? 0 : Math.max(1, Math.min(len - 1, Math.round(c.p * len)))), len, prev: null, moved: false };
+      }
+      if (g.player.moving) c.bar.moved = true;
+      while (t >= at(c.bar.from + c.bar.len) - 1e-9) {
+        const B = c.bar;
+        c.bar = { from: B.from + B.len, len: pickBar(), prev: { from: B.from, len: B.len }, moved: false };
+        c.index++;
+      }
+      clockT = t; c.fake = false; c.nextFake = false;
+      c.T = c.targetT = c.bar.len * K.BAR_BEAT; c.start = at(c.bar.from);
+      c.p = Math.max(0, Math.min(1 - 1e-9, (t - c.start) / c.T)); PACE.sT = c.T;
+    }
     /** 照實際經過的音訊時間推進相位：每段 ≤ MAX_DT，T 每秒最多變 CYCLE_RATE，p += h ÷ T。 */
     function advanceClock(t) {
       const c = g.cycle;
+      if (K.BAR_MODE) { advanceBar(t); return; }
       if (clockT == null) { snapClock(t); clockT = t; return; }
       let el = t - clockT;
       c.targetT = cycleTarget();
@@ -2078,6 +2227,12 @@
       }
       c.desync = c.p > K.DESYNC_P;
       c.anchor = { t, p: c.p, T: c.T, index: c.index, start: c.start };
+      c.accel = null;
+      if (accelOn(K)) {   // 加速那組自己的時鐘：只看時間，平常、起疑、被追都不變、不重來
+        const AT = K.BAR_ACCEL * K.BAR_BEAT, u = (t - c.t0) / AT, i = Math.floor(u + 1e-9);
+        c.accel = { t, p: Math.max(0, u - i), T: AT, index: i, start: c.t0 + i * AT, t0: c.t0 };
+      }
+      g.barInfo = barInfo(t, g);   // 小節制：規則時間的第幾拍（沒開＝null）；畫面要用聽到的時間再問一次 RissetRules.barInfo
       g.danger = dangerOf(g);
       g.fire = fireBrightness(g);
       refreshAid();
@@ -2134,7 +2289,7 @@
           else if (brNow && !reflexPrev.breath) press = inp.beatTap && inp.beatTapAt != null ? Math.min(inp.beatTapAt - offS, t) : actT;
           if (press != null && press < R0.at - R0.win - 0.5) press = null;   // 剛被發現時的慌亂按鍵不算
           if (press != null && Math.abs(press - R0.at) <= R0.win + 1e-9) reflexOk(t, press - R0.at);
-          else if (press != null || t > R0.at + R0.win + 1e-9) reflexMiss(t, press == null ? null : press - R0.at);
+          else if (press != null || t > R0.at + R0.win + inp.lag + 1e-9) reflexMiss(t, press == null ? null : press - R0.at);
         }
         reflexPrev = { dir: dirNow, breath: brNow };
       }
@@ -3062,6 +3217,7 @@
       g.phase = 'play'; g.retries++;
       g.manual = { on: false, why: null, offAt: null };
       g.feet = { last: null, gap: null, len: null, n: 0, ok: 0, stumble: 0 };
+      g.stir = { v: 0, why: '', dv: 0 };
       g.reflex = null; g.reflexLeft = K.REFLEX_MAX; g.huntPhase = null; g.huntCount = null;
       latchNoiseAt = -1e9; latchLockAt = -1e9;
       resetRunState();
@@ -3070,6 +3226,7 @@
       if (lab === 'hunt') setupHuntLab();
       if (lab === 'check') setupCheckLab();
       if (lab === 'walk') setupWalkLab();
+      if (ILAB) setupIlluLab();
       if (lab === 'drive' || lab === 'beat') setupDriveLab();
       if (lab === 'backstab') setupBackstabLab();
       if (lab === 'beatkey') setupBeatkeyLab();
@@ -3166,10 +3323,11 @@
       const hunted = DS.labHunt != null ? DS.labHunt : (play && !!g.hunted);
       const alert = play && !!g.panic.active;
       const dist = BLAB ? BLAB.dist : nearestGuardDist();
-      const L = level.gate && level.gate.latch;
-      const gateNow = play && isGate(g.zone) && L && !(g.gate && g.gate.open) && Math.hypot(pl.x - L.x, pl.z - L.z) <= K.LATCH_R * 2.5;
+      const gateNow = gateNear();
       let tier, why;
+      const byStir = K.PACE_BY === 'stir';
       if (hunted) { tier = 'top'; why = '追殺'; }
+      else if (byStir) { tier = 'stir'; why = '你的動靜 ' + Math.round(g.stir.v * 100) + '%'; }
       else if (alert) { tier = 'high'; why = '起疑'; }
       else if (gateNow) { tier = 'high'; why = '城門門閂前'; }
       else if (!play) { tier = 'low'; why = '還沒開始'; }
@@ -3181,21 +3339,24 @@
       if (tier === 'top' || alert) PACE.sT = c.T;
       else if (tier !== 'hold') {
         let goal = K.CYCLE_FAR;
-        if (tier === 'high') goal = K.PACE_CYCLE_HIGH;
+        if (tier === 'stir') goal = K.CYCLE_FAR + (K.STIR_CYCLE_MIN - K.CYCLE_FAR) * g.stir.v;
+        else if (tier === 'high') goal = K.PACE_CYCLE_HIGH;
         else if (tier === 'mid') {
           const f = Math.max(0, Math.min(1, (dist - K.DIST_NEAR) / (K.DIST_FAR - K.DIST_NEAR)));
           goal = Math.max(K.PACE_CYCLE_MID_MIN, (K.CYCLE_NEAR + (K.CYCLE_FAR - K.CYCLE_NEAR) * f) * (BLAB ? 1 : zoneMul(tierOf(g.zone), K)));
         }
-        PACE.sT += Math.max(-K.PACE_CYCLE_FAST * dt, Math.min(K.PACE_CYCLE_SLOW * dt, goal - PACE.sT));
+        const cf = tier === 'stir' ? K.STIR_FAST : K.PACE_CYCLE_FAST, cs = tier === 'stir' ? K.STIR_SLOW : K.PACE_CYCLE_SLOW;
+        PACE.sT += Math.max(-cf * dt, Math.min(cs * dt, goal - PACE.sT));
       }
       // DRIVE：中階不超過這一段的「止」（段只定上限）
       if (K.DRIVE_MODE) {
         if (PACE.sv == null) PACE.sv = Number.isFinite(g.drive) ? g.drive : K.DRIVE_MIN;
+        const slow = accelOn(K), hi = slow ? K.BAR_DRIVE_TOP : K.DRIVE_MAX, sc = slow ? (hi - K.DRIVE_MIN) / (K.DRIVE_MAX - K.DRIVE_MIN) : 1;   // 加速拉長：急迫感設上限，升降照比例放慢
         if (tier !== 'hold') {
-          let goal = K.PACE_DRIVE[tier];
+          let goal = tier === 'stir' ? K.DRIVE_MIN + (hi - K.DRIVE_MIN) * g.stir.v : Math.min(hi, K.PACE_DRIVE[tier]);
           if (tier === 'mid') { const sg = K.DRIVE_SEGS[Math.max(0, Math.min(K.DRIVE_SEGS.length - 1, driveSegNow() | 0))]; goal = Math.min(goal, Math.max(K.DRIVE_MIN, sg[1])); }
-          const up = tier === 'top' ? K.PACE_DRIVE_HUNT_UP : K.PACE_DRIVE_UP;
-          PACE.sv = Math.max(K.DRIVE_MIN, Math.min(K.DRIVE_MAX, PACE.sv + Math.max(-K.PACE_DRIVE_DOWN * dt, Math.min(up * dt, goal - PACE.sv))));
+          const up = tier === 'top' ? (slow ? K.BAR_DRIVE_UP : K.PACE_DRIVE_HUNT_UP) : tier === 'stir' ? K.STIR_DRIVE_UP * sc : K.PACE_DRIVE_UP, down = tier === 'stir' ? K.STIR_DRIVE_DOWN * sc : K.PACE_DRIVE_DOWN;
+          PACE.sv = Math.max(K.DRIVE_MIN, Math.min(hi, PACE.sv + Math.max(-down * dt, Math.min(up * dt, goal - PACE.sv))));
         }
       }
       g.pace = paceOn() ? { tier, why, cycleGoal: PACE.sT, drive: PACE.sv, high: !!((PACE.sv != null && PACE.sv >= 0.7) || c.T < 5) } : null;
@@ -3228,9 +3389,48 @@
         taps: B.taps.slice(), stats: { n: B.taps.length, ok, meanAbsMs: mean }
       };
     }
+    /**
+     * 12/28 動靜（PACE_BY 'stir'）：讀這一幀規則丟出的事件加減，再照躲影子、屏息、跑每秒加減。不動也沒躲＝停在原值。
+     * 最響一擊的掩護窗裡踩歪不算（衛兵本來就聽不到）；被追＝釘在 1，甩掉後要自己壓下來。
+     */
+    function updateStir(t, dt, evs) {
+      const S = g.stir, pl = g.player;
+      if (K.PACE_BY !== 'stir' || g.phase !== 'play' || !pl) return;
+      if (g.hunted) { S.v = 1; S.why = '被追'; S.dv = 0; return; }
+      let d = 0, why = null;
+      const add = (v, w) => { d += v; why = w; };
+      for (const e of evs) {
+        if (e.type !== 'sfx') continue;
+        if (e.a === 'step_masked') add(-K.STIR_HIT, '踩準');
+        else if (e.a === 'step_loud' && !g.cycle.blind) add(e.mash ? K.STIR_MASH : K.STIR_MISS, e.mash ? '亂按' : '踩歪');
+        else if (e.a === 'dash') add(K.STIR_DASH, '衝刺');
+      }
+      if (pl.running) add(K.STIR_RUN * dt, '跑');
+      if (pl.hidden) add(-K.STIR_HIDE * dt, '躲進影子');
+      if (pl.breathing) add(-K.STIR_BREATH * dt, '屏息');
+      if (!why) return;
+      S.v = Math.max(0, Math.min(1, S.v + d)); S.why = why; S.dv = d;
+    }
+    function updateIllu(evs) {
+      for (const e of evs) if (e.type === 'sfx' && (e.a === 'step_masked' || e.a === 'step_loud')) {
+        const ok = e.a === 'step_masked';
+        ILAB.n++; if (ok) ILAB.ok++;
+        ILAB.recent.push(ok); if (ILAB.recent.length > 10) ILAB.recent.shift();
+      }
+      g.illuInfo = { steady: !!K.STEADY_MODE, push: K.PACE_BY, div: K.STEADY_DIV, period: K.BAR_MODE ? K.BAR_BEAT : K.BASS_PERIOD / K.STEADY_DIV, guard: ILAB.guard, bar: !!K.BAR_MODE, ret: !!K.BAR_RETURN, accel: accelOn(K) ? K.BAR_ACCEL : 0, nextLen: K.BAR_MODE ? pickBar() : null, hold: ILAB.hold || null, alertLen: K.BAR_ALERT, stir: g.stir.v, why: g.stir.why,
+        T: g.cycle.T, drive: g.drive, dist: nearestGuardDist(), n: ILAB.n, ok: ILAB.ok, recent: ILAB.recent.slice() };
+    }
     const stepRules = g.step;
+    let stirT = null;
     g.step = function (t, input) {
+      const n0 = g.out.length;
       stepRules(t, input);
+      if (K.PACE_BY === 'stir' || ILAB) {
+        const evs = g.out.slice(n0), dt = stirT == null ? 0 : Math.max(0, Math.min(K.MAX_DT, t - stirT));
+        updateStir(t, dt, evs);
+        if (ILAB) updateIllu(evs);
+      }
+      stirT = t;
       if (BLAB) updateBeatLab(t, input);
       if (paceOn()) updatePace(t);
       updateDrive();
@@ -3245,6 +3445,24 @@
         if (['fixed', 'dynamic'].includes(o.cycle)) BLAB.cycle = o.cycle;
         if (Number.isFinite(o.dist)) BLAB.dist = Math.max(0, Math.min(40, +o.dist));
         if (o.clearTaps) BLAB.taps.length = 0;
+        return g;
+      };
+    }
+    if (ILAB) {
+      g.illuInfo = null;
+      /** 切無限錯覺試驗場的開關（只給要改的欄位）；節奏從現在的值慢慢滑過去，不重來。踩準統計歸零。 */
+      g.labIllu = function (o) {
+        o = o || {};
+        let guard = o.guard;
+        if ((o.push === 'dist' || o.push === 'stir') && o.push !== K.PACE_BY && guard == null) guard = o.push === 'dist';   // 換來源時衛兵跟著來或走開
+        if ([3, 4, 5].includes(o.div)) K.STEADY_DIV = o.div;
+        g.setRhythm(o);
+        if (o.hold !== undefined) ILAB.hold = [K.BAR_FAR, K.BAR_NEAR, K.BAR_HUNT].includes(o.hold) ? o.hold : null;   // 固定一圈幾拍，null＝照衛兵
+        if ([4, 8].includes(o.alert)) K.BAR_ALERT = o.alert;
+        const swap = guard != null && !!guard !== ILAB.guard;
+        if (swap) ILAB.guard = !!guard;
+        if ((swap && g.phase === 'play') || g.phase === 'fail') g.retry();   // 衛兵有變、或已經被抓：從起點重來
+        ILAB.n = 0; ILAB.ok = 0; ILAB.recent = [];
         return g;
       };
     }
@@ -3277,7 +3495,7 @@
     createLevel, buildLevel, resolveLevel, validateLevel, horseShadowFor,
     phaseAt, cycleIndex, inBlind, blindLen, radiusAt, bassBeatNear,
     zoneMul, zoneTier, isGateZone, driveFor, cycleTargetFor, layerBeats, layerCount, beatPhases, layerGain, beatsBetween, alertBlindAt, fireBrightness, dangerOf, blindWindows, coverWindows: blindWindows,
-    stepMasked, nextStepAt, nearestMaskBeat, loudestBeats, stepOffOf, visualAidFor, failLinesFor, failLineFor, failKindOf, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
+    steadyBeats, barInfo, maskBeats, stepMasked, nextStepAt, nearestMaskBeat, loudestBeats, stepOffOf, visualAidFor, failLinesFor, failLineFor, failKindOf, hintLevelFor, FAIL_LINES, failHowFor, failHowLineFor, failHowLevelFor, FAIL_HOW_LADDER, inputOffsetSec,
     forward, yawTo, angDiff, inRect, mulberry32, inBackArc, backAngle, freezeFor, backEarMul, beatGrid, tapJudge
   };
 });
