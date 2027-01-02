@@ -38,8 +38,9 @@ button[aria-pressed=true]{background:var(--cream);color:#120804;border-color:var
 button:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
 #snd{min-height:56px;padding:6px 20px;font-weight:700;background:#b9542a;border-color:#b9542a;color:#fff}
 #snd[aria-pressed=true]{background:var(--cream);color:#120804}
-#hold,#act{min-height:56px;padding:6px 20px;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}
-#act{min-width:150px;background:var(--cream);color:#120804;border-color:var(--cream)}
+#hold,#act,#act2,#act3{min-height:56px;padding:6px 20px;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}
+#acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}#acts:has(button:not([hidden])){padding:0 16px 12px}
+#act{min-width:130px;background:var(--cream);color:#120804;border-color:var(--cream)}
 dl{margin:0;display:grid;gap:0}
 dl div{border-top:1px solid var(--line);padding:10px 0}
 dt{font-weight:700}dd{margin:2px 0 0;color:var(--dim)}dd b{color:var(--ink)}
@@ -56,13 +57,13 @@ ul{margin:6px 0;padding-left:1.2em}li{margin:4px 0}
   <div class="view"><canvas id="c"></canvas><div id="wait">載入 3D 畫面…</div><div id="band"></div><div id="ring"></div>
     <div id="beat"><i></i><i></i><i></i><i></i></div><div id="cells" hidden></div><div id="key">E</div></div>
   <div id="say" aria-live="polite"></div>
+  <div id="acts"><button id="act" hidden>E 抓住／放下</button><button id="act2" hidden>R 拖進暗處</button><button id="act3" hidden>Q 逼問</button></div>
 </div>
 <fieldset id="fM"><legend>看哪一個</legend></fieldset>
 <fieldset id="fV"><legend>做法</legend></fieldset>
 <fieldset><legend>聲音和操作</legend>
   <button id="snd" aria-pressed="false">開聲音（示意）</button>
   <button id="hold" hidden>按住＝屏息</button>
-  <button id="act" hidden>按這裡＝E</button>
   <button id="slow" aria-pressed="false">慢動作</button>
 </fieldset>
 <fieldset id="fH"><legend>雙手的粗細</legend></fieldset>
@@ -78,7 +79,7 @@ ul{margin:6px 0;padding-left:1.2em}li{margin:4px 0}
 <div><dt>K1 補上反應</dt><dd>長度和操作都不變，只補衛兵的反應和你的手。<b>代價</b> 最省工，但還是一下就結束，不像「進入一段動畫」。</dd></div>
 <div><dt>K2 兩拍・第一人稱</dt><dd>鎖住 1.5 秒，鏡頭被帶著走，最像黑魂。<b>代價</b> 貼這麼近，方塊做的衛兵和手會露出粗糙；鎖住的 1.5 秒比最響一擊的掩護 0.6 秒長，規則要決定這段算不算安全。</dd></div>
 <div><dt>K3 兩拍・瓶畫帶</dt><dd>同樣兩拍，但中間用一條側面的畫演，一拍一格。<b>代價</b> 有一瞬間離開第一人稱；每次都演會膩，第三次起要縮成一拍。規則的問題同 K2。</dd></div>
-<div><dt>P1 自己按：兩拍都要踩</dt><dd>把第 2 拍也變成玩法：最響的那一下按 E 抓住，下一下鼓再按一次放下。踩準就安靜，沒踩準他會倒地出聲，但人還是放倒了。這一版可以自己按。<b>代價</b> 背刺本來就是新手容易卡的地方，多一下要踩的拍；所以失手只出聲、不算失敗。</dd></div>
+<div><dt>P2 自己按：第 2 拍選收尾</dt><dd>參考潛龍諜影的近身格鬥：「抓住」和「收尾」分成兩步。最響的那一下按 E 抓住，下一下鼓再按一次選收尾。<b>E 放下</b> 出刀、安靜放下，最快。<b>R 拖進暗處</b> 多 1 拍，巡邏的人看不到他。<b>Q 逼問</b> 多 2 拍，問出附近兩個衛兵的位置。沒踩準或沒按，他會掙扎出聲，但人還是放倒了。<b>和原本兩拍不同的地方</b> 要能逼問，第 1 拍就不能先出刀，所以這一版第 1 拍只抓住、把刀架上，出刀移到收尾那一拍。<b>代價</b> 背刺是新手容易卡的地方，多一下要踩的拍，還多三個選擇要教。</dd></div>
 <div><dt>K2 和 K3 怎麼選</dt><dd>兩個的動作和拍子一樣，差在用第一人稱還是側面看。這和整體美術方向綁在一起，等美術方向定了再選。現在先決定的是：要不要做成兩拍、鎖住演完。</dd></div>
 </dl>
 

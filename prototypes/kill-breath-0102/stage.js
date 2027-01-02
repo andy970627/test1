@@ -2,14 +2,14 @@
 {
   const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const BEAT = .75, BAR = 4 * BEAT;
-  const KV = { k0: '現在', k1: 'K1 補上反應', k2: 'K2 兩拍・第一人稱', k3: 'K3 兩拍・瓶畫帶', k4: 'P1 自己按：兩拍都要踩' };
+  const KV = { k0: '現在', k1: 'K1 補上反應', k2: 'K2 兩拍・第一人稱', k3: 'K3 兩拍・瓶畫帶', k4: 'P2 自己按：第 2 拍選收尾' };
   const BV = { b0: '現在', b1: 'B1 摀口收邊', b2: 'B2 再加聽線', b3: 'B3 再加褪色', b4: 'B4 真的變慢' };
   const SAY = {
     k0: ['現在的背刺（不到 1 秒）', '左手搭肩、右手出刀，衛兵像木板一樣往旁邊倒，鏡頭往側面移一下。他沒有任何反應，聲音只有一下悶擊和倒地。'],
     k1: ['K1 補上反應（長度不變，不鎖鏡頭）', '左手摀住他的嘴，刀從肩上往下刺。他頭往後仰、掙一下、腿軟下去，長矛順著你的手臂滑下來。倒下後從米白變成黑影。'],
     k2: ['K2 兩拍背刺・第一人稱（1.5 秒）', '第 1 拍（最響一擊）抓住、出刀。半拍撐住他。第 2 拍跟著鼓把他放到腳邊，鏡頭低頭看一眼再抬起來。每個聲音都落在鼓點上。'],
     k3: ['K3 兩拍背刺・瓶畫帶（1.5 秒）', '出手的瞬間，畫面中間橫著展開一條瓶畫：第 1 拍是出手的側面，第 2 拍換成放倒的側面，一拍一格。結束後收起來，回到第一人稱。'],
-    k4: ['P1 自己按：兩拍都要踩', '最響的那一下（右上角大菱形亮）按 E 抓住，下一下鼓再按一次 E 放下。踩準就安靜；沒踩準，他會倒地出聲。用鍵盤的 E，或按下面的大按鈕。開聲音比較好抓拍子。'],
+    k4: ['P2 自己按：第 2 拍選收尾', '最響的那一下（右上角大菱形亮）按 E 抓住、刀架上。下一下鼓再按一次選收尾：E 出刀放下、R 拖進暗處（多 1 拍）、Q 逼問（多 2 拍，問出附近衛兵的位置）。沒踩準，他會掙扎出聲。手機按下面三顆大按鈕。按鍵只是示意。'],
     b0: ['現在的屏息', '鏡頭低一點點、左下角六格。聲音是鼓退後、衛兵往前。畫面上看不出「我正在憋氣」。'],
     b1: ['B1 摀口、收邊', '左手抬起來摀住口鼻，刀壓低。畫面四周像瓶口一樣收成一圈，每過一秒縮一格，快沒氣時變紅。周圍的火聲、風聲退掉，鼓變成悶在胸口裡的聲音，拍子照舊。'],
     b2: ['B2 再加聽線', 'B1 之外，憋氣時衛兵每踩一步，腳下畫一圈米白的線，隔著牆也看得到。放開就消失。'],
@@ -32,41 +32,49 @@
     group('fV', st.mode === 'hand' ? [] : Object.entries(st.mode === 'kill' ? KV : BV), st.mode === 'kill' ? st.kv : st.bv, k => { if (st.mode === 'kill') st.kv = k; else st.bv = k; reset(); }); $('fV').hidden = st.mode === 'hand';
     group('fH', [['stout', 'H3 粗壯・黑色（新）'], ['stoutClay', 'H4 粗壯・陶土色（新）'], ['slim', 'H2 細長（昨天的）'], ['box', 'H1 現在的方塊手']], st.hand, k => st.hand = k);
     $('slow').setAttribute('aria-pressed', st.slow); $('lit').setAttribute('aria-pressed', st.lit); $('snd').setAttribute('aria-pressed', st.snd); $('snd').textContent = st.snd ? '聲音：開（示意）' : '開聲音（示意）';
-    $('hold').hidden = st.mode !== 'breath'; $('cells').hidden = st.mode !== 'breath'; $('act').hidden = !(st.mode === 'kill' && st.kv === 'k4');
+    $('hold').hidden = st.mode !== 'breath'; $('cells').hidden = st.mode !== 'breath'; for (const id of ['act', 'act2', 'act3']) $(id).hidden = !(st.mode === 'kill' && st.kv === 'k4');
     const s = st.mode === 'hand' ? HSAY[st.hand] : SAY[st.mode === 'kill' ? st.kv : st.bv], e = $('say'); e.textContent = ''; const b = document.createElement('b'); b.textContent = s[0]; e.append(b, document.createElement('br'), s[1]);
   }
-  function reset() { k4.s = 'idle'; k4.res = ''; flags = {}; holdT = 0; st.hold = false; st.manual = false; clock = Math.ceil(clock / (2 * BAR)) * 2 * BAR + BAR * .5; lastBeat = Math.floor(clock / BEAT); }
+  function reset() { k4.s = 'idle'; k4.res = ''; k4.off = 0; k4.askT = -9; flags = {}; holdT = 0; st.hold = false; st.manual = false; clock = Math.ceil(clock / (2 * BAR)) * 2 * BAR + BAR * .5; lastBeat = Math.floor(clock / BEAT); }
   $('slow').onclick = () => { st.slow = !st.slow; ui(); }; $('lit').onclick = () => { st.lit = !st.lit; ui(); };
   $('snd').onclick = () => { st.snd = Snd.toggle(); ui(); };
   const hb = $('hold'), down = e => { e.preventDefault(); st.manual = true; st.hold = true; }, up = () => { if (st.manual) st.hold = false; };
   hb.addEventListener('pointerdown', down); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) hb.addEventListener(n, up);
   addEventListener('keydown', e => { if (e.code === 'Space' && st.mode === 'breath') { e.preventDefault(); st.manual = true; st.hold = true; } }); addEventListener('keyup', e => { if (e.code === 'Space') st.hold = false; });
 
-  // ---- P1：自己按的兩拍背刺。第 1 下對最響一擊（前 0.1 秒到後 0.6 秒），第 2 下對下一下鼓（前後 0.16 秒）----
-  const k4 = { s: 'idle', t1: 0, t2: 0, tgt: 0, res: '' }, K4_WIN = .16;
-  function act() {
-    if (st.mode !== 'kill' || st.kv !== 'k4') return; const t = clock;
+  // ---- P2：自己按的兩拍背刺。第 1 下對最響一擊（前 0.1 秒到後 0.6 秒）＝抓住、刀架上；第 2 下對下一下鼓（前後 0.16 秒）＝選收尾 ----
+  const k4 = { s: 'idle', t1: 0, t2: 0, tgt: 0, end: 0, res: '', loud: false, off: 0, askT: -9 }, K4_WIN = .16;
+  function fin(t, loud, res) { k4.s = 'fin'; k4.loud = loud; k4.t2 = t; k4.res = res; Snd.play('stab'); Snd.play(loud ? 'fall' : 'lower'); }
+  function act(kind) {
+    kind = kind || 'e'; if (st.mode !== 'kill' || st.kv !== 'k4') return; const t = clock;
     if (k4.s === 'idle') {
+      if (kind !== 'e') return;
       const late = ((t % BAR) + BAR) % BAR, early = BAR - late;                    // 離上一個、下一個最響一擊多遠
-      if (late <= .6 || early <= .1) { k4.s = 'hold'; k4.t1 = t; k4.tgt = Math.ceil((t + .45) / BEAT) * BEAT; k4.res = ''; flags = {}; Snd.play('grab'); Snd.play('stab'); }
+      if (late <= .6 || early <= .1) { k4.s = 'hold'; k4.t1 = t; k4.tgt = Math.ceil((t + .45) / BEAT) * BEAT; k4.res = ''; k4.off = 0; k4.askT = -9; flags = {}; Snd.play('grab'); }
       else { k4.s = 'fail'; k4.t1 = t; k4.res = (early < late ? '太早了' : '太晚了') + '：要等最響的那一下。他起疑了'; }
     } else if (k4.s === 'hold' && t - k4.t1 > .2) {
-      const d = t - k4.tgt; k4.t2 = t;
-      if (Math.abs(d) <= K4_WIN) { k4.s = 'clean'; k4.res = '踩準了：安靜放下'; Snd.play('lower'); }
-      else { k4.s = 'loud'; k4.res = (d < 0 ? '按太早' : '按太晚') + '：他倒地出聲，附近的衛兵會起疑'; Snd.play('fall'); }
+      const d = t - k4.tgt;
+      if (Math.abs(d) > K4_WIN) fin(t, true, (d < 0 ? '按太早' : '按太晚') + '：他掙扎出聲，附近的衛兵會起疑');
+      else if (kind === 'e') fin(t, false, '踩準了：出刀，安靜放下');
+      else { k4.s = kind; k4.t2 = t; k4.end = k4.tgt + BEAT * (kind === 'drag' ? 1 : 2); k4.res = kind === 'drag' ? '踩準了：拖進暗處（多 1 拍）' : '踩準了：逼問（多 2 拍）'; Snd.play('step', .5); }
     }
   }
   function k4Tick() {
-    const t = clock;
-    if (k4.s === 'hold' && t > k4.tgt + K4_WIN + .08) { k4.s = 'loud'; k4.t2 = t; k4.res = '沒有按：他倒地出聲，附近的衛兵會起疑'; Snd.play('fall'); }
-    if (k4.s === 'hold' && t - k4.t1 > .375 && !flags.slack) { flags.slack = 1; Snd.play('slack'); }
-    if (k4.s === 'fail') { const u = t - k4.t1; if (u > 1.6) { k4.s = 'idle'; k4.res = ''; } return { on: false, h: -1, turn: sm(u / .2) * (1 - sm((u - 1.1) / .4)) }; }
-    if (k4.s === 'hold') return { on: true, h: Math.min(t - k4.t1, .7) };
-    if (k4.s === 'clean' || k4.s === 'loud') { const u = t - k4.t2; if (u > 2.8) { k4.s = 'idle'; k4.res = ''; return { on: false, h: -1 }; } return { on: true, h: .75 + u * (k4.s === 'loud' ? 1.7 : 1) }; }
-    return { on: false, h: -1 };
+    const t = clock, idle = { on: false, h: -1 };
+    if (k4.s === 'hold' && t > k4.tgt + K4_WIN + .08) fin(t, true, '沒有按：他掙扎出聲，附近的衛兵會起疑');
+    if (k4.s === 'fail') { const u = t - k4.t1; if (u > 1.6) { k4.s = 'idle'; k4.res = ''; } return { ...idle, turn: sm(u / .2) * (1 - sm((u - 1.1) / .4)) }; }
+    if (k4.s === 'hold') { const h = Math.min(t - k4.t1, .3); return { on: true, h, hg: h, hd: h }; }
+    if (k4.s === 'drag' || k4.s === 'ask') {
+      if (t >= k4.end) { if (k4.s === 'drag') { k4.off = 1; fin(t, false, '放在暗處：巡邏的人看不到他'); } else { k4.askT = t; fin(t, false, '問到了：圈是附近兩個衛兵的位置'); } }
+      else { const u = (t - k4.t2) / Math.max(.01, k4.end - k4.t2), drag = k4.s === 'drag'; if (drag && u > .5 && !flags.st2) { flags.st2 = 1; Snd.play('step', .5); }
+        return { on: true, h: .3, hg: .3 + (drag ? 0 : .03 * Math.sin(t * 9)), hd: .3, off: drag ? sm(u) : 0 }; }
+    }
+    if (k4.s === 'fin') { const u = (t - k4.t2) * (k4.loud ? 1.7 : 1); if (t - k4.t2 > 2.8) { k4.s = 'idle'; k4.res = ''; k4.off = 0; return idle; }
+      return { on: true, h: .75 + u, hg: tr([[0, .3], [.12, .75], [.57, 1.2], [.9, 1.5]], u), hd: .3 + u * 1.6, off: k4.off }; }
+    return idle;
   }
-  $('act').addEventListener('pointerdown', e => { e.preventDefault(); act(); });
-  addEventListener('keydown', e => { if (e.code === 'KeyE' && !e.repeat) act(); });
+  for (const [id, kind] of [['act', 'e'], ['act2', 'drag'], ['act3', 'ask']]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); act(kind); });
+  addEventListener('keydown', e => { const kind = { KeyE: 'e', KeyR: 'drag', KeyQ: 'ask' }[e.code]; if (kind && !e.repeat) act(kind); });
 
   // ---- 場景 ----
   const C = { wall: 0xe2682a, cream: 0xe6dcc4, line: 0x120804 };
@@ -151,13 +159,13 @@
   function drawKill(dt) {
     const { cam, W, rigs } = three, w = W.kill, v = st.kv, bar = Math.floor(clock / BAR), inBar = clock - bar * BAR;
     const kt = v === 'k4' ? k4Tick() : null, on = kt ? kt.on : bar % 2 === 1, h = kt ? kt.h : on ? inBar : -1;   // 自動示範：奇數小節的最響一擊出手，偶數小節站回去；P1 由玩家按
-    const ks = v === 'k1' ? 1.58 : 1, hh = on ? h : -1, two = v === 'k2' || v === 'k3';
+    const ks = v === 'k1' ? 1.58 : 1, hh = on ? h : -1, off = kt && kt.off ? kt.off * 1.3 : 0, hd = kt && on ? kt.hd : h, two = v === 'k2' || v === 'k3';
     // 衛兵
     let gp; w.q.root.rotation.z = 0; w.q.root.rotation.y = 0; w.q.root.position.x = 0;
     if (v === 'k0') { gp = { ...STAND }; const f = on ? .3 * cl(h / .25) + .7 * sm((h - .5) / .35) : 0; w.q.pose(gp); w.q.root.rotation.z = f * 1.5; w.q.root.position.set(0, -f * .2, -1.15); }
-    else { const hq = v === 'k3' && on ? (h < .75 ? Math.min(h * 4, .5) : 1.1 + Math.min((h - .75) * 2, .3)) : hh * ks; gp = guardAt(hq); if (kt && kt.turn) gp = { ...STAND, headYaw: kt.turn * 1.25 }; w.q.pose(gp); w.q.root.position.z = gp.z == null ? -1.15 : gp.z; }
+    else { const hq = v === 'k3' && on ? (h < .75 ? Math.min(h * 4, .5) : 1.1 + Math.min((h - .75) * 2, .3)) : kt && on ? kt.hg : hh * ks; gp = guardAt(hq); if (kt && kt.turn) gp = { ...STAND, headYaw: kt.turn * 1.25 }; w.q.pose(gp); w.q.root.position.z = (gp.z == null ? -1.15 : gp.z) + off; }
     // 鏡頭
-    const c = camAt(v === 'k3' ? 'k2' : v, hh); cam.position.set(c.x, 1.6 + c.y, c.z); cam.rotation.set(-.1 + c.pitch, c.yaw, c.roll); cam.fov = c.fov; cam.updateProjectionMatrix();
+    const c = camAt(v === 'k3' ? 'k2' : v, hh); cam.position.set(c.x, 1.6 + c.y, c.z + off); cam.rotation.set(-.1 + c.pitch, c.yaw, c.roll); cam.fov = c.fov; cam.updateProjectionMatrix();
     three.scene.updateMatrixWorld(true);
     // 雙手
     const A = { mouth: toCam(w.q.head, -.13, -.03, -.17), neck: toCam(w.q.torso, .1, .87, .1), chest: toCam(w.q.torso, .3, .62, .14), back: toCam(w.q.torso, .06, .5, .18), shoulder: toCam(w.q.torso, -.24, .75, .12) };
@@ -165,18 +173,23 @@
     for (const r of Object.values(rigs)) r.g.visible = false; const rig = rigs[st.hand]; rig.g.visible = true; rig.light(st.lit);
     for (const k of ['L', 'R']) {
       const base = { roll: 0, wrist: 0, blade: 0, ...rdy[k] };
-      let q = on ? (h < dur + .01 ? handAt(T[k], h * ks, base, A) : { ...IDLE[k] }) : handAt([{ t: 1, ...base }], into, { roll: 0, wrist: 0, blade: 0, ...IDLE[k] }, A);
+      let q = on ? (hd < dur + .01 ? handAt(T[k], hd * ks, base, A) : { ...IDLE[k] }) : handAt([{ t: 1, ...base }], into, { roll: 0, wrist: 0, blade: 0, ...IDLE[k] }, A);
       if (!still && !on) q.p = [q.p[0], q.p[1] + Math.sin(clock * 1.7 + (k === 'L' ? .4 : 0)) * .003, q.p[2]];
       rig.set(k, q);
     }
     // 瓶畫帶
-    const open = v === 'k3' && on ? sm((h - .06) / .1) * (1 - sm((h - 1.34) / .12)) : 0; three.dim.material.opacity = open * .62;
+    const open = v === 'k3' && on ? sm((h - .06) / .1) * (1 - sm((h - 1.34) / .12)) : 0; three.dim.material.opacity = kt ? (kt.off || 0) * .66 : open * .62;
     if (open > 0) w.h.pose(h < .75 ? HERO.strike : HERO.lower), w.h.root.position.z = (h < .75 ? HERO.strike : HERO.lower).z;
     // 聲音：每一聲落在哪
     if (on && !kt) { const ev = v === 'k0' ? [[0, 'stab'], [.32, 'fall']] : v === 'k1' ? [[0, 'grab'], [.02, 'stab'], [.24, 'slack'], [.5, 'lower']] : [[0, 'grab'], [.02, 'stab'], [.375, 'slack'], [.75, 'lower']];
       for (const [t, n] of ev) if (h >= t && !flags[bar + n]) { flags[bar + n] = 1; Snd.play(n); } }
     $('key').hidden = false; $('key').className = on && h < .25 ? 'hit' : ''; $('key').textContent = on && h < dur ? (two ? (h < .75 ? '第 1 拍：抓住、出刀' : '第 2 拍：放下') : 'E') : 'E';
-    if (kt) { $('key').className = k4.s === 'hold' && h < .2 ? 'hit' : ''; $('key').textContent = k4.res || (k4.s === 'hold' ? '下一下鼓，再按一次 E' : '等最響的那一下，按 E'); }
+    if (kt) { $('key').className = k4.s === 'hold' && h < .2 ? 'hit' : ''; $('key').textContent = k4.res || (k4.s === 'hold' ? '下一下鼓：E 放下・R 拖走・Q 逼問' : '等最響的那一下，按 E'); }
+    // 逼問問到的位置：隔著牆也看得到的圈
+    if (!w.rings) w.rings = [[-4.4, -8], [-6.8, -10.5]].map(([x, z]) => { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: C.cream, transparent: true, depthTest: false, side: THREE.DoubleSide });
+      const r = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 40), mat); r.rotation.x = -Math.PI / 2; const m = new THREE.Mesh(new THREE.PlaneGeometry(.5, 1.75), mat); m.position.y = .9; r.renderOrder = m.renderOrder = 5; g.add(r, m); g.position.set(x, .03, z); g.userData = { r, mat }; w.G.add(g); return g; });
+    const rk = v !== 'k4' ? 0 : k4.s === 'ask' ? sm(((clock - k4.t2) / Math.max(.01, k4.end - k4.t2) - .3) / .2) : cl(k4.askT + 4 - clock);
+    w.rings.forEach((g, i) => { g.visible = rk > 0; g.userData.mat.opacity = rk * .7; g.userData.r.scale.setScalar(.8 + .25 * Math.sin(clock * 4 + i)); });
     render(open);
   }
   function render(open) {
@@ -247,6 +260,6 @@
   else try {
     build(); $('wait').remove(); let last = performance.now();
     const loop = t => { const dt = (t - last) / 1000; last = t; if (!document.hidden && !window.KB_FREEZE) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-    window.KB = { st, ui, act, k4, show(o, t) { window.KB_FREEZE = true; Object.assign(st, o); ui(); if (st.mode === 'hand') { clock = t; lastBeat = Math.floor(clock / BEAT); step(0); } else if (st.mode === 'kill') { clock = BAR + t; lastBeat = Math.floor(clock / BEAT); flags = {}; step(0); } else { st.manual = true; holdK = o.hold ? 1 : 0; holdT = o.holdT || 0; clock = t; lastBeat = Math.floor(clock / BEAT); step(0); step(0); } } };   // 自動截圖用
+    window.KB = { st, ui, act, k4, now: () => clock, show(o, t) { window.KB_FREEZE = true; Object.assign(st, o); ui(); if (st.mode === 'hand') { clock = t; lastBeat = Math.floor(clock / BEAT); step(0); } else if (st.mode === 'kill') { clock = BAR + t; lastBeat = Math.floor(clock / BEAT); flags = {}; step(0); } else { st.manual = true; holdK = o.hold ? 1 : 0; holdT = o.holdT || 0; clock = t; lastBeat = Math.floor(clock / BEAT); step(0); step(0); } } };   // 自動截圖用
   } catch (e) { const w = $('wait'); if (w) w.textContent = '這個瀏覽器開不了 3D 畫面。'; console.error(e); }
 }
