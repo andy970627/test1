@@ -92,6 +92,7 @@
 | `lab=…` | 試驗場：`belly`（腹中）、`horse`、`run`、`crouch`、`listen`、`hunt`、`check`、`walk`（配 `step=glide｜stride｜manual`）、`drive`、`flash`、`backstab`、`beatkey`、`gate`（12/08 城門三擊落閂，配 `map=final&art=3`）、`illu`（12/28 無限錯覺，配 `illu=1～4`，1/1 加 `illu=6` 小節制、`illu=7` 回到你的速度；整關也吃 `illu=`，不寫＝7）。12/14 起全部試驗場都配 `map=final&art=3`：`hunt`、`check`、`walk`、`backstab`、`beatkey` 在正式地圖搬到第 3 區神殿廣場（主角衛兵 g3b），舊地圖照舊 |
 | `gate=hits`／`gate=hold` | 城門玩法：`hits` 三擊落閂（整關都換）；`?lab=gate` 預設 hits，加 `gate=hold` 對照現行按住推（12/08） |
 | `hear=1～3` | 衛兵腳步聲加亮加大（1 小、2 中、3 大），遊戲中按 0～3 換檔；0 是 12/22 以前的聲音；沒帶＝中（使用者 12/23 選定，`feat-hear.js`） |
+| `snd=old` | 1/2 新聲音（真樂器、擬音、三種狀態的音樂）預設開；`snd=old` 全部照舊，遊戲中按 G 整包換新舊；`snd=drum,lyre` 只開列出來的。單項關：`lead=0` 鋪陳三下、`streak=0` 連續踩準獎勵、`music=0` 音樂、`foley=0` 腳步和衛兵、`gong=0` 餘韻；`perc=1` 音樂加小打擊。`pack=expo｜final｜safe｜low｜all` 預設不開（`feat-snd.js`） |
 | `shortdrum=1` | 鼓聲改成先錄短音再播（修玩約一分鐘後的畫面停頓），遊戲中按 G 切換新舊；沒帶＝舊做法，等使用者聽過再決定（12/23，`feat-shortdrum.js`） |
 | `read=1` | 提示字放大＋停久一點＋「正面容易被發現」小圖；單項用 `bigtext`、`hold`、`front`＝0 或 1 蓋過（例 `read=1&front=0`）。沒帶＝照舊（12/24，`feat-read.js`、`feat-front.js`） |
 | `startfar=1` | 第 2、6 區起點旁的衛兵提早折返，站著看字不會被抓；沒帶＝照舊，等使用者試過再決定（12/25，`feat-startfar.js`） |
