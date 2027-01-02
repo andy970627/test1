@@ -14,7 +14,10 @@ const SCENES = {
   calm: { dur: 30, lab: 'drive', steps: true }, long: { dur: 46, lab: 'drive' }, calmnostep: { dur: 30, lab: 'drive' },
   calmnomusic: { dur: 30, lab: 'drive', off: ['music'] }, huntnomusic: { dur: 26, lab: 'hunt', hunt: true, off: ['music'] },
   alert: { dur: 24, lab: 'drive', alert: true }, hunt: { dur: 26, lab: 'hunt', hunt: true },
-  win: { dur: 20, lab: 'drive', winAt: 3 },
+  win: { dur: 20, lab: 'drive', winAt: 3 }, winClose: { dur: 26, lab: 'drive', winAt: 3, closeAt: 11 }, winNoCard: { dur: 16, lab: 'drive', winAt: 3, noCard: true },
+  // 開場三張字卡（遊戲壓在木板後）：[秒, 做什麼, 名稱, 長度]；proSkip＝第三張放到一半按跳過
+  prologue: { dur: 28, final: true, plan: [[0, 'story', 'intro'], [.3, 'cue', 'cart'], [7.3, 'cue', 'cheer'], [14.3, 'cue', 'feast', 8.6], [22.3, 'story', null]] },
+  proSkip: { dur: 12, final: true, plan: [[0, 'story', 'intro'], [.3, 'cue', 'cart'], [2, 'cue', 'cheer'], [4, 'cue', 'feast', 8.6], [8, 'stop'], [8, 'story', null]] },
   stepLoud: { dur: 9, solo: 'stepLoud' }, runStep: { dur: 9, solo: 'runStep' }, stepMasked: { dur: 9, solo: 'stepMasked' }, step: { dur: 9, solo: 'step' },
   knock: { dur: 9, solo: 'companionKnock' }, pre: { dur: 9, solo: 'preBlind' }, lyre: { dur: 9, solo: 'lyre' }, guard: { dur: 9, solo: 'guardStep' },
 };
@@ -33,15 +36,17 @@ async function render(page, sc, isNew) {
       const r = await load(smp, man, new Set(Object.keys(ITEMS).filter(k => k !== 'perc' && !(sc.off || []).includes(k))), get, () => true); if (r.bad.length) throw new Error(r.bad.join());
     }
     const ctx = new OfflineAudioContext(2, SR * sc.dur, SR), t0 = .1;
-    const g = R.createLevel({ t0, lab: sc.lab || 'drive', T: { BAR_MODE: true, BAR_RETURN: true, STEADY_MODE: true } });
+    const g = R.createLevel({ t0, ...(sc.final ? { lab: null, level: R.resolveLevel(window.TroyLevelFinal) } : { lab: sc.lab || 'drive' }), T: { BAR_MODE: true, BAR_RETURN: true, STEADY_MODE: true } });
     if (g.phase === 'intro' && g.start) g.start();
     const au = A.createAudio(ctx, { T: g.T.CYCLE, t0, blind: R.blindLen ? R.blindLen() : undefined, autoStart: false, log: true }); au.setMaster(.8);
     const errs = []; let was = false, nextStep = 1, won = false, lastSolo = 0;
     const api = au.raw || au;
+    const todo = (sc.plan || []).slice();
     function frame(t) {
+      while (todo.length && todo[0][0] <= t + 1e-6) { const p = todo.shift(); if (p[1] === 'story') g.story = p[2]; else if (p[1] === 'stop') au.storyCueStop(.3); else au.storyCue(p[2], undefined, p[3] ? { dur: p[3] } : undefined); }
       if (sc.solo) { if (t - lastSolo >= 1 && t < sc.dur - 1) { lastSolo = t; if (sc.solo === 'lyre' || sc.solo === 'guardStep') au._test[sc.solo](t + .02); else if (sc.solo === 'preBlind') au.cue('preBlind'); else au.cue(sc.solo, { k: 1 }); } return; }
       if (sc.winAt && t > sc.winAt && !won) { won = true; g.phase = 'win'; au.cue('win', {}); }
-      if (sc.winAt && t > sc.winAt + 2.5) g.story = 'outro';
+      if (sc.winAt && t > sc.winAt + .03 && !sc.noCard) g.story = sc.closeAt && t > sc.closeAt ? null : 'outro';   // 遊戲裡過關的下一格就開結尾字卡
       if (!won) {
         g.step(t, sc.hunt ? { mx: Math.floor(t / 5) % 2 ? 1 : -1, run: true } : {});
         if (sc.hunt) for (const q of g.guards) { if (q.active === false) continue; const dx = q.x - g.player.x, dz = q.z - g.player.z, d = Math.hypot(dx, dz) || 1; if (d < 4) { q.x = g.player.x + dx / d * 4; q.z = g.player.z + dz / d * 4; } }
@@ -61,7 +66,7 @@ async function render(page, sc, isNew) {
     for (let i = 0; i < L.length; i++) { o[2 * i] = L[i]; o[2 * i + 1] = Q[i]; }
     const u = new Uint8Array(o.buffer); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
     const log = au.log || [], beats = log.filter(e => e.type === 'smp').map(e => [e.name, +e.t.toFixed(3)]), mus = log.filter(e => e.type === 'smpMusic'), B = R.barInfo(Math.min(sc.dur - 1, 20), g);
-    return { b64: btoa(s), errs: errs.slice(0, 2), n: errs.length, beats, mus, hunted: g.hunted, phase: g.phase, bar: B && [B.start, B.len, B.period] };
+    return { b64: btoa(s), errs: errs.slice(0, 2), n: errs.length, beats, mus, steady: log.filter(e => e.type === 'steady').map(e => +e.t.toFixed(3)), hunted: g.hunted, phase: g.phase, bar: B && [B.start, B.len, B.period] };
   }, { sc, isNew, ITEMS, loadSrc: load.toString() });
 }
 const lufs = f => { const e = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'ebur128=peak=sample', '-f', 'null', '-'], { encoding: 'utf8' }).stderr; const s = e.slice(e.lastIndexOf('Summary')); const M = [...e.matchAll(/ M:\s*(-?[\d.]+)/g)].map(m => +m[1]); return { M: Math.max(-99, ...M), I: +(/I:\s+(-?[\d.]+|-inf)/.exec(s) || [])[1], pk: +(/Peak:\s+(-?[\d.]+|-inf)/.exec(s) || [])[1] }; };

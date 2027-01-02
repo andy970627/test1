@@ -1,14 +1,15 @@
 // 新功能檔：1月2日的新聲音（真樂器和擬音的音檔＋三種狀態的音樂）。規格 docs/design/2027-01-02-新聲音素材與接法.md，素材 media/snd-0102/。
 //   這裡只管「載入、開關、畫面小字」；什麼時候響、怎麼接在 audio.js（RissetAudio.samples，沒開就照舊現場合成）。
-//   預設全開。?snd=old＝全部照舊；?snd=drum,lyre＝只開列出來的；單項關掉：?lead=0 鋪陳三下、?streak=0 連續踩準獎勵、?music=0 音樂、?foley=0 腳步和衛兵、?gong=0 餘韻。
+//   預設全開。?snd=old＝全部照舊；?snd=drum,lyre＝只開列出來的；單項關掉：?lead=0 鋪陳三下、?streak=0 連續踩準獎勵、?music=0 音樂、?foley=0 腳步和衛兵、?gong=0 餘韻、?storysnd=0 劇情字卡。
 //   ?perc=1＝音樂多一層小打擊（預設不開，怕和主鼓搶）。遊戲中按 G 整包切換新舊。
 //   交件、班展那幾包（?pack=expo、final、safe、low、all）預設不開，網址明寫 ?snd= 才開。
 //   某一項的音檔有一個載不到，那一項就整項留在合成聲，其他照開。
 (function () {
   'use strict';
   const DIR = 'media/snd-0102/';
-  // 項目 → 用到清單裡哪幾組。順序就是載入順序：判定要聽的先到，音樂最大、最後到
+  // 項目 → 用到清單裡哪幾組。順序就是載入順序：字卡最先（開場第一張就要用），接著判定要聽的，音樂最大、最後到
   const ITEMS = {
+    story: ['story-cart', 'story-cheer', 'story-feast', 'story-outro'],
     drum: ['steady-normal', 'steady-accent', 'steady-strong'], pre: ['pre'], knock: ['knock-wood', 'knock-cajon'],
     big: ['big'], lead: ['lead-1', 'lead-2', 'lead-3'], lyre: ['lyre'], step: ['step'], guard: ['step', 'armor', 'leather'],
     streak: ['lyre', 'streak-end', 'miss'], gong: ['big-gong'], win: ['win'], music: [], perc: [],
@@ -22,7 +23,7 @@
     for (const k of Object.keys(ITEMS)) {
       if (k === 'perc') { if (q.get('perc') === '1') out.add(k); continue; }
       if (only && !only.has(k) && !(only.has('foley') && (k === 'step' || k === 'guard'))) continue;
-      if (off(k) || (off('foley') && (k === 'step' || k === 'guard'))) continue;
+      if (off(k === 'story' ? 'storysnd' : k) || (off('foley') && (k === 'step' || k === 'guard'))) continue;
       out.add(k);
     }
     return out;

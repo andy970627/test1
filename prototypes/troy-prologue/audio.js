@@ -765,10 +765,11 @@
         storyStop(story.crowd, now, 0.2); story.crowd = null;
         var wAt = isFinite(C.END_WIND_AT) ? Math.max(0, +C.END_WIND_AT) : C.STORY_END_FADE;
         if (!story.wind) { story.wind = storyLoop(comp, 420, 0.5, C.STORY_WIND_GAIN, 0.11, now); story.wind.amp.gain.setValueAtTime(0, now + wAt); story.wind.amp.gain.linearRampToValueAtTime(C.STORY_WIND_GAIN, now + wAt + C.STORY_WIND_IN); }
+        storyFile('outro', now);   // 1/2 新增（暫選）：城門慢慢拉開、一大群人跑進來；沒開或沒載到就照舊只有風聲
         if (log) log.push({ type: 'endLayers', t: now, fast: Lf, bass: Lb, rest: Lr, wind: wAt });
       } else {   // 翻完進腹中（或終的字卡關掉、重來）：STORY_OPEN 秒內打開
         f.exponentialRampToValueAtTime(20000, now + C.STORY_OPEN); g.linearRampToValueAtTime(1, now + C.STORY_OPEN);
-        if (was === 'end') { fadeIn(rhythmOut.gain, now, C.RHYTHM_GAIN, C.STORY_OPEN); if (endBass) fadeIn(endBass.gain, now, 1, C.STORY_OPEN); }   // 終章退掉的快鼓、低鼓放回
+        if (was === 'end') { storyFileFade(now, C.STORY_OPEN); fadeIn(rhythmOut.gain, now, C.RHYTHM_GAIN, C.STORY_OPEN); if (endBass) fadeIn(endBass.gain, now, 1, C.STORY_OPEN); }   // 終章退掉的快鼓、低鼓放回
         storyStop(story.crowd, now, C.STORY_OPEN); story.crowd = null; storyStop(story.wind, now, C.STORY_OPEN); story.wind = null;
       }
       if (log) log.push({ type: 'story', t: now, mode: want, from: was });
@@ -2128,7 +2129,7 @@
       if (log) log.push({ type: 'winTheme', t: t, until: end });
     }
 
-    var winSrc = null, winG = null;
+    var winSrc = null, winG = null, winHold = null;
     // 三種狀態的音樂（外部音檔，各 32 拍循環，不含主鼓）：只在最響一擊那一下起播或換段；一被追就先收掉平常的旋律，等下一個最響一擊進被追的
     var sm = { mode: null, t0: 0, bar: null, srcs: [], g: null };
     function smStop(now) {
@@ -3505,6 +3506,27 @@
       if (collect) collect.push(src);
       return { flt: flt, g: g };
     }
+    // 外部音檔的字卡聲音（SMP.on.story，清單 story-*）：殘響已經做在檔裡，所以直接到 comp，不進 scBus。沒開、沒有這一段就回 false，呼叫的人退回合成
+    var sf = [];
+    function storyFileFade(now, f) {     // 還在響的字卡音檔在 f 秒內收掉
+      sf.forEach(function (v) { var g = v.g.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + f); try { v.src.stop(now + f + 0.02); } catch (e) {} });
+      sf = [];
+    }
+    function nextSteady(t, per) {        // t 之後穩鼓的下一拍；沒有穩鼓，或穩鼓不是 per 秒一拍，就回 t（不等）
+      var Rr = getRules(); if (!steadyOn() || !Rr || typeof Rr.steadyBeats !== 'function') return t;
+      var b = Rr.steadyBeats(t + 0.01, t + 2 * per + 0.02, lastState);
+      return b.length > 1 && Math.abs(b[1].t - b[0].t - per) < 0.01 ? b[0].t : t;
+    }
+    function storyFile(name, t, dur) {
+      var G = SMP.on.story ? SMP.groups['story-' + name] : null; if (!G) return false;
+      storyFileFade(ctx.currentTime, 0.8);   // 上一張的尾音讓給這一張（提早翻頁也一樣）
+      var g = ctx.createGain(), at = G.beat_sec ? nextSteady(t, G.beat_sec) : t; g.connect(comp);
+      if (G.beat_sec && dur) { g.gain.setValueAtTime(1, Math.max(at, t + dur - 1.8)); g.gain.linearRampToValueAtTime(0, t + dur); }   // 第三張：檔案比字卡長，照字卡的長度淡出
+      var src = smp('story-' + name, g, at, smpGain('story-' + name)); if (!src) return false;
+      if (G.beat_sec && dur) src.stop(t + dur + 0.05);
+      sf.push({ g: g, src: src });
+      return true;
+    }
     var STORY_PLAY = {
       cart: function (d, t, dur) {      // 木輪拖過石板：低沉的滾動地鳴、輪子壓過石縫一下一下的悶響、木軸吱嘎；由遠而近再過去
         var o = scEnv(d, t, dur, 1.6, 1.4);
@@ -3559,6 +3581,7 @@
       if (!spec || !play) return null;
       t = Math.max(ctx.currentTime, t == null ? ctx.currentTime : +t);
       var dur = (opts && isFinite(opts.dur) && opts.dur > 1) ? +opts.dur : spec.dur;
+      if (storyFile(name, t, dur)) { if (log) log.push({ type: 'storyCue', name: name, t: t, dur: dur, file: true }); return { name: name, t: t, dur: dur }; }
       var prev = collect, nodes = []; collect = nodes;
       try { play(scBus(), t, dur); } finally { collect = prev; }
       sc.nodes.push({ t: t, end: t + dur + 3, nodes: nodes });
@@ -3567,8 +3590,9 @@
       return { name: name, t: t, dur: dur };
     }
     function storyCueStop(fade) {        // 畫面跳過序時：fade 秒內收掉所有還在響的序聲音
-      if (!sc.bus) return;
       var now = ctx.currentTime, f = fade == null ? 0.3 : Math.max(0.01, +fade);
+      storyFileFade(now, f);
+      if (!sc.bus) return;
       sc.bus.gain.cancelScheduledValues(now); sc.bus.gain.setValueAtTime(sc.bus.gain.value, now); sc.bus.gain.linearRampToValueAtTime(0, now + f);
       sc.nodes.forEach(function (r) { r.nodes.forEach(function (n) { try { n.stop(now + f + 0.02); } catch (e) {} }); }); sc.nodes = [];
       sc.bus.gain.setValueAtTime(C.STORY_CUE_GAIN, now + f + 0.05);   // 收完回到原音量，下次呼叫照常
@@ -3687,8 +3711,15 @@
         st.panic = clamp(+(typeof s.panic === 'object' ? 0 : s.panic) || 0, 0, 1);
         // 分區編曲：照這一區的混音組（zoneMixIndex，關卡資料決定）；勝利時城門大開，號角完整奏一次主題
         if (s.phase === 'win') {
-          if (!mz.won) { mz.won = true; applyZone(5); winTheme(now + 1.4); }
-        } else if (winSrc) { try { winSrc.stop(now + 0.05); } catch (e) {} winSrc = null; }
+          if (!mz.won) {
+            mz.won = true; applyZone(5);
+            if (SMP.on.story && SMP.on.win && SMP.groups['story-outro']) winHold = { at: now + 1.4, card: false }; else winTheme(now + 1.4);
+          }
+          if (winHold) {                  // 結尾字卡有自己的聲音：過關樂句等字卡關掉才響；1.4 秒內沒有字卡（試驗場等）就照舊響
+            if (s.story === 'outro') winHold.card = true;
+            else if (winHold.card || now >= winHold.at) { var wt = nextSteady(now + 0.05, 0.75); winHold = null; winTheme(wt); }
+          }
+        } else if (winSrc || winHold) { winHold = null; if (winSrc) try { winSrc.stop(now + 0.05); } catch (e) {} winSrc = null; }
         if (s.phase !== 'win') applyZone(forcedZone != null ? forcedZone : zoneMixIndex(s, Math.max(0, (+s.zone || 0) | 0)));
         // 推門閂：推的時候每 0.45 秒一聲木頭摩擦（越接近完成越響），高頻時鬆手就不會有聲音
         if (s.gate && s.gate.pushing && !s.gate.open && s.gate.mode !== 'hits' && now - st.lastCreak > 0.45) {   // 三擊模式的每一擊由 latchHit 自己出聲
@@ -3904,7 +3935,7 @@
       dispose: function () {
         dead = true; if (timer) clearInterval(timer); stopWorker(); stopTrack(); calibStop(); if (liveApi === api) liveApi = null;
         stopAlertedDrone(ctx.currentTime);
-        sm.srcs.concat(winSrc || []).forEach(function (n) { try { n.stop(); } catch (e) {} });
+        sm.srcs.concat(winSrc || [], sf.map(function (v) { return v.src; })).forEach(function (n) { try { n.stop(); } catch (e) {} });
         persist.forEach(function (n) { try { n.stop(); } catch (e) {} });
         routeLive.forEach(function (n) { try { n.stop(); } catch (e) {} });
         // 終章的風聲直接接 comp（不經 master），人群聲、逃跑長音也要停；comp 斷開，下一局沿用同一個 actx 時不會殘留疊加

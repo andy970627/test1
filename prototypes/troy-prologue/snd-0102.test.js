@@ -19,6 +19,7 @@ test('開關：試玩版預設全開；?snd=old 和交件、班展那幾包全�
   assert.equal(w('pack=jan8'), all); assert.equal(w(''), all);
   for (const s of ['snd=old', 'snd=old&pack=jan8', 'snd=0', 'pack=expo', 'pack=final', 'pack=all']) assert.equal(w(s), '', s);
   assert.equal(w('pack=expo&snd=new'), all);
+  assert.equal(w('storysnd=0'), all.split(',').filter(x => x !== 'story').join());
   for (const k of ['lead', 'streak', 'music', 'gong']) assert.equal(w('pack=jan8&' + k + '=0'), all.split(',').filter(x => x !== k).join());
   assert.equal(w('foley=0'), all.split(',').filter(x => x !== 'step' && x !== 'guard').join());
   assert.equal(w('snd=drum,pre'), 'drum,pre'); assert.ok(w('perc=1').includes('perc'));
@@ -38,4 +39,11 @@ test('audio.js：沒人載音檔就什麼都沒開；G 排在展場模式前面�
   const A = require('./audio.js'); assert.deepEqual(A.samples, { on: {}, groups: {}, music: {} });
   for (const k of Object.keys(F.ITEMS)) assert.ok(src.includes('SMP.on.' + k), k);
   assert.ok(html.indexOf('feat-snd.js') > 0 && html.indexOf('feat-snd.js') < html.indexOf('"feat-booth.js"'));
+});
+
+test('劇情字卡：字卡停留的長度沒變、第三張的鼓和穩鼓同速、每一張都有音檔', () => {
+  const A = require('./audio.js');
+  assert.deepEqual(['cart', 'cheer', 'feast'].map(n => A.STORY_CUES[n].dur), [5.5, 5, 7]);
+  assert.equal(man.groups['story-feast'].beat_sec, require('./risset.js').T.BAR_BEAT);
+  for (const n of ['cart', 'cheer', 'feast', 'outro']) assert.ok(F.ITEMS.story.includes('story-' + n), n);
 });
